@@ -68,12 +68,12 @@ export function todayIstanbul(now: Date): string {
 }
 
 /**
- * Counts the publishing days `source` has missed since `latestDate`: weekdays after `latestDate`
- * up to today (Istanbul) that are not holidays in `source`'s entries of `calendar`. Today counts
- * only after 16:30 Istanbul. Throws when a year in that span has no calendar entry for `source`,
- * so a forgotten year can never silently mean "no holidays".
+ * The publishing days `source` has missed since `latestDate`, ascending: weekdays after
+ * `latestDate` up to today (Istanbul) that are not holidays in `source`'s entries of `calendar`.
+ * Today counts only after 16:30 Istanbul. Throws when a year in that span has no calendar entry
+ * for `source`, so a forgotten year can never silently mean "no holidays".
  */
-export function missedPublishingDays(latestDate: string, calendar: CalendarFile, now: Date, source: SourceId): number {
+export function missedPublishingDates(latestDate: string, calendar: CalendarFile, now: Date, source: SourceId): string[] {
   const entries = calendar.filter((e) => e.source === source);
   const holidays = new Set(entries.flatMap((e) => e.holidays));
   const years = new Set(entries.map((e) => e.year));
@@ -84,16 +84,21 @@ export function missedPublishingDays(latestDate: string, calendar: CalendarFile,
   for (let y = Number(isoOf(start).slice(0, 4)); start <= end && y <= lastYear; y += 1) {
     if (!years.has(y)) throw new Error(`No ${source} holiday calendar entry for ${y}; add it to data/calendar/`);
   }
-  let missed = 0;
+  const missed: string[] = [];
   for (let t = start; t <= end; t += DAY_MS) {
     const d = new Date(t);
     const iso = isoOf(t);
     const weekday = d.getUTCDay();
     if (weekday === 0 || weekday === 6 || holidays.has(iso)) continue;
     if (iso === today && seconds <= PUBLISH_CUTOFF_SECONDS) continue;
-    missed += 1;
+    missed.push(iso);
   }
   return missed;
+}
+
+/** The number of publishing days `source` has missed since `latestDate`: see `missedPublishingDates`. */
+export function missedPublishingDays(latestDate: string, calendar: CalendarFile, now: Date, source: SourceId): number {
+  return missedPublishingDates(latestDate, calendar, now, source).length;
 }
 
 /**

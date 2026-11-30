@@ -14,3 +14,9 @@ export const EVDS_BASE_URL = "https://evds3.tcmb.gov.tr/igmevdsms-dis/";
  * `HISTORY_FROM` (2005-01-03, the first trading day), which only checks how far EVDS history reaches.
  */
 export const FIRST_DATE = "2005-01-01";
+
+/**
+ * ECB data API (SDMX REST) base URL: euro foreign exchange reference rates, free and keyless.
+ * Used only to fill missed EVDS days (Story 1.5). Pending its first live check (pipeline/README.md).
+ */
+export const ECB_BASE_URL = "https://data-api.ecb.europa.eu/service/data/";

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   type Calendars,
   isStale,
+  missedPublishingDates,
   missedPublishingDays,
   sourceInUse,
   todayIstanbul,
@@ -91,6 +92,35 @@ describe("missedPublishingDays", () => {
   it("rejects a malformed Rate Date", () => {
     expect(() => missedPublishingDays("27/11/2026", none, ist("2026-12-01T17:00:00"), TR)).toThrow();
     expect(() => missedPublishingDays("2026-02-30", none, ist("2026-12-01T17:00:00"), TR)).toThrow();
+  });
+});
+
+describe("missedPublishingDates", () => {
+  it("lists the missed days in order, skipping weekends, holidays and today before 16:30", () => {
+    expect(missedPublishingDates("2026-11-27", none, ist("2026-11-30T10:00:00"), TR)).toEqual([]);
+    expect(missedPublishingDates("2026-11-25", none, ist("2026-11-27T17:00:00"), TR)).toEqual(["2026-11-26", "2026-11-27"]);
+    expect(missedPublishingDates("2026-11-25", none, ist("2026-11-27T16:00:00"), TR)).toEqual(["2026-11-26"]);
+    expect(missedPublishingDates("2026-11-27", none, ist("2026-12-01T17:00:00"), TR)).toEqual(["2026-11-30", "2026-12-01"]);
+    const cal: CalendarFile = [{ source: "TCMB_EVDS", year: 2026, holidays: ["2026-11-30"] }];
+    expect(missedPublishingDates("2026-11-27", cal, ist("2026-12-01T17:00:00"), TR)).toEqual(["2026-12-01"]);
+  });
+
+  it("uses only the given source's holidays (TARGET Christmas for ECB)", () => {
+    const now = ist("2026-12-28T17:00:00");
+    expect(missedPublishingDates("2026-12-24", calendars.TCMB_EVDS, now, TR)).toEqual(["2026-12-25", "2026-12-28"]);
+    expect(missedPublishingDates("2026-12-24", calendars.ECB, now, "ECB")).toEqual(["2026-12-28"]);
+  });
+
+  it("always agrees with missedPublishingDays", () => {
+    for (const now of ["2026-11-30T10:00:00", "2026-12-01T17:00:00", "2027-01-04T17:00:00"]) {
+      expect(missedPublishingDates("2026-11-27", calendars.TCMB_EVDS, ist(now), TR)).toHaveLength(
+        missedPublishingDays("2026-11-27", calendars.TCMB_EVDS, ist(now), TR),
+      );
+    }
+  });
+
+  it("throws like missedPublishingDays when a year has no entry", () => {
+    expect(() => missedPublishingDates("2026-11-27", none, ist("2026-12-01T17:00:00"), "ECB")).toThrow(/No ECB .* 2026/);
   });
 });
 

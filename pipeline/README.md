@@ -7,6 +7,8 @@ The pipeline is the only code that calls TCMB EVDS or the ECB, and the only code
 | ---- | ---- |
 | `evds.ts` | Shared EVDS helpers: URLs, `DD-MM-YYYY` dates, fetch with a 30 s timeout, response parsing. Used by the probe and the fetcher. |
 | `fetch-evds.ts` | `fetchEvdsSeries(code, deps)`: returns `{status:"ok",records}` or `{status:"unavailable",reason}`. Divides by the unit, rounds to 6 decimals, drops records before `FIRST_DATE` (2005-01-01, in `config.ts`), never writes files. Calls `assertVerifiedSeries()` first. |
+| `ecb.ts` | ECB data-API helpers: the `EXR/D.TRY+USD+GBP.EUR.SP00.A` URL for a date range (currencies taken from the registry), fetch with a 30 s timeout, SDMX-CSV parsing. |
+| `fetch-ecb.ts` | `fetchEcbRates(dates, deps)`: the ECB TRY, USD and GBP rates per EUR for the given dates, as `{status:"ok",records}` or `{status:"unavailable",reason}`. One request, none for no dates; never writes files. |
 | `validate.ts` | Pure validation: schema, value ≤ 0, duplicate or out-of-order dates, day-over-day change above 20% (unless reviewed). |
 | `reviewed-moves.ts` / `reviewed-moves.json` | Schema-checked list of real historic moves above 20% allowed past the 20% rule. |
 | `write.ts` | Deterministic JSON, the run lock and the all-or-nothing write (staging directory inside `data/`, then rename per file). The only file that writes into `data/`. |
@@ -29,20 +31,73 @@ is never logged). Then, in order:
    Launch Currency with a direct EVDS series. The registry `unit` is a **divisor**: stored value =
    raw ÷ unit (unit 100, raw 1234 → 12.34). Values are rounded to 6 decimal places.
    **If EVDS is unavailable** for any series (network error, timeout, HTTP 5xx, truncated response,
-   unexpected body or no values) it logs the reason, writes nothing and exits 0. An HTTP **4xx**
-   (bad key, wrong code) is a failure: exit 1, the status is printed (never the key).
+   unexpected body or no values) it logs the reason; all of EVDS then counts as unavailable for that
+   run (later series are not requested) and the stored EVDS records of `data/rates/` are kept instead (if there are none, it writes nothing and exits 0). An HTTP **4xx** (bad
+   key, wrong code) is a failure: exit 1, the status is printed (never the key).
 3. Validates everything in memory. **Any rejection** prints `PAIR DATE: reason`, writes nothing and
    exits 1. A move above 20% in one day stops the pipeline unless it is a reviewed move (below).
-   A series that would start later or end earlier than the stored `data/rates/{CODE}.json` is also
-   refused, so a short EVDS reply can never drop committed history.
+   An EVDS history that would start later or end earlier than the stored EVDS records is also
+   refused, so a short EVDS reply can never drop committed history (ECB records are not compared).
+   A stored `data/rates/{CODE}.json` that is not valid JSON or fails its schema refuses the run.
 4. Derives the pegged currencies (those with a `peg` in the registry) from USD/TRY with `derivePeg()`.
+   Then fills missed EVDS days from the ECB (see "ECB backup" below).
 5. Writes `data/rates/{CODE}.json` (one per Launch Currency), `data/latest.json` and `data/meta.json`
    all-or-nothing. Output is deterministic (fixed key order, 2-space indent, trailing newline). When
    nothing changed, nothing is written, so `meta.json` `generatedAt` changes only with the content.
    Files are replaced one by one; in `data/rates/` only stale files of registry currencies are
    removed. `data/calendar/` and any other file are never touched.
 
-Exit codes: `0` written, unchanged or EVDS unavailable; `1` refused, rejected or failed.
+Exit codes: `0` written, unchanged, or nothing new because EVDS (and the ECB) were unavailable;
+`1` refused, rejected or failed (including an EVDS 4xx, and an ECB client error, which still
+lets the EVDS data be written first).
+
+### ECB backup for missed EVDS days
+
+When TCMB misses publishing days, EUR, USD, GBP and the pegged currencies are filled from the ECB
+euro reference rates (`ECB_BASE_URL` in `config.ts`, free, no key) for **those days only**:
+
+- For each pair with an `ecbFallback` in the registry, the missed days are
+  `missedPublishingDates(latest EVDS date, data/calendar/tcmb.json, now)` (weekdays after the latest
+  EVDS date, not Turkish holidays, today only after 16:30 Istanbul), kept only when they are also
+  TARGET working days (`data/calendar/target.json`). No missed days → **no ECB request at all**.
+- One request covers the first to the last of those dates:
+  `EXR/D.TRY+USD+GBP.EUR.SP00.A?startPeriod=…&endPeriod=…&format=csvdata&detail=dataonly`.
+
+| Currency | Stored as |
+| --- | --- |
+| EUR/TRY | ECB TRY per EUR: `source:"ECB"`, `method:"direct"`, `series:"EXR.D.TRY.EUR.SP00.A"` |
+| USD/TRY | ECB TRY per EUR ÷ ECB USD per EUR: `method:"derived"`, `inputs:["ECB:EUR/TRY","ECB:EUR/USD"]` |
+| GBP/TRY | ECB TRY per EUR ÷ ECB GBP per EUR: `method:"derived"`, `inputs:["ECB:EUR/TRY","ECB:EUR/GBP"]` |
+| JOD, BHD, OMR | `derivePeg()` from the ECB USD/TRY (`inputs` keep the ECB chain) |
+| SAR, AED, QAR, KWD, AZN, KZT, RUB | nothing (`ecbFallback: "none"`): they go stale |
+
+- **EVDS always wins.** When EVDS later publishes a date, its record replaces the ECB record for
+  that date and the pegged records are recomputed from EVDS. That is the only overwrite allowed:
+  stored ECB records for dates EVDS has not covered are kept, and never replaced by a newer ECB value.
+- **EVDS down, ECB up:** the stored EVDS records are kept and the missed days are filled.
+  **Both down:** nothing is written, exit 0.
+- **A backup problem never blocks EVDS data.** Calendar missing or lacking a year, ECB unavailable
+  (network, timeout, 5xx, HTTP 408 or 429, unexpected body) or failing: the reason is logged
+  (`ECB backup skipped: …` or `ECB unavailable (…)`), the missed days stay unfilled and the EVDS data
+  is still written. An ECB **404** is its answer for "no data yet": the days simply stay unfilled.
+  Any other ECB **4xx** (400, 401, 403, …) is a bad request: the EVDS data is written, then the run
+  exits 1 with the status printed.
+- **Calendars are required.** `data/calendar/tcmb.json` and `data/calendar/target.json` must exist
+  and must get next year's entry **before 1 January**. A missing file or year skips the ECB backup
+  (logged) until it is added.
+- `meta.json` lists, for each pair, the latest Rate Date per source (`TCMB_EVDS`, and `ECB` while
+  the pair has an ECB record).
+
+> **Live ECB check: pending.** Tests use the synthetic SDMX-CSV in `tests/fixtures/ecb/`; no live
+> ECB request has been made yet. With the batch of live steps:
+>
+> 1. Run `curl -s 'https://data-api.ecb.europa.eu/service/data/EXR/D.TRY+USD+GBP.EUR.SP00.A?startPeriod=2026-11-23&endPeriod=2026-11-27&format=csvdata&detail=dataonly'`
+>    (adjust the dates to a recent week) and check that the columns `CURRENCY`, `CURRENCY_DENOM`,
+>    `TIME_PERIOD` and `OBS_VALUE` are present.
+> 2. Replace `tests/fixtures/ecb/exr-daily-eur.csv` with a short recorded response and re-run `npm test`.
+> 3. Check how the ECB answers a range with no data yet (for example today, before its ~16:00 CET
+>    publication). The pipeline expects **404** and treats it as "no data yet"; if the ECB answers
+>    differently, adjust `fetch-ecb.ts`.
 
 ### Reviewed moves (the 20% rule)
 
@@ -73,7 +128,8 @@ dies mid-swap or an undo fails, that directory stays and the next run refuses to
 restore any missing file from its `old/` folder, delete the staging directory and re-run. A leftover
 `data/.pipeline.lock` with no run active means a run crashed: delete it.
 
-Tests run against synthetic fixtures in `tests/fixtures/evds/` and never call the network.
+Tests run against synthetic fixtures in `tests/fixtures/evds/` and `tests/fixtures/ecb/` and never
+call the network.
 
 ## First backfill (pending)
 

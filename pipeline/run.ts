@@ -1,17 +1,30 @@
 /**
- * The data pipeline (Story 1.4): `npm run pipeline`. The only program that writes `data/`.
+ * The data pipeline (Stories 1.4 and 1.5): `npm run pipeline`. The only program that writes `data/`.
  *
  * 1. Refuses to start unless every direct EVDS series is verified and `EVDS_KEY` is set, then takes
  *    the `data/.pipeline.lock` lock and refuses if an interrupted write left a `data/.staging-*` dir.
- * 2. Fetches every direct series from TCMB EVDS (unit divisor applied, values rounded, pre-2005
- *    dropped). Any series unavailable (network, timeout, 5xx, truncated or empty) → logs the reason,
- *    writes nothing, exits 0. A 4xx (bad key or code) fails the run.
- * 3. Validates everything in memory (reviewed moves in reviewed-moves.json pass the 20% rule); any
- *    rejection prints pair, date and reason, writes nothing, exits non-zero. So does a series that
- *    would start later or end earlier than the stored file.
- * 4. Derives the pegged currencies from USD/TRY with `derivePeg()`.
- * 5. Writes `rates/{CODE}.json`, `latest.json` and `meta.json` all-or-nothing. When nothing changed,
- *    nothing is written, so files (including `meta.json` `generatedAt`) stay byte-identical.
+ * 2. Loads the stored `rates/{CODE}.json` series (an invalid one refuses the run).
+ * 3. Fetches every direct series from TCMB EVDS (unit divisor applied, values rounded, pre-2005
+ *    dropped). Any one series unavailable (network, timeout, 5xx, truncated or empty) → all of EVDS
+ *    counts as unavailable for this run, later series are not requested, and the stored EVDS
+ *    records are kept instead. A 4xx (bad key or code) fails the run.
+ * 4. Validates the EVDS series (reviewed moves in reviewed-moves.json pass the 20% rule) and derives
+ *    the pegged currencies from USD/TRY with `derivePeg()`. Any rejection prints pair, date and
+ *    reason, writes nothing and exits non-zero. So does an EVDS history that would start later or
+ *    end earlier than the stored EVDS records (ECB records are ignored by that check).
+ * 5. ECB backup: for each pair with an `ecbFallback`, the TCMB publishing days missed since its
+ *    latest EVDS date (`missedPublishingDates`) that are also TARGET working days are fetched from
+ *    the ECB in one request (none when nothing is missed). EUR/TRY is direct; USD/TRY and GBP/TRY
+ *    are derived through EUR; the pegged currencies are derived from the ECB USD/TRY. Any backup
+ *    problem (calendar missing or lacking a year, ECB unavailable or failing) is logged and the
+ *    backup skipped; EVDS data is still written. An ECB 404 means no data yet. An ECB client error
+ *    (4xx other than 404/408/429) makes the run exit 1 after writing. When EVDS and the ECB both
+ *    bring nothing, nothing is written.
+ * 6. Merges per pair: EVDS records, stored ECB records for dates EVDS does not cover, then new ECB
+ *    records for dates with neither. Only an EVDS record may replace an ECB one. Validates the result.
+ * 7. Writes `rates/{CODE}.json`, `latest.json` and `meta.json` (latest Rate Date per source) all-or-
+ *    nothing. When nothing changed, nothing is written, so files (including `meta.json` `generatedAt`)
+ *    stay byte-identical.
  *
  * The key is read from `EVDS_KEY` (shell or `lira-lens/.env`), sent only in the HTTP header `key`
  * and never logged. Plain, erasable TypeScript only: Node runs this file with type stripping.
@@ -21,7 +34,10 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { derivePeg } from "../src/lib/analytics/derive.ts";
 import { assertVerifiedSeries, launchCurrencies } from "../src/lib/currencies.ts";
-import { LatestFile, MetaFile, RatesFile, type Rate } from "../src/lib/data/schemas.ts";
+import { missedPublishingDates } from "../src/lib/analytics/freshness.ts";
+import { CalendarFile, LatestFile, MetaFile, RatesFile, type Rate, type SourceId } from "../src/lib/data/schemas.ts";
+import { ECB_DENOMINATOR, baseCode, crossCodes, directCode, seriesId } from "./ecb.ts";
+import { EcbClientError, fetchEcbRates, type EcbRate } from "./fetch-ecb.ts";
 import { istanbulToday } from "./evds.ts";
 import { fetchEvdsSeries, roundValue } from "./fetch-evds.ts";
 import { loadReviewedMoves } from "./reviewed-moves.ts";
@@ -41,7 +57,7 @@ export interface PipelineDeps {
 
 const pairOf = (code: string) => `${code}/TRY`;
 
-/** Runs the pipeline and returns the process exit code: 0 = written, unchanged or EVDS unavailable; 1 = refused or rejected. */
+/** Runs the pipeline and returns the process exit code: 0 = written, unchanged or nothing new available; 1 = refused, rejected or failed. */
 export async function runPipeline(env: Record<string, string | undefined>, deps: PipelineDeps): Promise<number> {
   const direct = launchCurrencies().filter((c) => c.evdsSeries !== null);
 
@@ -88,41 +104,117 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
     const now = deps.now();
     const today = istanbulToday(now);
 
-    // 2. Fetch.
+    // 2. The stored series, so an EVDS outage keeps them and ECB records survive until EVDS covers them.
+    const stored = new Map<string, Rate[]>();
+    for (const c of launchCurrencies()) {
+      const read = readStored(deps.dataDir, c.code);
+      if (typeof read === "string") return reject([{ pair: pairOf(c.code), date: "-", reason: read }], error);
+      if (read !== null) stored.set(pairOf(c.code), read);
+    }
+
+    // 3. Fetch EVDS. One unavailable series makes all of EVDS count as unavailable for this run (later
+    //    series are not requested): keep the stored EVDS records and still try the ECB for missed days.
     const fetched = new Map<string, unknown[]>();
+    let evdsOk = true;
     for (const c of direct) {
       const result = await fetchEvdsSeries(c.code, { fetch: deps.fetch, key, today });
       if (result.status === "unavailable") {
-        log(`pipeline: EVDS unavailable (${result.reason}); nothing written, data/ is unchanged.`);
-        return 0;
+        log(`pipeline: EVDS unavailable (${result.reason}); keeping the stored EVDS records.`);
+        evdsOk = false;
+        break;
       }
       fetched.set(pairOf(c.code), result.records);
     }
+    if (!evdsOk && launchCurrencies().some((c) => !stored.has(pairOf(c.code)))) {
+      log("pipeline: no complete stored data to fall back on; nothing written, data/ is unchanged.");
+      return 0;
+    }
 
-    // 3. Validate the direct series.
+    // 4. The EVDS series of every pair: validated direct series, then the pegs derived from them.
     const errors: ValidationError[] = [];
-    for (const [pair, records] of fetched) errors.push(...validateSeries(pair, records, reviewed));
-    if (errors.length > 0) return reject(errors, error);
-    const byPair = new Map<string, Rate[]>();
-    for (const [pair, records] of fetched) byPair.set(pair, records as Rate[]);
-
-    // 4. Derive the pegged currencies, then validate them too.
+    const evdsByPair = new Map<string, Rate[]>();
+    if (evdsOk) {
+      for (const [pair, records] of fetched) errors.push(...validateSeries(pair, records, reviewed));
+      if (errors.length > 0) return reject(errors, error);
+      for (const [pair, records] of fetched) evdsByPair.set(pair, records as Rate[]);
+    } else {
+      for (const c of direct) evdsByPair.set(pairOf(c.code), evdsOnly(stored.get(pairOf(c.code))));
+    }
     for (const c of launchCurrencies()) {
       if (!c.peg) continue;
-      const base = byPair.get(pairOf(c.peg.base)) ?? [];
-      const derived = base
-        .map((r) => derivePeg(r, c.code))
-        .filter((r): r is Rate => r !== null)
-        .map((r) => ({ ...r, value: roundValue(r.value) }));
-      errors.push(...validateSeries(pairOf(c.code), derived, reviewed));
-      byPair.set(pairOf(c.code), derived);
+      const base = evdsByPair.get(pairOf(c.peg.base)) ?? [];
+      evdsByPair.set(pairOf(c.code), derivePegs(base, c.code));
+    }
+
+    // 4b. EVDS history may never shrink. Only EVDS records count: ECB fills come and go.
+    for (const c of launchCurrencies()) {
+      const shrink = shorterThanStored(evdsOnly(stored.get(pairOf(c.code))), evdsByPair.get(pairOf(c.code)) ?? []);
+      if (shrink) return reject([{ pair: pairOf(c.code), date: "-", reason: shrink }], error);
+    }
+
+    // 5. ECB backup, only for missed TCMB publishing days that are also TARGET working days. A problem
+    //    here (calendar missing or lacking a year, ECB failure) never blocks the EVDS data: it is
+    //    logged and the backup is skipped. An ECB client error (4xx other than 404/408/429) still
+    //    makes the run exit 1, after the EVDS data is written, so a bad request stays visible.
+    let ecbByPair = new Map<string, Rate[]>();
+    let ecbOk = false;
+    let exitCode = 0;
+    try {
+      const fill = new Map<string, string[]>();
+      let calendars: { tcmb: CalendarFile; target: CalendarFile } | null = null;
+      for (const c of launchCurrencies()) {
+        if (c.ecbFallback === "none") continue;
+        const evds = evdsByPair.get(pairOf(c.code)) ?? [];
+        const latestEvds = evds[evds.length - 1]?.date;
+        if (latestEvds === undefined) continue;
+        calendars ??= { tcmb: loadCalendar(deps.dataDir, "tcmb.json"), target: loadCalendar(deps.dataDir, "target.json") };
+        const missed = missedPublishingDates(latestEvds, calendars.tcmb, now, "TCMB_EVDS");
+        if (missed.length === 0) continue;
+        const targetDays = new Set(missedPublishingDates(latestEvds, calendars.target, now, "ECB"));
+        const dates = missed.filter((d) => targetDays.has(d));
+        if (dates.length > 0) fill.set(pairOf(c.code), dates);
+      }
+      const ecbDates = [...new Set([...fill.values()].flat())].sort();
+      if (ecbDates.length > 0) {
+        const result = await fetchEcbRates(ecbDates, { fetch: deps.fetch });
+        if (result.status === "unavailable") {
+          log(`pipeline: ECB unavailable (${result.reason}); missed EVDS days stay unfilled.`);
+        } else {
+          ecbOk = true;
+          ecbByPair = ecbRates(result.records, fill);
+        }
+      }
+    } catch (e) {
+      if (e instanceof EcbClientError) exitCode = 1;
+      (exitCode === 1 ? error : log)(`pipeline: ECB backup skipped: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    if (!evdsOk && !ecbOk) {
+      log("pipeline: nothing new from EVDS or the ECB; nothing written, data/ is unchanged.");
+      return exitCode;
+    }
+
+    // 6. Merge: EVDS records, stored ECB records for dates EVDS does not cover, new ECB records for
+    //    dates with neither. An EVDS record always replaces an ECB one for the same date (the only
+    //    overwrite allowed); a stored ECB record is never replaced by a newer ECB value.
+    const byPair = new Map<string, Rate[]>();
+    for (const c of launchCurrencies()) {
+      const pair = pairOf(c.code);
+      const evds = evdsByPair.get(pair) ?? [];
+      const fresh = ecbByPair.get(pair) ?? [];
+      const evdsDates = new Set(evds.map((r) => r.date));
+      const keptEcb = (stored.get(pair) ?? []).filter((r) => r.source === "ECB" && !evdsDates.has(r.date));
+      const keptDates = new Set(keptEcb.map((r) => r.date));
+      const added = fresh.filter((r) => !evdsDates.has(r.date) && !keptDates.has(r.date));
+      const merged = [...evds, ...keptEcb, ...added].sort(byDate);
+      errors.push(...validateSeries(pair, merged, reviewed));
+      byPair.set(pair, merged);
     }
     if (errors.length > 0) return reject(errors, error);
 
-    // 5. Build every file in registry order and check it against its schema.
+    // 7. Build every file in registry order and check it against its schema.
     const files = new Map<string, string>();
     const latest: Record<string, { latest: Rate; previous: Rate | null }> = {};
-    const pairs: Record<string, { TCMB_EVDS: string }> = {};
+    const pairs: Record<string, PairDates> = {};
     for (const c of launchCurrencies()) {
       const pair = pairOf(c.code);
       const rates = (byPair.get(pair) ?? []).map(canonicalRate);
@@ -130,12 +222,10 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
       if (!checked.success) {
         return reject([{ pair, date: "-", reason: `rates/${c.code}.json: ${checked.error.issues[0]?.message ?? "invalid"}` }], error);
       }
-      const shrink = shorterThanStored(deps.dataDir, c.code, rates);
-      if (shrink) return reject([{ pair, date: "-", reason: shrink }], error);
       files.set(`rates/${c.code}.json`, serialize(rates));
       const last = rates[rates.length - 1]!;
       latest[pair] = { latest: last, previous: rates[rates.length - 2] ?? null };
-      pairs[pair] = { TCMB_EVDS: last.date };
+      pairs[pair] = latestPerSource(rates);
     }
     const latestCheck = LatestFile.safeParse(latest);
     if (!latestCheck.success) {
@@ -149,7 +239,7 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
       const candidate = new Map(files).set("meta.json", serialize({ generatedAt: previousGeneratedAt, pairs }));
       if (isUnchanged(deps.dataDir, candidate)) {
         log("pipeline: no new data; data/ is unchanged.");
-        return 0;
+        return exitCode;
       }
     }
     const meta = { generatedAt: now.toISOString(), pairs };
@@ -160,8 +250,8 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
     files.set("meta.json", serialize(meta));
 
     writeDataAtomic(deps.dataDir, files);
-    log(`pipeline: wrote ${files.size} files to data/ (${Object.keys(pairs).length} pairs, latest EVDS date ${maxDate(pairs)}).`);
-    return 0;
+    log(`pipeline: wrote ${files.size} files to data/ (${Object.keys(pairs).length} pairs, latest EVDS date ${maxDate(pairs, "TCMB_EVDS") || "none"}${ecbSummary(pairs)}).`);
+    return exitCode;
   } catch (e) {
     error(`pipeline: failed: ${e instanceof Error ? e.message : String(e)}. data/ is unchanged.`);
     return 1;
@@ -170,25 +260,135 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
   }
 }
 
+/** Latest Rate Date per source of one pair, as stored in `meta.json` (EVDS first). */
+type PairDates = Partial<Record<SourceId, string>>;
+
+const byDate = (a: Rate, b: Rate) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
+
+/** Only the EVDS-sourced records of a series (direct or derived from EVDS). */
+function evdsOnly(rates: readonly Rate[] | undefined): Rate[] {
+  return (rates ?? []).filter((r) => r.source === "TCMB_EVDS");
+}
+
+/** The pegged currency `code` derived with `derivePeg()` from each USD/TRY Rate, rounded. */
+function derivePegs(base: readonly Rate[], code: string): Rate[] {
+  return base
+    .map((r) => derivePeg(r, code))
+    .filter((r): r is Rate => r !== null)
+    .map((r) => ({ ...r, value: roundValue(r.value) }));
+}
+
 /**
- * A reason to refuse when the new series for `code` would shrink the stored history (starts later or
- * ends earlier than `data/rates/{CODE}.json`), else `null`. An unreadable stored file also refuses.
+ * ECB Rates per pair from the ECB observations (units per 1 EUR), for the dates in `fill` only:
+ * EUR/TRY direct; the cross currencies (USD, GBP) as ECB TRY-per-EUR ÷ ECB currency-per-EUR; the
+ * pegged currencies with `derivePeg()` from the ECB USD/TRY. Pairs with `ecbFallback: "none"` get none.
  */
-function shorterThanStored(dataDir: string, code: string, rates: readonly Rate[]): string | null {
+function ecbRates(records: readonly EcbRate[], fill: ReadonlyMap<string, readonly string[]>): Map<string, Rate[]> {
+  const perEur = new Map<string, Map<string, number>>();
+  for (const r of records) {
+    if (!perEur.has(r.date)) perEur.set(r.date, new Map());
+    perEur.get(r.date)!.set(r.currency, r.value);
+  }
+  const base = baseCode();
+  const direct = directCode();
+  const cross = new Set(crossCodes());
+  /** The ECB Rate of a direct or cross currency on `date`, or `null` when the ECB has no value for it. */
+  const rateOf = (code: string, date: string): Rate | null => {
+    const day = perEur.get(date);
+    const tryPerEur = day?.get(base);
+    if (tryPerEur === undefined) return null;
+    const pair = pairOf(code);
+    if (code === direct) {
+      return { pair, date, value: roundValue(tryPerEur), source: "ECB", method: "direct", series: seriesId(base) };
+    }
+    const perEurOfCode = day?.get(code);
+    if (perEurOfCode === undefined || !cross.has(code)) return null;
+    return {
+      pair,
+      date,
+      value: roundValue(tryPerEur / perEurOfCode),
+      source: "ECB",
+      method: "derived",
+      inputs: [`ECB:${ECB_DENOMINATOR}/${base}`, `ECB:${ECB_DENOMINATOR}/${code}`],
+    };
+  };
+  const out = new Map<string, Rate[]>();
+  for (const c of launchCurrencies()) {
+    const dates = fill.get(pairOf(c.code));
+    if (!dates || c.ecbFallback === "none") continue;
+    const rates: Rate[] = [];
+    for (const date of dates) {
+      if (c.peg) {
+        const usd = rateOf(c.peg.base, date);
+        const pegged = usd ? derivePegs([usd], c.code) : [];
+        rates.push(...pegged);
+      } else {
+        const r = rateOf(c.code, date);
+        if (r) rates.push(r);
+      }
+    }
+    if (rates.length > 0) out.set(pairOf(c.code), rates.sort(byDate));
+  }
+  return out;
+}
+
+/** The latest Rate Date per source in a date-sorted series, EVDS first. */
+function latestPerSource(rates: readonly Rate[]): PairDates {
+  const out: PairDates = {};
+  for (const source of SOURCE_ORDER) {
+    const last = rates.filter((r) => r.source === source).at(-1);
+    if (last) out[source] = last.date;
+  }
+  return out;
+}
+
+const SOURCE_ORDER: readonly SourceId[] = ["TCMB_EVDS", "ECB"];
+
+/**
+ * The stored `rates/{CODE}.json`, `null` when there is none, or a reason to refuse when it is not
+ * valid JSON or does not match its schema (it is never silently replaced).
+ */
+function readStored(dataDir: string, code: string): Rate[] | null | string {
   const path = join(dataDir, "rates", `${code}.json`);
   if (!existsSync(path)) return null;
-  let stored: unknown;
+  let raw: unknown;
   try {
-    stored = JSON.parse(readFileSync(path, "utf8"));
+    raw = JSON.parse(readFileSync(path, "utf8"));
   } catch {
     return `stored rates/${code}.json is not valid JSON; inspect it before re-running`;
   }
-  const dates = Array.isArray(stored) ? stored.map((r) => (r as { date?: unknown })?.date).filter((d) => typeof d === "string") : [];
-  if (dates.length === 0) return `stored rates/${code}.json has no dated records; inspect it before re-running`;
-  const first = dates.reduce((a, b) => (b < a ? b : a));
-  const last = dates.reduce((a, b) => (b > a ? b : a));
-  const newFirst = rates[0]?.date ?? "";
-  const newLast = rates[rates.length - 1]?.date ?? "";
+  const parsed = RatesFile.safeParse(raw);
+  if (!parsed.success) {
+    return `stored rates/${code}.json does not match its schema (${parsed.error.issues[0]?.message ?? "invalid"}); inspect it before re-running`;
+  }
+  if (parsed.data[0]!.pair !== pairOf(code)) return `stored rates/${code}.json holds ${parsed.data[0]!.pair}; inspect it before re-running`;
+  return parsed.data;
+}
+
+/** A holiday calendar from `data/calendar/`, checked against its schema. */
+function loadCalendar(dataDir: string, name: string): CalendarFile {
+  const path = join(dataDir, "calendar", name);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(path, "utf8"));
+  } catch (e) {
+    throw new Error(`cannot read the holiday calendar ${path}: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const parsed = CalendarFile.safeParse(raw);
+  if (!parsed.success) throw new Error(`${path} does not match its schema: ${parsed.error.issues[0]?.message ?? "invalid"}`);
+  return parsed.data;
+}
+
+/**
+ * A reason to refuse when the new EVDS records of a pair would shrink the stored EVDS history
+ * (start later or end earlier), else `null`. ECB records are ignored on both sides.
+ */
+function shorterThanStored(storedEvds: readonly Rate[], newEvds: readonly Rate[]): string | null {
+  if (storedEvds.length === 0) return null;
+  const first = storedEvds[0]!.date;
+  const last = storedEvds[storedEvds.length - 1]!.date;
+  const newFirst = newEvds[0]?.date ?? "";
+  const newLast = newEvds[newEvds.length - 1]?.date ?? "";
   if (newFirst > first) return `EVDS history now starts ${newFirst}, later than the stored ${first}; refusing to drop history`;
   if (newLast < last) return `EVDS history now ends ${newLast}, earlier than the stored ${last}; refusing to drop history`;
   return null;
@@ -200,8 +400,14 @@ function reject(errors: readonly ValidationError[], error: (s: string) => void):
   return 1;
 }
 
-function maxDate(pairs: Record<string, { TCMB_EVDS: string }>): string {
-  return Object.values(pairs).reduce((m, p) => (p.TCMB_EVDS > m ? p.TCMB_EVDS : m), "");
+function maxDate(pairs: Record<string, PairDates>, source: SourceId): string {
+  return Object.values(pairs).reduce((m, p) => ((p[source] ?? "") > m ? p[source]! : m), "");
+}
+
+/** `, ECB records up to DATE in N pairs` when any pair has an ECB record, else "". */
+function ecbSummary(pairs: Record<string, PairDates>): string {
+  const n = Object.values(pairs).filter((p) => p.ECB !== undefined).length;
+  return n > 0 ? `, ECB records up to ${maxDate(pairs, "ECB")} in ${n} pairs` : "";
 }
 
 /** `generatedAt` of the existing `meta.json`, or `null` when it is missing or invalid. */

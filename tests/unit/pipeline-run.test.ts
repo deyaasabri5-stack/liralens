@@ -7,7 +7,7 @@ import { reviewedMoveKeys } from "../../pipeline/reviewed-moves";
 import { runPipeline, type PipelineDeps } from "../../pipeline/run";
 import { launchCurrencies } from "../../src/lib/currencies";
 import { LatestFile, MetaFile, RatesFile } from "../../src/lib/data/schemas";
-import { fixtureFetch, snapshot, tempDir } from "./pipeline-helpers";
+import { dataDirWithCalendars, fixtureFetch, isEcbUrl, snapshot } from "./pipeline-helpers";
 
 // Every series verified, as after the live probe, except `registry.unverified` when a test sets it.
 // The real (all-unverified) registry is covered in pipeline-unverified.test.ts.
@@ -35,7 +35,10 @@ beforeEach(() => {
   registry.unverified = null;
 });
 
-function deps(dataDir: string, f: typeof fetch, now = "2026-11-30T14:00:00.000Z"): PipelineDeps {
+/** Default `now`: Fri 2026-11-27 18:00 Istanbul, after the fixtures' last EVDS day was published (no missed days, no ECB). */
+const NOW = "2026-11-27T15:00:00.000Z";
+
+function deps(dataDir: string, f: typeof fetch, now = NOW): PipelineDeps {
   return {
     fetch: f,
     now: () => new Date(now),
@@ -45,13 +48,9 @@ function deps(dataDir: string, f: typeof fetch, now = "2026-11-30T14:00:00.000Z"
   };
 }
 
-/** A data dir holding the calendar files the pipeline must never touch. */
-function dataDir(): string {
-  const dir = tempDir();
-  mkdirSync(join(dir, "calendar"));
-  writeFileSync(join(dir, "calendar", "tcmb.json"), "[]\n");
-  return dir;
-}
+/** A data dir holding the calendar files the pipeline reads but must never touch. */
+const dataDir = dataDirWithCalendars;
+const realCalendar = readFileSync(join(root, "data", "calendar", "tcmb.json"), "utf8");
 
 /** Replace a series' items in the fixture served for `code` (`items` gets the field name and the fixture's items). */
 const editSeries =
@@ -81,9 +80,9 @@ describe("runPipeline", () => {
     expect(latest["USD/TRY"]!.latest.date).toBe("2026-11-27");
     expect(latest["USD/TRY"]!.previous!.date).toBe("2026-11-26");
     const meta = MetaFile.parse(JSON.parse(readFileSync(join(dir, "meta.json"), "utf8")));
-    expect(meta.generatedAt).toBe("2026-11-30T14:00:00.000Z");
+    expect(meta.generatedAt).toBe(NOW);
     expect(meta.pairs["USD/TRY"]).toEqual({ TCMB_EVDS: "2026-11-27" });
-    expect(readFileSync(join(dir, "calendar", "tcmb.json"), "utf8")).toBe("[]\n");
+    expect(readFileSync(join(dir, "calendar", "tcmb.json"), "utf8")).toBe(realCalendar);
     expect(readdirSync(dir).filter((e) => e.startsWith(".staging"))).toEqual([]);
     expect(f.calls.every((c) => c.headers.key === KEY && !c.url.includes(KEY))).toBe(true);
   });
@@ -138,19 +137,22 @@ describe("runPipeline", () => {
     expect(meta.pairs["EUR/TRY"]).toEqual({ TCMB_EVDS: "2026-11-30" });
   });
 
-  it("EVDS unavailable: logs the reason, writes nothing, exits 0", async () => {
+  it("EVDS and the ECB both unavailable: logs the reasons, writes nothing, exits 0", async () => {
     const dir = dataDir();
     await runPipeline(ENV, deps(dir, fixtureFetch().fetch));
     const before = snapshot(dir);
     let n = 0;
     const flaky = (async (input: string | URL | Request, init?: RequestInit) => {
       if (++n === 3) throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+      if (isEcbUrl(String(input))) return new Response("down", { status: 503 });
       return fixtureFetch().fetch(input, init);
     }) as typeof fetch;
     out = [];
     expect(await runPipeline(ENV, deps(dir, flaky, "2026-12-01T14:00:00.000Z"))).toBe(0);
     expect(snapshot(dir)).toEqual(before);
-    expect(out.join("\n")).toMatch(/EVDS unavailable \(.*timeout.*\); nothing written/);
+    expect(out.join("\n")).toMatch(/EVDS unavailable \(.*timeout.*\); keeping the stored EVDS records/);
+    expect(out.join("\n")).toMatch(/ECB unavailable \(.*HTTP 503.*\)/);
+    expect(out.join("\n")).toMatch(/nothing written, data\/ is unchanged/);
 
     const fresh = dataDir();
     const down = (async () => new Response("down", { status: 503 })) as typeof fetch;
