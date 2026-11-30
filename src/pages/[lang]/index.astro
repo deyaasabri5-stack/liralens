@@ -1,0 +1,30 @@
+---
+import type { GetStaticPaths } from "astro";
+import { siteConfig, type Locale } from "../../../site.config";
+
+export const getStaticPaths = (() =>
+  siteConfig.locales.enabled.map((lang) => ({ params: { lang } }))) satisfies GetStaticPaths;
+
+// Placeholder copy (Story 1.1). Real UI labels arrive with the i18n foundation (Story 1.6).
+const copy: Record<Locale, string> = {
+  tr: "Lira Lens, resmî kurları kaynağı ve tarihiyle göstermek için yakında burada olacak.",
+  en: "Lira Lens will soon be here to show official lira rates, each with its source and date.",
+};
+
+const { lang } = Astro.params as { lang: Locale };
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lira Lens</title>
+  </head>
+  <body>
+    <main>
+      <h1>Lira Lens</h1>
+      <p>{copy[lang]}</p>
+    </main>
+  </body>
+</html>

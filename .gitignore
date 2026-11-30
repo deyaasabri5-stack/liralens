@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+.astro/
+
+# Cloudflare
+.wrangler/
+.dev.vars*
+
+# environment and secrets
+.env
+.env.*
+
+# test output
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+coverage/
+
+# OS and editor
+.DS_Store
+*.log
