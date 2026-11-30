@@ -1,0 +1,21 @@
+---
+// A reviewed fixed text (Story 1.11), resolved by getFixedText(). The body is marked with the
+// language it is actually in; when it fell back, the missing-translation notice comes first.
+import type { Locale } from "../../site.config";
+import { assertEnabledLocale, dirOf } from "../i18n/locales";
+import type { ResolvedFixedText } from "../lib/content/fixed";
+import TranslationNotice from "./TranslationNotice.astro";
+
+interface Props {
+  /** The Interface Language. */
+  lang: Locale;
+  /** The page's own path (`Astro.url.pathname`), for the notice's link. */
+  pagePath: string;
+  text: ResolvedFixedText;
+}
+
+const { lang, pagePath, text } = Astro.props;
+---
+
+{text.fallback && <TranslationNotice lang={lang} shownLang={assertEnabledLocale(text.shownLang)} pagePath={pagePath} />}
+<div class="fixed-text" lang={text.shownLang} dir={dirOf(text.shownLang)} set:html={text.value.html} />

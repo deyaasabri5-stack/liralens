@@ -1,0 +1,32 @@
+---
+// The missing-translation notice (Story 1.11): shown before content that fell back to another
+// language. Written in the Interface Language, not dismissible, with a one-tap link to the same page
+// in the language actually shown. Distinct from the switch-suggestion LanguageNotice (Story 1.10).
+import type { Locale } from "../../site.config";
+import { localeInfo } from "../i18n/locales";
+import { t } from "../i18n/t";
+import { alternatePath } from "../lib/routes";
+
+interface Props {
+  /** The Interface Language: the page's own language, which the content was missing in. */
+  lang: Locale;
+  /** The language the content is shown in instead. */
+  shownLang: Locale;
+  /** The page's own path (`Astro.url.pathname`). */
+  pagePath: string;
+}
+
+const { lang, shownLang, pagePath } = Astro.props;
+const shown = localeInfo(shownLang);
+if (!shown) throw new Error(`TranslationNotice: ${JSON.stringify(shownLang)} is not in the locale table`);
+---
+
+<p class="translation-notice" role="status" data-translation-notice>
+  <span>
+    {t(lang, "TranslationNotice.notYet", { language: t(lang, `LanguageName.${lang}`) })}
+    {t(lang, "TranslationNotice.showOther", { language: t(lang, `LanguageName.${shownLang}`) })}
+  </span>
+  <a class="translation-notice__link" href={alternatePath(pagePath, shownLang)} hreflang={shownLang} lang={shownLang} dir={shown.dir}>
+    {shown.nativeName}
+  </a>
+</p>

@@ -1,0 +1,29 @@
+---
+// The SPK "genel niteliktedir" disclaimer (Tebliğ III-37.1, EK/3; Story 1.11), rendered once by
+// Base.astro as the last element of the footer on every page. The Turkish text is always shown
+// word for word in a lang="tr" block; on other pages the Interface Language translation follows it,
+// or nothing (no notice) when that translation is not publishable. Never collapsed or truncated.
+// scripts/check-dist.mjs fails the build when a page lacks it.
+import type { Locale } from "../../site.config";
+import { dirOf } from "../i18n/locales";
+import { t } from "../i18n/t";
+import { assertRequiredFixedTexts, getFixedTextExact } from "../lib/content/fixed";
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+// Every page renders the Disclaimer, so every build checks that each required fixed text resolves.
+await assertRequiredFixedTexts();
+const turkish = await getFixedTextExact("disclaimer", "tr");
+if (!turkish) {
+  throw new Error('Required fixed text "disclaimer" has no publishable Turkish text (src/content/fixed/disclaimer/tr.md)');
+}
+const translation = lang === "tr" ? null : await getFixedTextExact("disclaimer", lang);
+---
+
+<section class="disclaimer" data-disclaimer aria-label={t(lang, "Disclaimer.label")}>
+  <div class="disclaimer__text" lang="tr" dir="ltr" set:html={turkish.html} />
+  {translation && <div class="disclaimer__text" lang={lang} dir={dirOf(lang)} set:html={translation.html} />}
+</section>

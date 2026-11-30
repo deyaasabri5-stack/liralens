@@ -7,5 +7,10 @@
   "Nav.home": "Home",
   "LangSwitcher.label": "Language",
   "LangNotice.alsoAvailable": "This page is also in English",
-  "LangNotice.dismiss": "Dismiss"
+  "LangNotice.dismiss": "Dismiss",
+  "TranslationNotice.notYet": "Not yet available in {language}.",
+  "TranslationNotice.showOther": "Showing {language}.",
+  "LanguageName.tr": "Turkish",
+  "LanguageName.en": "English",
+  "Disclaimer.label": "Disclaimer"
 }

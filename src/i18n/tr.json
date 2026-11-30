@@ -7,5 +7,10 @@
   "Nav.home": "Ana sayfa",
   "LangSwitcher.label": "Dil",
   "LangNotice.alsoAvailable": "Bu sayfa Türkçe de mevcut",
-  "LangNotice.dismiss": "Kapat"
+  "LangNotice.dismiss": "Kapat",
+  "TranslationNotice.notYet": "Henüz {language} değil.",
+  "TranslationNotice.showOther": "{language} gösteriliyor.",
+  "LanguageName.tr": "Türkçe",
+  "LanguageName.en": "İngilizce",
+  "Disclaimer.label": "Yasal uyarı"
 }

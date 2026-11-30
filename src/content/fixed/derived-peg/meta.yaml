@@ -1,0 +1,2 @@
+# Reviewed fixed text (Story 1.11). required: the build fails when no publishable text resolves for it.
+required: true

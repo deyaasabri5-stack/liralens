@@ -74,7 +74,8 @@ a {
 }
 
 /* Content column: page margins on both sides, content capped at --content-max. */
-.shell-width {
+.shell-width,
+.disclaimer {
   box-sizing: border-box;
   inline-size: 100%;
   max-inline-size: calc(var(--content-max) + 2 * var(--page-margin));
@@ -435,10 +436,60 @@ body {
   }
 }
 
-/* ---------- Footer (content arrives in Story 1.11) ---------- */
+/* ---------- Footer and the Disclaimer (Story 1.11): always the footer's last element ---------- */
 
 .site-footer {
   padding-block-end: var(--space-5);
+}
+
+/* Caption size and text-secondary, always shown in full: never collapsed, clipped or truncated. */
+.disclaimer {
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-line-height);
+}
+
+.disclaimer__text + .disclaimer__text {
+  margin-block-start: var(--space-3);
+}
+
+.disclaimer__text > :first-child {
+  margin-block-start: 0;
+}
+
+.disclaimer__text > :last-child {
+  margin-block-end: 0;
+}
+
+/* ---------- Missing-translation notice (Story 1.11): before content that fell back ---------- */
+
+.translation-notice {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  margin-block: var(--space-3);
+  padding-block: 0;
+  padding-inline: var(--space-4);
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning-text);
+  border-radius: var(--radius-sm);
+}
+
+.translation-notice > span {
+  padding-block: var(--space-2);
+}
+
+.translation-notice__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  color: var(--color-warning-text);
 }
 
 /* ---------- Reduced motion: no animation, transitions or smooth scroll ---------- */
