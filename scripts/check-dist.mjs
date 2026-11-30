@@ -1,14 +1,24 @@
 #!/usr/bin/env node
-// Post-build check (Story 1.11), run by `npm run build` after `astro build`. Fails, listing each file,
-// when a built page (dist/**/*.html) does not end with the Disclaimer: exactly one [data-disclaimer]
-// element, containing a lang="tr" block, as the last element of the page's site <footer> (the one
-// directly inside <body>).
+// Post-build checks, run by `npm run build` after `astro build`. Each fails the build, listing every
+// offending file:
+//   - Disclaimer (Story 1.11): every built page (dist/**/*.html) ends with exactly one
+//     [data-disclaimer] element, containing a lang="tr" block, as the last element of the page's site
+//     <footer> (the one directly inside <body>).
+//   - Links (Story 1.12): every internal a[href], link[href], script[src] and img[src] (relative,
+//     root-relative or on the siteConfig.url origin; fragment and query stripped) maps to a file in
+//     dist (`/x/` → `x/index.html`).
+//   - Headings (Story 1.12): every page has exactly one <h1>.
+//   - Titles (Story 1.12): every page has a <title>, and no two pages share one.
+//   - Sitemap (Story 1.12): no sitemap <loc> is a not-found page, noindex, not its own canonical, or
+//     outside /{enabled locale}/ (so never /ar/ or /ru/); every indexable page under /{enabled}/ is
+//     listed. Localized not-found pages must be {lang}/404.html, never {lang}/404/index.html.
 // Later stories add more built-page checks here.
 //
 // Usage: node scripts/check-dist.mjs [path/to/dist]
-import { readFileSync, readdirSync, realpathSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
+import { join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { siteConfig } from "../site.config.ts";
 
 const VOID = new Set([
   "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
@@ -104,26 +114,270 @@ export function disclaimerErrors(html) {
   return errors;
 }
 
-/** Every `.html` file under `dir`, sorted. */
-function htmlFiles(dir) {
+/** Decodes the few HTML entities Astro writes inside attribute values and titles. */
+function decodeEntities(text) {
+  return text
+    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+/** Which attribute of which element holds an address the link check follows. */
+const LINK_ATTRS = { a: "href", link: "href", script: "src", img: "src" };
+
+/**
+ * The internal addresses in one built page (`a[href]`, `link[href]`, `script[src]`, `img[src]`),
+ * each as the root-relative path it points to (fragment and query stripped, percent-decoded), with
+ * the attribute value as written. External, `mailto:`-style and fragment-only addresses are skipped.
+ * @param {string} html
+ * @param {string} pagePath the page's own root-relative URL path, e.g. `/en/` or `/404.html`
+ * @param {string} origin the site's public origin (siteConfig.url)
+ * @returns {{ href: string, path: string }[]}
+ */
+export function internalLinks(html, pagePath, origin) {
+  const base = new URL(pagePath, origin);
+  const links = [];
+  for (const node of descendants(parseHtml(html))) {
+    const attr = LINK_ATTRS[/** @type {keyof typeof LINK_ATTRS} */ (node.tag)];
+    if (!attr || !Object.hasOwn(node.attrs, attr)) continue;
+    const href = decodeEntities(node.attrs[attr]).trim();
+    if (href === "" || href.startsWith("#") || href.startsWith("?")) continue;
+    let url;
+    try {
+      url = new URL(href, base);
+    } catch {
+      links.push({ href, path: href });
+      continue;
+    }
+    if (url.origin !== base.origin) continue;
+    let path = url.pathname;
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      // Keep the raw path; it will not match a file and is reported.
+    }
+    links.push({ href, path });
+  }
+  return links;
+}
+
+/** The dist-relative file a root-relative path maps to (`/x/` → `x/index.html`), "/" separators. */
+export function distFileFor(path) {
+  const clean = posix.normalize(path).replace(/^\/+/, "");
+  return clean === "" || clean.endsWith("/") ? `${clean}index.html` : clean;
+}
+
+/**
+ * The broken internal addresses in one built page: those whose file `exists` rejects.
+ * @param {string} html
+ * @param {string} pagePath
+ * @param {(distFile: string) => boolean} exists
+ * @param {string} origin
+ * @returns {string[]}
+ */
+export function brokenLinkErrors(html, pagePath, exists, origin) {
+  const errors = [];
+  const seen = new Set();
+  for (const { href, path } of internalLinks(html, pagePath, origin)) {
+    if (seen.has(href)) continue;
+    seen.add(href);
+    const file = distFileFor(path);
+    if (!exists(file)) errors.push(`broken internal link ${JSON.stringify(href)} (no ${file} in dist)`);
+  }
+  return errors;
+}
+
+/**
+ * Problems with the page's top-level heading: empty when it has exactly one `<h1>`.
+ * @param {string} html
+ * @returns {string[]}
+ */
+export function h1Errors(html) {
+  const count = [...descendants(parseHtml(html))].filter((n) => n.tag === "h1").length;
+  return count === 1 ? [] : [`expected exactly one <h1>, found ${count}`];
+}
+
+/**
+ * The text of the page's `<title>` (entities decoded, whitespace collapsed), or `null`.
+ * @param {string} html
+ * @returns {string | null}
+ */
+export function titleOf(html) {
+  const m = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(html.replace(/<!--[\s\S]*?-->/g, ""));
+  return m ? decodeEntities(m[1]).replace(/\s+/g, " ").trim() : null;
+}
+
+/**
+ * Per-file title problems across all pages: a missing or empty `<title>`, or one another page shares.
+ * @param {{ file: string, html: string }[]} pages
+ * @returns {Map<string, string[]>}
+ */
+export function titleErrors(pages) {
+  /** @type {Map<string, string[]>} */
+  const byTitle = new Map();
+  /** @type {Map<string, string[]>} */
+  const errors = new Map();
+  const add = (file, message) => errors.set(file, [...(errors.get(file) ?? []), message]);
+  for (const { file, html } of pages) {
+    const title = titleOf(html);
+    if (!title) {
+      add(file, "no <title>");
+      continue;
+    }
+    byTitle.set(title, [...(byTitle.get(title) ?? []), file]);
+  }
+  for (const [title, files] of byTitle) {
+    if (files.length < 2) continue;
+    for (const file of files) {
+      add(file, `duplicate <title> ${JSON.stringify(title)} (also ${files.filter((f) => f !== file).join(", ")})`);
+    }
+  }
+  return errors;
+}
+
+/** The `href` of the page's `<link rel="canonical">`, or `null`. */
+export function canonicalOf(html) {
+  for (const node of descendants(parseHtml(html))) {
+    if (node.tag === "link" && (node.attrs.rel ?? "").toLowerCase().split(/\s+/).includes("canonical")) {
+      return decodeEntities(node.attrs.href ?? "");
+    }
+  }
+  return null;
+}
+
+/** True when the page has `<meta name="robots">` whose content includes `noindex`. */
+export function isNoindex(html) {
+  return [...descendants(parseHtml(html))].some(
+    (n) => n.tag === "meta" && (n.attrs.name ?? "").toLowerCase() === "robots" && /\bnoindex\b/i.test(n.attrs.content ?? ""),
+  );
+}
+
+/** True for a not-found page's file: exactly `404.html` or a top-level `{lang}/404.html`. */
+export const isNotFoundFile = (file) => /^(?:[^/]+\/)?404\.html$/.test(file);
+
+/** True for a localized not-found page built in the wrong place: a top-level `{lang}/404/index.html`. */
+export const isMisplacedNotFound = (file) => /^[^/]+\/404\/index\.html$/.test(file);
+
+/** The page URL path of a dist-relative `.html` file (`x/index.html` → `/x/`, `404.html` → `/404.html`). */
+export function pagePathFor(file) {
+  return `/${file.replace(/(^|\/)index\.html$/, "$1")}`;
+}
+
+/** The `<loc>` values in a sitemap or sitemap index. */
+export function sitemapLocs(xml) {
+  return [...xml.matchAll(/<loc>\s*([^<]*?)\s*<\/loc>/g)].map((m) => decodeEntities(m[1]));
+}
+
+/**
+ * Sitemap problems: a `<loc>` that is a not-found page, noindex, not its own canonical, outside
+ * `/{enabled}/` or not built; and every indexable page under `/{enabled}/` (not a not-found page,
+ * not noindex, its own canonical) that the sitemap leaves out. Keyed by the file to blame.
+ * @param {{ file: string, html: string }[]} pages dist-relative files with "/" separators
+ * @param {string[]} locs every page `<loc>` across the sitemap files
+ * @param {string} origin
+ * @param {readonly string[]} enabled
+ * @returns {Map<string, string[]>}
+ */
+export function sitemapErrors(pages, locs, origin, enabled, sitemapFile = "sitemap") {
+  /** @type {Map<string, string[]>} */
+  const errors = new Map();
+  const add = (file, message) => errors.set(file, [...(errors.get(file) ?? []), message]);
+  const inEnabled = (path) => enabled.some((code) => path.startsWith(`/${code}/`));
+  const byUrl = new Map(pages.map((p) => [new URL(pagePathFor(p.file), origin).href, p]));
+  const listed = new Set();
+
+  for (const loc of locs) {
+    listed.add(loc);
+    let url;
+    try {
+      url = new URL(loc);
+    } catch {
+      add(sitemapFile, `<loc> ${JSON.stringify(loc)} is not a URL`);
+      continue;
+    }
+    if (url.origin !== new URL(origin).origin || !inEnabled(url.pathname)) {
+      add(sitemapFile, `<loc> ${loc} is outside an enabled /{lang}/ directory`);
+      continue;
+    }
+    const page = byUrl.get(url.href);
+    if (!page) {
+      add(sitemapFile, `<loc> ${loc} has no built page`);
+      continue;
+    }
+    if (isNotFoundFile(page.file)) add(sitemapFile, `<loc> ${loc} is a not-found page`);
+    else if (isNoindex(page.html)) add(sitemapFile, `<loc> ${loc} is noindex`);
+    else if (canonicalOf(page.html) !== url.href) add(sitemapFile, `<loc> ${loc} is not its own canonical`);
+  }
+
+  for (const [url, page] of byUrl) {
+    if (!inEnabled(new URL(url).pathname) || isNotFoundFile(page.file) || isNoindex(page.html)) continue;
+    if (canonicalOf(page.html) !== url) continue;
+    if (!listed.has(url)) add(page.file, `indexable page ${url} is missing from the sitemap`);
+  }
+  return errors;
+}
+
+/** Every file under `dir` with the given extension, sorted, as dist-relative "/"-separated paths. */
+function filesWith(dir, ext) {
   return readdirSync(dir, { withFileTypes: true, recursive: true })
-    .filter((e) => e.isFile() && e.name.endsWith(".html"))
-    .map((e) => join(e.parentPath, e.name))
+    .filter((e) => e.isFile() && e.name.endsWith(ext))
+    .map((e) => relative(dir, join(e.parentPath, e.name)).split(sep).join("/"))
     .sort();
 }
 
 /**
  * Checks every built page under `distDir`.
  * @param {string} distDir
+ * @param {{ origin?: string, enabled?: readonly string[] }} [options]
  * @returns {{ files: number, failures: { file: string, errors: string[] }[] }}
  */
-export function checkDist(distDir) {
-  const files = htmlFiles(distDir);
-  const failures = [];
-  for (const file of files) {
-    const errors = disclaimerErrors(readFileSync(file, "utf8"));
-    if (errors.length > 0) failures.push({ file: relative(distDir, file), errors });
+export function checkDist(distDir, { origin = siteConfig.url, enabled = siteConfig.locales.enabled } = {}) {
+  const files = filesWith(distDir, ".html");
+  const pages = files.map((file) => ({ file, html: readFileSync(join(distDir, file), "utf8") }));
+  /** @type {Map<string, string[]>} */
+  const errors = new Map();
+  const add = (file, list) => {
+    if (list.length > 0) errors.set(file, [...(errors.get(file) ?? []), ...list]);
+  };
+  const exists = (file) => {
+    const full = join(distDir, ...file.split("/"));
+    return existsSync(full) && statSync(full).isFile();
+  };
+
+  for (const { file, html } of pages) {
+    add(file, disclaimerErrors(html));
+    add(file, brokenLinkErrors(html, pagePathFor(file), exists, origin));
+    add(file, h1Errors(html));
+    if (isMisplacedNotFound(file)) add(file, ["a not-found page must be built as {lang}/404.html"]);
   }
+  for (const [file, list] of titleErrors(pages)) add(file, list);
+
+  const sitemaps = filesWith(distDir, ".xml").filter((f) => /^sitemap-(?!index)[^/]*\.xml$/.test(f));
+  if (!exists("sitemap-index.xml")) {
+    add("sitemap-index.xml", ["missing"]);
+  } else {
+    const indexed = sitemapLocs(readFileSync(join(distDir, "sitemap-index.xml"), "utf8"));
+    for (const loc of indexed) {
+      let file;
+      try {
+        file = distFileFor(new URL(loc).pathname);
+      } catch {
+        add("sitemap-index.xml", [`<loc> ${JSON.stringify(loc)} is not a URL`]);
+        continue;
+      }
+      if (!sitemaps.includes(file)) add("sitemap-index.xml", [`lists ${loc}, which is not a built sitemap`]);
+    }
+  }
+  const locs = sitemaps.flatMap((f) => sitemapLocs(readFileSync(join(distDir, f), "utf8")));
+  for (const [file, list] of sitemapErrors(pages, locs, origin, enabled, sitemaps[0] ?? "sitemap-index.xml")) {
+    add(file, list);
+  }
+
+  const failures = [...errors.keys()].sort().map((file) => ({ file, errors: /** @type {string[]} */ (errors.get(file)) }));
   return { files: files.length, failures };
 }
 
@@ -143,9 +397,9 @@ if (isMain) {
     process.exit(1);
   }
   if (failures.length > 0) {
-    console.error(`check-dist: ${failures.length} of ${files} built pages fail the Disclaimer check:`);
-    for (const { file, errors } of failures) console.error(`  ${file}: ${errors.join("; ")}`);
+    console.error(`check-dist: ${failures.length} file(s) fail the built-site checks (${files} pages):`);
+    for (const { file, errors } of failures) for (const error of errors) console.error(`  ${file}: ${error}`);
     process.exit(1);
   }
-  console.log(`check-dist: all ${files} built pages end with the Disclaimer`);
+  console.log(`check-dist: all ${files} built pages pass (Disclaimer, links, one h1, unique titles, sitemap)`);
 }

@@ -349,16 +349,18 @@ test.describe("Language switcher", () => {
     await context.close();
   });
 
-  test("on the not-found page the links go to each language's Home", async ({ page }) => {
-    await page.goto("/404.html");
-    await expect(page.locator(".lang-switcher__menu a[hreflang=tr]")).toHaveAttribute("href", "/tr/");
-    await expect(page.locator(".lang-switcher__menu a[hreflang=en]")).toHaveAttribute("href", "/en/");
-    await expect(page.locator(".lang-notice")).toHaveCount(0);
+  test("on every not-found page the links go to each language's Home, with no notice", async ({ page }) => {
+    for (const path of ["/404.html", "/tr/404.html", "/en/404.html"]) {
+      await page.goto(path);
+      await expect(page.locator(".lang-switcher__menu a[hreflang=tr]"), path).toHaveAttribute("href", "/tr/");
+      await expect(page.locator(".lang-switcher__menu a[hreflang=en]"), path).toHaveAttribute("href", "/en/");
+      await expect(page.locator(".lang-notice"), path).toHaveCount(0);
+    }
   });
 
   test("at 320px with the menu open there is no sideways scroll", async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 640 });
-    for (const path of ["/tr/", "/en/", "/404.html"]) {
+    for (const path of ["/tr/", "/en/", "/404.html", "/tr/404.html", "/en/404.html"]) {
       await page.goto(path);
       await page.locator(".lang-switcher summary").click();
       await expect(page.locator(".lang-switcher__menu")).toBeVisible();

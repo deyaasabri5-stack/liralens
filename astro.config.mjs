@@ -1,7 +1,55 @@
 // @ts-check
+import { existsSync, readFileSync, readdirSync, renameSync, rmdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import { siteConfig } from "./site.config.ts";
+import { isSitemapPage } from "./src/lib/seo.ts";
+
+const DIST = fileURLToPath(new URL("./dist/", import.meta.url));
+
+/**
+ * Astro writes `src/pages/[lang]/404.astro` to `{lang}/404/index.html` (only the root 404 gets a
+ * `404.html` file). Cloudflare's `not_found_handling: "404-page"` looks for `{lang}/404.html`, so
+ * this moves each one there before the sitemap is written (Story 1.12).
+ * @returns {import("astro").AstroIntegration}
+ */
+function notFoundPages() {
+  return {
+    name: "lira-lens:not-found-pages",
+    hooks: {
+      "astro:build:done": ({ dir }) => {
+        const out = fileURLToPath(dir);
+        for (const entry of readdirSync(out, { withFileTypes: true })) {
+          if (!entry.isDirectory()) continue;
+          const nested = join(out, entry.name, "404");
+          const page = join(nested, "index.html");
+          if (!existsSync(page)) continue;
+          renameSync(page, join(out, entry.name, "404.html"));
+          rmdirSync(nested);
+        }
+      },
+    },
+  };
+}
+
+/**
+ * The built HTML for a page URL (`/x/` → `dist/x/index.html`), or `null`.
+ * @param {string} url
+ * @returns {string | null}
+ */
+function builtHtml(url) {
+  const { pathname } = new URL(url);
+  let decoded;
+  try {
+    decoded = decodeURIComponent(pathname);
+  } catch {
+    return null;
+  }
+  const file = join(DIST, decoded, pathname.endsWith("/") ? "index.html" : "");
+  return existsSync(file) && statSync(file).isFile() ? readFileSync(file, "utf8") : null;
+}
 
 // AD-1: static output, no adapter, no UI framework.
 export default defineConfig({
@@ -18,5 +66,11 @@ export default defineConfig({
   vite: {
     build: { assetsInlineLimit: 0 },
   },
-  integrations: [sitemap()],
+  integrations: [
+    notFoundPages(),
+    // Only enabled-locale Content Pages that are their own canonical and indexable: never `/`, a
+    // not-found page, a fallback page or anything outside /{enabled}/ (Story 1.12). It reads each
+    // page's built canonical; scripts/check-dist.mjs re-verifies the result.
+    sitemap({ filter: (url) => isSitemapPage(url, builtHtml(url)) }),
+  ],
 });

@@ -5,7 +5,7 @@ import { siteConfig } from "../../site.config";
 // The accessible page shell (Story 1.9): skip link, header + wordmark, the one Navigation bar,
 // main and footer, plus keyboard, reflow, sticky/fixed and axe checks on every page template.
 
-const PAGES = ["/tr/", "/en/", "/", "/404.html"] as const;
+const PAGES = ["/tr/", "/en/", "/", "/404.html", "/tr/404.html", "/en/404.html"] as const;
 const PHONE = { width: 375, height: 800 };
 const DESKTOP = { width: 1280, height: 800 };
 
@@ -15,6 +15,8 @@ const HOME_OF: Record<(typeof PAGES)[number], string> = {
   "/en/": "/en/",
   "/": `/${siteConfig.locales.default}/`,
   "/404.html": `/${siteConfig.locales.default}/`,
+  "/tr/404.html": "/tr/",
+  "/en/404.html": "/en/",
 };
 
 const FOCUS_RING = { light: "rgb(0, 121, 107)", dark: "rgb(77, 208, 190)" } as const;
@@ -35,12 +37,17 @@ async function expectNoAxeViolations(page: Page) {
   expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodes)`)).toEqual([]);
 }
 
-/** Language pages carry the switch-suggestion notice container between header and main (Story 1.10). */
+/**
+ * Language pages carry the switch-suggestion notice container between header and main (Story 1.10);
+ * not-found pages never do (Story 1.12).
+ */
 const BODY_ORDER: Record<(typeof PAGES)[number], string[]> = {
   "/tr/": ["a", "header", "div", "main", "footer"],
   "/en/": ["a", "header", "div", "main", "footer"],
   "/": ["a", "header", "main", "footer"],
   "/404.html": ["a", "header", "main", "footer"],
+  "/tr/404.html": ["a", "header", "main", "footer"],
+  "/en/404.html": ["a", "header", "main", "footer"],
 };
 
 for (const path of PAGES) {
@@ -291,7 +298,7 @@ test.describe("phone (375×800), no JavaScript", () => {
   test.use({ viewport: PHONE, javaScriptEnabled: false });
 
   test("root and not-found pages have no active nav item", async ({ page }) => {
-    for (const path of ["/", "/404.html"]) {
+    for (const path of ["/", "/404.html", "/tr/404.html", "/en/404.html"]) {
       await page.goto(path);
       await expect(page.locator("nav [aria-current]")).toHaveCount(0);
     }

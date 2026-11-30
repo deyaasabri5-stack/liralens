@@ -46,7 +46,7 @@ function footerOf(html: string): string {
 
 const renderBase = (slots: Record<string, string>) =>
   container.renderToString(Base, {
-    props: { lang: "en", title: "t" },
+    props: { lang: "en", pageTitle: "t", description: "d" },
     slots: { default: "<h1>x</h1>", ...slots },
     request: new Request("http://localhost/en/"),
   });

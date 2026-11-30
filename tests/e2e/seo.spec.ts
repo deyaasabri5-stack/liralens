@@ -1,0 +1,235 @@
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { siteConfig } from "../../site.config";
+
+// Story 1.12: titles, canonical, hreflang and OG on every page; the sitemap and robots.txt; the
+// localized not-found pages and, through `wrangler dev`, their HTTP 404 statuses.
+
+const SITE = siteConfig.url;
+/** The second Playwright webServer (playwright.config.ts): `wrangler dev` with not_found_handling. */
+const WRANGLER_ORIGIN = "http://127.0.0.1:8788";
+
+interface Expected {
+  title: string;
+  description: string;
+  lang: string;
+  /** `null` on noindex pages: no canonical, hreflang or og:url, and robots noindex. */
+  canonical: string | null;
+  hreflang: Record<string, string>;
+  ogLocale: string;
+  ogLocaleAlternates: string[];
+}
+
+const HREFLANG_HOMES = { tr: `${SITE}/tr/`, en: `${SITE}/en/`, "x-default": `${SITE}/` };
+const NF_TR = "Bu sayfa Lira Lens'te bulunamadı.";
+const NF_EN = "This page was not found on Lira Lens.";
+
+const PAGES: Record<string, Expected> = {
+  "/": {
+    title: "Lira Lens",
+    description: "Lira Lens, Türk lirasının değerini resmî kurlarla, kaynağı ve tarihiyle gösterir. Bir dil seçin.",
+    lang: "tr",
+    canonical: `${SITE}/`,
+    hreflang: HREFLANG_HOMES,
+    ogLocale: "tr_TR",
+    ogLocaleAlternates: ["en_GB"],
+  },
+  "/tr/": {
+    title: "Ana sayfa · Lira Lens",
+    description: "Türk lirasının bugünkü değeri: resmî kurlar, her biri kaynağı ve tarihiyle.",
+    lang: "tr",
+    canonical: `${SITE}/tr/`,
+    hreflang: HREFLANG_HOMES,
+    ogLocale: "tr_TR",
+    ogLocaleAlternates: ["en_GB"],
+  },
+  "/en/": {
+    title: "Home · Lira Lens",
+    description: "What the Turkish lira is worth today: official rates, each with its source and date.",
+    lang: "en",
+    canonical: `${SITE}/en/`,
+    hreflang: HREFLANG_HOMES,
+    ogLocale: "en_GB",
+    ogLocaleAlternates: ["tr_TR"],
+  },
+  "/404.html": {
+    title: "Sayfa bulunamadı / Page not found · Lira Lens",
+    description: NF_TR,
+    lang: "tr",
+    canonical: null,
+    hreflang: {},
+    ogLocale: "tr_TR",
+    ogLocaleAlternates: [],
+  },
+  "/tr/404.html": {
+    title: "Sayfa bulunamadı · Lira Lens",
+    description: NF_TR,
+    lang: "tr",
+    canonical: null,
+    hreflang: {},
+    ogLocale: "tr_TR",
+    ogLocaleAlternates: [],
+  },
+  "/en/404.html": {
+    title: "Page not found · Lira Lens",
+    description: NF_EN,
+    lang: "en",
+    canonical: null,
+    hreflang: {},
+    ogLocale: "en_GB",
+    ogLocaleAlternates: [],
+  },
+};
+
+/** On `/`, block the redirect script so the page stays put. */
+async function open(page: Page, path: string) {
+  if (path === "/") await page.route("**/_astro/index.astro_astro_type_script_*.js", (route) => route.abort());
+  return page.goto(path);
+}
+
+const meta = (page: Page, property: string) => page.locator(`head meta[property="${property}"]`);
+
+async function expectNoAxeViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodes)`)).toEqual([]);
+}
+
+for (const [path, want] of Object.entries(PAGES)) {
+  test(`${path}: title, description, canonical, hreflang, robots and OG`, async ({ page }) => {
+    await open(page, path);
+    await expect(page).toHaveTitle(want.title);
+    await expect(page.locator("head title")).toHaveCount(1);
+    await expect(page.locator("html")).toHaveAttribute("lang", want.lang);
+    await expect(page.locator('head meta[name="description"]')).toHaveAttribute("content", want.description);
+
+    const canonical = page.locator('head link[rel="canonical"]');
+    const alternates = await page
+      .locator("head link[rel=alternate][hreflang]")
+      .evaluateAll((els) => els.map((el) => [el.getAttribute("hreflang"), el.getAttribute("href")]));
+    expect(Object.fromEntries(alternates)).toEqual(want.hreflang);
+    if (want.canonical === null) {
+      await expect(canonical).toHaveCount(0);
+      await expect(page.locator('head meta[name="robots"]')).toHaveAttribute("content", "noindex");
+      await expect(meta(page, "og:url")).toHaveCount(0);
+    } else {
+      await expect(canonical).toHaveAttribute("href", want.canonical);
+      await expect(page.locator('head meta[name="robots"]')).toHaveCount(0);
+      await expect(meta(page, "og:url")).toHaveAttribute("content", want.canonical);
+    }
+
+    await expect(meta(page, "og:type")).toHaveAttribute("content", "website");
+    await expect(meta(page, "og:site_name")).toHaveAttribute("content", "Lira Lens");
+    await expect(meta(page, "og:title")).toHaveAttribute("content", want.title);
+    await expect(meta(page, "og:description")).toHaveAttribute("content", want.description);
+    await expect(meta(page, "og:locale")).toHaveAttribute("content", want.ogLocale);
+    const ogAlternates = await meta(page, "og:locale:alternate").evaluateAll((els) =>
+      els.map((el) => el.getAttribute("content")),
+    );
+    expect(ogAlternates).toEqual(want.ogLocaleAlternates);
+  });
+}
+
+test("the sitemap lists /tr/ and /en/ only", async ({ request }) => {
+  const index = await request.get("/sitemap-index.xml");
+  expect(index.status()).toBe(200);
+  const sitemaps = [...(await index.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!);
+  expect(sitemaps.length).toBeGreaterThan(0);
+  const locs: string[] = [];
+  for (const loc of sitemaps) {
+    expect(loc.startsWith(`${SITE}/`)).toBe(true);
+    const sitemap = await request.get(new URL(loc).pathname);
+    expect(sitemap.status()).toBe(200);
+    locs.push(...[...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!));
+  }
+  expect(locs.sort()).toEqual([`${SITE}/en/`, `${SITE}/tr/`]);
+});
+
+test("robots.txt allows everything and names the sitemap", async ({ request }) => {
+  const response = await request.get("/robots.txt");
+  expect(response.status()).toBe(200);
+  expect((await response.text()).trim().split("\n")).toEqual([
+    "User-agent: *",
+    "Allow: /",
+    `Sitemap: ${SITE}/sitemap-index.xml`,
+  ]);
+});
+
+const LOCALIZED_404 = [
+  { path: "/tr/404.html", lang: "tr", h1: "Sayfa bulunamadı", body: "Bu sayfa yok ya da kaldırıldı.", home: "Ana sayfa", href: "/tr/" },
+  { path: "/en/404.html", lang: "en", h1: "Page not found", body: "This page doesn't exist or was removed.", home: "Home", href: "/en/" },
+] as const;
+
+test.describe("not-found pages", () => {
+  for (const nf of LOCALIZED_404) {
+    test(`${nf.path}: h1, text and Home link`, async ({ page }) => {
+      await page.goto(nf.path);
+      await expect(page.locator("html")).toHaveAttribute("lang", nf.lang);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(nf.h1);
+      await expect(page.locator("main p").first()).toHaveText(nf.body);
+      await expect(page.getByRole("main").getByRole("link", { name: nf.home, exact: true })).toHaveAttribute("href", nf.href);
+      await expect(page.locator(".lang-notice")).toHaveCount(0);
+    });
+  }
+
+  test("/404.html: Turkish h1 and text, the English text, then a link to each Home", async ({ page }) => {
+    await page.goto("/404.html");
+    await expect(page.locator("html")).toHaveAttribute("lang", "tr");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sayfa bulunamadı");
+    const paragraphs = page.locator("main > p");
+    await expect(paragraphs).toHaveText(["Bu sayfa yok ya da kaldırıldı.", "This page doesn't exist or was removed."]);
+    await expect(paragraphs.nth(1)).toHaveAttribute("lang", "en");
+    const links = page.locator("main a");
+    await expect(links).toHaveCount(2);
+    for (const [i, code] of (["tr", "en"] as const).entries()) {
+      await expect(links.nth(i)).toHaveAttribute("href", `/${code}/`);
+      await expect(links.nth(i)).toHaveAttribute("hreflang", code);
+      await expect(links.nth(i)).toHaveAttribute("lang", code);
+    }
+  });
+
+  for (const path of ["/404.html", "/tr/404.html", "/en/404.html"]) {
+    for (const scheme of ["light", "dark"] as const) {
+      test(`${path} has no WCAG 2.1 A/AA violations in ${scheme} mode`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.goto(path);
+        await expectNoAxeViolations(page);
+      });
+    }
+
+    test(`${path} has no sideways scroll at 320px`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.goto(path);
+      const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+    });
+  }
+});
+
+// Cloudflare's `not_found_handling: "404-page"` (wrangler.jsonc) serves the nearest ancestor
+// 404.html with status 404. `wrangler dev` applies it locally; astro preview does not.
+test.describe("HTTP 404 through wrangler dev", () => {
+  const CASES = [
+    { path: "/tr/foo/", title: "Sayfa bulunamadı · Lira Lens", lang: "tr" },
+    { path: "/en/foo/", title: "Page not found · Lira Lens", lang: "en" },
+    { path: "/ar/", title: "Sayfa bulunamadı / Page not found · Lira Lens", lang: "tr" },
+    { path: "/ru/", title: "Sayfa bulunamadı / Page not found · Lira Lens", lang: "tr" },
+    { path: "/foo", title: "Sayfa bulunamadı / Page not found · Lira Lens", lang: "tr" },
+  ] as const;
+
+  for (const c of CASES) {
+    test(`${c.path} → 404 with the ${c.lang === "tr" && c.title.includes("/") ? "root" : c.lang} not-found page`, async ({ page }) => {
+      const response = await page.goto(`${WRANGLER_ORIGIN}${c.path}`);
+      expect(response?.status()).toBe(404);
+      await expect(page).toHaveTitle(c.title);
+      await expect(page.locator("html")).toHaveAttribute("lang", c.lang);
+    });
+  }
+
+  test("a real page is still 200", async ({ page }) => {
+    const response = await page.goto(`${WRANGLER_ORIGIN}/en/`);
+    expect(response?.status()).toBe(200);
+  });
+});

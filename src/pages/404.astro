@@ -1,18 +1,41 @@
 ---
-// Placeholder not-found page. Localized /{lang}/404 pages arrive in Story 1.12.
-// It links to the root language picker ("/"), which is not a per-language address.
+// Root not-found page (Story 1.12), served by Cloudflare (`not_found_handling: "404-page"`) for any
+// address outside an enabled /{lang}/ directory (`/foo`, `/ar/`, `/ru/`). The default language
+// leads; every other enabled language's line follows in its own language, then a link to each
+// language's Home. The title names every language so it stays unique among built pages.
+// noindex, no canonical or hreflang, never in the sitemap.
 import Base from "../layouts/Base.astro";
 import { siteConfig } from "../../site.config";
 import { enabledLocales } from "../i18n/locales";
 import { t } from "../i18n/t";
+import { homePath } from "../lib/routes";
 
 const lang = siteConfig.locales.default;
-const others = enabledLocales().filter((l) => l.code !== lang);
+const locales = enabledLocales();
+const others = locales.filter((l) => l.code !== lang);
+// "Sayfa bulunamadı / Page not found", default language first.
+const title = [lang, ...others.map((l) => l.code)].map((code) => t(code, "NotFound.title")).join(" / ");
 ---
 
-<Base lang={lang} title={t(lang, "Site.name")} currentPath={null}>
-  <h1>{t(lang, "Site.name")}</h1>
-  <p>{t(lang, "NotFound.pageNotFound")}</p>
-  {others.map((l) => <p lang={l.code} dir={l.dir}>{t(l.code, "NotFound.pageNotFound")}</p>)}
-  <p><a href="/">{t(lang, "Site.name")}</a></p>
+<Base lang={lang} pageTitle={title} description={t(lang, "Seo.notFoundDescription")} currentPath={null} notFound>
+  <h1>{t(lang, "NotFound.title")}</h1>
+  <p>{t(lang, "NotFound.body")}</p>
+  {
+    others.map((l) => (
+      <p lang={l.code} dir={l.dir}>
+        {t(l.code, "NotFound.body")}
+      </p>
+    ))
+  }
+  <ul>
+    {
+      locales.map((l) => (
+        <li>
+          <a href={homePath(l.code)} hreflang={l.code} lang={l.code} dir={l.dir}>
+            {t(l.code, "Nav.home")}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
 </Base>

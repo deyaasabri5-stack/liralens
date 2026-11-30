@@ -12,7 +12,13 @@ import { homePath } from "../lib/routes";
 const lang = siteConfig.locales.default;
 ---
 
-<Base lang={lang} title={t(lang, "Site.name")} currentPath={null} languageSwitcher={false}>
+<Base
+  lang={lang}
+  pageTitle={null}
+  description={t(lang, "Seo.rootDescription")}
+  currentPath={null}
+  languageSwitcher={false}
+>
   <h1>{t(lang, "Site.name")}</h1>
   <ul>
     {

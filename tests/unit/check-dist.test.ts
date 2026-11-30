@@ -4,7 +4,23 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { checkDist, disclaimerErrors } from "../../scripts/check-dist.mjs";
+import {
+  brokenLinkErrors,
+  canonicalOf,
+  checkDist,
+  disclaimerErrors,
+  distFileFor,
+  h1Errors,
+  internalLinks,
+  isMisplacedNotFound,
+  isNoindex,
+  isNotFoundFile,
+  pagePathFor,
+  sitemapErrors,
+  sitemapLocs,
+  titleErrors,
+  titleOf,
+} from "../../scripts/check-dist.mjs";
 
 const CLI = fileURLToPath(new URL("../../scripts/check-dist.mjs", import.meta.url));
 
@@ -82,6 +98,162 @@ describe("disclaimerErrors() edge cases", () => {
   });
 });
 
+const ORIGIN = "https://example.test";
+const ENABLED = ["tr", "en"] as const;
+
+describe("internalLinks() and brokenLinkErrors()", () => {
+  const html = (body: string, head = "") => `<html><head>${head}</head><body>${body}</body></html>`;
+  const files = new Set(["index.html", "en/index.html", "tr/index.html", "_astro/a.js", "_astro/b.css", "img/x.png", "404.html"]);
+  const exists = (f: string) => files.has(f);
+
+  it("follows a[href], link[href], script[src] and img[src]; strips fragments and queries", () => {
+    const links = internalLinks(
+      html(
+        `<a href="/en/#top">a</a><a href="/tr/?q=1&amp;x=2">b</a><img src="../img/x.png"><a href="${ORIGIN}/">c</a>`,
+        `<link rel="stylesheet" href="/_astro/b.css"><script type="module" src="/_astro/a.js"></script>`,
+      ),
+      "/en/",
+      ORIGIN,
+    );
+    expect(links.map((l) => l.path)).toEqual(["/_astro/b.css", "/_astro/a.js", "/en/", "/tr/", "/img/x.png", "/"]);
+  });
+
+  it("skips external, protocol-relative, mailto, data and fragment-only addresses", () => {
+    const body = `<a href="https://other.test/x/">x</a><a href="//cdn.test/y.js">y</a><a href="mailto:a@b.c">m</a>` +
+      `<img src="data:image/png;base64,AA"><a href="#main">skip</a><a href="tel:+90">t</a>`;
+    expect(internalLinks(html(body), "/en/", ORIGIN)).toEqual([]);
+  });
+
+  it("passes when every address maps to a file", () => {
+    const body = `<a href="/en/">a</a><a href="/404.html">n</a><a href="index.html">rel</a>`;
+    expect(brokenLinkErrors(html(body), "/en/", exists, ORIGIN)).toEqual([]);
+  });
+
+  it("names each broken address once", () => {
+    const body = `<a href="/en/nope/">a</a><a href="/en/nope/">again</a><img src="/img/y.png"><a href="${ORIGIN}/ru/">r</a>`;
+    expect(brokenLinkErrors(html(body, `<script src="/_astro/gone.js"></script>`), "/en/", exists, ORIGIN)).toEqual([
+      'broken internal link "/_astro/gone.js" (no _astro/gone.js in dist)',
+      'broken internal link "/en/nope/" (no en/nope/index.html in dist)',
+      'broken internal link "/img/y.png" (no img/y.png in dist)',
+      `broken internal link "${ORIGIN}/ru/" (no ru/index.html in dist)`,
+    ]);
+  });
+
+  it("maps paths to dist files", () => {
+    expect(distFileFor("/")).toBe("index.html");
+    expect(distFileFor("/x/")).toBe("x/index.html");
+    expect(distFileFor("/tr/404.html")).toBe("tr/404.html");
+    expect(pagePathFor("index.html")).toBe("/");
+    expect(pagePathFor("en/index.html")).toBe("/en/");
+    expect(pagePathFor("tr/404.html")).toBe("/tr/404.html");
+  });
+});
+
+describe("h1Errors()", () => {
+  it("passes with exactly one h1", () => {
+    expect(h1Errors("<body><h1>a</h1><h2>b</h2></body>")).toEqual([]);
+  });
+
+  it("fails with none or two", () => {
+    expect(h1Errors("<body><h2>b</h2></body>")).toEqual(["expected exactly one <h1>, found 0"]);
+    expect(h1Errors("<body><h1>a</h1><section><h1>b</h1></section></body>")).toEqual([
+      "expected exactly one <h1>, found 2",
+    ]);
+  });
+
+  it("ignores h1 markup in comments and scripts", () => {
+    expect(h1Errors(`<body><!-- <h1>x</h1> --><script>"<h1>"</script><h1>a</h1></body>`)).toEqual([]);
+  });
+});
+
+describe("titleOf() and titleErrors()", () => {
+  const withTitle = (title: string) => `<html><head><title>${title}</title></head><body></body></html>`;
+
+  it("reads the title text with entities decoded", () => {
+    expect(titleOf(withTitle("Rate · USD/TRY &amp; more"))).toBe("Rate · USD/TRY & more");
+    expect(titleOf("<html></html>")).toBeNull();
+  });
+
+  it("passes when titles are unique", () => {
+    expect(titleErrors([{ file: "a.html", html: withTitle("A") }, { file: "b.html", html: withTitle("B") }]).size).toBe(0);
+  });
+
+  it("names every file sharing a title, and pages without one", () => {
+    const errors = titleErrors([
+      { file: "a.html", html: withTitle("Lira Lens") },
+      { file: "b.html", html: withTitle("Lira Lens") },
+      { file: "c.html", html: withTitle("C") },
+      { file: "d.html", html: "<html></html>" },
+    ]);
+    expect(Object.fromEntries(errors)).toEqual({
+      "a.html": ['duplicate <title> "Lira Lens" (also b.html)'],
+      "b.html": ['duplicate <title> "Lira Lens" (also a.html)'],
+      "d.html": ["no <title>"],
+    });
+  });
+});
+
+describe("sitemapErrors()", () => {
+  const head = (extra: string) => `<html><head>${extra}</head><body></body></html>`;
+  const self = (path: string) => head(`<link rel="canonical" href="${ORIGIN}${path}">`);
+  const NOINDEX = head(`<meta name="robots" content="noindex">`);
+  const pages = [
+    { file: "index.html", html: self("/") },
+    { file: "tr/index.html", html: self("/tr/") },
+    { file: "en/index.html", html: self("/en/") },
+    { file: "en/x/index.html", html: self("/tr/x/") },
+    { file: "en/hidden/index.html", html: NOINDEX },
+    { file: "404.html", html: NOINDEX },
+    { file: "tr/404.html", html: NOINDEX },
+  ];
+
+  it("reads canonical, noindex and <loc>", () => {
+    expect(canonicalOf(self("/en/"))).toBe(`${ORIGIN}/en/`);
+    expect(canonicalOf(head(""))).toBeNull();
+    expect(isNoindex(NOINDEX)).toBe(true);
+    expect(isNoindex(self("/en/"))).toBe(false);
+    expect(sitemapLocs(`<urlset><url><loc>${ORIGIN}/tr/</loc></url><url><loc> ${ORIGIN}/en/ </loc></url></urlset>`)).toEqual([
+      `${ORIGIN}/tr/`,
+      `${ORIGIN}/en/`,
+    ]);
+  });
+
+  it("passes when it lists exactly the indexable Content Pages", () => {
+    expect(sitemapErrors(pages, [`${ORIGIN}/tr/`, `${ORIGIN}/en/`], ORIGIN, ENABLED).size).toBe(0);
+  });
+
+  it("fails on a 404, noindex, non-self-canonical, /ar/·/ru/, root or unbuilt <loc>", () => {
+    const locs = [
+      `${ORIGIN}/tr/`,
+      `${ORIGIN}/en/`,
+      `${ORIGIN}/tr/404.html`,
+      `${ORIGIN}/en/hidden/`,
+      `${ORIGIN}/en/x/`,
+      `${ORIGIN}/ar/`,
+      `${ORIGIN}/ru/`,
+      `${ORIGIN}/`,
+      `${ORIGIN}/en/gone/`,
+    ];
+    expect(Object.fromEntries(sitemapErrors(pages, locs, ORIGIN, ENABLED, "sitemap-0.xml"))).toEqual({
+      "sitemap-0.xml": [
+        `<loc> ${ORIGIN}/tr/404.html is a not-found page`,
+        `<loc> ${ORIGIN}/en/hidden/ is noindex`,
+        `<loc> ${ORIGIN}/en/x/ is not its own canonical`,
+        `<loc> ${ORIGIN}/ar/ is outside an enabled /{lang}/ directory`,
+        `<loc> ${ORIGIN}/ru/ is outside an enabled /{lang}/ directory`,
+        `<loc> ${ORIGIN}/ is outside an enabled /{lang}/ directory`,
+        `<loc> ${ORIGIN}/en/gone/ has no built page`,
+      ],
+    });
+  });
+
+  it("fails when an indexable page is missing", () => {
+    expect(Object.fromEntries(sitemapErrors(pages, [`${ORIGIN}/tr/`], ORIGIN, ENABLED))).toEqual({
+      "en/index.html": [`indexable page ${ORIGIN}/en/ is missing from the sitemap`],
+    });
+  });
+});
+
 describe("checkDist() and the CLI", () => {
   let dir: string | undefined;
   afterEach(() => {
@@ -98,26 +270,126 @@ describe("checkDist() and the CLI", () => {
     return dir;
   }
 
+  /** A page that passes every check: one h1, its own title and canonical, assets that exist. */
+  const good = (title: string, path: string | null, extra = "") =>
+    page(DISCLAIMER, `<h1>${title}</h1>${extra}`)
+      .replace("<title>x</title>", `<title>${title}</title>${path === null ? `<meta name="robots" content="noindex">` : `<link rel="canonical" href="${siteUrl}${path}">`}`);
+  const siteUrl = "https://lira-lens.workers.dev";
+  const sitemapFiles = (...paths: string[]) => ({
+    "sitemap-index.xml": `<sitemapindex><sitemap><loc>${siteUrl}/sitemap-0.xml</loc></sitemap></sitemapindex>`,
+    "sitemap-0.xml": `<urlset>${paths.map((p) => `<url><loc>${siteUrl}${p}</loc></url>`).join("")}</urlset>`,
+  });
+  const ASSETS = { "a.js": "", "x.png": "" };
+
   it("lists every failing file", () => {
-    const root = fixture({ "en/index.html": page(DISCLAIMER), "tr/index.html": page(""), "404.html": page(`${DISCLAIMER}<p>x</p>`) });
+    const root = fixture({
+      ...ASSETS,
+      ...sitemapFiles("/en/", "/tr/"),
+      "en/index.html": good("En", "/en/"),
+      "tr/index.html": good("Tr", "/tr/").replace(DISCLAIMER, ""),
+      "404.html": good("Nf", null).replace(DISCLAIMER, `${DISCLAIMER}<p>x</p>`),
+    });
     expect(checkDist(root)).toEqual({
       files: 3,
       failures: [
         { file: "404.html", errors: ["the Disclaimer is not the last element of the <footer>"] },
-        { file: join("tr", "index.html"), errors: ["expected exactly one [data-disclaimer], found 0"] },
+        { file: "tr/index.html", errors: ["expected exactly one [data-disclaimer], found 0"] },
       ],
     });
     const run = spawnSync(process.execPath, [CLI, root], { encoding: "utf8" });
     expect(run.status).toBe(1);
-    expect(run.stderr).toContain("2 of 3 built pages fail");
-    expect(run.stderr).toContain(join("tr", "index.html"));
+    expect(run.stderr).toContain("2 file(s) fail");
+    expect(run.stderr).toContain("tr/index.html");
+  });
+
+  it("fails the build naming the file for a broken link, two h1s or a duplicate title", () => {
+    const root = fixture({
+      ...ASSETS,
+      ...sitemapFiles("/en/", "/tr/"),
+      "index.html": good("Root", "/", `<a href="/en/nope/">x</a>`),
+      "en/index.html": good("Same", "/en/", "<h1>again</h1>"),
+      "tr/index.html": good("Same", "/tr/"),
+    });
+    const run = spawnSync(process.execPath, [CLI, root], { encoding: "utf8" });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('index.html: broken internal link "/en/nope/"');
+    expect(run.stderr).toContain("en/index.html: expected exactly one <h1>, found 2");
+    expect(run.stderr).toContain('en/index.html: duplicate <title> "Same" (also tr/index.html)');
+    expect(run.stderr).toContain('tr/index.html: duplicate <title> "Same" (also en/index.html)');
+  });
+
+  it("fails on sitemap problems and a {lang}/404/index.html page", () => {
+    const root = fixture({
+      ...ASSETS,
+      ...sitemapFiles("/en/", "/en/404/"),
+      "en/index.html": good("En", "/en/"),
+      "tr/index.html": good("Tr", "/tr/"),
+      "en/404/index.html": good("Nf", null),
+    });
+    expect(checkDist(root).failures).toEqual([
+      { file: "en/404/index.html", errors: ["a not-found page must be built as {lang}/404.html"] },
+      { file: "sitemap-0.xml", errors: [`<loc> ${siteUrl}/en/404/ is noindex`] },
+      { file: "tr/index.html", errors: [`indexable page ${siteUrl}/tr/ is missing from the sitemap`] },
+    ]);
+  });
+
+  it("fails when the index lists a sitemap that was not built, or a <loc> that is not a URL", () => {
+    const files = sitemapFiles("/en/");
+    const root = fixture({
+      ...ASSETS,
+      ...files,
+      "sitemap-index.xml": files["sitemap-index.xml"].replace(
+        "</sitemapindex>",
+        `<sitemap><loc>${siteUrl}/sitemap-1.xml</loc></sitemap><sitemap><loc>not a url</loc></sitemap></sitemapindex>`,
+      ),
+      "en/index.html": good("En", "/en/"),
+    });
+    expect(checkDist(root).failures).toEqual([
+      {
+        file: "sitemap-index.xml",
+        errors: [`lists ${siteUrl}/sitemap-1.xml, which is not a built sitemap`, '<loc> "not a url" is not a URL'],
+      },
+    ]);
+  });
+
+  it("treats only top-level 404 files as not-found pages", () => {
+    expect(isNotFoundFile("404.html")).toBe(true);
+    expect(isNotFoundFile("tr/404.html")).toBe(true);
+    expect(isNotFoundFile("tr/x/404.html")).toBe(false);
+    expect(isMisplacedNotFound("en/404/index.html")).toBe(true);
+    expect(isMisplacedNotFound("tr/x/404/index.html")).toBe(false);
+    expect(isMisplacedNotFound("404/index.html")).toBe(false);
+  });
+
+  it("does not flag a deeper …/404/ content page", () => {
+    const root = fixture({
+      ...ASSETS,
+      ...sitemapFiles("/en/", "/en/x/404/"),
+      "en/index.html": good("En", "/en/"),
+      "en/x/404/index.html": good("Deep", "/en/x/404/"),
+    });
+    expect(checkDist(root).failures).toEqual([]);
+  });
+
+  it("fails without a sitemap index", () => {
+    const root = fixture({ ...ASSETS, "en/index.html": good("En", "/en/") });
+    expect(checkDist(root).failures).toEqual([
+      { file: "en/index.html", errors: [`indexable page ${siteUrl}/en/ is missing from the sitemap`] },
+      { file: "sitemap-index.xml", errors: ["missing"] },
+    ]);
   });
 
   it("exits 0 when every page passes, and 1 when there are no pages", () => {
-    const root = fixture({ "index.html": page(DISCLAIMER), "en/index.html": page(DISCLAIMER), "sitemap-index.xml": "<x/>" });
+    const root = fixture({
+      ...ASSETS,
+      ...sitemapFiles("/en/"),
+      "index.html": good("Root", "/"),
+      "en/index.html": good("En", "/en/"),
+    });
     const ok = spawnSync(process.execPath, [CLI, root], { encoding: "utf8" });
+    expect(ok.stderr).toBe("");
     expect(ok.status).toBe(0);
-    expect(ok.stdout).toContain("all 2 built pages");
+    expect(ok.stdout).toContain("all 2 built pages pass");
     rmSync(root, { recursive: true, force: true });
     const empty = fixture({ "a.txt": "x" });
     expect(spawnSync(process.execPath, [CLI, empty], { encoding: "utf8" }).status).toBe(1);

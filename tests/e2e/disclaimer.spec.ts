@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 // Story 1.11: the SPK "genel niteliktedir" Disclaimer is the last element of every page.
 
-const PAGES = ["/tr/", "/en/", "/", "/404.html"] as const;
+const PAGES = ["/tr/", "/en/", "/", "/404.html", "/tr/404.html", "/en/404.html"] as const;
 const TR_LEAD = "Burada yer alan bilgiler genel niteliktedir.";
 const EN_LEAD = "The information here is general in nature.";
 

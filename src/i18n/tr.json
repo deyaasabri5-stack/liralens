@@ -1,7 +1,8 @@
 {
   "Site.name": "Lira Lens",
   "Placeholder.comingSoon": "Lira Lens, resmî kurları kaynağı ve tarihiyle göstermek için yakında burada olacak.",
-  "NotFound.pageNotFound": "Aradığınız sayfa bulunamadı.",
+  "NotFound.title": "Sayfa bulunamadı",
+  "NotFound.body": "Bu sayfa yok ya da kaldırıldı.",
   "Shell.skipToContent": "İçeriğe geç",
   "Nav.main": "Ana menü",
   "Nav.home": "Ana sayfa",
@@ -12,5 +13,8 @@
   "TranslationNotice.showOther": "{language} gösteriliyor.",
   "LanguageName.tr": "Türkçe",
   "LanguageName.en": "İngilizce",
-  "Disclaimer.label": "Yasal uyarı"
+  "Disclaimer.label": "Yasal uyarı",
+  "Seo.homeDescription": "Türk lirasının bugünkü değeri: resmî kurlar, her biri kaynağı ve tarihiyle.",
+  "Seo.rootDescription": "Lira Lens, Türk lirasının değerini resmî kurlarla, kaynağı ve tarihiyle gösterir. Bir dil seçin.",
+  "Seo.notFoundDescription": "Bu sayfa Lira Lens'te bulunamadı."
 }

@@ -1,0 +1,40 @@
+---
+// The SEO head (Story 1.12): the only place that emits <title>, the meta description, the
+// canonical link, hreflang alternates, robots noindex and the Open Graph tags. Built by the pure
+// src/lib/seo.ts; Base.astro renders it inside <head>.
+import type { Locale } from "../../site.config";
+import { t } from "../i18n/t";
+import { pageTitle, seoHead } from "../lib/seo";
+
+interface Props {
+  lang: Locale;
+  /** The page part of the title; `null` gives just "Lira Lens". */
+  pageTitle: string | null;
+  /** The currency pair part of the title, e.g. "USD/TRY". */
+  pair?: string | undefined;
+  description: string;
+  /** The page's own root-relative path. */
+  path: string;
+  /** Languages the page is published in natively. */
+  natives: readonly string[];
+  shownLang?: Locale | undefined;
+  noindex?: boolean | undefined;
+}
+
+const { lang, pair, description, path, natives, shownLang, noindex } = Astro.props;
+const title = pageTitle(lang, Astro.props.pageTitle, pair);
+const head = seoHead({ path, lang, natives, shownLang, noindex });
+---
+
+<title>{title}</title>
+<meta name="description" content={description} />
+{noindex && <meta name="robots" content="noindex" />}
+{head.canonical !== null && <link rel="canonical" href={head.canonical} />}
+{head.alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content={t(lang, "Site.name")} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+{head.ogUrl !== null && <meta property="og:url" content={head.ogUrl} />}
+<meta property="og:locale" content={head.ogLocale} />
+{head.ogLocaleAlternates.map((l) => <meta property="og:locale:alternate" content={l} />)}

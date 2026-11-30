@@ -1,7 +1,8 @@
 {
   "Site.name": "Lira Lens",
   "Placeholder.comingSoon": "Lira Lens will soon be here to show official lira rates, each with its source and date.",
-  "NotFound.pageNotFound": "The page you are looking for was not found.",
+  "NotFound.title": "Page not found",
+  "NotFound.body": "This page doesn't exist or was removed.",
   "Shell.skipToContent": "Skip to content",
   "Nav.main": "Main",
   "Nav.home": "Home",
@@ -12,5 +13,8 @@
   "TranslationNotice.showOther": "Showing {language}.",
   "LanguageName.tr": "Turkish",
   "LanguageName.en": "English",
-  "Disclaimer.label": "Disclaimer"
+  "Disclaimer.label": "Disclaimer",
+  "Seo.homeDescription": "What the Turkish lira is worth today: official rates, each with its source and date.",
+  "Seo.rootDescription": "Lira Lens shows what the Turkish lira is worth, with official rates and their sources and dates. Choose a language.",
+  "Seo.notFoundDescription": "This page was not found on Lira Lens."
 }

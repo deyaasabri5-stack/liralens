@@ -15,7 +15,7 @@ interface Props {
 const { lang } = Astro.props;
 ---
 
-<Base lang={lang} title={t(lang, "Site.name")}>
+<Base lang={lang} pageTitle={t(lang, "Nav.home")} description={t(lang, "Seo.homeDescription")}>
   <h1>{t(lang, "Site.name")}</h1>
   <p>{t(lang, "Placeholder.comingSoon")}</p>
 </Base>

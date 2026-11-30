@@ -1,0 +1,27 @@
+---
+// Localized not-found page (Story 1.12). Astro builds it to /{lang}/404/index.html; the
+// `notFoundPages` integration in astro.config.mjs moves it to /{lang}/404.html, which Cloudflare
+// (`not_found_handling: "404-page"`) serves with status 404 for unknown addresses under /{lang}/.
+// noindex, no canonical or hreflang, never in the sitemap; the Language switcher goes to each Home.
+import type { GetStaticPaths } from "astro";
+import Base from "../../layouts/Base.astro";
+import { enabledLocales } from "../../i18n/locales";
+import { t } from "../../i18n/t";
+import { homePath } from "../../lib/routes";
+import type { Locale } from "../../../site.config";
+
+export const getStaticPaths = (() =>
+  enabledLocales().map(({ code }) => ({ params: { lang: code }, props: { lang: code } }))) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+---
+
+<Base lang={lang} pageTitle={t(lang, "NotFound.title")} description={t(lang, "Seo.notFoundDescription")} currentPath={null} notFound>
+  <h1>{t(lang, "NotFound.title")}</h1>
+  <p>{t(lang, "NotFound.body")}</p>
+  <p><a href={homePath(lang)}>{t(lang, "Nav.home")}</a></p>
+</Base>

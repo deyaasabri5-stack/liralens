@@ -1,16 +1,17 @@
 ---
-// Base document for every page: sets <html lang dir>, the meta tags and the title, and renders the
+// Base document for every page: sets <html lang dir>, the SEO head (Story 1.12) and renders the
 // accessible page shell (Story 1.9): skip link, header (wordmark + Navigation bar + Language
 // switcher), the switch-suggestion notice on /{lang}/ pages (Story 1.10), main, footer.
 // Pages put their content in the default slot (never their own <main>) and any footer content in the
 // "footer" slot; the Disclaimer (Story 1.11) always follows it as the footer's last element.
-// The SEO head (canonical, hreflang, OG) arrives in Story 1.12.
+// Pages never write <title> or meta tags themselves: <SeoHead> builds them from the props below.
 import type { Locale } from "../../site.config";
-import { dirOf } from "../i18n/locales";
+import { dirOf, enabledLocales } from "../i18n/locales";
 import { t } from "../i18n/t";
 import { pathLocale } from "../lib/routes";
 import Disclaimer from "../components/Disclaimer.astro";
 import LanguageNotice from "../components/LanguageNotice.astro";
+import SeoHead from "../components/SeoHead.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import "../styles/tokens.css";
 import "../styles/global.css";
@@ -18,8 +19,22 @@ import "../styles/global.css";
 interface Props {
   /** An enabled language: the shell builds its links with src/lib/routes.ts. */
   lang: Locale;
-  title: string;
-  description?: string;
+  /** The page part of the title ("Page · Pair · Lira Lens"); `null` gives just "Lira Lens". */
+  pageTitle: string | null;
+  /** The currency pair part of the title, e.g. "USD/TRY". */
+  pair?: string;
+  description: string;
+  /** Languages this page is published in natively (hreflang). Default: every enabled language. */
+  natives?: readonly Locale[];
+  /** The language the main content is shown in when it falls back to another one. */
+  shownLang?: Locale;
+  /** Keeps the page out of search: robots noindex, no canonical, hreflang or og:url. */
+  noindex?: boolean;
+  /**
+   * A not-found page: implies `noindex`, shows no switch-suggestion notice, and the Language
+   * switcher links go to each language's Home.
+   */
+  notFound?: boolean;
   /**
    * The page's own path, for the Navigation bar's aria-current. Defaults to `Astro.url.pathname`;
    * pages that match no item (the root picker, the not-found page) pass `null`.
@@ -29,12 +44,18 @@ interface Props {
   languageSwitcher?: boolean;
 }
 
-const { lang, title, description } = Astro.props;
+const { lang, pair, description, shownLang } = Astro.props;
+const notFound = Astro.props.notFound === true;
+const noindex = notFound || Astro.props.noindex === true;
+const natives = Astro.props.natives ?? enabledLocales().map((l) => l.code);
 const dir = dirOf(lang);
 const currentPath = Astro.props.currentPath === null ? undefined : (Astro.props.currentPath ?? Astro.url.pathname);
 const pagePath = Astro.url.pathname;
-// The switch-suggestion notice belongs only to /{lang}/ pages (not `/` or the root 404 page).
-const showNotice = pathLocale(pagePath) !== null;
+// The switch-suggestion notice belongs only to /{lang}/ pages (not `/` or any not-found page).
+const showNotice = !notFound && pathLocale(pagePath) !== null;
+// On not-found pages the switcher gets a path with no per-language twin, so alternatePath() gives
+// each language's Home.
+const switcherPath = Astro.props.languageSwitcher === false ? null : notFound ? "/" : pagePath;
 ---
 
 <!doctype html>
@@ -42,12 +63,20 @@ const showNotice = pathLocale(pagePath) !== null;
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {description && <meta name="description" content={description} />}
-    <title>{title}</title>
+    <SeoHead
+      lang={lang}
+      pageTitle={Astro.props.pageTitle}
+      pair={pair}
+      description={description}
+      path={pagePath}
+      natives={natives}
+      shownLang={shownLang}
+      noindex={noindex}
+    />
   </head>
   <body>
     <a class="skip-link" href="#main">{t(lang, "Shell.skipToContent")}</a>
-    <SiteHeader lang={lang} currentPath={currentPath} switcherPath={Astro.props.languageSwitcher === false ? null : pagePath} />
+    <SiteHeader lang={lang} currentPath={currentPath} switcherPath={switcherPath} />
     {showNotice && <LanguageNotice lang={lang} pagePath={pagePath} />}
     <main id="main" tabindex="-1" class="shell-width">
       <slot />

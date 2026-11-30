@@ -20,9 +20,10 @@ async function expectNoAxeViolations(page: Page) {
 /** The exact visible placeholder sentence per language. Enabling a locale requires adding its line here. */
 const SENTENCES: Record<string, string> = { tr: TR_SENTENCE, en: EN_SENTENCE };
 const NOT_FOUND: Record<string, string> = {
-  tr: "Aradığınız sayfa bulunamadı.",
-  en: "The page you are looking for was not found.",
+  tr: "Bu sayfa yok ya da kaldırıldı.",
+  en: "This page doesn't exist or was removed.",
 };
+const HOME_TITLES: Record<string, string> = { tr: "Ana sayfa · Lira Lens", en: "Home · Lira Lens" };
 const NATIVE_NAMES: Record<string, string> = { tr: "Türkçe", en: "English" };
 
 /** `table[lang]`, failing loudly when an enabled locale has no expected value yet. */
@@ -42,7 +43,7 @@ for (const { path, lang, dir } of pages) {
       expect(response?.status()).toBe(200);
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await expect(page.locator("html")).toHaveAttribute("dir", dir);
-      await expect(page).toHaveTitle("Lira Lens");
+      await expect(page).toHaveTitle(expected(HOME_TITLES, lang));
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lira Lens");
       await expect(page.locator("main p")).toHaveText(expected(SENTENCES, lang));
     });
@@ -94,12 +95,13 @@ test.describe("/", () => {
   });
 });
 
-// astro preview does not apply not_found_handling, so the 404 page is loaded directly.
+// astro preview does not apply not_found_handling, so the 404 page is loaded directly. The
+// localized not-found pages and HTTP statuses are covered in seo.spec.ts.
 test.describe("404 page", () => {
   test("shows the Turkish and English lines", async ({ page }) => {
     await page.goto("/404.html");
-    await expect(page.getByText("Aradığınız sayfa bulunamadı.")).toBeVisible();
-    await expect(page.getByText("The page you are looking for was not found.")).toBeVisible();
+    await expect(page.getByText("Bu sayfa yok ya da kaldırıldı.")).toBeVisible();
+    await expect(page.getByText("This page doesn't exist or was removed.")).toBeVisible();
   });
 
   test("sets the page language and marks each other-language line", async ({ page }) => {
