@@ -45,6 +45,11 @@ export interface Currency {
   readonly outlook: boolean;
   /** Display order (1-based). TRY and the Launch Currencies follow the canonical order (UX-DR53). */
   readonly order: number;
+  /**
+   * BCP 47 language of the `native` name in src/i18n/currency-names.json, so pages can mark it
+   * with `lang` when it differs from the page language (Story 1.13).
+   */
+  readonly nativeLang: string;
 }
 
 /** Researched EVDS pattern `TP.DK.{CODE}.A`, unit 1. Unverified until the live probe runs. */
@@ -52,22 +57,22 @@ function evds(code: string): EvdsSeries {
   return { code: `TP.DK.${code}.A`, unit: 1, verified: false };
 }
 
-function phase2<C extends string>(code: C, order: number): Currency & { readonly code: C } {
-  return { code, kind: "phase2", evdsSeries: null, peg: null, ecbFallback: "none", outlook: false, order };
+function phase2<C extends string>(code: C, order: number, nativeLang: string): Currency & { readonly code: C } {
+  return { code, kind: "phase2", evdsSeries: null, peg: null, ecbFallback: "none", outlook: false, order, nativeLang };
 }
 
 export const CURRENCIES = [
-  { code: "TRY", kind: "base", evdsSeries: null, peg: null, ecbFallback: "none", outlook: false, order: 1 },
-  { code: "USD", kind: "launch", evdsSeries: evds("USD"), peg: null, ecbFallback: "derived", outlook: true, order: 2 },
-  { code: "EUR", kind: "launch", evdsSeries: evds("EUR"), peg: null, ecbFallback: "direct", outlook: true, order: 3 },
-  { code: "GBP", kind: "launch", evdsSeries: evds("GBP"), peg: null, ecbFallback: "derived", outlook: true, order: 4 },
-  { code: "AZN", kind: "launch", evdsSeries: evds("AZN"), peg: null, ecbFallback: "none", outlook: false, order: 5 },
-  { code: "RUB", kind: "launch", evdsSeries: evds("RUB"), peg: null, ecbFallback: "none", outlook: false, order: 6 },
-  { code: "KZT", kind: "launch", evdsSeries: evds("KZT"), peg: null, ecbFallback: "none", outlook: false, order: 7 },
-  { code: "SAR", kind: "launch", evdsSeries: evds("SAR"), peg: null, ecbFallback: "none", outlook: false, order: 8 },
-  { code: "AED", kind: "launch", evdsSeries: evds("AED"), peg: null, ecbFallback: "none", outlook: false, order: 9 },
-  { code: "QAR", kind: "launch", evdsSeries: evds("QAR"), peg: null, ecbFallback: "none", outlook: false, order: 10 },
-  { code: "KWD", kind: "launch", evdsSeries: evds("KWD"), peg: null, ecbFallback: "none", outlook: false, order: 11 },
+  { code: "TRY", kind: "base", evdsSeries: null, peg: null, ecbFallback: "none", outlook: false, order: 1, nativeLang: "tr" },
+  { code: "USD", kind: "launch", evdsSeries: evds("USD"), peg: null, ecbFallback: "derived", outlook: true, order: 2, nativeLang: "en" },
+  { code: "EUR", kind: "launch", evdsSeries: evds("EUR"), peg: null, ecbFallback: "direct", outlook: true, order: 3, nativeLang: "en" },
+  { code: "GBP", kind: "launch", evdsSeries: evds("GBP"), peg: null, ecbFallback: "derived", outlook: true, order: 4, nativeLang: "en" },
+  { code: "AZN", kind: "launch", evdsSeries: evds("AZN"), peg: null, ecbFallback: "none", outlook: false, order: 5, nativeLang: "az" },
+  { code: "RUB", kind: "launch", evdsSeries: evds("RUB"), peg: null, ecbFallback: "none", outlook: false, order: 6, nativeLang: "ru" },
+  { code: "KZT", kind: "launch", evdsSeries: evds("KZT"), peg: null, ecbFallback: "none", outlook: false, order: 7, nativeLang: "kk" },
+  { code: "SAR", kind: "launch", evdsSeries: evds("SAR"), peg: null, ecbFallback: "none", outlook: false, order: 8, nativeLang: "ar" },
+  { code: "AED", kind: "launch", evdsSeries: evds("AED"), peg: null, ecbFallback: "none", outlook: false, order: 9, nativeLang: "ar" },
+  { code: "QAR", kind: "launch", evdsSeries: evds("QAR"), peg: null, ecbFallback: "none", outlook: false, order: 10, nativeLang: "ar" },
+  { code: "KWD", kind: "launch", evdsSeries: evds("KWD"), peg: null, ecbFallback: "none", outlook: false, order: 11, nativeLang: "ar" },
   {
     code: "JOD",
     kind: "launch",
@@ -78,6 +83,7 @@ export const CURRENCIES = [
     ecbFallback: "derived",
     outlook: false,
     order: 12,
+    nativeLang: "ar",
   },
   {
     code: "BHD",
@@ -89,6 +95,7 @@ export const CURRENCIES = [
     ecbFallback: "derived",
     outlook: false,
     order: 13,
+    nativeLang: "ar",
   },
   {
     code: "OMR",
@@ -101,20 +108,21 @@ export const CURRENCIES = [
     ecbFallback: "derived",
     outlook: false,
     order: 14,
+    nativeLang: "ar",
   },
-  phase2("TMT", 15),
-  phase2("SYP", 16),
-  phase2("IRR", 17),
-  phase2("UZS", 18),
-  phase2("AFN", 19),
-  phase2("IQD", 20),
-  phase2("EGP", 21),
-  phase2("DZD", 22),
-  phase2("MAD", 23),
-  phase2("TND", 24),
-  phase2("LYD", 25),
-  phase2("LBP", 26),
-  phase2("GEL", 27),
+  phase2("TMT", 15, "tk"),
+  phase2("SYP", 16, "ar"),
+  phase2("IRR", 17, "fa"),
+  phase2("UZS", 18, "uz"),
+  phase2("AFN", 19, "ps"),
+  phase2("IQD", 20, "ar"),
+  phase2("EGP", 21, "ar"),
+  phase2("DZD", 22, "ar"),
+  phase2("MAD", 23, "ar"),
+  phase2("TND", 24, "ar"),
+  phase2("LYD", 25, "ar"),
+  phase2("LBP", 26, "ar"),
+  phase2("GEL", 27, "ka"),
 ] as const satisfies readonly Currency[];
 
 export type CurrencyCode = (typeof CURRENCIES)[number]["code"];

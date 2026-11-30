@@ -1,13 +1,17 @@
 // @ts-check
 import { existsSync, readFileSync, readdirSync, renameSync, rmdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 import { siteConfig } from "./site.config.ts";
 import { isSitemapPage } from "./src/lib/seo.ts";
+import { dataDir } from "./src/lib/data/load.ts";
+import { publishDataFiles } from "./scripts/publish-data.ts";
 
-const DIST = fileURLToPath(new URL("./dist/", import.meta.url));
+/** The build output directory: `LL_OUT_DIR` (the e2e fixture build uses dist-fixtures), else dist (also when empty). */
+const OUT_DIR = process.env.LL_OUT_DIR || "dist";
+const DIST = resolve(fileURLToPath(new URL(".", import.meta.url)), OUT_DIR);
 
 /**
  * Astro writes `src/pages/[lang]/404.astro` to `{lang}/404/index.html` (only the root 404 gets a
@@ -35,7 +39,28 @@ function notFoundPages() {
 }
 
 /**
- * The built HTML for a page URL (`/x/` → `dist/x/index.html`), or `null`.
+ * Publishes data/ (Story 1.13): copies every `*.json` under the data directory (`LL_DATA_DIR`,
+ * default `data`) to `{outDir}/data/` with the same subpath (`latest.json`, `meta.json`,
+ * `rates/*.json`, `calendar/*.json`). Each file is validated against its AD-14 schema first; an
+ * invalid file fails the build, naming it. The bytes are copied unchanged.
+ * @returns {import("astro").AstroIntegration}
+ */
+function publishData() {
+  return {
+    name: "lira-lens:publish-data",
+    hooks: {
+      "astro:build:done": ({ dir, logger }) => {
+        const src = dataDir();
+        const out = join(fileURLToPath(dir), "data");
+        const files = publishDataFiles(src, out);
+        logger.info(`copied ${files.length} data file(s) from ${src} to ${out}`);
+      },
+    },
+  };
+}
+
+/**
+ * The built HTML for a page URL (`/x/` → `{outDir}/x/index.html`), or `null`.
  * @param {string} url
  * @returns {string | null}
  */
@@ -55,6 +80,7 @@ function builtHtml(url) {
 export default defineConfig({
   site: siteConfig.url,
   output: "static",
+  outDir: DIST,
   trailingSlash: "always",
   build: {
     format: "directory",
@@ -68,6 +94,7 @@ export default defineConfig({
   },
   integrations: [
     notFoundPages(),
+    publishData(),
     // Only enabled-locale Content Pages that are their own canonical and indexable: never `/`, a
     // not-found page, a fallback page or anything outside /{enabled}/ (Story 1.12). It reads each
     // page's built canonical; scripts/check-dist.mjs re-verifies the result.

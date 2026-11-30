@@ -72,18 +72,19 @@ function assertLang(lang: string): asserts lang is LocaleCode {
 
 const numberFormats = new Map<string, Intl.NumberFormat>();
 
-function numberFormat(lang: LocaleCode, kind: "rate" | "amount" | "percent"): Intl.NumberFormat {
+function numberFormat(lang: LocaleCode, kind: "rate" | "amount" | "percent" | "percentUnsigned"): Intl.NumberFormat {
   const key = `${lang}:${kind}`;
   let nf = numberFormats.get(key);
   if (!nf) {
     const digits = kind === "rate" ? 4 : kind === "amount" ? 2 : 1;
+    const percent = kind === "percent" || kind === "percentUnsigned";
     nf = new Intl.NumberFormat(INTL_LOCALE[lang], {
-      style: kind === "percent" ? "percent" : "decimal",
+      style: percent ? "percent" : "decimal",
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
       useGrouping: true,
       // "negative": a minus only when the rounded value is below zero, so -0 and -0.001 show "0.00".
-      signDisplay: kind === "percent" ? "exceptZero" : "negative",
+      signDisplay: kind === "percent" ? "exceptZero" : kind === "percentUnsigned" ? "never" : "negative",
     });
     numberFormats.set(key, nf);
   }
@@ -132,14 +133,37 @@ export function formatAmount(value: number, lang: LocaleCode): string {
   return formatNumber(value, lang, numberFormat(lang, "amount"));
 }
 
+export interface PercentOptions {
+  /**
+   * `true` (default): an explicit sign, `+2.1%` / `−1.2%`. `false`: the magnitude only, `2.1%` for
+   * both +2.1 and −2.1 (for sentences that already say "rose" or "fell").
+   */
+  readonly signed?: boolean;
+}
+
 /**
  * A percentage change given in percent points (−1.234 means −1.234 %), with 1 decimal and an
- * explicit sign: `+2.1%`, `−1.2%` (U+2212). A value that rounds to zero has no sign.
+ * explicit sign: `+2.1%`, `−1.2%` (U+2212). A value that rounds to zero has no sign. With
+ * `{ signed: false }` the sign is never shown.
  */
-export function formatPercent(value: number, lang: LocaleCode): string {
+export function formatPercent(value: number, lang: LocaleCode, options: PercentOptions = {}): string {
   assertLang(lang);
   if (!Number.isFinite(value)) throw new RangeError(`Cannot format a non-finite number: ${value}`);
-  return formatNumber(value / 100, lang, numberFormat(lang, "percent"));
+  const kind = options.signed === false ? "percentUnsigned" : "percent";
+  return formatNumber(value / 100, lang, numberFormat(lang, kind));
+}
+
+const listFormats = new Map<LocaleCode, Intl.ListFormat>();
+
+/** Items joined with the language's "and": "A and B", "A, B and C" (en), "A ve B" (tr). */
+export function formatList(items: readonly string[], lang: LocaleCode): string {
+  assertLang(lang);
+  let lf = listFormats.get(lang);
+  if (!lf) {
+    lf = new Intl.ListFormat(INTL_LOCALE[lang], { style: "long", type: "conjunction" });
+    listFormats.set(lang, lf);
+  }
+  return lf.format(items).replace(BIDI_MARKS, "");
 }
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;

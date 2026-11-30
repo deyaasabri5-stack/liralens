@@ -27,3 +27,6 @@ coverage/
 # pipeline staging left behind by an interrupted write
 data/.staging-*
 data/.pipeline.lock
+
+# e2e build from synthetic fixture data (LL_OUT_DIR=dist-fixtures)
+dist-fixtures/

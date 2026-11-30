@@ -1,0 +1,59 @@
+---
+// A Currency page (Story 1.13): one per Launch Currency and enabled language, at currencyPath().
+// With data for the pair it leads with the Rate header (its pair is the page's h1); with none it
+// says so honestly (Rate.noData), shows no number and stays out of search (noindex, so no thin
+// pages in the sitemap). The History Chart arrives in Epic 2.
+import type { GetStaticPaths } from "astro";
+import Base from "../../../layouts/Base.astro";
+import RateHeader from "../../../components/RateHeader.astro";
+import { currencyName } from "../../../i18n/currency-name";
+import { enabledLocales } from "../../../i18n/locales";
+import { t } from "../../../i18n/t";
+import { launchCurrencies } from "../../../lib/currencies";
+import type { Rate } from "../../../lib/data/schemas";
+import { loadSiteData } from "../../../lib/data/load";
+import { currencyPath } from "../../../lib/routes";
+import type { Locale } from "../../../../site.config";
+
+export const getStaticPaths = (() => {
+  const { latest } = loadSiteData();
+  return enabledLocales().flatMap(({ code: lang }) =>
+    launchCurrencies().map((c) => {
+      const pair = `${c.code}/TRY`;
+      const slug = currencyPath(lang, c.code).split("/").at(-2) ?? "";
+      return { params: { lang, code: slug }, props: { lang, code: c.code, pair, entry: latest[pair] ?? null } };
+    }),
+  );
+}) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+  code: string;
+  pair: string;
+  entry: { latest: Rate; previous: Rate | null } | null;
+}
+
+const { lang, code, pair, entry } = Astro.props;
+const name = currencyName(code, lang);
+---
+
+<Base
+  lang={lang}
+  pageTitle={name}
+  pair={pair}
+  description={t(lang, "Seo.currencyDescription", { pair, name })}
+  noindex={entry === null}
+>
+  {
+    entry ? (
+      <RateHeader lang={lang} latest={entry.latest} previous={entry.previous} pairAs="h1" />
+    ) : (
+      <>
+        <h1>{pair}</h1>
+        <p role="status" data-no-data>
+          {t(lang, "Rate.noData")}
+        </p>
+      </>
+    )
+  }
+</Base>

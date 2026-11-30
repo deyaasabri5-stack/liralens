@@ -39,6 +39,11 @@ export function currencyPath(lang: Locale, code: string): string {
   return `/${locale}/currency/${slug}/`;
 }
 
+/** `/{lang}/currency/`: every Currency page's address starts with this (for nav matching). */
+export function currencyPathPrefix(lang: Locale): string {
+  return `/${assertEnabledLocale(lang)}/currency/`;
+}
+
 /** The enabled locale named by the leading `/{lang}/` segment of `path`, or `null` (`/`, `/404.html`). */
 export function pathLocale(path: string): Locale | null {
   const code = /^\/([^/?#]+)\//.exec(path)?.[1];

@@ -1,6 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { siteConfig } from "../../site.config";
+import { launchCurrencies } from "../../src/lib/currencies";
+import { loadSiteData } from "../../src/lib/data/load";
+
+/** The pairs the real build (data/) has Rates for; `{}` until the EVDS backfill lands. */
+const REAL_LATEST = loadSiteData("data").latest;
 
 // Story 1.12: titles, canonical, hreflang and OG on every page; the sitemap and robots.txt; the
 // localized not-found pages and, through `wrangler dev`, their HTTP 404 statuses.
@@ -129,7 +134,7 @@ for (const [path, want] of Object.entries(PAGES)) {
   });
 }
 
-test("the sitemap lists /tr/ and /en/ only", async ({ request }) => {
+test("the sitemap lists each language's Home, Currencies list and the Currency pages that have data", async ({ request }) => {
   const index = await request.get("/sitemap-index.xml");
   expect(index.status()).toBe(200);
   const sitemaps = [...(await index.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!);
@@ -141,7 +146,15 @@ test("the sitemap lists /tr/ and /en/ only", async ({ request }) => {
     expect(sitemap.status()).toBe(200);
     locs.push(...[...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!));
   }
-  expect(locs.sort()).toEqual([`${SITE}/en/`, `${SITE}/tr/`]);
+  const expected = (["tr", "en"] as const).flatMap((lang) => [
+    `${SITE}/${lang}/`,
+    `${SITE}/${lang}/currencies/`,
+    // A Currency page with no Rate yet is noindex and out of the sitemap (Story 1.13).
+    ...launchCurrencies()
+      .filter((c) => Object.hasOwn(REAL_LATEST, `${c.code}/TRY`))
+      .map((c) => `${SITE}/${lang}/currency/${c.code.toLowerCase()}/`),
+  ]);
+  expect(locs.sort()).toEqual(expected.sort());
 });
 
 test("robots.txt allows everything and names the sitemap", async ({ request }) => {
@@ -155,23 +168,27 @@ test("robots.txt allows everything and names the sitemap", async ({ request }) =
 });
 
 const LOCALIZED_404 = [
-  { path: "/tr/404.html", lang: "tr", h1: "Sayfa bulunamadı", body: "Bu sayfa yok ya da kaldırıldı.", home: "Ana sayfa", href: "/tr/" },
-  { path: "/en/404.html", lang: "en", h1: "Page not found", body: "This page doesn't exist or was removed.", home: "Home", href: "/en/" },
+  { path: "/tr/404.html", lang: "tr", h1: "Sayfa bulunamadı", body: "Bu sayfa yok ya da kaldırıldı.", home: "Ana sayfa", href: "/tr/", currencies: "Para birimleri" },
+  { path: "/en/404.html", lang: "en", h1: "Page not found", body: "This page doesn't exist or was removed.", home: "Home", href: "/en/", currencies: "Currencies" },
 ] as const;
 
 test.describe("not-found pages", () => {
   for (const nf of LOCALIZED_404) {
-    test(`${nf.path}: h1, text and Home link`, async ({ page }) => {
+    test(`${nf.path}: h1, text, Home and Currencies links`, async ({ page }) => {
       await page.goto(nf.path);
       await expect(page.locator("html")).toHaveAttribute("lang", nf.lang);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(nf.h1);
       await expect(page.locator("main p").first()).toHaveText(nf.body);
       await expect(page.getByRole("main").getByRole("link", { name: nf.home, exact: true })).toHaveAttribute("href", nf.href);
+      await expect(page.getByRole("main").getByRole("link", { name: nf.currencies, exact: true })).toHaveAttribute(
+        "href",
+        `${nf.href}currencies/`,
+      );
       await expect(page.locator(".lang-notice")).toHaveCount(0);
     });
   }
 
-  test("/404.html: Turkish h1 and text, the English text, then a link to each Home", async ({ page }) => {
+  test("/404.html: Turkish h1 and text, the English text, then links to each Home and Currencies list", async ({ page }) => {
     await page.goto("/404.html");
     await expect(page.locator("html")).toHaveAttribute("lang", "tr");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sayfa bulunamadı");
@@ -179,9 +196,16 @@ test.describe("not-found pages", () => {
     await expect(paragraphs).toHaveText(["Bu sayfa yok ya da kaldırıldı.", "This page doesn't exist or was removed."]);
     await expect(paragraphs.nth(1)).toHaveAttribute("lang", "en");
     const links = page.locator("main a");
-    await expect(links).toHaveCount(2);
-    for (const [i, code] of (["tr", "en"] as const).entries()) {
-      await expect(links.nth(i)).toHaveAttribute("href", `/${code}/`);
+    await expect(links).toHaveCount(4);
+    await expect(links).toHaveText(["Ana sayfa", "Home", "Para birimleri", "Currencies"]);
+    const expected = [
+      ["/tr/", "tr"],
+      ["/en/", "en"],
+      ["/tr/currencies/", "tr"],
+      ["/en/currencies/", "en"],
+    ] as const;
+    for (const [i, [href, code]] of expected.entries()) {
+      await expect(links.nth(i)).toHaveAttribute("href", href);
       await expect(links.nth(i)).toHaveAttribute("hreflang", code);
       await expect(links.nth(i)).toHaveAttribute("lang", code);
     }

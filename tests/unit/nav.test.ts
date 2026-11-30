@@ -2,13 +2,35 @@ import { describe, expect, it } from "vitest";
 import en from "../../src/i18n/en.json";
 import tr from "../../src/i18n/tr.json";
 import { NAV_ITEMS, navItems, normalizePath } from "../../src/lib/nav";
-import { homePath } from "../../src/lib/routes";
+import { currenciesPath, currencyPath, homePath } from "../../src/lib/routes";
 
 describe("navItems", () => {
-  it("has Home only for now, with its address from routes.ts", () => {
-    expect(NAV_ITEMS.map((i) => i.id)).toEqual(["home"]);
-    expect(navItems("tr").map((i) => i.href)).toEqual([homePath("tr")]);
-    expect(navItems("en").map((i) => i.href)).toEqual([homePath("en")]);
+  it("has Home then Charts, with addresses from routes.ts", () => {
+    expect(NAV_ITEMS.map((i) => i.id)).toEqual(["home", "charts"]);
+    expect(navItems("tr").map((i) => i.href)).toEqual([homePath("tr"), currenciesPath("tr")]);
+    expect(navItems("en").map((i) => i.href)).toEqual([homePath("en"), currenciesPath("en")]);
+    expect(navItems("en").map((i) => [i.labelKey, i.icon])).toEqual([
+      ["Nav.home", "home"],
+      ["Nav.charts", "chart"],
+    ]);
+  });
+
+  it("Charts is current on the Currencies list and on every Currency page, never with Home", () => {
+    const current = (lang: "tr" | "en", path: string) => navItems(lang, path).filter((i) => i.current).map((i) => i.id);
+    expect(current("en", currenciesPath("en"))).toEqual(["charts"]);
+    expect(current("en", "/en/currencies")).toEqual(["charts"]);
+    expect(current("en", currencyPath("en", "USD"))).toEqual(["charts"]);
+    expect(current("tr", currencyPath("tr", "JOD"))).toEqual(["charts"]);
+    expect(current("tr", "/tr/currency/jod/index.html")).toEqual(["charts"]);
+    expect(current("en", "/en/")).toEqual(["home"]);
+  });
+
+  it("Charts is not current in another language or on look-alike paths", () => {
+    const charts = (lang: "tr" | "en", path: string) => navItems(lang, path).find((i) => i.id === "charts")!.current;
+    expect(charts("en", currencyPath("tr", "USD"))).toBe(false);
+    expect(charts("en", "/en/currency/")).toBe(false);
+    expect(charts("en", "/en/currencyx/usd/")).toBe(false);
+    expect(charts("en", "/en/404.html")).toBe(false);
   });
 
   it("marks the item whose path is the current path, with or without a trailing slash", () => {
@@ -23,6 +45,7 @@ describe("navItems", () => {
     expect(navItems("tr", "/")[0]!.current).toBe(false);
     expect(navItems("tr", "/404.html")[0]!.current).toBe(false);
     expect(navItems("en", "/en/currencies/")[0]!.current).toBe(false);
+    expect(navItems("en", "/en/currency/usd/")[0]!.current).toBe(false);
     expect(navItems("en")[0]!.current).toBe(false);
   });
 

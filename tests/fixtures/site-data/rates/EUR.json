@@ -1,0 +1,18 @@
+[
+  {
+    "pair": "EUR/TRY",
+    "date": "2026-11-26",
+    "value": 37.5,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.EUR.A"
+  },
+  {
+    "pair": "EUR/TRY",
+    "date": "2026-11-27",
+    "value": 37.5,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.EUR.A"
+  }
+]

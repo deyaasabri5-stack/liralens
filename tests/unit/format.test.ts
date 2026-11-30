@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAmount, formatPercent, formatRate, formatRateDate } from "../../src/i18n/format";
+import { formatAmount, formatList, formatPercent, formatRate, formatRateDate } from "../../src/i18n/format";
 import { LOCALES } from "../../src/i18n/locales";
 
 const LANGS = LOCALES.map((l) => l.code);
@@ -90,6 +90,42 @@ describe("formatPercent (percent points, 1 decimal, explicit sign, U+2212)", () 
       expect(out).not.toMatch(/[+\-\u2212]/);
       expect(out).toMatch(/0[.,]0/);
     }
+  });
+});
+
+describe("formatPercent with { signed: false }", () => {
+  it.each([
+    ["tr", "%2,1", "%1,2"],
+    ["en", "2.1%", "1.2%"],
+    ["ar", "2.1%", "1.2%"],
+    ["ru", `2,1${NBSP}%`, `1,2${NBSP}%`],
+  ] as const)("%s: the magnitude with no sign", (lang, up, down) => {
+    expect(formatPercent(2.1, lang, { signed: false })).toBe(up);
+    expect(formatPercent(-1.234, lang, { signed: false })).toBe(down);
+  });
+
+  it.each(LANGS)("zero and tiny changes have no sign (%s)", (lang) => {
+    for (const v of [0, -0, 0.04, -0.04]) expect(formatPercent(v, lang, { signed: false })).not.toMatch(/[+\-\u2212]/);
+  });
+
+  it("keeps the explicit sign by default", () => {
+    expect(formatPercent(2.1, "en", {})).toBe("+2.1%");
+    expect(formatPercent(2.1, "en", { signed: true })).toBe("+2.1%");
+  });
+});
+
+describe("formatList", () => {
+  it("joins with the language's 'and'", () => {
+    expect(formatList(["A", "B"], "en")).toBe("A and B");
+    expect(formatList(["A", "B", "C"], "en")).toBe("A, B and C");
+    expect(formatList(["A", "B"], "tr")).toBe("A ve B");
+    expect(formatList(["A"], "tr")).toBe("A");
+    expect(formatList([], "en")).toBe("");
+  });
+
+  it("rejects an unknown language", () => {
+    // @ts-expect-error: not a language in the locale table
+    expect(() => formatList(["A"], "de")).toThrow(/Unknown language/);
   });
 });
 

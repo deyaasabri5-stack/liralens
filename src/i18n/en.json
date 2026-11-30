@@ -6,6 +6,7 @@
   "Shell.skipToContent": "Skip to content",
   "Nav.main": "Main",
   "Nav.home": "Home",
+  "Nav.charts": "Charts",
   "LangSwitcher.label": "Language",
   "LangNotice.alsoAvailable": "This page is also in English",
   "LangNotice.dismiss": "Dismiss",
@@ -16,5 +17,16 @@
   "Disclaimer.label": "Disclaimer",
   "Seo.homeDescription": "What the Turkish lira is worth today: official rates, each with its source and date.",
   "Seo.rootDescription": "Lira Lens shows what the Turkish lira is worth, with official rates and their sources and dates. Choose a language.",
-  "Seo.notFoundDescription": "This page was not found on Lira Lens."
+  "Seo.notFoundDescription": "This page was not found on Lira Lens.",
+  "Rate.calculatedFrom": "Calculated from {inputs}.",
+  "Rate.noData": "No official rate has been published here yet. Rates appear after the first daily update.",
+  "Change.vs": "vs {date}",
+  "Change.rose": "{pair} rose {pct} since {date}",
+  "Change.fell": "{pair} fell {pct} since {date}",
+  "Change.flat": "{pair} unchanged since {date}",
+  "Currencies.title": "Currencies",
+  "Currencies.comingLater": "Coming later",
+  "Currencies.comingLaterNote": "These appear here once a licensed official source publishes their rates.",
+  "Seo.currencyDescription": "The official {pair} rate: what one {name} is worth in Turkish lira, with its source and date.",
+  "Seo.currenciesDescription": "Every currency Lira Lens shows against the Turkish lira, each with its official rate, source and date."
 }

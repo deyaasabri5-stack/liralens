@@ -1,0 +1,24 @@
+[
+  {
+    "pair": "JOD/TRY",
+    "date": "2026-11-26",
+    "value": 47.9548660085,
+    "source": "TCMB_EVDS",
+    "method": "derived",
+    "inputs": [
+      "TCMB_EVDS:USD/TRY",
+      "peg:JOD"
+    ]
+  },
+  {
+    "pair": "JOD/TRY",
+    "date": "2026-11-27",
+    "value": 48.9619181946,
+    "source": "TCMB_EVDS",
+    "method": "derived",
+    "inputs": [
+      "TCMB_EVDS:USD/TRY",
+      "peg:JOD"
+    ]
+  }
+]

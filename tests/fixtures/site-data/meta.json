@@ -1,0 +1,20 @@
+{
+  "generatedAt": "2026-11-27T13:40:00Z",
+  "pairs": {
+    "USD/TRY": {
+      "TCMB_EVDS": "2026-11-27"
+    },
+    "EUR/TRY": {
+      "TCMB_EVDS": "2026-11-27"
+    },
+    "GBP/TRY": {
+      "ECB": "2026-11-27"
+    },
+    "JOD/TRY": {
+      "TCMB_EVDS": "2026-11-27"
+    },
+    "AZN/TRY": {
+      "TCMB_EVDS": "2026-11-27"
+    }
+  }
+}

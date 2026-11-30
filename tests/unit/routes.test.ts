@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CURRENCIES } from "../../src/lib/currencies";
-import { alternatePath, currenciesPath, currencyPath, homePath, pathLocale } from "../../src/lib/routes";
+import { alternatePath, currenciesPath, currencyPath, currencyPathPrefix, homePath, pathLocale } from "../../src/lib/routes";
 import type { Locale } from "../../site.config";
 
 describe("routes", () => {
@@ -46,6 +46,15 @@ describe("routes", () => {
 
   it("ends every path with a slash (trailingSlash: always)", () => {
     for (const p of [homePath("tr"), currenciesPath("en"), currencyPath("tr", "GBP")]) expect(p.endsWith("/")).toBe(true);
+  });
+});
+
+describe("currencyPathPrefix", () => {
+  it("is the start of every Currency page address", () => {
+    expect(currencyPathPrefix("en")).toBe("/en/currency/");
+    expect(currencyPathPrefix("tr")).toBe("/tr/currency/");
+    for (const c of CURRENCIES) expect(currencyPath("en", c.code).startsWith(currencyPathPrefix("en"))).toBe(true);
+    expect(() => currencyPathPrefix("ar" as Locale)).toThrow(/not enabled/);
   });
 });
 

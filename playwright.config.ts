@@ -6,8 +6,13 @@ const PORT = 4322;
 // tests/e2e/seo.spec.ts can check the HTTP 404 statuses (Story 1.12). Local mode: no login, no
 // network; metrics are off. Keep in sync with WRANGLER_ORIGIN in seo.spec.ts.
 const WRANGLER_PORT = 8788;
+// A second build from synthetic data (tests/fixtures/site-data) into dist-fixtures/, previewed here,
+// so tests/e2e/currency.spec.ts can check Rate headers without real rates (Story 1.13). Keep in
+// sync with FIXTURE_ORIGIN in currency.spec.ts.
+const FIXTURE_PORT = 4323;
+const FIXTURE_ENV = { LL_DATA_DIR: "tests/fixtures/site-data", LL_OUT_DIR: "dist-fixtures" };
 
-// Serves the already-built dist/ (run `npm run build` first).
+// Serves the already-built dist/ (run `npm run build` first); the fixture server builds its own.
 export default defineConfig({
   testDir: "tests/e2e",
   forbidOnly: !!process.env.CI,
@@ -33,6 +38,16 @@ export default defineConfig({
       env: { WRANGLER_SEND_METRICS: "false" },
       reuseExistingServer: !process.env.CI,
       timeout: 60_000,
+    },
+    {
+      // Builds (with the post-build checks) then previews the fixture build. The env sets
+      // astro.config.mjs's outDir and data dir; check-dist gets the out dir explicitly.
+      command: `npx astro build && node scripts/check-dist.mjs ${FIXTURE_ENV.LL_OUT_DIR} && npx astro preview --port ${FIXTURE_PORT} --ignore-lock`,
+      url: `http://localhost:${FIXTURE_PORT}/tr/`,
+      env: FIXTURE_ENV,
+      // Always rebuild: a reused server could be serving a stale fixture build.
+      reuseExistingServer: false,
+      timeout: 240_000,
     },
   ],
 });

@@ -7,7 +7,7 @@ import type { GetStaticPaths } from "astro";
 import Base from "../../layouts/Base.astro";
 import { enabledLocales } from "../../i18n/locales";
 import { t } from "../../i18n/t";
-import { homePath } from "../../lib/routes";
+import { currenciesPath, homePath } from "../../lib/routes";
 import type { Locale } from "../../../site.config";
 
 export const getStaticPaths = (() =>
@@ -23,5 +23,8 @@ const { lang } = Astro.props;
 <Base lang={lang} pageTitle={t(lang, "NotFound.title")} description={t(lang, "Seo.notFoundDescription")} currentPath={null} notFound>
   <h1>{t(lang, "NotFound.title")}</h1>
   <p>{t(lang, "NotFound.body")}</p>
-  <p><a href={homePath(lang)}>{t(lang, "Nav.home")}</a></p>
+  <ul>
+    <li><a href={homePath(lang)}>{t(lang, "Nav.home")}</a></li>
+    <li><a href={currenciesPath(lang)}>{t(lang, "Currencies.title")}</a></li>
+  </ul>
 </Base>

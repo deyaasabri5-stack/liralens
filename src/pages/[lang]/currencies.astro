@@ -1,0 +1,68 @@
+---
+// The Currencies list (Story 1.13): the 13 Launch Currencies in registry order, each a link to its
+// Currency page with its code, native name and English name; then the Phase-2 Currencies as plain
+// text under "Coming later". TRY (the base) and the Lira Basket are not listed.
+import type { GetStaticPaths } from "astro";
+import Base from "../../layouts/Base.astro";
+import { currencyName } from "../../i18n/currency-name";
+import { enabledLocales } from "../../i18n/locales";
+import { t } from "../../i18n/t";
+import { launchCurrencies, phase2Currencies } from "../../lib/currencies";
+import { currencyPath } from "../../lib/routes";
+import type { Locale } from "../../../site.config";
+
+export const getStaticPaths = (() =>
+  enabledLocales().map(({ code }) => ({ params: { lang: code }, props: { lang: code } }))) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+/** `lang` attribute for text in `textLang`: only when it differs from the page language. */
+const langAttr = (textLang: string) => (textLang === lang ? undefined : textLang);
+
+const rows = launchCurrencies().map((c) => {
+  const native = currencyName(c.code, "native");
+  const english = currencyName(c.code, "en");
+  return {
+    code: c.code,
+    href: currencyPath(lang, c.code),
+    native,
+    nativeLang: c.nativeLang,
+    // The English name only when it adds something (USD, GBP: the native name is English).
+    english: native === english ? null : english,
+  };
+});
+const later = phase2Currencies().map((c) => currencyName(c.code, lang));
+---
+
+<Base lang={lang} pageTitle={t(lang, "Currencies.title")} description={t(lang, "Seo.currenciesDescription")}>
+  <h1>{t(lang, "Currencies.title")}</h1>
+  <ul class="currency-list" data-currency-list>
+    {
+      rows.map((row) => (
+        <li class="currency-list__item">
+          <a class="currency-list__link" href={row.href} data-code={row.code}>
+            <span class="currency-list__code">{row.code}</span>
+            <span class="currency-list__names">
+              <span class="currency-list__native" lang={langAttr(row.nativeLang)} dir="auto">
+                {row.native}
+              </span>
+              {row.english && (
+                <span class="currency-list__english" lang={langAttr("en")}>
+                  {row.english}
+                </span>
+              )}
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <h2>{t(lang, "Currencies.comingLater")}</h2>
+  <ul class="currency-later" data-coming-later>
+    {later.map((name) => <li>{name}</li>)}
+  </ul>
+  <p>{t(lang, "Currencies.comingLaterNote")}</p>
+</Base>

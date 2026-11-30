@@ -1,0 +1,24 @@
+[
+  {
+    "pair": "GBP/TRY",
+    "date": "2026-11-26",
+    "value": 44.0,
+    "source": "ECB",
+    "method": "derived",
+    "inputs": [
+      "ECB:EUR/GBP",
+      "ECB:EUR/TRY"
+    ]
+  },
+  {
+    "pair": "GBP/TRY",
+    "date": "2026-11-27",
+    "value": 43.0,
+    "source": "ECB",
+    "method": "derived",
+    "inputs": [
+      "ECB:EUR/GBP",
+      "ECB:EUR/TRY"
+    ]
+  }
+]

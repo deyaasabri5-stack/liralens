@@ -6,6 +6,7 @@
   "Shell.skipToContent": "İçeriğe geç",
   "Nav.main": "Ana menü",
   "Nav.home": "Ana sayfa",
+  "Nav.charts": "Grafikler",
   "LangSwitcher.label": "Dil",
   "LangNotice.alsoAvailable": "Bu sayfa Türkçe de mevcut",
   "LangNotice.dismiss": "Kapat",
@@ -16,5 +17,16 @@
   "Disclaimer.label": "Yasal uyarı",
   "Seo.homeDescription": "Türk lirasının bugünkü değeri: resmî kurlar, her biri kaynağı ve tarihiyle.",
   "Seo.rootDescription": "Lira Lens, Türk lirasının değerini resmî kurlarla, kaynağı ve tarihiyle gösterir. Bir dil seçin.",
-  "Seo.notFoundDescription": "Bu sayfa Lira Lens'te bulunamadı."
+  "Seo.notFoundDescription": "Bu sayfa Lira Lens'te bulunamadı.",
+  "Rate.calculatedFrom": "{inputs} kurlarından hesaplanmıştır.",
+  "Rate.noData": "Burada henüz resmî bir kur yayımlanmadı. Kurlar ilk günlük güncellemeden sonra görünür.",
+  "Change.vs": "{date} kuruna göre",
+  "Change.rose": "{pair}, {date} tarihinden bu yana {pct} yükseldi",
+  "Change.fell": "{pair}, {date} tarihinden bu yana {pct} düştü",
+  "Change.flat": "{pair}, {date} tarihinden bu yana değişmedi",
+  "Currencies.title": "Para birimleri",
+  "Currencies.comingLater": "Daha sonra eklenecekler",
+  "Currencies.comingLaterNote": "Bunlar, lisanslı resmî bir kaynak kurlarını yayımladığında burada görünecek.",
+  "Seo.currencyDescription": "Resmî {pair} kuru: bir {name} kaç Türk lirası ediyor, kaynağı ve tarihiyle.",
+  "Seo.currenciesDescription": "Lira Lens'in Türk lirası karşısında gösterdiği tüm para birimleri, resmî kurları, kaynakları ve tarihleriyle."
 }

@@ -1,14 +1,14 @@
 ---
 // Root not-found page (Story 1.12), served by Cloudflare (`not_found_handling: "404-page"`) for any
 // address outside an enabled /{lang}/ directory (`/foo`, `/ar/`, `/ru/`). The default language
-// leads; every other enabled language's line follows in its own language, then a link to each
-// language's Home. The title names every language so it stays unique among built pages.
+// leads; every other enabled language's line follows in its own language, then links to each
+// language's Home and Currencies list. The title names every language so it stays unique among built pages.
 // noindex, no canonical or hreflang, never in the sitemap.
 import Base from "../layouts/Base.astro";
 import { siteConfig } from "../../site.config";
 import { enabledLocales } from "../i18n/locales";
 import { t } from "../i18n/t";
-import { homePath } from "../lib/routes";
+import { currenciesPath, homePath } from "../lib/routes";
 
 const lang = siteConfig.locales.default;
 const locales = enabledLocales();
@@ -33,6 +33,15 @@ const title = [lang, ...others.map((l) => l.code)].map((code) => t(code, "NotFou
         <li>
           <a href={homePath(l.code)} hreflang={l.code} lang={l.code} dir={l.dir}>
             {t(l.code, "Nav.home")}
+          </a>
+        </li>
+      ))
+    }
+    {
+      locales.map((l) => (
+        <li>
+          <a href={currenciesPath(l.code)} hreflang={l.code} lang={l.code} dir={l.dir}>
+            {t(l.code, "Currencies.title")}
           </a>
         </li>
       ))

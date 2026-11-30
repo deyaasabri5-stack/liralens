@@ -14,7 +14,7 @@
 //     listed. Localized not-found pages must be {lang}/404.html, never {lang}/404/index.html.
 // Later stories add more built-page checks here.
 //
-// Usage: node scripts/check-dist.mjs [path/to/dist]
+// Usage: node scripts/check-dist.mjs [path/to/dist]   (default: $LL_OUT_DIR, else dist)
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -390,7 +390,9 @@ const isMain = (() => {
 })();
 
 if (isMain) {
-  const distDir = resolve(process.argv[2] ?? fileURLToPath(new URL("../dist", import.meta.url)));
+  // Default: the build's output directory, `LL_OUT_DIR` (as in astro.config.mjs) or dist.
+  const root = fileURLToPath(new URL("..", import.meta.url));
+  const distDir = process.argv[2] ? resolve(process.argv[2]) : resolve(root, process.env.LL_OUT_DIR || "dist");
   const { files, failures } = checkDist(distDir);
   if (files === 0) {
     console.error(`check-dist: no .html files under ${distDir}`);
