@@ -1,22 +1,28 @@
 ---
 // Root language picker placeholder. It never redirects; the remembered-language
 // logic arrives in Story 1.10.
+import Base from "../layouts/Base.astro";
+import { siteConfig } from "../../site.config";
+import { enabledLocales } from "../i18n/locales";
+import { t } from "../i18n/t";
+import { homePath } from "../lib/routes";
+
+const lang = siteConfig.locales.default;
 ---
 
-<!doctype html>
-<html lang="tr">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Lira Lens</title>
-  </head>
-  <body>
-    <main>
-      <h1>Lira Lens</h1>
-      <ul>
-        <li><a href="/tr/" hreflang="tr" lang="tr">Türkçe</a></li>
-        <li><a href="/en/" hreflang="en" lang="en">English</a></li>
-      </ul>
-    </main>
-  </body>
-</html>
+<Base lang={lang} title={t(lang, "Site.name")}>
+  <main>
+    <h1>{t(lang, "Site.name")}</h1>
+    <ul>
+      {
+        enabledLocales().map((l) => (
+          <li>
+            <a href={homePath(l.code)} hreflang={l.code} lang={l.code} dir={l.dir}>
+              {l.nativeName}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </main>
+</Base>

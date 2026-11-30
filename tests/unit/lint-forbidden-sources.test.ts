@@ -149,3 +149,53 @@ describe("lint: analytics import boundary", () => {
     expect(res.status, res.stderr).toBe(0);
   });
 });
+
+describe("lint: hand-written internal paths", () => {
+  const bad: [string, string][] = [
+    ["src/components/Nav.astro", '<a href="/tr/currencies/">x</a>\n'],
+    ["src/pages/x.astro", "<a href={`/en/currency/usd/`}>x</a>\n"],
+    ["src/pages/x.astro", '<a href={"/en/"}>x</a>\n'],
+    ["src/pages/y.astro", "<img src='/ru/x.png' />\n"],
+    ["src/pages/z.astro", '<a href="/ar/">x</a>\n'],
+    ["src/pages/w.astro", '<a href="/en">x</a>\n'],
+    ["src/pages/u.astro", "<a href=/tr/currencies/>x</a>\n"],
+    ["src/pages/i.astro", "<a href={`/${lang}/currencies/`}>x</a>\n"],
+    ["src/pages/c.astro", '<a href={"/" + lang + "/"}>x</a>\n'],
+    ["src/pages/s.astro", '<img srcset="/tr/a.png 1x" alt="" />\n'],
+    ["src/pages/f.astro", '<form action="/en/search/"></form>\n'],
+    ["src/pages/b.astro", '<button formaction="/tr/x/">x</button>\n'],
+    ["src/components/Links.ts", 'export const link = { href: "/tr/currencies/" };\n'],
+    ["src/components/Links.ts", 'export const link = { "href": `/${lang}/` };\n'],
+    ["src/pages/r.astro", 'return Astro.redirect("/tr/");\n'],
+    ["src/pages/r.astro", "return Astro.redirect(`/${lang}/`);\n"],
+    ["src/layouts/Base.astro", '<link rel="alternate" href="/en/" />\n'],
+  ];
+
+  it.each(bad)("fails on %s %j and names the file and line", (path, body) => {
+    const res = runLint(fixture({ [path]: "---\n---\n" + body }));
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain(`${path}:3: hand-written internal path`);
+  });
+
+  it("covers every locale in the locale table", async () => {
+    const { LOCALES } = await import("../../src/i18n/locales");
+    for (const { code } of LOCALES) {
+      const res = runLint(fixture({ "src/pages/x.astro": `<a href="/${code}/">x</a>\n` }));
+      expect(res.status, code).toBe(1);
+    }
+  });
+
+  it("allows route helpers, the root, other paths, comments and files outside components/pages/layouts", () => {
+    const res = runLint(
+      fixture({
+        "src/pages/a.astro":
+          '<a href={homePath(lang)}>x</a>\n<a href="/">x</a>\n<a href="/trade/">x</a>\n<a href={"/" }>x</a>\n',
+        "src/pages/comments.astro":
+          '---\n// <a href="/tr/">\n/* redirect("/en/") */\n---\n<!-- <a href="/ru/">x</a>\n -->\n',
+        "src/components/b.astro": '<a data-href="/tr/">x</a>\n',
+        "src/lib/routes.ts": "export const p = `/tr/`;\n",
+      }),
+    );
+    expect(res.status, res.stderr).toBe(0);
+  });
+});

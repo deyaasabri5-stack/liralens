@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { siteConfig } from "../../site.config";
+import { dirOf, enabledLocales } from "../../src/i18n/locales";
 
 const TR_SENTENCE =
   "Lira Lens, resmî kurları kaynağı ve tarihiyle göstermek için yakında burada olacak.";
@@ -15,20 +17,34 @@ async function expectNoAxeViolations(page: Page) {
   ).toEqual([]);
 }
 
-const pages = [
-  { path: "/tr/", lang: "tr", sentence: TR_SENTENCE },
-  { path: "/en/", lang: "en", sentence: EN_SENTENCE },
-] as const;
+/** The exact visible placeholder sentence per language. Enabling a locale requires adding its line here. */
+const SENTENCES: Record<string, string> = { tr: TR_SENTENCE, en: EN_SENTENCE };
+const NOT_FOUND: Record<string, string> = {
+  tr: "Aradığınız sayfa bulunamadı.",
+  en: "The page you are looking for was not found.",
+};
+const NATIVE_NAMES: Record<string, string> = { tr: "Türkçe", en: "English" };
 
-for (const { path, lang, sentence } of pages) {
+/** `table[lang]`, failing loudly when an enabled locale has no expected value yet. */
+function expected(table: Record<string, string>, lang: string): string {
+  const value = table[lang];
+  if (!value) throw new Error(`placeholder.spec.ts has no expected text for enabled locale "${lang}"`);
+  return value;
+}
+
+const DEFAULT = siteConfig.locales.default;
+const pages = enabledLocales().map(({ code, dir }) => ({ path: `/${code}/`, lang: code, dir }));
+
+for (const { path, lang, dir } of pages) {
   test.describe(path, () => {
     test("renders the placeholder in the right language", async ({ page }) => {
       const response = await page.goto(path);
       expect(response?.status()).toBe(200);
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
+      await expect(page.locator("html")).toHaveAttribute("dir", dir);
       await expect(page).toHaveTitle("Lira Lens");
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lira Lens");
-      await expect(page.locator("main p")).toHaveText(sentence);
+      await expect(page.locator("main p")).toHaveText(expected(SENTENCES, lang));
     });
 
     test("has no WCAG 2.1 A/AA violations", async ({ page }) => {
@@ -46,6 +62,18 @@ test.describe("/", () => {
     await expect(page.locator('a[href="/en/"]')).toBeVisible();
   });
 
+  test("sets the page language and labels each language link in its own language", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("lang", DEFAULT);
+    await expect(page.locator("html")).toHaveAttribute("dir", dirOf(DEFAULT));
+    for (const { code } of enabledLocales()) {
+      const link = page.getByRole("link", { name: expected(NATIVE_NAMES, code), exact: true });
+      await expect(link).toHaveAttribute("href", `/${code}/`);
+      await expect(link).toHaveAttribute("lang", code);
+      await expect(link).toHaveAttribute("hreflang", code);
+    }
+  });
+
   test("has no WCAG 2.1 A/AA violations", async ({ page }) => {
     await page.goto("/");
     await expectNoAxeViolations(page);
@@ -58,6 +86,17 @@ test.describe("404 page", () => {
     await page.goto("/404.html");
     await expect(page.getByText("Aradığınız sayfa bulunamadı.")).toBeVisible();
     await expect(page.getByText("The page you are looking for was not found.")).toBeVisible();
+  });
+
+  test("sets the page language and marks each other-language line", async ({ page }) => {
+    await page.goto("/404.html");
+    await expect(page.locator("html")).toHaveAttribute("lang", DEFAULT);
+    await expect(page.locator("html")).toHaveAttribute("dir", dirOf(DEFAULT));
+    for (const { code, dir } of enabledLocales().filter((l) => l.code !== DEFAULT)) {
+      const line = page.getByText(expected(NOT_FOUND, code), { exact: true });
+      await expect(line).toHaveAttribute("lang", code);
+      await expect(line).toHaveAttribute("dir", dir);
+    }
   });
 
   test("has no WCAG 2.1 A/AA violations", async ({ page }) => {

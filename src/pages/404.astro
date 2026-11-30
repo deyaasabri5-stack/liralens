@@ -1,20 +1,20 @@
 ---
 // Placeholder not-found page. Localized /{lang}/404 pages arrive in Story 1.12.
+// It links to the root language picker ("/"), which is not a per-language address.
+import Base from "../layouts/Base.astro";
+import { siteConfig } from "../../site.config";
+import { enabledLocales } from "../i18n/locales";
+import { t } from "../i18n/t";
+
+const lang = siteConfig.locales.default;
+const others = enabledLocales().filter((l) => l.code !== lang);
 ---
 
-<!doctype html>
-<html lang="tr">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Lira Lens</title>
-  </head>
-  <body>
-    <main>
-      <h1>Lira Lens</h1>
-      <p>Aradığınız sayfa bulunamadı.</p>
-      <p lang="en">The page you are looking for was not found.</p>
-      <p><a href="/">Lira Lens</a></p>
-    </main>
-  </body>
-</html>
+<Base lang={lang} title={t(lang, "Site.name")}>
+  <main>
+    <h1>{t(lang, "Site.name")}</h1>
+    <p>{t(lang, "NotFound.pageNotFound")}</p>
+    {others.map((l) => <p lang={l.code} dir={l.dir}>{t(l.code, "NotFound.pageNotFound")}</p>)}
+    <p><a href="/">{t(lang, "Site.name")}</a></p>
+  </main>
+</Base>

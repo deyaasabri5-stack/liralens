@@ -9,6 +9,9 @@
 //   5. The finance core src/lib/analytics/** stays dependency-free (AD-7): it may import only
 //      src/lib/currencies.ts, its own files, and only types (`import type` / `export type`) from
 //      src/lib/data/schemas.ts; no fetch(, process. or import.meta.
+//   6. No hand-written internal paths (AD-9): in src/components/**, src/pages/** and src/layouts/**,
+//      href/src/srcset/action/formaction values (attributes or object keys) and redirect( arguments must
+//      not start with `/{locale}`, an interpolated `/${…}`, or be "/" + concatenation. Use src/lib/routes.ts.
 //
 // LINT_ROOT overrides the repository root (used by the lint's own tests with a fixture tree).
 import { lstatSync, readFileSync, readdirSync } from "node:fs";
@@ -205,6 +208,34 @@ for (const entry of readdirSync(root)) {
 }
 
 walk(ANALYTICS_DIR, isSource, (f) => scanFile(f, [], [analyticsImportCheck]));
+
+// 6. Hand-written internal paths. Whole-file check (comments blanked, line numbers kept) over
+//    src/components, src/pages and src/layouts. The locale codes are parsed from this repository's
+//    src/i18n/locales.ts (not LINT_ROOT's), so the lint always covers every locale the table describes.
+const LOCALES_FILE = fileURLToPath(new URL("../src/i18n/locales.ts", import.meta.url));
+const ROUTE_LOCALES = [...readFileSync(LOCALES_FILE, "utf8").matchAll(/\bcode:\s*["']([a-z]{2,3})["']/g)].map((m) => m[1]);
+if (ROUTE_LOCALES.length === 0) throw new Error(`lint: no locale codes found in ${LOCALES_FILE}`);
+const LOC = ROUTE_LOCALES.join("|");
+// A value that is a hand-written internal path: optionally quoted `/{locale}…`, a template starting
+// with an interpolated `/${…}`, or a bare "/" concatenated with something else.
+const PATH_VALUE = String.raw`(?:(["'\`]?)\/(?:${LOC})(?=[\/?#"'\`\s>]|$)|\`\/\$\{|(["'\`])\/\2\s*\+)`;
+const HAND_WRITTEN_PATHS = [
+  // Attribute (`href="/tr/"`, `href={"/tr/"}`) or object key (`href: "/tr/"`, `"href": "/tr/"`).
+  new RegExp(String.raw`(?<![\w-])(?:href|src|srcset|action|formaction)["']?\s*[=:]\s*\{?\s*${PATH_VALUE}`, "gim"),
+  // Astro.redirect("/tr/…") or any redirect( call.
+  new RegExp(String.raw`\bredirect\s*\(\s*${PATH_VALUE}`, "gm"),
+];
+/** `text` with HTML comments replaced by spaces (newlines kept). */
+const blankHtmlComments = (text) => text.replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, " "));
+function handWrittenPathCheck(raw) {
+  const text = blankComments(blankHtmlComments(raw));
+  return HAND_WRITTEN_PATHS.flatMap((re) =>
+    [...text.matchAll(re)].map((m) => [m.index, "hand-written internal path; build it with src/lib/routes.ts"]),
+  );
+}
+for (const dir of ["components", "pages", "layouts"]) {
+  walk(join(root, "src", dir), isSource, (f) => scanFile(f, [], [handWrittenPathCheck]));
+}
 
 const isText = (entry, full) => full !== self && TEXT_EXT.test(entry) && !FORBIDDEN_SKIP_FILES.has(entry);
 walk(root, isText, (f) => scanFile(f, [forbiddenSourceCheck]), FORBIDDEN_SKIP_DIRS);

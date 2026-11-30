@@ -1,0 +1,27 @@
+---
+// Base document for every page: sets <html lang dir>, the meta tags and the title.
+// The SEO head (canonical, hreflang, OG) arrives in Story 1.12; the shell in Story 1.9.
+import { dirOf, type LocaleCode } from "../i18n/locales";
+
+interface Props {
+  lang: LocaleCode;
+  title: string;
+  description?: string;
+}
+
+const { lang, title, description } = Astro.props;
+const dir = dirOf(lang);
+---
+
+<!doctype html>
+<html lang={lang} dir={dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {description && <meta name="description" content={description} />}
+    <title>{title}</title>
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
