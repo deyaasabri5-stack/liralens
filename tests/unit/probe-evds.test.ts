@@ -2,16 +2,8 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { EVDS_BASE_URL } from "../../pipeline/config";
-import {
-  fromEvdsDate,
-  istanbulToday,
-  parseEarliest,
-  parseName,
-  runProbe,
-  toEvdsDate,
-  unitFlag,
-  type ProbeDeps,
-} from "../../pipeline/scripts/probe-evds";
+import { fromEvdsDate, istanbulToday, toEvdsDate } from "../../pipeline/evds";
+import { parseEarliest, parseName, runProbe, unitFlag, type ProbeDeps } from "../../pipeline/scripts/probe-evds";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -69,6 +61,9 @@ describe("probe-evds", () => {
       expect(c.url.startsWith(EVDS_BASE_URL)).toBe(true);
       expect(c.url).not.toContain(KEY);
     }
+    const dataCalls = h.calls.filter((c) => !c.url.includes("serieList"));
+    expect(dataCalls.length).toBeGreaterThan(0);
+    for (const c of dataCalls) expect(c.url).toContain("startDate=01-01-1990");
   });
 
   it("queries every direct Launch Currency series and reports its earliest date", async () => {

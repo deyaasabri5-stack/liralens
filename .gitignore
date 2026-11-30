@@ -23,3 +23,7 @@ coverage/
 # OS and editor
 .DS_Store
 *.log
+
+# pipeline staging left behind by an interrupted write
+data/.staging-*
+data/.pipeline.lock

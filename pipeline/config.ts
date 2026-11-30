@@ -7,3 +7,10 @@
  * Pending confirmation by the live probe (`npm run probe:evds`, see pipeline/README.md).
  */
 export const EVDS_BASE_URL = "https://evds3.tcmb.gov.tr/igmevdsms-dis/";
+
+/**
+ * First date the pipeline stores (the post-redenomination lira starts on 2005-01-01). The fetcher
+ * asks EVDS from this date and drops any earlier record. Not to be confused with the probe's
+ * `HISTORY_FROM` (2005-01-03, the first trading day), which only checks how far EVDS history reaches.
+ */
+export const FIRST_DATE = "2005-01-01";

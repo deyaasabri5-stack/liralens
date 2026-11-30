@@ -1,0 +1,62 @@
+{
+  "_note": "SYNTHETIC fixture shaped like the EVDS3 JSON layout. Replace with a recorded response after the live probe (see pipeline/README.md).",
+  "totalCount": 8,
+  "items": [
+    {
+      "Tarih": "31-12-2004",
+      "TP_DK_KZT_A": "2e-06",
+      "UNIXTIME": {
+        "$numberLong": "1104451200"
+      }
+    },
+    {
+      "Tarih": "23-11-2026",
+      "TP_DK_KZT_A": 0.08127,
+      "UNIXTIME": {
+        "$numberLong": "1795392000"
+      }
+    },
+    {
+      "Tarih": "24-11-2026",
+      "TP_DK_KZT_A": "0.081368",
+      "UNIXTIME": {
+        "$numberLong": "1795478400"
+      }
+    },
+    {
+      "Tarih": "25-11-2026",
+      "TP_DK_KZT_A": 0.081197,
+      "UNIXTIME": {
+        "$numberLong": "1795564800"
+      }
+    },
+    {
+      "Tarih": "26-11-2026",
+      "TP_DK_KZT_A": "0.081457",
+      "UNIXTIME": {
+        "$numberLong": "1795651200"
+      }
+    },
+    {
+      "Tarih": "27-11-2026",
+      "TP_DK_KZT_A": 0.081522,
+      "UNIXTIME": {
+        "$numberLong": "1795737600"
+      }
+    },
+    {
+      "Tarih": "28-11-2026",
+      "TP_DK_KZT_A": null,
+      "UNIXTIME": {
+        "$numberLong": "1795824000"
+      }
+    },
+    {
+      "Tarih": "29-11-2026",
+      "TP_DK_KZT_A": null,
+      "UNIXTIME": {
+        "$numberLong": "1795910400"
+      }
+    }
+  ]
+}

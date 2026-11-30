@@ -13,13 +13,19 @@
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { EVDS_BASE_URL } from "../config.ts";
+import { dataUrl, getEvdsJson, istanbulToday, metaUrl, parseSeriesItems } from "../evds.ts";
 import { launchCurrencies } from "../../src/lib/currencies.ts";
 
 /**
- * The Outlook currencies (USD, EUR, GBP; read from the registry's `outlook` flag, never listed
+ * Probe-only check, separate from the pipeline's `FIRST_DATE` (2005-01-01, in config.ts, the first
+ * date stored): 2005-01-03 is the first trading day of the new lira, so EVDS history must start on
+ * or before it. The Outlook currencies (USD, EUR, GBP; read from the registry's `outlook` flag, never listed
  * here) must have daily history back to at least this date: their bands and backtest need it.
  */
 export const HISTORY_FROM = "2005-01-03";
+
+/** The probe asks for everything EVDS has, so the earliest date is the series' true start. */
+const PROBE_START = "1990-01-01";
 
 export interface ProbeDeps {
   fetch: typeof fetch;
@@ -38,50 +44,13 @@ export interface SeriesResult {
   problem: string | null;
 }
 
-/** Per-request timeout so a hung EVDS endpoint cannot stall the probe. */
-const TIMEOUT_MS = 30_000;
-
-/** `YYYY-MM-DD` → EVDS `DD-MM-YYYY`. */
-export function toEvdsDate(iso: string): string {
-  const [y, m, d] = iso.split("-");
-  return `${d}-${m}-${y}`;
-}
-
-/** EVDS `DD-MM-YYYY` → `YYYY-MM-DD`; `null` if it is not in that form. */
-export function fromEvdsDate(evds: string): string | null {
-  const m = /^(\d{2})-(\d{2})-(\d{4})$/.exec(evds);
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : null;
-}
-
-export function dataUrl(series: string, today: string): string {
-  return `${EVDS_BASE_URL}series=${series}&startDate=01-01-1990&endDate=${toEvdsDate(today)}&type=json`;
-}
-
-export function metaUrl(series: string): string {
-  return `${EVDS_BASE_URL}serieList/type=json&code=${series}`;
-}
-
-async function getJson(url: string, key: string, deps: ProbeDeps): Promise<unknown> {
-  const res = await deps.fetch(url, { headers: { key }, signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  try {
-    return await res.json();
-  } catch {
-    throw new Error(`non-JSON response for ${url}`);
-  }
-}
-
 /** Earliest item with a numeric value, from an EVDS data response `{items:[{Tarih, TP_DK_USD_A}]}`. */
 export function parseEarliest(body: unknown, series: string): { date: string; value: number } | null {
-  const items = (body as { items?: unknown })?.items;
-  if (!Array.isArray(items)) return null;
-  const field = series.replaceAll(".", "_");
+  const items = parseSeriesItems(body, series);
+  if (items === null) return null;
   let best: { date: string; value: number } | null = null;
-  for (const item of items as Record<string, unknown>[]) {
-    const raw = item[field];
-    const value = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw) : Number.NaN;
-    const date = typeof item.Tarih === "string" ? fromEvdsDate(item.Tarih) : null;
-    if (date === null || raw === null || raw === "" || !Number.isFinite(value)) continue;
+  for (const { date, value } of items) {
+    if (date === null || value === null || !Number.isFinite(value)) continue;
     if (best === null || date < best.date) best = { date, value };
   }
   return best;
@@ -99,15 +68,10 @@ export function unitFlag(name: string | null): string {
   return name === null || name.includes("100") || !/\b1 unit\b/i.test(name) ? "CHECK UNIT" : "ok";
 }
 
-/** Today's date in Europe/Istanbul as `YYYY-MM-DD` (EVDS publishes on Istanbul days). */
-export function istanbulToday(now: Date): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
-}
-
 export async function probeSeries(currency: string, series: string, key: string, deps: ProbeDeps): Promise<SeriesResult> {
   const result: SeriesResult = { currency, series, name: null, earliest: null, earliestValue: null, problem: null };
   try {
-    const earliest = parseEarliest(await getJson(dataUrl(series, deps.today), key, deps), series);
+    const earliest = parseEarliest(await getEvdsJson(dataUrl(series, PROBE_START, deps.today), key, deps.fetch), series);
     if (earliest) {
       result.earliest = earliest.date;
       result.earliestValue = earliest.value;
@@ -118,7 +82,7 @@ export async function probeSeries(currency: string, series: string, key: string,
     result.problem = e instanceof Error ? e.message : String(e);
   }
   try {
-    result.name = parseName(await getJson(metaUrl(series), key, deps));
+    result.name = parseName(await getEvdsJson(metaUrl(series), key, deps.fetch));
   } catch {
     // The name is informational; a missing name does not fail the probe.
   }
