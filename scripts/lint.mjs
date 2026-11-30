@@ -6,10 +6,13 @@
 //   3. .nvmrc matches engines.node.
 //   4. No reference to unlicensed rate sources anywhere in the repository (NFR-C1, AD-4):
 //      TCMB's daily XML file or "kurlar" pages, NBP, Banca d'Italia or Frankfurter.
+//   5. The finance core src/lib/analytics/** stays dependency-free (AD-7): it may import only
+//      src/lib/currencies.ts, its own files, and only types (`import type` / `export type`) from
+//      src/lib/data/schemas.ts; no fetch(, process. or import.meta.
 //
 // LINT_ROOT overrides the repository root (used by the lint's own tests with a fixture tree).
 import { lstatSync, readFileSync, readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = process.env.LINT_ROOT ?? fileURLToPath(new URL("..", import.meta.url));
@@ -74,10 +77,97 @@ const forbiddenSourceCheck = (line) => {
   return hit ? `forbidden data source reference (${hit.name}); only TCMB EVDS and ECB are licensed` : null;
 };
 
+// 5. Analytics import boundary. Whole-file checks, since an import statement may span several lines.
+//    Comments are blanked first (line numbers kept), so they neither hide nor fake an import.
+const ANALYTICS_DIR = join(root, "src", "lib", "analytics");
+const ANALYTICS_ALLOWED = join(root, "src", "lib", "currencies");
+const ANALYTICS_TYPES_ONLY = join(root, "src", "lib", "data", "schemas");
+const ANALYTICS_RULE = "src/lib/analytics may import only ../currencies, types from ../data/schemas and its own files";
+// `import|export … from "x"`: the clause between the keyword and `from` holds no other import/export keyword.
+const STATIC_IMPORT = /\b(import|export)\b((?:(?!\b(?:import|export)\b)[^;'"`])*?)\bfrom\s*(["'])([^"']*)\3/g;
+const SIDE_EFFECT_IMPORT = /\bimport\s*(["'])([^"']*)\1/g;
+const FORBIDDEN_CALLS = [
+  { pattern: /\bimport\s*\(|\brequire\s*\(/g, message: "dynamic import or require is not allowed in src/lib/analytics" },
+  { pattern: /\bfetch\s*\(/g, message: "fetch( is not allowed in src/lib/analytics (no network I/O)" },
+  { pattern: /\bprocess\s*\./g, message: "process. is not allowed in src/lib/analytics (no environment access)" },
+  { pattern: /\bimport\s*\.\s*meta\b/g, message: "import.meta is not allowed in src/lib/analytics" },
+];
+
+/** `text` with every comment replaced by spaces (newlines kept), skipping string and template literals. */
+function blankComments(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    const next = text[i + 1];
+    if (c === "/" && next === "/") {
+      const stop = text.indexOf("\n", i);
+      const j = stop === -1 ? text.length : stop;
+      out += " ".repeat(j - i);
+      i = j;
+    } else if (c === "/" && next === "*") {
+      const stop = text.indexOf("*/", i + 2);
+      const j = stop === -1 ? text.length : stop + 2;
+      out += text.slice(i, j).replace(/[^\n]/g, " ");
+      i = j;
+    } else if (c === '"' || c === "'" || c === "`") {
+      let j = i + 1;
+      while (j < text.length && text[j] !== c && !(c !== "`" && text[j] === "\n")) j += text[j] === "\\" ? 2 : 1;
+      out += text.slice(i, j + 1);
+      i = j + 1;
+    } else {
+      out += c;
+      i += 1;
+    }
+  }
+  return out;
+}
+
+/**
+ * Classifies a specifier from `file`: "allowed" (../currencies or a file inside analytics/),
+ * "types" (../data/schemas) or a reason string for anything else.
+ */
+function classifyAnalyticsImport(file, specifier) {
+  if (!specifier.startsWith(".")) return "not allowed";
+  if (specifier.endsWith("/")) return "has a trailing slash and is not allowed";
+  const target = resolve(dirname(file), specifier).replace(/\.(c|m)?[jt]sx?$/, "");
+  if (target === ANALYTICS_ALLOWED || target.startsWith(ANALYTICS_DIR + sep)) return "allowed";
+  if (target === ANALYTICS_TYPES_ONLY) return "types";
+  return "not allowed";
+}
+
+/** Whole-file check: returns `[index, message]` for every disallowed import or call in an analytics file. */
+function analyticsImportCheck(raw, file) {
+  const text = blankComments(raw);
+  const hits = [];
+  for (const m of text.matchAll(STATIC_IMPORT)) {
+    const [, , clause, , specifier] = m;
+    const kind = classifyAnalyticsImport(file, specifier);
+    if (kind === "allowed" || (kind === "types" && /^\s*type\b/.test(clause))) continue;
+    const why = kind === "types" ? "only `import type` is allowed from data/schemas" : kind;
+    hits.push([m.index, `analytics import "${specifier}" ${why}; ${ANALYTICS_RULE}`]);
+  }
+  for (const m of text.matchAll(SIDE_EFFECT_IMPORT)) {
+    const kind = classifyAnalyticsImport(file, m[2]);
+    if (kind === "allowed") continue;
+    hits.push([m.index, `analytics import "${m[2]}" ${kind === "types" ? "not allowed" : kind}; ${ANALYTICS_RULE}`]);
+  }
+  for (const { pattern, message } of FORBIDDEN_CALLS) {
+    for (const m of text.matchAll(pattern)) hits.push([m.index, message]);
+  }
+  return hits;
+}
+
 /** Run each line check over a file and record `path:line: message` for every hit. */
-function scanFile(full, checks) {
+function scanFile(full, checks, fileChecks = []) {
   const text = readFileSync(full, "utf8");
   if (text.includes("\0")) return; // binary file
+  for (const check of fileChecks) {
+    for (const [index, message] of check(text, full)) {
+      const line = text.slice(0, index).split("\n").length;
+      errors.push(`${relative(root, full)}:${line}: ${message}`);
+    }
+  }
   const lines = text.split("\n");
   lines.forEach((line, i) => {
     for (const check of checks) {
@@ -113,6 +203,8 @@ for (const dir of SOURCE_DIRS) walk(join(root, dir), isSource, (f) => scanFile(f
 for (const entry of readdirSync(root)) {
   if (ROOT_CONFIG.test(entry)) scanFile(join(root, entry), [zodCheck]);
 }
+
+walk(ANALYTICS_DIR, isSource, (f) => scanFile(f, [], [analyticsImportCheck]));
 
 const isText = (entry, full) => full !== self && TEXT_EXT.test(entry) && !FORBIDDEN_SKIP_FILES.has(entry);
 walk(root, isText, (f) => scanFile(f, [forbiddenSourceCheck]), FORBIDDEN_SKIP_DIRS);

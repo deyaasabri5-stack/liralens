@@ -19,6 +19,7 @@ function isCalendarDate(s: string): boolean {
 export const IsoDate = z.string().refine(isCalendarDate, { message: "Expected a calendar date as YYYY-MM-DD" });
 
 export const SourceId = z.enum(SOURCE_IDS);
+export type SourceId = z.infer<typeof SourceId>;
 export const Method = z.enum(["direct", "derived"]);
 
 /** Codes that may appear as `CODE/TRY`: the Launch Currencies plus the Lira Basket (Phase-2 is not convertible). */

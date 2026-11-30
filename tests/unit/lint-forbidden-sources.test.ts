@@ -92,3 +92,60 @@ describe("lint: zod imports", () => {
     expect(res.stderr).toContain('site.config.ts:1: import Zod from "astro/zod"');
   });
 });
+
+describe("lint: analytics import boundary", () => {
+  const ok = [
+    'import { byCode } from "../currencies.ts";\n',
+    'import { byCode } from "../currencies";\n',
+    'import type { Rate } from "../data/schemas.ts";\n',
+    'import type {\n  Rate,\n  MetaFile,\n} from "../data/schemas";\n',
+    'export type { Rate } from "../data/schemas.ts";\n',
+    'import * as d from "./derive.ts";\n',
+    'export { pctChange } from "./change";\n',
+    '// import { readFileSync } from "node:fs";\n',
+    '/* fetch(url); process.env; import.meta */\nexport const x = 1;\n',
+    'const s = "https://example.org"; // comment after a string with //\n',
+  ];
+  const bad: [string, string][] = [
+    ['import { Rate } from "../data/schemas.ts";\n', "only `import type` is allowed"],
+    ['import { type Rate } from "../data/schemas.ts";\n', "only `import type` is allowed"],
+    ['import { z } from "astro/zod";\n', 'analytics import "astro/zod" not allowed'],
+    ['import { readFileSync } from "node:fs";\n', 'analytics import "node:fs" not allowed'],
+    ['import { SOURCES } from "../sources.ts";\n', 'analytics import "../sources.ts" not allowed'],
+    ['import /* c */ { readFileSync } from "node:fs";\n', 'analytics import "node:fs" not allowed'],
+    ['import { /* x */ readFileSync } from /* y */ "node:fs";\n', 'analytics import "node:fs" not allowed'],
+    ['import { byCode } from "../currencies/";\n', 'analytics import "../currencies/" has a trailing slash'],
+    ['const r = fetch("https://example.org");\n', "fetch( is not allowed"],
+    ['const k = process.env.KEY;\n', "process. is not allowed"],
+    ['const u = import.meta.url;\n', "import.meta is not allowed"],
+    ['export { x } from "../routes.ts";\n', 'analytics import "../routes.ts" not allowed'],
+    ['import "../polyfill.ts";\n', 'analytics import "../polyfill.ts" not allowed'],
+    ['const m = await import("../currencies.ts");\n', "dynamic import or require"],
+    ['const fs = require("node:fs");\n', "dynamic import or require"],
+  ];
+
+  it.each(ok)("allows %j", (body) => {
+    const res = runLint(fixture({ "src/lib/analytics/x.ts": body }));
+    expect(res.status, res.stderr).toBe(0);
+  });
+
+  it.each(bad)("fails on %j", (body, message) => {
+    const res = runLint(fixture({ "src/lib/analytics/x.ts": "// header\n" + body }));
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain("src/lib/analytics/x.ts:2: ");
+    expect(res.stderr).toContain(message);
+  });
+
+  it("checks nested files, resolving paths from their own folder", () => {
+    const good = runLint(fixture({ "src/lib/analytics/sub/y.ts": 'import { byCode } from "../../currencies.ts";\n' }));
+    expect(good.status, good.stderr).toBe(0);
+    const res = runLint(fixture({ "src/lib/analytics/sub/y.ts": 'import { SOURCES } from "../../sources.ts";\n' }));
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain("src/lib/analytics/sub/y.ts:1:");
+  });
+
+  it("does not apply outside src/lib/analytics", () => {
+    const res = runLint(fixture({ "src/lib/other.ts": 'import { SOURCES } from "./sources.ts";\n' }));
+    expect(res.status, res.stderr).toBe(0);
+  });
+});

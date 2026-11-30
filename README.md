@@ -23,7 +23,7 @@ npx playwright install chromium   # once, for the e2e tests
 | Command            | What it does                                                        |
 | ------------------ | ------------------------------------------------------------------- |
 | `npm run dev`      | Local dev server at `http://localhost:4321`                         |
-| `npm run lint`     | `scripts/lint.mjs`: exact versions, `.nvmrc` = engines, no `zod`, licensed sources only |
+| `npm run lint`     | `scripts/lint.mjs`: exact versions, `.nvmrc` = engines, no `zod`, licensed sources only, analytics import boundary |
 | `npm run check`    | `astro check` (strict TypeScript and Astro diagnostics)             |
 | `npm test`         | Vitest unit tests (`tests/unit`, `src/**/*.test.ts`)                |
 | `npm run build`    | `astro check`, then a static build into `dist/`                     |
