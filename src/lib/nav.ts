@@ -1,0 +1,51 @@
+/**
+ * The Navigation bar items (Story 1.9, UX-DR: Navigation bar). This list is the only place that
+ * decides which items the bar shows; it lists only items whose pages exist (Charts arrives in 1.13,
+ * Ahead in Epic 4, Learn in Epic 6). Paths come from src/lib/routes.ts.
+ */
+import type { Locale } from "../../site.config";
+import type { MessageKey } from "../i18n/t";
+import { homePath } from "./routes";
+
+/** Icons the shell can draw (src/components/Icon.astro). */
+export type IconName = "home";
+
+export interface NavItemDef {
+  readonly id: string;
+  /** i18n key of the visible label. */
+  readonly labelKey: MessageKey;
+  /** Builds the item's address for a language. */
+  readonly path: (lang: Locale) => string;
+  readonly icon: IconName;
+}
+
+export const NAV_ITEMS = [
+  { id: "home", labelKey: "Nav.home", path: homePath, icon: "home" },
+] as const satisfies readonly NavItemDef[];
+
+export interface NavItem {
+  readonly id: string;
+  readonly labelKey: MessageKey;
+  readonly href: string;
+  readonly icon: IconName;
+  /** True when the item's address is the current page (rendered as `aria-current="page"`). */
+  readonly current: boolean;
+}
+
+/** `path` with any `index.html` dropped and exactly one trailing slash, for comparison. */
+export function normalizePath(path: string): string {
+  const bare = path.replace(/[?#].*$/, "").replace(/\/index\.html$/, "/");
+  return bare.endsWith("/") ? bare : `${bare}/`;
+}
+
+/**
+ * The bar's items for `lang`. `currentPath` is the page's own path (`Astro.url.pathname`); omit it
+ * on pages that match no item.
+ */
+export function navItems(lang: Locale, currentPath?: string): NavItem[] {
+  const here = currentPath === undefined ? undefined : normalizePath(currentPath);
+  return NAV_ITEMS.map(({ id, labelKey, path, icon }) => {
+    const href = path(lang);
+    return { id, labelKey, href, icon, current: here !== undefined && normalizePath(href) === here };
+  });
+}

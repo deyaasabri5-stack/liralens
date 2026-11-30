@@ -1,5 +1,8 @@
 {
   "Site.name": "Lira Lens",
   "Placeholder.comingSoon": "Lira Lens, resmî kurları kaynağı ve tarihiyle göstermek için yakında burada olacak.",
-  "NotFound.pageNotFound": "Aradığınız sayfa bulunamadı."
+  "NotFound.pageNotFound": "Aradığınız sayfa bulunamadı.",
+  "Shell.skipToContent": "İçeriğe geç",
+  "Nav.main": "Ana menü",
+  "Nav.home": "Ana sayfa"
 }

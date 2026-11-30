@@ -58,8 +58,9 @@ test.describe("/", () => {
   test("returns 200 and links to both languages", async ({ page }) => {
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);
-    await expect(page.locator('a[href="/tr/"]')).toBeVisible();
-    await expect(page.locator('a[href="/en/"]')).toBeVisible();
+    // Scoped to <main>: the shell's wordmark and Navigation bar also link to the home page.
+    await expect(page.locator('main a[href="/tr/"]')).toBeVisible();
+    await expect(page.locator('main a[href="/en/"]')).toBeVisible();
   });
 
   test("sets the page language and labels each language link in its own language", async ({ page }) => {
@@ -67,7 +68,7 @@ test.describe("/", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", DEFAULT);
     await expect(page.locator("html")).toHaveAttribute("dir", dirOf(DEFAULT));
     for (const { code } of enabledLocales()) {
-      const link = page.getByRole("link", { name: expected(NATIVE_NAMES, code), exact: true });
+      const link = page.getByRole("main").getByRole("link", { name: expected(NATIVE_NAMES, code), exact: true });
       await expect(link).toHaveAttribute("href", `/${code}/`);
       await expect(link).toHaveAttribute("lang", code);
       await expect(link).toHaveAttribute("hreflang", code);

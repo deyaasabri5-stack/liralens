@@ -10,19 +10,17 @@ import { homePath } from "../lib/routes";
 const lang = siteConfig.locales.default;
 ---
 
-<Base lang={lang} title={t(lang, "Site.name")}>
-  <main>
-    <h1>{t(lang, "Site.name")}</h1>
-    <ul>
-      {
-        enabledLocales().map((l) => (
-          <li>
-            <a href={homePath(l.code)} hreflang={l.code} lang={l.code} dir={l.dir}>
-              {l.nativeName}
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </main>
+<Base lang={lang} title={t(lang, "Site.name")} currentPath={null}>
+  <h1>{t(lang, "Site.name")}</h1>
+  <ul>
+    {
+      enabledLocales().map((l) => (
+        <li>
+          <a href={homePath(l.code)} hreflang={l.code} lang={l.code} dir={l.dir}>
+            {l.nativeName}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
 </Base>

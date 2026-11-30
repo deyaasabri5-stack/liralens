@@ -1,9 +1,51 @@
 /*
- * Base element styles. Every value comes from tokens.css (imported first by Base.astro).
- * The page shell, Navigation bar, focus ring and layout margins arrive in Story 1.9.
+ * Base element styles and the page shell (Story 1.9). Every value comes from tokens.css (imported
+ * first by Base.astro). Layout is CSS only: no script decides where the Navigation bar goes.
+ *
+ * Shell widths:   phones (< 768px) get the bottom tab bar and --margin-mobile; from 768px the same
+ *                 items are text links in the header, with --margin-desktop and --content-max.
+ * Short screens:  (max-height: 480px), which also covers 400% zoom, header and bar stop being
+ *                 sticky/fixed and no space is reserved for the bar.
+ * Reflow:         stylelint rejects clipping and truncation (overflow hidden/clip, text-overflow,
+ *                 line-clamp), so text spacing and large text are never cut off.
  */
 
+:root {
+  /* Side margin of the page content; widened from 768px. */
+  --page-margin: var(--margin-mobile);
+  /* Icon above each tab label in the bottom bar. */
+  --nav-icon-size: var(--space-5);
+  /*
+   * Space reserved below the content on phones so the fixed bar never covers the last line. It is the
+   * bar's tallest expected height: the min height, or 3 × --space-1 (2 × the tab padding plus the 2px
+   * indicator and the 1px top border, rounded up to one spacing step) + the icon + two label lines
+   * (labels may wrap to two lines) at a line height of at least 1.5 to allow for user text-spacing
+   * overrides; plus the device safe-area inset.
+   */
+  --nav-reserve: calc(
+    max(
+      var(--nav-bar-min-height),
+      3 * var(--space-1) + var(--nav-icon-size) + 2 * var(--type-caption-size) * max(var(--type-caption-line-height), 1.5)
+    ) + env(safe-area-inset-bottom)
+  );
+  /* Estimated sticky header height: the wordmark target, 2 × its padding and the 1px border (rounded up). */
+  --header-reserve: calc(var(--target-min) + 3 * var(--space-1));
+}
+
+/* Keep skip-link and Tab targets clear of the sticky header and the fixed bar. */
+html {
+  scroll-padding-block-start: var(--header-reserve);
+  scroll-padding-block-end: var(--nav-reserve);
+}
+
+@media (min-width: 768px) {
+  :root {
+    --page-margin: var(--margin-desktop);
+  }
+}
+
 body {
+  margin: 0;
   background-color: var(--color-bg);
   color: var(--color-text-primary);
   font-family: var(--font-latin-cyrillic);
@@ -11,6 +53,7 @@ body {
   font-weight: var(--type-body-weight);
   line-height: var(--type-body-line-height);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: break-word;
 }
 
 /* Inline links are always underlined: in dark mode the link color is too close to body text. */
@@ -22,4 +65,242 @@ a {
 /* Negative tracking breaks Arabic cursive joining. */
 :lang(ar) {
   letter-spacing: 0;
+}
+
+/* The visible focus ring on every focusable element (DESIGN.md: Focus ring). */
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* Content column: page margins on both sides, content capped at --content-max. */
+.shell-width {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: calc(var(--content-max) + 2 * var(--page-margin));
+  margin-inline: auto;
+  padding-inline: var(--page-margin);
+}
+
+main {
+  display: block;
+  padding-block: var(--space-5);
+}
+
+/* main is the skip link's focus target, not a control: no ring around the whole content. */
+main:focus {
+  outline: none;
+}
+
+/* ---------- Skip link: the first focusable element, shown only while focused ---------- */
+
+.skip-link {
+  position: absolute;
+  inset-block-start: var(--space-2);
+  inset-inline-start: var(--space-2);
+  z-index: 3;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  max-inline-size: calc(100% - 2 * var(--space-2));
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-brand);
+  color: var(--color-on-brand);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+}
+
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+/* ---------- Header and wordmark ---------- */
+
+.site-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background-color: var(--color-surface);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.site-header__inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  padding-block: var(--space-1);
+}
+
+/* "Lira Lens": never translated, never a heading, a link to Home. */
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  color: var(--color-brand);
+  font-size: var(--type-title-2-size);
+  font-weight: var(--type-title-2-weight);
+  line-height: var(--type-title-2-line-height);
+  text-decoration-line: none;
+}
+
+/* ---------- Navigation bar: phones (bottom tab bar) ---------- */
+
+.nav-bar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  min-block-size: calc(var(--nav-bar-min-height) + env(safe-area-inset-bottom));
+  padding-block-end: env(safe-area-inset-bottom);
+  background-color: var(--color-surface);
+  border-block-start: 1px solid var(--color-border);
+}
+
+.nav-bar__list {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-bar__item {
+  display: flex;
+  min-inline-size: 0;
+}
+
+.nav-bar__link {
+  box-sizing: border-box;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--nav-bar-min-height);
+  min-inline-size: var(--target-min);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-1);
+  /* The 2px indicator; transparent on inactive tabs so every tab lines up. */
+  border-block-start: 2px solid transparent;
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-line-height);
+  text-align: center;
+  text-decoration-line: none;
+}
+
+.nav-bar__link[aria-current="page"] {
+  border-block-start-color: currentColor;
+  color: var(--color-brand);
+}
+
+.nav-bar__icon {
+  flex: none;
+  inline-size: var(--nav-icon-size);
+  block-size: var(--nav-icon-size);
+}
+
+/* Labels wrap (needed for TR and RU), never truncate. */
+.nav-bar__label {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Keep the last content line clear of the fixed bar. */
+body {
+  padding-block-end: var(--nav-reserve);
+}
+
+/* The tab touches the screen edges, so its ring is drawn inside it. */
+@media (width < 768px) and (height > 480px) {
+  .nav-bar__link:focus-visible {
+    outline-offset: calc(-1 * (var(--focus-ring-width) + var(--focus-ring-offset)));
+  }
+}
+
+/* ---------- Navigation bar: 768px and up, and short screens (text links in the header) ---------- */
+
+@media (min-width: 768px), (max-height: 480px) {
+  html {
+    scroll-padding-block-end: 0;
+  }
+
+  body {
+    padding-block-end: 0;
+  }
+
+  .nav-bar {
+    position: static;
+    min-block-size: 0;
+    padding-block-end: 0;
+    background-color: transparent;
+    border-block-start: 0;
+  }
+
+  .nav-bar__list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .nav-bar__link {
+    flex-direction: row;
+    min-block-size: var(--target-min);
+    padding-inline: var(--space-2);
+    border-block-start: 0;
+    border-block-end: 2px solid transparent;
+    font-size: var(--type-label-size);
+    font-weight: var(--type-label-weight);
+    line-height: var(--type-label-line-height);
+  }
+
+  .nav-bar__link[aria-current="page"] {
+    border-block-end-color: currentColor;
+  }
+
+  .nav-bar__icon {
+    display: none;
+  }
+}
+
+/* ---------- Short screens and high zoom: nothing sticks, nothing is reserved ---------- */
+
+@media (max-height: 480px) {
+  html {
+    scroll-padding-block-start: 0;
+  }
+
+  .site-header {
+    position: static;
+  }
+}
+
+/* ---------- Footer (content arrives in Story 1.11) ---------- */
+
+.site-footer {
+  padding-block-end: var(--space-5);
+}
+
+/* ---------- Reduced motion: no animation, transitions or smooth scroll ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
 }

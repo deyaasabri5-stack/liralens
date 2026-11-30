@@ -1,0 +1,21 @@
+---
+// Inline SVG icons for the page shell (Story 1.9). Decorative only: the visible label next to the
+// icon carries the name, so every icon is aria-hidden and drawn in currentColor.
+import type { IconName } from "../lib/nav";
+
+interface Props {
+  name: IconName;
+  class?: string;
+}
+
+const { name, class: className } = Astro.props;
+
+/** 24×24 path data per icon. */
+const PATHS: Record<IconName, string> = {
+  home: "M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z",
+};
+---
+
+<svg class:list={["icon", className]} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+  <path d={PATHS[name]} fill="currentColor"></path>
+</svg>

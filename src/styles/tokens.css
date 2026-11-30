@@ -73,6 +73,14 @@
   --content-max: 960px;
   --min-width: 320px;
   --target-min: 44px;
+
+  /* Shell (Story 1.9): Navigation bar height and the focus ring (DESIGN.md Components) */
+  --nav-bar-min-height: 56px;
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* Elevation: the design is flat; only sheets, menus and the Toast use this soft shadow. */
+  --shadow-overlay: 0 4px 16px rgb(15 31 28 / 0.16);
 }
 
 /* Colors, dark (UX-DR2): every light color token has a twin here. */
@@ -96,6 +104,8 @@
     --color-border: #2A3835;
     --color-border-control: #687773;
     --color-focus-ring: #4DD0BE;
+
+    --shadow-overlay: 0 4px 16px rgb(0 0 0 / 0.48);
   }
 }
 

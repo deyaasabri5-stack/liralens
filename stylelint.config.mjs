@@ -1,6 +1,9 @@
 // Style lints (AD-8, Story 1.8). Run by `npm run lint` over src/**/*.{css,astro}.
 // Core rules only. src/styles/tokens.css is the only file allowed raw colors and px sizes.
 // Physical properties are rejected everywhere so RTL (Epic 7) needs no CSS changes.
+// Reflow and elevation guards (Story 1.9): no clipping overflow, no text-overflow (text wraps, never
+// truncates, no line-clamp) and no box-shadow other than none or var(--shadow-overlay), no drop-shadow
+// filter and no text-shadow (the design is flat).
 
 /** Hex, named colors and color functions: use var(--color-…) from tokens.css. */
 const COLOR_RULES = {
@@ -30,6 +33,9 @@ const PX_RULES = {
 // One level of nested parentheses is enough for calc(var(--x) * 2): spaces inside (...) do not count.
 const MULTI_VALUE = "/^(?:[^\\s(]|\\((?:[^()]|\\([^()]*\\))*\\))+\\s+\\S/";
 
+// Any box-shadow value except exactly `none` or `var(--shadow-overlay)` (sheets, menus, Toast).
+const BOX_SHADOW_NOT_ALLOWED = "/^(?!\\s*(?:none|var\\(\\s*--shadow-overlay\\s*\\))\\s*$)/i";
+
 export default {
   // Every disable must say why, cover a real rule and actually be needed.
   reportDescriptionlessDisables: true,
@@ -48,8 +54,16 @@ export default {
         "/^overscroll-behavior-(x|y)$/",
         "/^contain-intrinsic-(width|height)$/",
         "/^background-position-(x|y)$/",
+        "text-overflow",
+        "line-clamp",
+        "-webkit-line-clamp",
       ],
-      { message: (prop) => `Physical property "${prop}": use the logical form (inline/block, start/end)` },
+      {
+        message: (prop) =>
+          /^(text-overflow|(-webkit-)?line-clamp)$/.test(prop)
+            ? `${prop} is not allowed: text wraps and is never truncated (reflow, WCAG 1.4.10/1.4.12)`
+            : `Physical property "${prop}": use the logical form (inline/block, start/end)`,
+      },
     ],
     "declaration-property-value-disallowed-list": [
       {
@@ -60,12 +74,21 @@ export default {
           MULTI_VALUE,
         ],
         "text-transform": ["/uppercase/i"],
+        "/^overflow(-inline|-block)?$/": ["/\\b(hidden|clip)\\b/i"],
+        "box-shadow": [BOX_SHADOW_NOT_ALLOWED],
+        filter: ["/drop-shadow/i"],
+        "text-shadow": ["/^(?!\\s*none\\s*$)/i"],
       },
       {
-        message: (prop, value) =>
-          prop === "text-transform"
-            ? "text-transform: uppercase is not allowed: keep casing in the reviewed text"
-            : `"${prop}: ${value}" is physical: use start/end or the -inline/-block longhands`,
+        message: (prop, value) => {
+          if (prop === "text-transform") return "text-transform: uppercase is not allowed: keep casing in the reviewed text";
+          if (/^overflow/.test(prop)) {
+            return `"${prop}: ${value}" clips content: text must reflow and never be cut off (WCAG 1.4.10/1.4.12)`;
+          }
+          if (prop === "box-shadow") return `"box-shadow: ${value}": the design is flat; use none or var(--shadow-overlay)`;
+          if (prop === "filter" || prop === "text-shadow") return `"${prop}: ${value}": the design is flat; no shadows`;
+          return `"${prop}: ${value}" is physical: use start/end or the -inline/-block longhands`;
+        },
       },
     ],
   },

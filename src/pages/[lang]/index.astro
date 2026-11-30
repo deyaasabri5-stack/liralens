@@ -16,8 +16,6 @@ const { lang } = Astro.props;
 ---
 
 <Base lang={lang} title={t(lang, "Site.name")}>
-  <main>
-    <h1>{t(lang, "Site.name")}</h1>
-    <p>{t(lang, "Placeholder.comingSoon")}</p>
-  </main>
+  <h1>{t(lang, "Site.name")}</h1>
+  <p>{t(lang, "Placeholder.comingSoon")}</p>
 </Base>

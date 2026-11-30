@@ -1,18 +1,30 @@
 ---
-// Base document for every page: sets <html lang dir>, the meta tags and the title.
-// The SEO head (canonical, hreflang, OG) arrives in Story 1.12; the shell in Story 1.9.
-import { dirOf, type LocaleCode } from "../i18n/locales";
+// Base document for every page: sets <html lang dir>, the meta tags and the title, and renders the
+// accessible page shell (Story 1.9): skip link, header (wordmark + Navigation bar), main, footer.
+// Pages put their content in the default slot (never their own <main>) and, from Story 1.11, the
+// footer content in the "footer" slot. The SEO head (canonical, hreflang, OG) arrives in Story 1.12.
+import type { Locale } from "../../site.config";
+import { dirOf } from "../i18n/locales";
+import { t } from "../i18n/t";
+import SiteHeader from "../components/SiteHeader.astro";
 import "../styles/tokens.css";
 import "../styles/global.css";
 
 interface Props {
-  lang: LocaleCode;
+  /** An enabled language: the shell builds its links with src/lib/routes.ts. */
+  lang: Locale;
   title: string;
   description?: string;
+  /**
+   * The page's own path, for the Navigation bar's aria-current. Defaults to `Astro.url.pathname`;
+   * pages that match no item (the root picker, the not-found page) pass `null`.
+   */
+  currentPath?: string | null;
 }
 
 const { lang, title, description } = Astro.props;
 const dir = dirOf(lang);
+const currentPath = Astro.props.currentPath === null ? undefined : (Astro.props.currentPath ?? Astro.url.pathname);
 ---
 
 <!doctype html>
@@ -24,6 +36,15 @@ const dir = dirOf(lang);
     <title>{title}</title>
   </head>
   <body>
-    <slot />
+    <a class="skip-link" href="#main">{t(lang, "Shell.skipToContent")}</a>
+    <SiteHeader lang={lang} currentPath={currentPath} />
+    <main id="main" tabindex="-1" class="shell-width">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="shell-width">
+        <slot name="footer" />
+      </div>
+    </footer>
   </body>
 </html>

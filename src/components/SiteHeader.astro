@@ -1,0 +1,21 @@
+---
+// The page header (Story 1.9): the "Lira Lens" wordmark (a link to Home, never a heading and never
+// translated) and the Navigation bar. The Language switcher joins it in Story 1.10.
+import type { Locale } from "../../site.config";
+import { homePath } from "../lib/routes";
+import NavBar from "./NavBar.astro";
+
+interface Props {
+  lang: Locale;
+  currentPath?: string | undefined;
+}
+
+const { lang, currentPath } = Astro.props;
+---
+
+<header class="site-header">
+  <div class="site-header__inner shell-width">
+    <a class="wordmark" href={homePath(lang)}>Lira Lens</a>
+    <NavBar lang={lang} currentPath={currentPath} />
+  </div>
+</header>

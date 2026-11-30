@@ -10,11 +10,9 @@ const lang = siteConfig.locales.default;
 const others = enabledLocales().filter((l) => l.code !== lang);
 ---
 
-<Base lang={lang} title={t(lang, "Site.name")}>
-  <main>
-    <h1>{t(lang, "Site.name")}</h1>
-    <p>{t(lang, "NotFound.pageNotFound")}</p>
-    {others.map((l) => <p lang={l.code} dir={l.dir}>{t(l.code, "NotFound.pageNotFound")}</p>)}
-    <p><a href="/">{t(lang, "Site.name")}</a></p>
-  </main>
+<Base lang={lang} title={t(lang, "Site.name")} currentPath={null}>
+  <h1>{t(lang, "Site.name")}</h1>
+  <p>{t(lang, "NotFound.pageNotFound")}</p>
+  {others.map((l) => <p lang={l.code} dir={l.dir}>{t(l.code, "NotFound.pageNotFound")}</p>)}
+  <p><a href="/">{t(lang, "Site.name")}</a></p>
 </Base>

@@ -88,6 +88,23 @@ const REJECTED: [string, string][] = [
   ["text-indent: 8px", "declaration-property-unit-disallowed-list"],
   ["grid-template-columns: 100px 1fr", "declaration-property-unit-disallowed-list"],
   ["grid-template-rows: 48px auto", "declaration-property-unit-disallowed-list"],
+  // Reflow and elevation guards (Story 1.9)
+  ["overflow: hidden", "declaration-property-value-disallowed-list"],
+  ["overflow: clip", "declaration-property-value-disallowed-list"],
+  ["overflow: auto hidden", "declaration-property-value-disallowed-list"],
+  ["overflow-inline: hidden", "declaration-property-value-disallowed-list"],
+  ["overflow-block: clip", "declaration-property-value-disallowed-list"],
+  ["text-overflow: ellipsis", "property-disallowed-list"],
+  ["text-overflow: clip", "property-disallowed-list"],
+  ["box-shadow: 0 1px 2px var(--color-border)", "declaration-property-value-disallowed-list"],
+  ["box-shadow: inset 0 0 0 2px currentColor", "declaration-property-value-disallowed-list"],
+  ["box-shadow: var(--shadow-overlay), 0 0 0 2px currentColor", "declaration-property-value-disallowed-list"],
+  ["box-shadow: var(--shadow-other)", "declaration-property-value-disallowed-list"],
+  ["line-clamp: 2", "property-disallowed-list"],
+  ["-webkit-line-clamp: 2", "property-disallowed-list"],
+  ["filter: drop-shadow(0 1px 2px currentColor)", "declaration-property-value-disallowed-list"],
+  ["filter: blur(2px) drop-shadow(0 0 2px currentColor)", "declaration-property-value-disallowed-list"],
+  ["text-shadow: 0 1px 2px currentColor", "declaration-property-value-disallowed-list"],
 ];
 
 const ALLOWED = [
@@ -110,6 +127,12 @@ const ALLOWED = [
   "float: inline-end",
   "text-transform: none",
   "font-size: var(--type-body-size)",
+  "box-shadow: var(--shadow-overlay)",
+  "overflow: auto",
+  "overflow-inline: auto",
+  "overflow-block: visible",
+  "text-shadow: none",
+  "filter: none",
 ];
 
 const FORMS: [string, (decl: string) => string, string][] = [
@@ -152,6 +175,28 @@ describe("stylelint scope", () => {
     const { results } = await stylelint.lint({ code, codeFilename: join(root, "src/x.css"), configFile });
     expect(results[0]!.errored).toBe(true);
     expect(results[0]!.warnings.map((w) => w.rule)).toContain("--report-descriptionless-disables");
+  });
+
+  it("allows box-shadow: none", async () => {
+    expect(await lint(css("box-shadow: none"), "src/x.css")).toEqual([]);
+  });
+
+  it("rejects the Story 1.9 lint-guard samples with a stylelint error", async () => {
+    const code = ".x { overflow: hidden; }\n.y { text-overflow: ellipsis; }\n.z { box-shadow: 0 1px 2px var(--color-border); }\n";
+    const { results } = await stylelint.lint({ code, codeFilename: join(root, "src/x.css"), configFile });
+    expect(results[0]!.errored).toBe(true);
+    expect(results[0]!.warnings).toHaveLength(3);
+  });
+
+  it.each([
+    ["text-overflow: ellipsis", "never truncated"],
+    ["overflow: hidden", "clips content"],
+    ["box-shadow: 0 1px 2px var(--color-border)", "design is flat"],
+    ["text-align: left", "is physical"],
+  ])("explains why `%s` is rejected (%s)", async (decl, text) => {
+    const warnings = await lint(css(decl), "src/x.css");
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain(text);
   });
 
   it("allows px in media queries", async () => {
