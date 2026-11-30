@@ -15,6 +15,7 @@
     "lint": "node scripts/lint.mjs",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "probe:evds": "node pipeline/scripts/probe-evds.ts",
     "deploy": "wrangler deploy"
   },
   "dependencies": {

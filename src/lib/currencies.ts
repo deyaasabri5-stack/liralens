@@ -1,0 +1,171 @@
+/**
+ * The only list of currencies in the repository (AD-15).
+ *
+ * Pipeline, analytics, pages, pickers, routes and i18n checks iterate this registry.
+ * No other file may list currency codes (enforced by tests/unit/no-hardcoded-codes.test.ts);
+ * names live in src/i18n/currency-names.json.
+ *
+ * Plain, erasable TypeScript only: pipeline scripts load this file with Node's type stripping.
+ */
+
+/** `base` is TRY itself; `launch` are the 13 Launch Currencies; `phase2` are listed but not convertible. */
+export type CurrencyKind = "base" | "launch" | "phase2";
+
+/** How a pair is filled on a missed EVDS day (AD-4). */
+export type EcbFallback = "direct" | "derived" | "none";
+
+export interface EvdsSeries {
+  /** EVDS series code for the indicative forex buying rate. */
+  readonly code: string;
+  /** EVDS unit multiplier: the published value is divided by this before storing. */
+  readonly unit: number;
+  /**
+   * `true` once a live EVDS3 probe (`npm run probe:evds`) has confirmed the code, unit and history.
+   * All entries are `false` until the probe runs (see pipeline/README.md); Story 1.4 must not
+   * fetch real data before then.
+   */
+  readonly verified: boolean;
+}
+
+export interface Peg {
+  readonly base: "USD";
+  /** Units of this currency per 1 USD. The TRY Rate is USD/TRY ÷ `per`. */
+  readonly per: number;
+  /** ISO date the peg was last checked against the issuing central bank, or `null` if unconfirmed. */
+  readonly verifiedOn: string | null;
+}
+
+export interface Currency {
+  readonly code: string;
+  readonly kind: CurrencyKind;
+  readonly evdsSeries: EvdsSeries | null;
+  readonly peg: Peg | null;
+  readonly ecbFallback: EcbFallback;
+  /** Outlook pages and bands are produced for this currency. */
+  readonly outlook: boolean;
+  /** Display order (1-based). TRY and the Launch Currencies follow the canonical order (UX-DR53). */
+  readonly order: number;
+}
+
+/** Researched EVDS pattern `TP.DK.{CODE}.A`, unit 1. Unverified until the live probe runs. */
+function evds(code: string): EvdsSeries {
+  return { code: `TP.DK.${code}.A`, unit: 1, verified: false };
+}
+
+function phase2<C extends string>(code: C, order: number): Currency & { readonly code: C } {
+  return { code, kind: "phase2", evdsSeries: null, peg: null, ecbFallback: "none", outlook: false, order };
+}
+
+export const CURRENCIES = [
+  { code: "TRY", kind: "base", evdsSeries: null, peg: null, ecbFallback: "none", outlook: false, order: 1 },
+  { code: "USD", kind: "launch", evdsSeries: evds("USD"), peg: null, ecbFallback: "derived", outlook: true, order: 2 },
+  { code: "EUR", kind: "launch", evdsSeries: evds("EUR"), peg: null, ecbFallback: "direct", outlook: true, order: 3 },
+  { code: "GBP", kind: "launch", evdsSeries: evds("GBP"), peg: null, ecbFallback: "derived", outlook: true, order: 4 },
+  { code: "AZN", kind: "launch", evdsSeries: evds("AZN"), peg: null, ecbFallback: "none", outlook: false, order: 5 },
+  { code: "RUB", kind: "launch", evdsSeries: evds("RUB"), peg: null, ecbFallback: "none", outlook: false, order: 6 },
+  { code: "KZT", kind: "launch", evdsSeries: evds("KZT"), peg: null, ecbFallback: "none", outlook: false, order: 7 },
+  { code: "SAR", kind: "launch", evdsSeries: evds("SAR"), peg: null, ecbFallback: "none", outlook: false, order: 8 },
+  { code: "AED", kind: "launch", evdsSeries: evds("AED"), peg: null, ecbFallback: "none", outlook: false, order: 9 },
+  { code: "QAR", kind: "launch", evdsSeries: evds("QAR"), peg: null, ecbFallback: "none", outlook: false, order: 10 },
+  { code: "KWD", kind: "launch", evdsSeries: evds("KWD"), peg: null, ecbFallback: "none", outlook: false, order: 11 },
+  {
+    code: "JOD",
+    kind: "launch",
+    evdsSeries: null,
+    // Central Bank of Jordan, https://www.cbj.gov.jo/EN/Pages/Exchange_Rate_Policy — checked 2026-11-30:
+    // the official foreign-currency table quotes USD at 708 (buy) / 710 (sell) fils, i.e. the 0.709 JOD peg midpoint.
+    peg: { base: "USD", per: 0.709, verifiedOn: "2026-11-30" },
+    ecbFallback: "derived",
+    outlook: false,
+    order: 12,
+  },
+  {
+    code: "BHD",
+    kind: "launch",
+    evdsSeries: null,
+    // Central Bank of Bahrain, https://www.cbb.gov.bh/monetary-policy/ — checked 2026-11-30:
+    // "Bahrain maintains an exchange rate peg at 0.376 Bahraini dinars to the US dollar."
+    peg: { base: "USD", per: 0.376, verifiedOn: "2026-11-30" },
+    ecbFallback: "derived",
+    outlook: false,
+    order: 13,
+  },
+  {
+    code: "OMR",
+    kind: "launch",
+    evdsSeries: null,
+    // Central Bank of Oman, https://cbo.gov.om/Pages/FixedPeg.aspx — NOT CONFIRMED on 2026-11-30:
+    // the site failed TLS certificate verification, so the official page could not be read.
+    // Re-verify 0.3845 before launch and set verifiedOn (NFR-C6).
+    peg: { base: "USD", per: 0.3845, verifiedOn: null },
+    ecbFallback: "derived",
+    outlook: false,
+    order: 14,
+  },
+  phase2("TMT", 15),
+  phase2("SYP", 16),
+  phase2("IRR", 17),
+  phase2("UZS", 18),
+  phase2("AFN", 19),
+  phase2("IQD", 20),
+  phase2("EGP", 21),
+  phase2("DZD", 22),
+  phase2("MAD", 23),
+  phase2("TND", 24),
+  phase2("LYD", 25),
+  phase2("LBP", 26),
+  phase2("GEL", 27),
+] as const satisfies readonly Currency[];
+
+export type CurrencyCode = (typeof CURRENCIES)[number]["code"];
+
+/** All registry codes in display order. */
+export function allCurrencies(): readonly Currency[] {
+  return [...CURRENCIES].sort((a, b) => a.order - b.order);
+}
+
+/** The 13 Launch Currencies (TRY excluded), in display order. */
+export function launchCurrencies(): readonly Currency[] {
+  return allCurrencies().filter((c) => c.kind === "launch");
+}
+
+/** The Phase-2 Currencies ("coming later"), in display order. */
+export function phase2Currencies(): readonly Currency[] {
+  return allCurrencies().filter((c) => c.kind === "phase2");
+}
+
+/** Convertible currencies: TRY plus the Launch Currencies, in display order. */
+export function supportedCurrencies(): readonly Currency[] {
+  return allCurrencies().filter((c) => c.kind !== "phase2");
+}
+
+const CODE_SHAPE = /^[A-Za-z]{3}$/;
+
+/** Look up a currency by code (case-insensitive, ASCII letters only). Returns `undefined` for anything else. */
+export function byCode(code: string): Currency | undefined {
+  if (!CODE_SHAPE.test(code)) return undefined;
+  const upper = code.toUpperCase();
+  return CURRENCIES.find((c) => c.code === upper);
+}
+
+/** True for registry codes, with the same rules as `byCode` (case-insensitive, ASCII letters only). */
+export function isCurrencyCode(code: string): boolean {
+  return byCode(code) !== undefined;
+}
+
+/**
+ * Returns the EVDS series for `code`, or throws while it is missing or not yet confirmed by the
+ * live probe. Fetchers (Story 1.4) must call this so unverified series codes never reach data/.
+ */
+export function assertVerifiedSeries(code: string): EvdsSeries {
+  const currency = byCode(code);
+  if (!currency) throw new Error(`Unknown currency code: ${JSON.stringify(code)}`);
+  const series = currency.evdsSeries;
+  if (!series) throw new Error(`${currency.code} has no EVDS series`);
+  if (!series.verified) {
+    throw new Error(
+      `${currency.code}: EVDS series ${series.code} is not verified yet. Run \`npm run probe:evds\` and set verified: true (see pipeline/README.md).`,
+    );
+  }
+  return series;
+}

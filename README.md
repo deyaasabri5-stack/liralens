@@ -23,12 +23,13 @@ npx playwright install chromium   # once, for the e2e tests
 | Command            | What it does                                                        |
 | ------------------ | ------------------------------------------------------------------- |
 | `npm run dev`      | Local dev server at `http://localhost:4321`                         |
-| `npm run lint`     | `scripts/lint.mjs`: exact versions, `.nvmrc` = engines, no `zod`   |
+| `npm run lint`     | `scripts/lint.mjs`: exact versions, `.nvmrc` = engines, no `zod`, licensed sources only |
 | `npm run check`    | `astro check` (strict TypeScript and Astro diagnostics)             |
 | `npm test`         | Vitest unit tests (`tests/unit`, `src/**/*.test.ts`)                |
 | `npm run build`    | `astro check`, then a static build into `dist/`                     |
 | `npm run test:e2e` | Playwright + axe (WCAG 2.1 A/AA) against the built `dist/`          |
 | `npm run deploy`   | `wrangler deploy` (manual for now)                                  |
+| `npm run probe:evds` | One-off live EVDS3 probe; see `pipeline/README.md`                |
 
 The full local gate, the same order CI runs:
 
