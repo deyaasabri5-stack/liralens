@@ -1,0 +1,16 @@
+[
+  { "fg": "text-primary", "bg": "bg", "min": 4.5 },
+  { "fg": "text-secondary", "bg": "surface", "min": 4.5 },
+  { "fg": "on-brand", "bg": "brand", "min": 4.5 },
+  { "fg": "brand", "bg": "bg", "min": 4.5 },
+  { "fg": "up", "bg": "up-tint", "min": 4.5 },
+  { "fg": "down", "bg": "down-tint", "min": 4.5 },
+  { "fg": "warning-text", "bg": "warning-bg", "min": 4.5 },
+  { "fg": "event", "bg": "bg", "min": 3 },
+  { "fg": "event", "bg": "surface", "min": 3 },
+  { "fg": "surface", "bg": "chart-line", "min": 3 },
+  { "fg": "border-control", "bg": "surface", "min": 3 },
+  { "fg": "border-control", "bg": "bg", "min": 3 },
+  { "fg": "focus-ring", "bg": "bg", "min": 3 },
+  { "fg": "chart-line", "bg": "surface", "min": 3 }
+]

@@ -1,0 +1,25 @@
+/*
+ * Base element styles. Every value comes from tokens.css (imported first by Base.astro).
+ * The page shell, Navigation bar, focus ring and layout margins arrive in Story 1.9.
+ */
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-text-primary);
+  font-family: var(--font-latin-cyrillic);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-body-weight);
+  line-height: var(--type-body-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Inline links are always underlined: in dark mode the link color is too close to body text. */
+a {
+  color: var(--color-brand);
+  text-decoration-line: underline;
+}
+
+/* Negative tracking breaks Arabic cursive joining. */
+:lang(ar) {
+  letter-spacing: 0;
+}
