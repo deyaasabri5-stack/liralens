@@ -12,6 +12,11 @@
 //   6. No hand-written internal paths (AD-9): in src/components/**, src/pages/** and src/layouts/**,
 //      href/src/srcset/action/formaction values (attributes or object keys) and redirect( arguments must
 //      not start with `/{locale}`, an interpolated `/${…}`, or be "/" + concatenation. Use src/lib/routes.ts.
+//   7. src/i18n/format.ts is the only formatter (AD-7): no `Intl.`/`Intl[`/`globalThis["Intl"]`,
+//      `.toLocaleString(`, `.toLocaleDateString(`, `.toLocaleTimeString(`, or `new Date(…)`/`Date.parse(…)`
+//      whose argument starts with a date-named identifier (`date`, `rateDate`, `x.date`, `xs[0].date`)
+//      in src/, pipeline/, scripts/, tests/ or root config files. Allow-listed: format.ts and the
+//      Istanbul-clock helpers src/lib/analytics/freshness.ts, pipeline/evds.ts, pipeline/scripts/probe-evds.ts.
 //
 // LINT_ROOT overrides the repository root (used by the lint's own tests with a fixture tree).
 import { lstatSync, readFileSync, readdirSync } from "node:fs";
@@ -235,6 +240,101 @@ function handWrittenPathCheck(raw) {
 }
 for (const dir of ["components", "pages", "layouts"]) {
   walk(join(root, "src", dir), isSource, (f) => scanFile(f, [], [handWrittenPathCheck]));
+}
+
+// 7. Only src/i18n/format.ts formats (AD-7). Whole-file check, line numbers kept. Comments are
+//    blanked, and string contents too (template `${…}` expressions are kept), so a string that
+//    merely names `Intl` is not flagged; `globalThis["Intl"]` is matched before strings are blanked.
+//    The allow-list names files exactly (relative to the root, "/" separators): format.ts and the
+//    Istanbul-clock helpers that only read the current date.
+const INTL_ALLOWED = new Set([
+  "src/i18n/format.ts",
+  "src/lib/analytics/freshness.ts",
+  "pipeline/evds.ts",
+  "pipeline/scripts/probe-evds.ts",
+]);
+const INTL_RULE = "format numbers and dates only through src/i18n/format.ts (AD-7)";
+const INTL_CODE_PATTERNS = [
+  { pattern: /\bIntl\s*(?:\?\.|[.[])/g, message: `Intl is not allowed here; ${INTL_RULE}` },
+  { pattern: /\.toLocale(?:Date|Time)?String\s*\(/g, message: `toLocale*String( is not allowed here; ${INTL_RULE}` },
+];
+const INTL_GLOBAL_KEY = /\b(?:globalThis|window|self|global)\s*(?:\?\.)?\s*\[\s*(["'`])Intl\1\s*\]/g;
+// `new Date(x…)` or `Date.parse(x…)` whose argument starts with an identifier or member chain
+// (`rate.date`, `rows[0].rateDate`, `` `${rateDate}T00:00Z` ``, `rateDate + "T…"`), not a call.
+const DATE_CALL_ARG =
+  /\b(new\s+Date|Date\s*\.\s*parse)\s*\(\s*(?:`\$\{\s*)?([A-Za-z_$][\w$]*(?:\s*\??\.\s*[A-Za-z_$][\w$]*|\s*(?:\?\.)?\[[^\]\n]*\])*)(?!\s*[\w$(.[])/g;
+
+/** True when a word of `name` (split at camelCase and `_`) is "date": `date`, `rateDate`, `RATE_DATE`. */
+const isDateName = (name) =>
+  name
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .split(/[\s_$]+/)
+    .some((w) => w.toLowerCase() === "date");
+
+/** `text` with the contents of string and template literals replaced by spaces (newlines and `${…}` kept). */
+function blankStrings(text) {
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const c = text[i];
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      while (j < text.length && text[j] !== c && text[j] !== "\n") j += text[j] === "\\" ? 2 : 1;
+      out += c + text.slice(i + 1, j).replace(/[^\n]/g, " ") + (text[j] ?? "");
+      i = j + 1;
+    } else if (c === "`") {
+      out += c;
+      let j = i + 1;
+      while (j < text.length && text[j] !== "`") {
+        if (text[j] === "\\") {
+          out += "  ";
+          j += 2;
+        } else if (text[j] === "$" && text[j + 1] === "{") {
+          let depth = 0;
+          const start = j;
+          for (; j < text.length; j++) {
+            if (text[j] === "{") depth++;
+            else if (text[j] === "}" && --depth === 0) break;
+          }
+          out += text.slice(start, j + 1);
+          j += 1;
+        } else {
+          out += text[j] === "\n" ? "\n" : " ";
+          j += 1;
+        }
+      }
+      out += text[j] ?? "";
+      i = j + 1;
+    } else {
+      out += c;
+      i += 1;
+    }
+  }
+  return out;
+}
+
+function intlCheck(raw, full) {
+  if (INTL_ALLOWED.has(relative(root, full).split(sep).join("/"))) return [];
+  const withStrings = blankComments(blankHtmlComments(raw));
+  const code = blankStrings(withStrings);
+  const hits = [];
+  for (const m of withStrings.matchAll(INTL_GLOBAL_KEY)) hits.push([m.index, `Intl is not allowed here; ${INTL_RULE}`]);
+  for (const { pattern, message } of INTL_CODE_PATTERNS) {
+    for (const m of code.matchAll(pattern)) hits.push([m.index, message]);
+  }
+  for (const m of code.matchAll(DATE_CALL_ARG)) {
+    const names = m[2].replace(/\[[^\]\n]*\]/g, ".").split(/[^\w$]+/).filter(Boolean);
+    if (!names.some(isDateName)) continue;
+    const call = m[1].startsWith("new") ? "new Date" : "Date.parse";
+    hits.push([m.index, `${call}(${m[2].replace(/\s+/g, "")}…) is not allowed; Rate Dates stay ISO strings and are formatted with formatRateDate (AD-7)`]);
+  }
+  return hits;
+}
+const notSelf = (entry, full) => full !== self && isSource(entry);
+for (const dir of SOURCE_DIRS) walk(join(root, dir), notSelf, (f) => scanFile(f, [], [intlCheck]));
+for (const entry of readdirSync(root)) {
+  if (ROOT_CONFIG.test(entry)) scanFile(join(root, entry), [], [intlCheck]);
 }
 
 const isText = (entry, full) => full !== self && TEXT_EXT.test(entry) && !FORBIDDEN_SKIP_FILES.has(entry);

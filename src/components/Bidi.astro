@@ -1,0 +1,13 @@
+---
+// Isolates a number, code, percentage or date from the surrounding text direction (UX-DR85).
+// Usage: <Bidi text={formatRate(rate.value, lang)} /> or <Bidi>USD/TRY</Bidi>.
+// Wrapping in <bdi> on every page means Arabic pages (Epic 7) need no component changes.
+interface Props {
+  /** The text to isolate. When omitted, the slot content is isolated instead. */
+  text?: string;
+}
+
+const { text } = Astro.props;
+---
+
+<bdi>{text ?? <slot />}</bdi>

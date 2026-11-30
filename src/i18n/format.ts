@@ -1,0 +1,256 @@
+/**
+ * Number and date formatting, and amount parsing, for every language in the locale table (AD-7).
+ *
+ * This is the only module that calls `Intl` (enforced by scripts/lint.mjs, check 7). Values are
+ * stored at full precision and rounded only here.
+ *
+ * Output separators (normalised from `Intl.formatToParts`, so every engine gives the same text):
+ *
+ * | Language | Locale                    | Decimal | Grouping                                       |
+ * |----------|---------------------------|---------|------------------------------------------------|
+ * | tr       | `tr-TR`                   | `,`     | `.`                                            |
+ * | en       | `en-GB`                   | `.`     | `,`                                            |
+ * | ar       | `ar-u-ca-gregory-nu-latn` | `.`     | `,` (Western digits, Gregorian calendar; invisible direction marks removed) |
+ * | ru       | `ru-RU`                   | `,`     | U+00A0 NBSP                                    |
+ *
+ * Engines differ on the Russian space (Node 26's ICU emits U+00A0, some browsers U+202F), so every
+ * space-type character in a formatted number (grouping, or the space before a Russian `%`) is
+ * normalised to U+00A0. Minus is always U+2212, and zero never shows a minus. Percent-sign
+ * placement follows each locale (`−%1,2` in Turkish, `−1.2%` in English and Arabic, `−1,2 %` in
+ * Russian).
+ *
+ * Rate Dates are ISO `YYYY-MM-DD` strings. They are parsed as calendar dates and formatted with
+ * `timeZone: "UTC"`, so the same text comes out in every visitor time zone. Years before 1900 are
+ * rejected (no Rate Date is that old, and engines print two-digit years ambiguously).
+ */
+import type { LocaleCode } from "./locales.ts";
+
+/** The `Intl` locale for each language. Arabic is pinned to Western digits and the Gregorian calendar. */
+const INTL_LOCALE: Readonly<Record<LocaleCode, string>> = {
+  tr: "tr-TR",
+  en: "en-GB",
+  ar: "ar-u-ca-gregory-nu-latn",
+  ru: "ru-RU",
+};
+
+const NBSP = "\u00A0";
+
+/** The documented decimal and grouping separators per language (see the table above). */
+const SEPARATORS: Readonly<Record<LocaleCode, { readonly decimal: string; readonly group: string }>> = {
+  tr: { decimal: ",", group: "." },
+  en: { decimal: ".", group: "," },
+  ar: { decimal: ".", group: "," },
+  ru: { decimal: ",", group: NBSP },
+};
+
+/**
+ * Month style per language: Turkish spells the month out ("29 Kasım 2026"); English, Arabic and
+ * Russian use the short form ("29 Nov 2026", "29 نوفمبر 2026", "29 нояб. 2026 г.").
+ */
+const MONTH_STYLE: Readonly<Record<LocaleCode, "long" | "short">> = {
+  tr: "long",
+  en: "short",
+  ar: "short",
+  ru: "short",
+};
+
+const MINUS = "\u2212";
+/** Space-type characters `Intl` may put inside a formatted number. */
+const SPACES = /[ \u00A0\u2007\u2009\u202F]/g;
+/** Invisible bidi controls `Intl` may add (LRM, RLM, ALM, embeddings/overrides, isolates). */
+const BIDI_MARKS = /[\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]/g;
+/** Eastern Arabic (U+0660–0669) and Persian (U+06F0–06F9) digits. */
+const NON_LATIN_DIGITS = /[\u0660-\u0669\u06F0-\u06F9]/g;
+
+function latinDigits(s: string): string {
+  return s.replace(NON_LATIN_DIGITS, (d) => String((d.codePointAt(0) ?? 0) & 0xf));
+}
+
+function assertLang(lang: string): asserts lang is LocaleCode {
+  if (!Object.hasOwn(INTL_LOCALE, lang)) throw new RangeError(`Unknown language ${JSON.stringify(lang)}`);
+}
+
+const numberFormats = new Map<string, Intl.NumberFormat>();
+
+function numberFormat(lang: LocaleCode, kind: "rate" | "amount" | "percent"): Intl.NumberFormat {
+  const key = `${lang}:${kind}`;
+  let nf = numberFormats.get(key);
+  if (!nf) {
+    const digits = kind === "rate" ? 4 : kind === "amount" ? 2 : 1;
+    nf = new Intl.NumberFormat(INTL_LOCALE[lang], {
+      style: kind === "percent" ? "percent" : "decimal",
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+      useGrouping: true,
+      // "negative": a minus only when the rounded value is below zero, so -0 and -0.001 show "0.00".
+      signDisplay: kind === "percent" ? "exceptZero" : "negative",
+    });
+    numberFormats.set(key, nf);
+  }
+  return nf;
+}
+
+/** Formats `value` with `nf`, rewriting each part to the documented separators for `lang`. */
+function formatNumber(value: number, lang: LocaleCode, nf: Intl.NumberFormat): string {
+  if (!Number.isFinite(value)) throw new RangeError(`Cannot format a non-finite number: ${value}`);
+  const sep = SEPARATORS[lang];
+  let out = "";
+  for (const part of nf.formatToParts(value)) {
+    switch (part.type) {
+      case "decimal":
+        out += sep.decimal;
+        break;
+      case "group":
+        out += sep.group;
+        break;
+      case "minusSign":
+        out += MINUS;
+        break;
+      case "plusSign":
+        out += "+";
+        break;
+      case "integer":
+      case "fraction":
+        out += latinDigits(part.value);
+        break;
+      default:
+        out += part.value.replace(SPACES, NBSP);
+    }
+  }
+  return out.replace(BIDI_MARKS, "");
+}
+
+/** A Rate (TRY per unit) with 4 decimals, e.g. `34,8200` (tr) or `34.8200` (en). */
+export function formatRate(value: number, lang: LocaleCode): string {
+  assertLang(lang);
+  return formatNumber(value, lang, numberFormat(lang, "rate"));
+}
+
+/** An amount with 2 decimals, e.g. `3.482,00` (tr), `3,482.00` (en/ar), `3 482,00` (ru, U+00A0). */
+export function formatAmount(value: number, lang: LocaleCode): string {
+  assertLang(lang);
+  return formatNumber(value, lang, numberFormat(lang, "amount"));
+}
+
+/**
+ * A percentage change given in percent points (−1.234 means −1.234 %), with 1 decimal and an
+ * explicit sign: `+2.1%`, `−1.2%` (U+2212). A value that rounds to zero has no sign.
+ */
+export function formatPercent(value: number, lang: LocaleCode): string {
+  assertLang(lang);
+  if (!Number.isFinite(value)) throw new RangeError(`Cannot format a non-finite number: ${value}`);
+  return formatNumber(value / 100, lang, numberFormat(lang, "percent"));
+}
+
+const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
+const MIN_YEAR = 1900;
+const dateFormats = new Map<LocaleCode, Intl.DateTimeFormat>();
+
+/**
+ * A Rate Date (`YYYY-MM-DD`) as text in `lang`, e.g. "29 Kasım 2026" (tr) or "29 Nov 2026" (en).
+ * The ISO parts are read as a calendar date and formatted in UTC, so no time zone shifts the day.
+ * Throws for anything that is not a real calendar date, and for years before 1900.
+ */
+export function formatRateDate(iso: string, lang: LocaleCode): string {
+  assertLang(lang);
+  const m = ISO_DATE.exec(iso);
+  if (!m) throw new RangeError(`Not a YYYY-MM-DD date: ${JSON.stringify(iso)}`);
+  const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  if (y < MIN_YEAR) throw new RangeError(`Unsupported year in ${JSON.stringify(iso)}: Rate Dates start at ${MIN_YEAR}`);
+  const ms = Date.UTC(y, mo - 1, d);
+  const check = new Date(ms);
+  if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) {
+    throw new RangeError(`Not a calendar date: ${JSON.stringify(iso)}`);
+  }
+  let df = dateFormats.get(lang);
+  if (!df) {
+    df = new Intl.DateTimeFormat(INTL_LOCALE[lang], {
+      timeZone: "UTC",
+      day: "numeric",
+      month: MONTH_STYLE[lang],
+      year: "numeric",
+    });
+    dateFormats.set(lang, df);
+  }
+  return latinDigits(df.format(ms)).replace(BIDI_MARKS, "");
+}
+
+/** Why an input could not be read as an amount. */
+export type ParseFailure =
+  | "empty"
+  | "invalid-character"
+  | "negative"
+  | "multiple-decimal-separators"
+  | "misplaced-grouping"
+  | "too-many-digits";
+
+export type ParseResult = { readonly ok: true; readonly value: number } | { readonly ok: false; readonly reason: ParseFailure };
+
+/** The most significant digits an amount may have, integer and fraction together (leading zeros don't count). */
+export const MAX_AMOUNT_DIGITS = 12;
+
+/** A leading minus or dash (hyphen-minus, U+2212, U+2010–2015, small and full-width hyphen-minus). */
+const LEADING_MINUS = /^[-\u2212\u2010-\u2015\uFE63\uFF0D]/;
+/** Whitespace (incl. NBSP, thin and narrow no-break spaces) and currency symbols at either end. */
+const EDGES = /^[\s\p{Sc}]+|[\s\p{Sc}]+$/gu;
+
+/**
+ * Reads a typed or pasted amount the way a visitor of `lang` means it.
+ *
+ * - tr: `,` decimal, `.` grouping ("2.500" is 2500).
+ * - en: `.` decimal, `,` grouping ("2.500" is 2.5).
+ * - ru: spaces (incl. NBSP, thin and narrow no-break space) group; `,` decimal, or `.` when there is no comma.
+ * - ar: `.` or `٫` decimal; `,` or `٬` grouping.
+ *
+ * Eastern Arabic and Persian digits are normalised and invisible direction marks removed.
+ * Whitespace and currency symbols are stripped only at the start and end; inside the number they
+ * are invalid (except Russian space grouping). Grouping separators must sit between groups of three
+ * digits in the integer part, so a visitor using the other convention ("2.5" on a Turkish page)
+ * gets an invalid result rather than a number ten or a thousand times off. Never throws for any
+ * input string (only for an unknown `lang`).
+ */
+export function parseAmount(input: string, lang: LocaleCode): ParseResult {
+  assertLang(lang);
+  if (typeof input !== "string") return { ok: false, reason: "invalid-character" };
+  let s = latinDigits(input).replace(BIDI_MARKS, "").replace(EDGES, "");
+  if (s === "") return { ok: false, reason: "empty" };
+  if (LEADING_MINUS.test(s)) return { ok: false, reason: "negative" };
+  if (lang === "ar") s = s.replace(/\u066B/g, ".").replace(/\u066C/g, ",");
+
+  let decimal: string;
+  let group: string;
+  if (lang === "ru") {
+    // Every space-type character is a grouping space.
+    s = s.replace(/\s/g, " ");
+    if (!/^[0-9., ]+$/.test(s)) return { ok: false, reason: "invalid-character" };
+    [decimal, group] = [s.includes(",") ? "," : ".", " "];
+  } else {
+    if (!/^[0-9.,]+$/.test(s)) return { ok: false, reason: "invalid-character" };
+    [decimal, group] = lang === "tr" ? [",", "."] : [".", ","];
+  }
+
+  const pieces = s.split(decimal);
+  if (pieces.length > 2) return { ok: false, reason: "multiple-decimal-separators" };
+  const [intPart = "", fracPart = ""] = pieces;
+  // The fraction holds digits only: grouping there is misplaced; any other separator is a second
+  // decimal separator (ru: "." after a ",").
+  if (!/^\d*$/.test(fracPart)) {
+    return { ok: false, reason: fracPart.includes(group) ? "misplaced-grouping" : "multiple-decimal-separators" };
+  }
+  let intDigits = intPart;
+  if (intPart.includes(group)) {
+    const groups = intPart.split(group);
+    const [first = "", ...rest] = groups;
+    if (!/^\d{1,3}$/.test(first) || !rest.every((g) => /^\d{3}$/.test(g))) {
+      return { ok: false, reason: /[.,]/.test(intPart.replaceAll(group, "")) ? "multiple-decimal-separators" : "misplaced-grouping" };
+    }
+    intDigits = groups.join("");
+  }
+  if (!/^\d*$/.test(intDigits)) return { ok: false, reason: "multiple-decimal-separators" };
+
+  if (intDigits.length + fracPart.length === 0) return { ok: false, reason: "empty" };
+  if (intDigits.replace(/^0+/, "").length + fracPart.length > MAX_AMOUNT_DIGITS) {
+    return { ok: false, reason: "too-many-digits" };
+  }
+  return { ok: true, value: Number(`${intDigits || "0"}.${fracPart || "0"}`) };
+}

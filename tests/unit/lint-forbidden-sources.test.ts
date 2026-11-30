@@ -199,3 +199,76 @@ describe("lint: hand-written internal paths", () => {
     expect(res.status, res.stderr).toBe(0);
   });
 });
+
+describe("lint: format.ts is the only formatter (check 7)", () => {
+  // Built by concatenation so this test file does not itself trip the lint.
+  const INTL = "In" + "tl";
+  const LOCALE_STRING = ".toLo" + "caleString(";
+  const NEW_DATE = "new " + "Date(";
+  const bad: [string, string, string][] = [
+    ["src/lib/x.ts", `export const f = new ${INTL}.NumberFormat("tr-TR");\n`, `${INTL} is not allowed`],
+    ["src/lib/x.ts", `export const f = ${INTL}\n  .DateTimeFormat;\n`, `${INTL} is not allowed`],
+    ["src/lib/x.ts", `const f = ${INTL}["NumberFormat"];\n`, `${INTL} is not allowed`],
+    ["src/lib/x.ts", `const f = ${INTL}?.NumberFormat;\n`, `${INTL} is not allowed`],
+    ["src/lib/x.ts", `const f = globalThis["${INTL}"].NumberFormat;\n`, `${INTL} is not allowed`],
+    ["src/lib/x.ts", `const f = window[ '${INTL}' ];\n`, `${INTL} is not allowed`],
+    ["pipeline/run.ts", `const f = new ${INTL}.DateTimeFormat("en-CA");\n`, `${INTL} is not allowed`],
+    ["pipeline/scripts/other.ts", `const f = new ${INTL}.DateTimeFormat("en-CA");\n`, `${INTL} is not allowed`],
+    ["src/components/A.astro", `---\n---\n<p>{x${LOCALE_STRING}"tr")}</p>\n`, "toLocale*String("],
+    ["src/pages/p.astro", `---\nconst s = d.toLo` + `caleDateString("en");\n---\n`, "toLocale*String("],
+    ["src/lib/y.ts", `export const s = d.toLo` + `caleTimeString ();\n`, "toLocale*String("],
+    ["src/lib/y.ts", `export const s = (1)${LOCALE_STRING});\n`, "toLocale*String("],
+    ["src/lib/d.ts", "export const d = " + NEW_DATE + "rateDate);\n", NEW_DATE + "rateDate…)"],
+    ["src/lib/d.ts", "export const d = " + NEW_DATE + " rate.date );\n", NEW_DATE + "rate.date…)"],
+    ["src/lib/d.ts", "export const d = " + NEW_DATE + "r?.Date);\n", NEW_DATE + "r?.Date…)"],
+    ["scripts/s.mjs", "const d = " + NEW_DATE + "DATE);\n", NEW_DATE + "DATE…)"],
+    ["src/lib/d.ts", "const d = " + NEW_DATE + "RATE_DATE);\n", NEW_DATE + "RATE_DATE…)"],
+    ["src/lib/d.ts", "const d = " + NEW_DATE + "rows[0].date);\n", NEW_DATE + "rows[0].date…)"],
+    ["src/lib/d.ts", "const d = " + NEW_DATE + "rows[i]?.rateDate);\n", NEW_DATE + "rows[i]?.rateDate…)"],
+    ["src/lib/d.ts", "const d = " + NEW_DATE + "`${rateDate}T00:00:00Z`);\n", NEW_DATE + "rateDate…)"],
+    ["src/lib/d.ts", "const d = " + NEW_DATE + 'rate.date + "T00:00:00Z");\n', NEW_DATE + "rate.date…)"],
+    ["src/lib/d.ts", "const t = Date" + ".parse(rate.date);\n", "Date" + ".parse(rate.date…)"],
+    ["src/lib/d.ts", "const t = Date . parse(`${isoDate}Z`);\n", "Date" + ".parse(isoDate…)"],
+    ["tests/unit/t.test.ts", `const f = new ${INTL}.Collator("tr");\n`, `${INTL} is not allowed`],
+    ["src/lib/analytics/change.ts", `const f = new ${INTL}.NumberFormat("en");\n`, `${INTL} is not allowed`],
+    ["src/i18n/other.ts", `const f = new ${INTL}.NumberFormat("en");\n`, `${INTL} is not allowed`],
+    ["site.config.ts", `export const f = ${INTL}.NumberFormat;\n`, `${INTL} is not allowed`],
+  ];
+
+  it.each(bad)("fails on %s %j and names the file and line", (path, body, message) => {
+    const res = runLint(fixture({ [path]: "// header\n" + body }));
+    expect(res.status).toBe(1);
+    expect(res.stderr).toMatch(new RegExp(`${path.replace(/[.?]/g, "\\$&")}:\\d+: `));
+    expect(res.stderr).toContain(message);
+  });
+
+  it("reports the line of the call", () => {
+    const res = runLint(fixture({ "src/lib/x.ts": "// a\n// b\nconst f = new " + INTL + ".NumberFormat();\n" }));
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain(`src/lib/x.ts:3: ${INTL} is not allowed`);
+  });
+
+  it("allows format.ts, the Istanbul-clock helpers, comments and harmless Date use", () => {
+    const res = runLint(
+      fixture({
+        "src/i18n/format.ts": `export const f = new ${INTL}.NumberFormat("tr-TR");\nconst d = ${NEW_DATE}rateDate);\n`,
+        "src/lib/analytics/freshness.ts": `const f = new ${INTL}.DateTimeFormat("en-US", { timeZone: "Europe/Istanbul" });\n`,
+        "pipeline/evds.ts": `const f = new ${INTL}.DateTimeFormat("en-CA");\n`,
+        "pipeline/scripts/probe-evds.ts": `const s = new Date()${LOCALE_STRING});\n`,
+        "src/lib/names.ts":
+          `const a = ${NEW_DATE}updatedAt);\nconst b = ${NEW_DATE}candidate);\nconst c = Date.parse(now);\n` +
+          `const d = ${NEW_DATE}dates.length);\nconst e = ${NEW_DATE}Date.UTC(2026, 0, 1));\nconst f = ${NEW_DATE}Date.now());\n` +
+          `const g = ${NEW_DATE}validate(x));\nconst h = ${NEW_DATE}mandated);\n`,
+        "src/lib/strings.ts":
+          `export const a = "${INTL}.NumberFormat is banned";\nexport const b = '${INTL}[x]';\n` +
+          "export const c = `" + INTL + ".NumberFormat ${n} x.toLo" + "caleString()`;\nexport const I = " + INTL + ";\n",
+        "src/lib/ok.ts":
+          `// ${INTL}.NumberFormat and x${LOCALE_STRING})\n/* ${NEW_DATE}rateDate) */\n` +
+          "const a = new Date();\nconst b = new Date(now);\nconst c = new Date(`${s}T00:00:00Z`);\nconst d = new Date(Date.UTC(2026, 0, 1));\n" +
+          "const e = new Date(ms).toISOString();\nconst intlLocale = 'tr-TR';\nconst x = s.toLocaleUpperCase('tr');\n",
+        "src/pages/c.astro": `---\n---\n<!-- ${INTL}.NumberFormat -->\n<p>ok</p>\n`,
+      }),
+    );
+    expect(res.status, res.stderr).toBe(0);
+  });
+});

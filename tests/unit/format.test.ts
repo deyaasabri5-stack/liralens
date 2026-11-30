@@ -1,0 +1,130 @@
+import { describe, expect, it } from "vitest";
+import { formatAmount, formatPercent, formatRate, formatRateDate } from "../../src/i18n/format";
+import { LOCALES } from "../../src/i18n/locales";
+
+const LANGS = LOCALES.map((l) => l.code);
+const MINUS = "\u2212";
+/** Russian grouping and the space before `%`: always U+00A0, whatever the engine emits. */
+const NBSP = "\u00A0";
+const BIDI_MARKS = /[\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]/;
+const ARABIC_INDIC = /[\u0660-\u0669\u06F0-\u06F9]/;
+
+describe("formatRate (4 decimals) and formatAmount (2 decimals)", () => {
+  it("formats TR with , decimal and . grouping", () => {
+    expect(formatRate(34.82, "tr")).toBe("34,8200");
+    expect(formatAmount(3482, "tr")).toBe("3.482,00");
+    expect(formatAmount(1234567.891, "tr")).toBe("1.234.567,89");
+  });
+
+  it("formats EN with . decimal and , grouping", () => {
+    expect(formatRate(34.82, "en")).toBe("34.8200");
+    expect(formatAmount(3482, "en")).toBe("3,482.00");
+    expect(formatAmount(1234567.891, "en")).toBe("1,234,567.89");
+  });
+
+  it("formats AR with Western digits, . decimal and , grouping, without direction marks", () => {
+    expect(formatRate(34.82, "ar")).toBe("34.8200");
+    expect(formatAmount(3482, "ar")).toBe("3,482.00");
+    expect(formatAmount(-3482, "ar")).toBe(`${MINUS}3,482.00`);
+  });
+
+  it("formats RU with , decimal and U+00A0 grouping", () => {
+    expect(formatRate(34.82, "ru")).toBe("34,8200");
+    expect(formatAmount(3482, "ru")).toBe(`3${NBSP}482,00`);
+    expect(formatAmount(1234567.891, "ru")).toBe(`1${NBSP}234${NBSP}567,89`);
+    expect(formatAmount(3482, "ru")).not.toContain(" ");
+  });
+
+  it("rounds rather than truncates", () => {
+    expect(formatRate(34.82345, "en")).toBe("34.8235");
+    expect(formatAmount(0.005, "en")).toBe("0.01");
+    expect(formatAmount(0, "tr")).toBe("0,00");
+  });
+
+  it.each(LANGS)("never shows a minus on zero or on a value that rounds to zero (%s)", (lang) => {
+    for (const v of [-0, -0.001, -0.004999]) {
+      expect(formatAmount(v, lang)).toBe(formatAmount(0, lang));
+      expect(formatAmount(v, lang)).not.toMatch(/[\u2212-]/);
+    }
+    expect(formatRate(-0.00001, lang)).toBe(formatRate(0, lang));
+    expect(formatRate(-0, lang)).not.toMatch(/[\u2212-]/);
+    expect(formatAmount(-0.005, lang)).toContain(MINUS);
+  });
+
+  it.each(LANGS)("never emits Arabic-Indic digits, direction marks or a hyphen-minus (%s)", (lang) => {
+    for (const out of [formatRate(-1234.56789, lang), formatAmount(-98765.4, lang), formatPercent(-12.34, lang)]) {
+      expect(out).not.toMatch(ARABIC_INDIC);
+      expect(out).not.toMatch(BIDI_MARKS);
+      expect(out).not.toContain("-");
+      expect(out).toContain(MINUS);
+    }
+  });
+
+  it("rejects non-finite numbers and unknown languages", () => {
+    expect(() => formatRate(Number.NaN, "en")).toThrow(RangeError);
+    expect(() => formatAmount(Number.POSITIVE_INFINITY, "tr")).toThrow(RangeError);
+    expect(() => formatPercent(Number.NaN, "ru")).toThrow(RangeError);
+    // @ts-expect-error: not a language in the locale table
+    expect(() => formatAmount(1, "de")).toThrow(/Unknown language/);
+  });
+});
+
+describe("formatPercent (percent points, 1 decimal, explicit sign, U+2212)", () => {
+  it.each([
+    ["tr", `${MINUS}%1,2`, "+%2,1"],
+    ["en", `${MINUS}1.2%`, "+2.1%"],
+    ["ar", `${MINUS}1.2%`, "+2.1%"],
+  ] as const)("%s: \u22121.234 and 2.1", (lang, down, up) => {
+    expect(formatPercent(-1.234, lang)).toBe(down);
+    expect(formatPercent(2.1, lang)).toBe(up);
+  });
+
+  it("ru: \u22121.234 and 2.1, with an NBSP-type space before %", () => {
+    expect(formatPercent(-1.234, "ru")).toBe(`${MINUS}1,2${NBSP}%`);
+    expect(formatPercent(2.1, "ru")).toBe(`+2,1${NBSP}%`);
+  });
+
+  it.each(LANGS)("shows no sign for a change that rounds to zero (%s)", (lang) => {
+    for (const v of [0, -0, 0.04, -0.04]) {
+      const out = formatPercent(v, lang);
+      expect(out).not.toMatch(/[+\-\u2212]/);
+      expect(out).toMatch(/0[.,]0/);
+    }
+  });
+});
+
+describe("formatRateDate", () => {
+  it.each(["0099-01-01", "0000-01-01", "1899-12-31"])("rejects the unsupported year in %j", (iso) => {
+    expect(() => formatRateDate(iso, "en")).toThrow(/Unsupported year/);
+  });
+
+  it("accepts 1900-01-01, the earliest supported date", () => {
+    expect(formatRateDate("1900-01-01", "en")).toBe("1 Jan 1900");
+  });
+
+  it("uses the Gregorian calendar for Arabic", () => {
+    expect(formatRateDate("2026-03-20", "ar")).toBe("20 مارس 2026");
+  });
+
+  it.each([
+    ["tr", "29 Kasım 2026"],
+    ["en", "29 Nov 2026"],
+    ["ar", "29 نوفمبر 2026"],
+    ["ru", "29 нояб. 2026 г."],
+  ] as const)("formats 2026-11-29 in %s", (lang, text) => {
+    expect(formatRateDate("2026-11-29", lang)).toBe(text);
+  });
+
+  it("keeps the calendar day at year and month edges", () => {
+    expect(formatRateDate("2005-01-03", "en")).toBe("3 Jan 2005");
+    expect(formatRateDate("2026-12-31", "en")).toBe("31 Dec 2026");
+    expect(formatRateDate("2024-02-29", "tr")).toBe("29 Şubat 2024");
+  });
+
+  it.each(["2026-02-30", "2026-13-01", "2026-1-5", "29.11.2026", "2026-11-29T00:00:00Z", ""])(
+    "throws for %j",
+    (iso) => {
+      expect(() => formatRateDate(iso, "en")).toThrow(RangeError);
+    },
+  );
+});
