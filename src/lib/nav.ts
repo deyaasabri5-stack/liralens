@@ -8,7 +8,7 @@ import type { MessageKey } from "../i18n/t";
 import { homePath } from "./routes";
 
 /** Icons the shell can draw (src/components/Icon.astro). */
-export type IconName = "home";
+export type IconName = "home" | "globe" | "close";
 
 export interface NavItemDef {
   readonly id: string;

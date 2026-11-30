@@ -54,7 +54,20 @@ for (const { path, lang, dir } of pages) {
   });
 }
 
+test.describe("/ with JavaScript", () => {
+  test("redirects to a language home", async ({ page }) => {
+    await page.goto("/");
+    await page.waitForURL(/\/(tr|en)\/$/);
+  });
+});
+
+// With JavaScript, / redirects (Story 1.10); these check the no-JS language picker itself. Blocking
+// the root script leaves the page as a no-JS visitor sees it, while axe can still run in it.
 test.describe("/", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/_astro/index.astro_astro_type_script_*.js", (route) => route.abort());
+  });
+
   test("returns 200 and links to both languages", async ({ page }) => {
     const response = await page.goto("/");
     expect(response?.status()).toBe(200);

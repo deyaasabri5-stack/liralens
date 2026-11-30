@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { CURRENCIES } from "../../src/lib/currencies";
-import { currenciesPath, currencyPath, homePath } from "../../src/lib/routes";
+import { alternatePath, currenciesPath, currencyPath, homePath, pathLocale } from "../../src/lib/routes";
 import type { Locale } from "../../site.config";
 
 describe("routes", () => {
@@ -46,5 +46,46 @@ describe("routes", () => {
 
   it("ends every path with a slash (trailingSlash: always)", () => {
     for (const p of [homePath("tr"), currenciesPath("en"), currencyPath("tr", "GBP")]) expect(p.endsWith("/")).toBe(true);
+  });
+});
+
+describe("alternatePath", () => {
+  it("swaps the leading language segment of a deep path", () => {
+    expect(alternatePath("/tr/currency/usd/", "en")).toBe("/en/currency/usd/");
+    expect(alternatePath("/en/currencies/", "tr")).toBe("/tr/currencies/");
+  });
+
+  it("swaps a home path, including to the same language", () => {
+    expect(alternatePath("/tr/", "en")).toBe("/en/");
+    expect(alternatePath("/en/", "en")).toBe("/en/");
+  });
+
+  it("gives the language's home for paths with no language segment", () => {
+    expect(alternatePath("/", "en")).toBe("/en/");
+    expect(alternatePath("/404.html", "tr")).toBe("/tr/");
+    expect(alternatePath("/404/", "en")).toBe("/en/");
+    expect(alternatePath("/ar/", "en")).toBe("/en/");
+    expect(alternatePath("/tr", "en")).toBe("/en/");
+    expect(alternatePath("/trx/", "en")).toBe("/en/");
+  });
+
+  it("keeps everything after the language segment unchanged", () => {
+    expect(alternatePath("/tr/currency/eur/", "en")).toBe("/en/currency/eur/");
+  });
+
+  it("throws for a disabled target language", () => {
+    expect(() => alternatePath("/tr/", "ar" as Locale)).toThrow(/Locale "ar" is not enabled/);
+  });
+});
+
+describe("pathLocale", () => {
+  it("reads the enabled language of the leading segment", () => {
+    expect(pathLocale("/tr/")).toBe("tr");
+    expect(pathLocale("/en/currency/usd/")).toBe("en");
+    expect(pathLocale("/")).toBeNull();
+    expect(pathLocale("/404.html")).toBeNull();
+    expect(pathLocale("/ar/")).toBeNull();
+    expect(pathLocale("/tr/?x=1")).toBe("tr");
+    expect(pathLocale("/en/#top")).toBe("en");
   });
 });

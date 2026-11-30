@@ -1,0 +1,85 @@
+---
+// The Language switcher (Story 1.10): a <details> disclosure in the header, so it opens and its
+// links work without JS. Each link goes to the same page in another enabled language
+// (alternatePath; pages with no per-language twin go to that language's Home). The script only
+// adds polish: aria-expanded in sync, Esc and click-outside to close, and remembering the choice.
+import type { Locale } from "../../site.config";
+import { enabledLocales, localeInfo } from "../i18n/locales";
+import { t } from "../i18n/t";
+import { alternatePath } from "../lib/routes";
+import Icon from "./Icon.astro";
+
+interface Props {
+  lang: Locale;
+  /** The page's own path (`Astro.url.pathname`). */
+  pagePath: string;
+}
+
+const { lang, pagePath } = Astro.props;
+const nativeName = localeInfo(lang)?.nativeName ?? lang;
+const code = lang.toUpperCase();
+const links = enabledLocales().map((l) => ({ ...l, href: alternatePath(pagePath, l.code), current: l.code === lang }));
+---
+
+<details class="lang-switcher" data-lang-switcher>
+  <summary class="lang-switcher__summary" aria-haspopup="true">
+    <Icon name="globe" class="lang-switcher__icon" />
+    {/*
+      The accessible name ("Dil: Türkçe") comes from visually hidden text, not aria-label, so the
+      upper-case code is a purely visual abbreviation of it (aria-hidden).
+    */}
+    <span class="lang-switcher__name">{`${t(lang, "LangSwitcher.label")}: ${nativeName}`}</span>
+    <span class="lang-switcher__code" aria-hidden="true">{code}</span>
+  </summary>
+  <ul class="lang-switcher__menu">
+    {
+      links.map((l) => (
+        <li>
+          <a
+            class="lang-switcher__link"
+            href={l.href}
+            lang={l.code}
+            hreflang={l.code}
+            dir={l.dir}
+            aria-current={l.current ? "true" : undefined}
+            data-set-lang={l.code}
+          >
+            {l.nativeName}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</details>
+
+<script>
+  import { setLang } from "../lib/prefs";
+
+  for (const details of document.querySelectorAll<HTMLDetailsElement>("details[data-lang-switcher]")) {
+    const summary = details.querySelector("summary");
+    if (!summary) continue;
+    const sync = () => summary.setAttribute("aria-expanded", details.open ? "true" : "false");
+    sync();
+    details.addEventListener("toggle", sync);
+
+    // On document, not <details>: a mouse click does not focus the summary in every browser.
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !details.open) return;
+      event.preventDefault();
+      details.open = false;
+      sync();
+      summary.focus();
+    });
+
+    document.addEventListener("click", (event) => {
+      if (details.open && event.target instanceof Node && !details.contains(event.target)) {
+        details.open = false;
+        sync();
+      }
+    });
+
+    for (const link of details.querySelectorAll<HTMLAnchorElement>("a[data-set-lang]")) {
+      link.addEventListener("click", () => setLang(link.dataset.setLang ?? ""));
+    }
+  }
+</script>

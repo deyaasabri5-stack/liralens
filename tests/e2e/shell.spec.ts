@@ -35,8 +35,24 @@ async function expectNoAxeViolations(page: Page) {
   expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodes)`)).toEqual([]);
 }
 
+/** Language pages carry the switch-suggestion notice container between header and main (Story 1.10). */
+const BODY_ORDER: Record<(typeof PAGES)[number], string[]> = {
+  "/tr/": ["a", "header", "div", "main", "footer"],
+  "/en/": ["a", "header", "div", "main", "footer"],
+  "/": ["a", "header", "main", "footer"],
+  "/404.html": ["a", "header", "main", "footer"],
+};
+
 for (const path of PAGES) {
   test.describe(`${path} shell`, () => {
+    // With JavaScript, / redirects to a language home (Story 1.10). Blocking its script leaves the
+    // page as a no-JS visitor sees it, while tests can still evaluate in it.
+    if (path === "/") {
+      test.beforeEach(async ({ page }) => {
+        await page.route("**/_astro/index.astro_astro_type_script_*.js", (route) => route.abort());
+      });
+    }
+
     test("has exactly one header, labelled nav, main#main and footer, in that order", async ({ page }) => {
       await page.goto(path);
       await expect(page.locator("header")).toHaveCount(1);
@@ -45,8 +61,10 @@ for (const path of PAGES) {
       await expect(page.locator("main")).toHaveCount(1);
       await expect(page.locator("main#main[tabindex='-1']")).toHaveCount(1);
       await expect(page.locator("footer")).toHaveCount(1);
-      const order = await page.evaluate(() => [...document.body.children].map((el) => el.tagName.toLowerCase()));
-      expect(order).toEqual(["a", "header", "main", "footer"]);
+      const order = await page.evaluate(() =>
+        [...document.body.children].filter((el) => el.tagName !== "SCRIPT").map((el) => el.tagName.toLowerCase()),
+      );
+      expect(order).toEqual(BODY_ORDER[path]);
       await expect(page.locator("header nav")).toHaveCount(1);
     });
 
@@ -238,12 +256,6 @@ test.describe("phone (375×800)", () => {
     expect(main.x).toBeCloseTo(16, 0);
   });
 
-  test("root and not-found pages have no active nav item", async ({ page }) => {
-    for (const path of ["/", "/404.html"]) {
-      await page.goto(path);
-      await expect(page.locator("nav [aria-current]")).toHaveCount(0);
-    }
-  });
 
   for (const path of ["/en/", "/tr/"]) {
     test(`${path}: the bar never covers the last line of main, even with two-line labels`, async ({ page }) => {
@@ -273,6 +285,17 @@ test.describe("phone (375×800)", () => {
       expect(check.lastBottom).toBeLessThanOrEqual(check.navTop);
     });
   }
+});
+
+test.describe("phone (375×800), no JavaScript", () => {
+  test.use({ viewport: PHONE, javaScriptEnabled: false });
+
+  test("root and not-found pages have no active nav item", async ({ page }) => {
+    for (const path of ["/", "/404.html"]) {
+      await page.goto(path);
+      await expect(page.locator("nav [aria-current]")).toHaveCount(0);
+    }
+  });
 });
 
 test.describe("desktop (1280×800)", () => {

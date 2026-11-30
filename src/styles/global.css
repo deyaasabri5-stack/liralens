@@ -244,6 +244,8 @@ body {
   .nav-bar {
     position: static;
     min-block-size: 0;
+    /* Wordmark at the start; nav links and the Language switcher together at the end. */
+    margin-inline-start: auto;
     padding-block-end: 0;
     background-color: transparent;
     border-block-start: 0;
@@ -273,6 +275,152 @@ body {
   .nav-bar__icon {
     display: none;
   }
+}
+
+/* ---------- Language switcher (Story 1.10): a <details> disclosure at the header's inline end ---------- */
+
+.lang-switcher {
+  position: relative;
+  flex: none;
+}
+
+.lang-switcher__summary {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-primary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+  list-style: none;
+  cursor: pointer;
+}
+
+/*
+ * The summary's accessible name, read by assistive technology but not shown. Anchored to the
+ * summary's inline end so it can only extend toward the start side, which never scrolls.
+ */
+.lang-switcher__name {
+  position: absolute;
+  inset-inline-end: 0;
+  white-space: nowrap;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+.lang-switcher__summary::-webkit-details-marker {
+  display: none;
+}
+
+.lang-switcher__icon {
+  flex: none;
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+}
+
+.lang-switcher__menu {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline-end: 0;
+  z-index: 3;
+  box-sizing: border-box;
+  min-inline-size: max-content;
+  max-inline-size: calc(100vw - 2 * var(--page-margin));
+  margin: 0;
+  padding-block: var(--space-1);
+  padding-inline: 0;
+  list-style: none;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-overlay);
+}
+
+.lang-switcher__link {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  padding-inline: var(--space-4);
+  /* The current language's indicator; transparent on the others so every item lines up. */
+  border-inline-start: 2px solid transparent;
+  color: var(--color-text-primary);
+  text-decoration-line: none;
+}
+
+.lang-switcher__link:hover {
+  text-decoration-line: underline;
+}
+
+.lang-switcher__link[aria-current="true"] {
+  border-inline-start-color: currentColor;
+  color: var(--color-brand);
+  font-weight: var(--type-label-weight);
+}
+
+/* The menu touches its own edges, so the link's ring is drawn inside it. */
+.lang-switcher__link:focus-visible {
+  outline-offset: calc(-1 * (var(--focus-ring-width) + var(--focus-ring-offset)));
+}
+
+/* ---------- Switch-suggestion notice (Story 1.10), between the header and main ---------- */
+
+.lang-notice {
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+  padding-block: 0;
+  padding-inline: var(--space-4) 0;
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.lang-notice[hidden] {
+  display: none;
+}
+
+.lang-notice__link {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-block-size: var(--target-min);
+  min-inline-size: 0;
+  color: var(--color-text-primary);
+}
+
+.lang-notice__dismiss {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.lang-notice__icon {
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
 }
 
 /* ---------- Short screens and high zoom: nothing sticks, nothing is reserved ---------- */

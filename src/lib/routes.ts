@@ -5,7 +5,7 @@
  * disabled locale or an unknown currency code.
  */
 import type { Locale } from "../../site.config";
-import { assertEnabledLocale } from "../i18n/locales";
+import { assertEnabledLocale, isEnabledLocale } from "../i18n/locales";
 import { byCode } from "./currencies";
 
 /** Reserved currency-page slug for the Lira Basket. */
@@ -37,4 +37,21 @@ export function currencyPath(lang: Locale, code: string): string {
     slug = currency.code.toLowerCase();
   }
   return `/${locale}/currency/${slug}/`;
+}
+
+/** The enabled locale named by the leading `/{lang}/` segment of `path`, or `null` (`/`, `/404.html`). */
+export function pathLocale(path: string): Locale | null {
+  const code = /^\/([^/?#]+)\//.exec(path)?.[1];
+  return code !== undefined && isEnabledLocale(code) ? code : null;
+}
+
+/**
+ * The same page in `lang`: swaps the leading `/{enabledLocale}/` segment and keeps the rest.
+ * Any other path (`/`, `/404.html`) has no per-language twin, so it gives `homePath(lang)`.
+ */
+export function alternatePath(path: string, lang: Locale): string {
+  const target = assertEnabledLocale(lang);
+  const current = pathLocale(path);
+  if (current === null) return homePath(target);
+  return `/${target}/${path.slice(current.length + 2)}`;
 }

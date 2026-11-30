@@ -4,5 +4,8 @@
   "NotFound.pageNotFound": "Aradığınız sayfa bulunamadı.",
   "Shell.skipToContent": "İçeriğe geç",
   "Nav.main": "Ana menü",
-  "Nav.home": "Ana sayfa"
+  "Nav.home": "Ana sayfa",
+  "LangSwitcher.label": "Dil",
+  "LangNotice.alsoAvailable": "Bu sayfa Türkçe de mevcut",
+  "LangNotice.dismiss": "Kapat"
 }

@@ -1,0 +1,58 @@
+---
+// The switch-suggestion notice (Story 1.10), between the header and main on /{lang}/ pages. One
+// hidden block per other enabled language is rendered at build, each written in that language.
+// The script shows the block for suggestedLocale(...) and remembers a dismissal. Without JS
+// nothing is shown.
+import type { Locale } from "../../site.config";
+import { enabledLocales } from "../i18n/locales";
+import { t } from "../i18n/t";
+import { alternatePath } from "../lib/routes";
+import Icon from "./Icon.astro";
+
+interface Props {
+  lang: Locale;
+  /** The page's own path (`Astro.url.pathname`). */
+  pagePath: string;
+}
+
+const { lang, pagePath } = Astro.props;
+const others = enabledLocales().filter((l) => l.code !== lang);
+---
+
+<div class="lang-notices shell-width" data-lang-notices data-address-lang={lang}>
+  {
+    others.map((l) => (
+      <div class="lang-notice" role="status" lang={l.code} dir={l.dir} data-notice-lang={l.code} hidden>
+        <a class="lang-notice__link" href={alternatePath(pagePath, l.code)} hreflang={l.code} data-set-lang={l.code}>
+          {t(l.code, "LangNotice.alsoAvailable")}
+        </a>
+        <button type="button" class="lang-notice__dismiss" aria-label={t(l.code, "LangNotice.dismiss")} data-dismiss>
+          <Icon name="close" class="lang-notice__icon" />
+        </button>
+      </div>
+    ))
+  }
+</div>
+
+<script>
+  import { isEnabledLocale } from "../i18n/locales";
+  import { suggestedLocale } from "../i18n/preference";
+  import { dismissLangNotice, getLang, isLangNoticeDismissed, setLang } from "../lib/prefs";
+
+  for (const container of document.querySelectorAll<HTMLElement>("[data-lang-notices]")) {
+    const address = container.dataset.addressLang ?? "";
+    if (!isEnabledLocale(address)) continue;
+    const languages = typeof navigator !== "undefined" && Array.isArray(navigator.languages) ? navigator.languages : [];
+    const target = suggestedLocale(address, getLang(), languages, isLangNoticeDismissed());
+
+    for (const block of container.querySelectorAll<HTMLElement>("[data-notice-lang]")) {
+      const link = block.querySelector<HTMLAnchorElement>("a[data-set-lang]");
+      link?.addEventListener("click", () => setLang(link.dataset.setLang ?? ""));
+      block.querySelector("[data-dismiss]")?.addEventListener("click", () => {
+        block.hidden = true;
+        dismissLangNotice();
+      });
+      if (target !== null && block.dataset.noticeLang === target) block.hidden = false;
+    }
+  }
+</script>

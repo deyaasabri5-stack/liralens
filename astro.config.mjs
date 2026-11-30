@@ -13,5 +13,10 @@ export default defineConfig({
     // The CSP allows 'self' only, so styles must ship as files, never inline.
     inlineStylesheets: "never",
   },
+  // The CSP allows script-src 'self' only: Astro inlines small processed <script>s below Vite's
+  // assetsInlineLimit, so the limit is 0 and every script ships as a file.
+  vite: {
+    build: { assetsInlineLimit: 0 },
+  },
   integrations: [sitemap()],
 });

@@ -1,6 +1,8 @@
 ---
-// Root language picker placeholder. It never redirects; the remembered-language
-// logic arrives in Story 1.10.
+// Root language picker (Story 1.10). With JS, a script sends the visitor to the remembered
+// language, else the browser language, else the default (rootLocale). Without JS it shows plain
+// links to each language's Home (with JS, a click on one also remembers the choice). Only `/`
+// ever redirects; the query string and hash are kept.
 import Base from "../layouts/Base.astro";
 import { siteConfig } from "../../site.config";
 import { enabledLocales } from "../i18n/locales";
@@ -10,13 +12,13 @@ import { homePath } from "../lib/routes";
 const lang = siteConfig.locales.default;
 ---
 
-<Base lang={lang} title={t(lang, "Site.name")} currentPath={null}>
+<Base lang={lang} title={t(lang, "Site.name")} currentPath={null} languageSwitcher={false}>
   <h1>{t(lang, "Site.name")}</h1>
   <ul>
     {
       enabledLocales().map((l) => (
         <li>
-          <a href={homePath(l.code)} hreflang={l.code} lang={l.code} dir={l.dir}>
+          <a href={homePath(l.code)} hreflang={l.code} lang={l.code} dir={l.dir} data-set-lang={l.code}>
             {l.nativeName}
           </a>
         </li>
@@ -24,3 +26,16 @@ const lang = siteConfig.locales.default;
     }
   </ul>
 </Base>
+
+<script>
+  import { rootLocale } from "../i18n/preference";
+  import { homePath } from "../lib/routes";
+  import { getLang, setLang } from "../lib/prefs";
+
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("main a[data-set-lang]")) {
+    link.addEventListener("click", () => setLang(link.dataset.setLang ?? ""));
+  }
+
+  const languages = Array.isArray(navigator.languages) ? navigator.languages : [];
+  location.replace(homePath(rootLocale(getLang(), languages)) + location.search + location.hash);
+</script>

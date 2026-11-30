@@ -4,5 +4,8 @@
   "NotFound.pageNotFound": "The page you are looking for was not found.",
   "Shell.skipToContent": "Skip to content",
   "Nav.main": "Main",
-  "Nav.home": "Home"
+  "Nav.home": "Home",
+  "LangSwitcher.label": "Language",
+  "LangNotice.alsoAvailable": "This page is also in English",
+  "LangNotice.dismiss": "Dismiss"
 }
