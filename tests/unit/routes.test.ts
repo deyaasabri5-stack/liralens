@@ -8,11 +8,19 @@ import {
   homePath,
   homeSectionLinks,
   pathLocale,
+  ratesDataPath,
 } from "../../src/lib/routes";
 import { homeTeasers } from "../../src/lib/home";
 import type { Locale } from "../../site.config";
 
 describe("routes", () => {
+  it("builds the published history path of a pair (Story 2.1)", () => {
+    expect(ratesDataPath("USD")).toBe("/data/rates/USD.json");
+    expect(ratesDataPath("jod")).toBe("/data/rates/JOD.json");
+    expect(() => ratesDataPath("XYZ")).toThrow(/"XYZ" is not a registry currency code/);
+    expect(() => ratesDataPath("../x")).toThrow(/not a registry currency code/);
+  });
+
   it("builds home paths", () => {
     expect(homePath("en")).toBe("/en/");
     expect(homePath("tr")).toBe("/tr/");

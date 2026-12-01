@@ -1120,6 +1120,208 @@ body {
   }
 }
 
+/* ---------- Primary button (DESIGN.md: brand fill, on-brand text, full radius, 44px target) ---------- */
+
+.button-primary {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-5);
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius-full);
+  background-color: var(--color-brand);
+  color: var(--color-on-brand);
+  font: inherit;
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+  cursor: pointer;
+}
+
+/* ---------- History Chart (Story 2.1) ---------- */
+
+.rate-chart {
+  margin-block: var(--space-6) var(--space-5);
+}
+
+.rate-chart > * {
+  margin-block: 0;
+}
+
+.rate-chart > * + * {
+  margin-block-start: var(--space-3);
+}
+
+.rate-chart__title {
+  font-size: var(--type-title-2-size);
+  font-weight: var(--type-title-2-weight);
+  line-height: var(--type-title-2-line-height);
+}
+
+/* Read by assistive technology, never shown; anchored inside its positioned chip or fieldset. */
+.rate-chart__hidden {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  white-space: nowrap;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+/* Range chips: a radio group of pills. Logical properties only, so the order mirrors in RTL. */
+.rate-chart__ranges {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rate-chart__chip {
+  position: relative;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+  cursor: pointer;
+}
+
+/* The native radio covers its pill (so it keeps its keyboard and pointer behaviour) but is not seen. */
+.rate-chart__radio {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.rate-chart__chip:has(.rate-chart__radio:checked) {
+  border-color: var(--color-brand);
+  background-color: var(--color-brand);
+  color: var(--color-on-brand);
+}
+
+.rate-chart__chip:has(.rate-chart__radio:focus-visible) {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* The plot area keeps its block size while loading, so the page does not jump when the line arrives. */
+.rate-chart__stage {
+  min-block-size: var(--chart-block-size);
+}
+
+.rate-chart__plot {
+  --chart-font-size: var(--type-caption-size);
+
+  position: relative;
+  block-size: var(--chart-block-size);
+  color: var(--color-text-secondary);
+  opacity: 1;
+  transition: opacity var(--chart-fade-duration) ease-out;
+}
+
+.rate-chart__plot--fading {
+  opacity: 0;
+  transition: none;
+}
+
+/* A static block, no shimmer (UX-DR58). */
+.rate-chart__skeleton {
+  block-size: 100%;
+  border-radius: var(--radius-md);
+  background-color: var(--color-border);
+}
+
+/* Plot's own defaults (its inline <style> is removed for the CSP), plus token-sized labels. */
+.rate-chart__svg {
+  display: block;
+  block-size: auto;
+  max-inline-size: 100%;
+  font-family: inherit;
+  font-size: var(--chart-font-size);
+}
+
+.rate-chart__svg text,
+.rate-chart__svg tspan {
+  white-space: pre;
+}
+
+.rate-chart__grid {
+  color: var(--color-border);
+}
+
+.rate-chart__line {
+  color: var(--color-chart-line);
+}
+
+.rate-chart__error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding-block: var(--space-5);
+}
+
+.rate-chart__error-text {
+  margin-block: 0;
+}
+
+.rate-chart__caption {
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-line-height);
+}
+
+.rate-chart [hidden] {
+  display: none;
+}
+
+/* The heading takes focus programmatically only (after "Try again"); no ring for that. */
+.rate-chart__title:focus {
+  outline: none;
+}
+
+/* Forced colors: the brand fill is replaced and the radio is invisible, so mark the checked chip
+   with the system selection colors and keep a border on every chip. */
+@media (forced-colors: active) {
+  .rate-chart__chip {
+    border-color: CanvasText;
+  }
+
+  .rate-chart__chip:has(.rate-chart__radio:checked) {
+    forced-color-adjust: none;
+    border-color: SelectedItem;
+    background-color: SelectedItem;
+    color: SelectedItemText;
+  }
+}
+
+/* Without JS nothing can draw: hide the whole chart (Story 2.2 adds the table view). */
+@media (scripting: none) {
+  .rate-chart {
+    display: none;
+  }
+}
+
 /* ---------- Reduced motion: no animation, transitions or smooth scroll ---------- */
 
 @media (prefers-reduced-motion: reduce) {

@@ -168,15 +168,14 @@ export function formatList(items: readonly string[], lang: LocaleCode): string {
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const MIN_YEAR = 1900;
-const dateFormats = new Map<LocaleCode, Intl.DateTimeFormat>();
+const dateFormats = new Map<string, Intl.DateTimeFormat>();
 
 /**
- * A Rate Date (`YYYY-MM-DD`) as text in `lang`, e.g. "29 Kasım 2026" (tr) or "29 Nov 2026" (en).
- * The ISO parts are read as a calendar date and formatted in UTC, so no time zone shifts the day.
- * Throws for anything that is not a real calendar date, and for years before 1900.
+ * The UTC milliseconds of a Rate Date (`YYYY-MM-DD`), read as a calendar date with `Date.UTC` from
+ * its ISO parts (never local-time parsing). Throws for anything that is not a real calendar date,
+ * and for years before 1900.
  */
-export function formatRateDate(iso: string, lang: LocaleCode): string {
-  assertLang(lang);
+function isoDateMs(iso: string): number {
   const m = ISO_DATE.exec(iso);
   if (!m) throw new RangeError(`Not a YYYY-MM-DD date: ${JSON.stringify(iso)}`);
   const [y, mo, d] = [Number(m[1]), Number(m[2]), Number(m[3])];
@@ -186,17 +185,49 @@ export function formatRateDate(iso: string, lang: LocaleCode): string {
   if (check.getUTCFullYear() !== y || check.getUTCMonth() !== mo - 1 || check.getUTCDate() !== d) {
     throw new RangeError(`Not a calendar date: ${JSON.stringify(iso)}`);
   }
-  let df = dateFormats.get(lang);
+  return ms;
+}
+
+function dateFormat(lang: LocaleCode, kind: "date" | "day" | "month" | "year"): Intl.DateTimeFormat {
+  const key = `${lang}:${kind}`;
+  let df = dateFormats.get(key);
   if (!df) {
-    df = new Intl.DateTimeFormat(INTL_LOCALE[lang], {
-      timeZone: "UTC",
-      day: "numeric",
-      month: MONTH_STYLE[lang],
-      year: "numeric",
-    });
-    dateFormats.set(lang, df);
+    const options: Intl.DateTimeFormatOptions =
+      kind === "date"
+        ? { day: "numeric", month: MONTH_STYLE[lang], year: "numeric" }
+        : kind === "day"
+          ? { day: "numeric", month: "short" }
+          : kind === "month"
+          ? { month: "short", year: "numeric" }
+          : { year: "numeric" };
+    df = new Intl.DateTimeFormat(INTL_LOCALE[lang], { timeZone: "UTC", ...options });
+    dateFormats.set(key, df);
   }
-  return latinDigits(df.format(ms)).replace(BIDI_MARKS, "");
+  return df;
+}
+
+/**
+ * A Rate Date (`YYYY-MM-DD`) as text in `lang`, e.g. "29 Kasım 2026" (tr) or "29 Nov 2026" (en).
+ * The ISO parts are read as a calendar date and formatted in UTC, so no time zone shifts the day.
+ * Throws for anything that is not a real calendar date, and for years before 1900.
+ */
+export function formatRateDate(iso: string, lang: LocaleCode): string {
+  assertLang(lang);
+  const ms = isoDateMs(iso);
+  return latinDigits(dateFormat(lang, "date").format(ms)).replace(BIDI_MARKS, "");
+}
+
+/**
+ * A History Chart axis tick (Story 2.1) for the date `iso` (`YYYY-MM-DD`): `"day"` gives the day and
+ * short month ("2 Nov" en, "2 Kas" tr), `"month"` the short month and year ("Nov 2026", "Kas 2026"),
+ * `"year"` the year only ("2026"). Read and formatted in UTC like `formatRateDate`, with the same
+ * input checks.
+ */
+export function formatChartTick(iso: string, lang: LocaleCode, unit: "day" | "month" | "year"): string {
+  assertLang(lang);
+  if (unit !== "day" && unit !== "month" && unit !== "year") throw new RangeError(`Unknown tick unit ${JSON.stringify(unit)}`);
+  const ms = isoDateMs(iso);
+  return latinDigits(dateFormat(lang, unit).format(ms)).replace(BIDI_MARKS, "");
 }
 
 /** Why an input could not be read as an amount. */

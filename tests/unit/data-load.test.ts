@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildNow, dataDir, dataFiles, loadSiteData, parseDataFile } from "../../src/lib/data/load";
-import { publishDataFiles } from "../../scripts/publish-data";
+import { historyStartErrors, publishDataFiles } from "../../scripts/publish-data";
 
 const usd = (date: string, value: number) =>
   ({ pair: "USD/TRY", date, value, source: "TCMB_EVDS", method: "direct" }) as const;
@@ -154,7 +154,7 @@ describe("publishDataFiles", () => {
 
   it("copies every data file with its subpath, bytes unchanged", () => {
     put("latest.json", LATEST);
-    put("rates/USD.json", [usd("2026-11-27", 34.714)]);
+    put("rates/USD.json", [usd("2005-01-03", 1.35), usd("2026-11-27", 34.714)]);
     put("calendar/tcmb.json", []);
     expect(publishDataFiles(dir, out())).toEqual(["calendar/tcmb.json", "latest.json", "rates/USD.json"]);
     expect(readFileSync(join(out(), "rates", "USD.json"), "utf8")).toBe(readFileSync(join(dir, "rates", "USD.json"), "utf8"));
@@ -173,5 +173,50 @@ describe("publishDataFiles", () => {
     put("extra.json", {});
     expect(() => publishDataFiles(dir, out())).toThrow(/extra\.json: not a known data file/);
     expect(existsSync(out()) ? readdirSync(out()) : []).toEqual([]);
+  });
+});
+
+describe("the 2005 history check (Story 2.1)", () => {
+  const out = () => join(dir, "..", `${dir.split(/[\\/]/).at(-1)}-out`);
+  afterEach(() => {
+    rmSync(out(), { recursive: true, force: true });
+  });
+  const eur = (date: string) => ({ pair: "EUR/TRY", date, value: 1.8, source: "TCMB_EVDS", method: "direct" }) as const;
+
+  it("passes USD/EUR/GBP history that starts by 2005-01-03 with nothing before 2005-01-01", () => {
+    put("rates/USD.json", [usd("2005-01-03", 1.35), usd("2026-11-27", 34.714)]);
+    put("rates/EUR.json", [eur("2005-01-01"), eur("2026-11-27")]);
+    expect(publishDataFiles(dir, out())).toEqual(["rates/EUR.json", "rates/USD.json"]);
+  });
+
+  it("fails a late start, naming the file and the date, and writes nothing", () => {
+    put("rates/USD.json", [usd("2005-02-01", 1.35), usd("2026-11-27", 34.714)]);
+    expect(() => publishDataFiles(dir, out())).toThrow(/rates\/USD\.json: history starts 2005-02-01, after 2005-01-03/);
+    expect(existsSync(out()) ? readdirSync(out()) : []).toEqual([]);
+  });
+
+  it("fails any record before 2005-01-01 (old lira), naming the file and the date", () => {
+    put("rates/EUR.json", [eur("2004-12-31"), eur("2005-01-03")]);
+    expect(() => publishDataFiles(dir, out())).toThrow(/rates\/EUR\.json: record dated 2004-12-31 is before 2005-01-01/);
+  });
+
+  it("does not check absent files or other pairs", () => {
+    put("rates/JOD.json", [
+      { pair: "JOD/TRY", date: "2023-06-01", value: 47, source: "TCMB_EVDS", method: "derived", inputs: ["TCMB_EVDS:USD/TRY", "peg:JOD"] },
+    ]);
+    put("calendar/tcmb.json", []);
+    expect(publishDataFiles(dir, out())).toEqual(["calendar/tcmb.json", "rates/JOD.json"]);
+    expect(historyStartErrors(new Map())).toEqual([]);
+  });
+
+  it("historyStartErrors reports every problem of every file", () => {
+    const files = new Map([
+      ["rates/USD.json", [usd("2004-06-01", 1), usd("2005-01-04", 1.35)]],
+      ["rates/GBP.json", [{ pair: "GBP/TRY", date: "2006-01-02", value: 2.6, source: "TCMB_EVDS", method: "direct" } as const]],
+    ]);
+    expect(historyStartErrors(files)).toEqual([
+      "rates/USD.json: record dated 2004-06-01 is before 2005-01-01; old-lira (TRL) values must never reach a chart",
+      "rates/GBP.json: history starts 2006-01-02, after 2005-01-03; USD, EUR and GBP must start by 2005-01-03",
+    ]);
   });
 });

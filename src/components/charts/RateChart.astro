@@ -1,0 +1,76 @@
+---
+// The History Chart (Story 2.1, FR-5, FR-6): a region with an h2, the Range chips (native radios,
+// 1Y checked), a static skeleton holding the plot's space, and the captions. The build renders
+// only this frame; the browser draws the line from the pair's /data/rates/{CODE}.json once the
+// chart nears the viewport (rate-chart-controller.ts → lazy rate-chart-draw.ts with Plot). History
+// is never inlined into the page. Without JS the whole section is hidden (the table view arrives
+// in Story 2.2); the controller sets aria-busy while it loads. The plot sits in a dir="ltr" container so time always runs left to right.
+import type { Locale } from "../../../site.config";
+import { t, type MessageKey } from "../../i18n/t";
+import { ratesDataPath } from "../../lib/routes";
+import { DEFAULT_RANGE, RANGES, type Range } from "./range";
+
+interface Props {
+  lang: Locale;
+  /** The registry currency code of the page ("USD"). */
+  code: string;
+  /** The page's pair ("USD/TRY"). */
+  pair: string;
+}
+
+const { lang, code, pair } = Astro.props;
+const id = `rate-chart-${code.toLowerCase()}`;
+const LABELS: Readonly<Record<Range, readonly [MessageKey, MessageKey]>> = {
+  "1M": ["Chart.range1M", "Chart.range1MFull"],
+  "1Y": ["Chart.range1Y", "Chart.range1YFull"],
+  "5Y": ["Chart.range5Y", "Chart.range5YFull"],
+  All: ["Chart.rangeAll", "Chart.rangeAllFull"],
+};
+---
+
+<section
+  class="rate-chart"
+  aria-labelledby={`${id}-title`}
+  data-rate-chart
+  data-url={ratesDataPath(code)}
+  data-pair={pair}
+  data-lang={lang}
+>
+  <h2 class="rate-chart__title" id={`${id}-title`} tabindex="-1">{t(lang, "Chart.history")}</h2>
+  <fieldset class="rate-chart__ranges">
+    <legend class="rate-chart__hidden">{t(lang, "Chart.range")}</legend>
+    {
+      RANGES.map((range) => (
+        <label class="rate-chart__chip">
+          <input
+            class="rate-chart__radio"
+            type="radio"
+            name={`${id}-range`}
+            value={range}
+            checked={range === DEFAULT_RANGE}
+            data-chart-range
+          />
+          <span>{t(lang, LABELS[range][0])}</span>
+          <span class="rate-chart__hidden"> {t(lang, LABELS[range][1])}</span>
+        </label>
+      ))
+    }
+  </fieldset>
+  <div class="rate-chart__stage">
+    <div class="rate-chart__plot" dir="ltr" data-chart-plot>
+      <div class="rate-chart__skeleton" data-chart-skeleton></div>
+    </div>
+    <div class="rate-chart__error" role="alert" data-chart-error hidden>
+      <p class="rate-chart__error-text">{t(lang, "Chart.loadFailed")}</p>
+      <button class="button-primary" type="button" data-chart-retry>{t(lang, "Chart.retry")}</button>
+    </div>
+  </div>
+  <p class="rate-chart__caption" data-chart-range-caption hidden></p>
+  <p class="rate-chart__caption" data-chart-source-caption hidden></p>
+</section>
+
+<script>
+  import { setUpRateCharts } from "./rate-chart-controller";
+
+  setUpRateCharts(document);
+</script>

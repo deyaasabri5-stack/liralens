@@ -44,5 +44,20 @@
   "Picker.countOther": "{count} currencies",
   "Picker.phase2": "{name} isn't available yet. We only show currencies with a licensed official source.",
   "Picker.none": "No currency found",
-  "Picker.seeList": "See the list of currencies"
+  "Picker.seeList": "See the list of currencies",
+  "Chart.history": "History",
+  "Chart.range": "Range",
+  "Chart.range1M": "1M",
+  "Chart.range1MFull": "1 month",
+  "Chart.range1Y": "1Y",
+  "Chart.range1YFull": "1 year",
+  "Chart.range5Y": "5Y",
+  "Chart.range5YFull": "5 years",
+  "Chart.rangeAll": "All",
+  "Chart.rangeAllFull": "all data",
+  "Chart.dataStarts2005": "Data starts 2005 (new lira)",
+  "Chart.dataFrom": "Data from {date}",
+  "Chart.source": "Source: {sources}. Latest rate: {date}.",
+  "Chart.loadFailed": "The chart couldn't load.",
+  "Chart.retry": "Try again"
 }

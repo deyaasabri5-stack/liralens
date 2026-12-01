@@ -44,5 +44,20 @@
   "Picker.countOther": "{count} para birimi",
   "Picker.phase2": "{name} henüz kullanılamıyor. Yalnızca lisanslı resmî bir kaynağı olan para birimlerini gösteriyoruz.",
   "Picker.none": "Para birimi bulunamadı",
-  "Picker.seeList": "Para birimleri listesine bakın"
+  "Picker.seeList": "Para birimleri listesine bakın",
+  "Chart.history": "Geçmiş",
+  "Chart.range": "Aralık",
+  "Chart.range1M": "1A",
+  "Chart.range1MFull": "1 ay",
+  "Chart.range1Y": "1Y",
+  "Chart.range1YFull": "1 yıl",
+  "Chart.range5Y": "5Y",
+  "Chart.range5YFull": "5 yıl",
+  "Chart.rangeAll": "Tümü",
+  "Chart.rangeAllFull": "tüm veriler",
+  "Chart.dataStarts2005": "Veriler 2005'te başlıyor (yeni lira)",
+  "Chart.dataFrom": "Veriler {date} tarihinden itibaren",
+  "Chart.source": "Kaynak: {sources}. En son kur: {date}.",
+  "Chart.loadFailed": "Grafik yüklenemedi.",
+  "Chart.retry": "Tekrar dene"
 }

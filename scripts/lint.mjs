@@ -17,6 +17,10 @@
 //      whose argument starts with a date-named identifier (`date`, `rateDate`, `x.date`, `xs[0].date`)
 //      in src/, pipeline/, scripts/, tests/ or root config files. Allow-listed: format.ts and the
 //      Istanbul-clock helpers src/lib/analytics/freshness.ts, pipeline/evds.ts, pipeline/scripts/probe-evds.ts.
+//   8. Observable Plot stays out of initial JS (AD-9, AD-17): `@observablehq/plot` may be imported
+//      (statically or dynamically) only by a chart draw module, src/components/charts/*-draw.{ts,js,mjs};
+//      and a draw module may be loaded only with a dynamic `import()`, never a static import or
+//      re-export (an `import type` is allowed: it is erased). Checked in src/, pipeline/, scripts/ and tests/.
 //
 // LINT_ROOT overrides the repository root (used by the lint's own tests with a fixture tree).
 import { lstatSync, readFileSync, readdirSync } from "node:fs";
@@ -336,6 +340,48 @@ for (const dir of SOURCE_DIRS) walk(join(root, dir), notSelf, (f) => scanFile(f,
 for (const entry of readdirSync(root)) {
   if (ROOT_CONFIG.test(entry)) scanFile(join(root, entry), [], [intlCheck]);
 }
+
+// 8. Plot only in lazy draw modules. Whole-file check, comments blanked (line numbers kept).
+const CHARTS_DIR = join(root, "src", "components", "charts");
+const DRAW_MODULE = /-draw\.(?:ts|js|mjs)$/;
+const PLOT_RULE = "Observable Plot is imported only by src/components/charts/*-draw modules, loaded with import() (AD-9, AD-17)";
+const isDrawModule = (full) => dirname(full) === CHARTS_DIR && DRAW_MODULE.test(full);
+const isPlotSpecifier = (specifier) => specifier === "@observablehq/plot" || specifier.startsWith("@observablehq/plot/");
+/** True when `specifier`, imported from `file`, names a chart draw module (with or without extension). */
+function isDrawSpecifier(file, specifier) {
+  if (!specifier.startsWith(".")) return false;
+  const target = resolve(dirname(file), specifier);
+  return dirname(target) === CHARTS_DIR && /-draw(?:\.(?:ts|js|mjs))?$/.test(target);
+}
+const DYNAMIC_IMPORT = /\b(?:import|require)\s*\(\s*(["'`])([^"'`]*)\1/g;
+function plotImportCheck(raw, full) {
+  const text = blankComments(blankHtmlComments(raw));
+  const drawModule = isDrawModule(full);
+  const hits = [];
+  for (const m of text.matchAll(STATIC_IMPORT)) {
+    const [, , clause, , specifier] = m;
+    if (isPlotSpecifier(specifier) && !drawModule) {
+      hits.push([m.index, `"${specifier}" imported outside a chart draw module; ${PLOT_RULE}`]);
+    } else if (isDrawSpecifier(full, specifier) && !/^\s*type\b/.test(clause)) {
+      hits.push([m.index, `chart draw module "${specifier}" statically imported; load it with import(); ${PLOT_RULE}`]);
+    }
+  }
+  for (const m of text.matchAll(SIDE_EFFECT_IMPORT)) {
+    const specifier = m[2];
+    if (isPlotSpecifier(specifier) && !drawModule) {
+      hits.push([m.index, `"${specifier}" imported outside a chart draw module; ${PLOT_RULE}`]);
+    } else if (isDrawSpecifier(full, specifier)) {
+      hits.push([m.index, `chart draw module "${specifier}" statically imported; load it with import(); ${PLOT_RULE}`]);
+    }
+  }
+  for (const m of text.matchAll(DYNAMIC_IMPORT)) {
+    if (isPlotSpecifier(m[2]) && !drawModule) {
+      hits.push([m.index, `"${m[2]}" imported outside a chart draw module; ${PLOT_RULE}`]);
+    }
+  }
+  return hits;
+}
+for (const dir of SOURCE_DIRS) walk(join(root, dir), notSelf, (f) => scanFile(f, [], [plotImportCheck]));
 
 const isText = (entry, full) => full !== self && TEXT_EXT.test(entry) && !FORBIDDEN_SKIP_FILES.has(entry);
 walk(root, isText, (f) => scanFile(f, [forbiddenSourceCheck]), FORBIDDEN_SKIP_DIRS);

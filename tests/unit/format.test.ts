@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAmount, formatList, formatPercent, formatRate, formatRateDate } from "../../src/i18n/format";
+import { formatAmount, formatChartTick, formatList, formatPercent, formatRate, formatRateDate } from "../../src/i18n/format";
 import { LOCALES } from "../../src/i18n/locales";
 
 const LANGS = LOCALES.map((l) => l.code);
@@ -163,4 +163,35 @@ describe("formatRateDate", () => {
       expect(() => formatRateDate(iso, "en")).toThrow(RangeError);
     },
   );
+});
+
+describe("formatChartTick (History Chart axis labels)", () => {
+  it("month: short month and year", () => {
+    expect(formatChartTick("2026-11-01", "en", "month")).toBe("Nov 2026");
+    expect(formatChartTick("2026-11-01", "tr", "month")).toBe("Kas 2026");
+  });
+
+  it("day: day and short month, no year", () => {
+    expect(formatChartTick("2026-11-02", "en", "day")).toBe("2 Nov");
+    expect(formatChartTick("2026-11-02", "tr", "day")).toBe("2 Kas");
+    // UTC: the first of a month never shows as the last day of the previous one.
+    expect(formatChartTick("2026-12-01", "en", "day")).toBe("1 Dec");
+  });
+
+  it("year: the year only", () => {
+    expect(formatChartTick("2005-01-01", "en", "year")).toBe("2005");
+    expect(formatChartTick("2026-01-01", "tr", "year")).toBe("2026");
+  });
+
+  it("reads the ISO date in UTC: 1 January never becomes the previous year", () => {
+    for (const lang of LANGS) expect(formatChartTick("2010-01-01", lang, "year")).toBe("2010");
+    expect(formatChartTick("2026-12-01", "en", "month")).toBe("Dec 2026");
+  });
+
+  it("rejects bad dates, units and languages", () => {
+    expect(() => formatChartTick("2026-02-30", "en", "month")).toThrow(/Not a calendar date/);
+    expect(() => formatChartTick("27.11.2026", "en", "year")).toThrow(/Not a YYYY-MM-DD/);
+    expect(() => formatChartTick("2026-01-01", "en", "week" as "year")).toThrow(/Unknown tick unit/);
+    expect(() => formatChartTick("2026-01-01", "xx" as "en", "year")).toThrow(/Unknown language/);
+  });
 });

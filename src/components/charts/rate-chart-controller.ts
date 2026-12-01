@@ -1,0 +1,145 @@
+/**
+ * The History Chart's browser controller (Story 2.1, AD-9, AD-17). Part of the page's initial JS,
+ * so it stays tiny and imports nothing: Plot, Zod and the labels live in the lazy draw module
+ * (rate-chart-draw.ts), loaded with a dynamic `import()` only when the chart nears the viewport
+ * (IntersectionObserver, about one viewport ahead; at once without IntersectionObserver).
+ *
+ * One fetch per load attempt; range changes and resizes redraw from the parsed records. A failure
+ * (chunk, network, status, JSON, schema or pair) shows the message and "Try again", which retries.
+ * The region is `aria-busy="true"` until the chart is drawn or has failed.
+ */
+
+type DrawModule = typeof import("./rate-chart-draw");
+type Records = Awaited<ReturnType<DrawModule["loadRates"]>>;
+type Lang = Parameters<DrawModule["renderChart"]>[4];
+type RangeValue = Parameters<DrawModule["renderChart"]>[2];
+
+const loadDrawModule = (): Promise<DrawModule> => import("./rate-chart-draw");
+
+/** Sets up every History Chart in `doc`. */
+export function setUpRateCharts(doc: Document): void {
+  for (const root of doc.querySelectorAll<HTMLElement>("[data-rate-chart]")) setUp(root);
+}
+
+function setUp(root: HTMLElement): void {
+  const url = root.dataset.url ?? "";
+  const pair = root.dataset.pair ?? "";
+  const lang = (root.dataset.lang ?? "") as Lang;
+  const plot = root.querySelector<HTMLElement>("[data-chart-plot]");
+  const skeleton = root.querySelector<HTMLElement>("[data-chart-skeleton]");
+  const error = root.querySelector<HTMLElement>("[data-chart-error]");
+  const retry = root.querySelector<HTMLButtonElement>("[data-chart-retry]");
+  const rangeCaption = root.querySelector<HTMLElement>("[data-chart-range-caption]");
+  const sourceCaption = root.querySelector<HTMLElement>("[data-chart-source-caption]");
+  if (!plot || !skeleton || !error || !retry || !rangeCaption || !sourceCaption) return;
+  // Busy from the moment the script runs (never in the markup, so a page without JS is not stuck busy).
+  root.setAttribute("aria-busy", "true");
+
+  let mod: DrawModule | null = null;
+  let records: Records | null = null;
+  let loading = false;
+  let lastWidth = -1;
+
+  const checkedRange = (): RangeValue =>
+    (root.querySelector<HTMLInputElement>("input[data-chart-range]:checked")?.value ?? "1Y") as RangeValue;
+  const reducedMotion = (): boolean => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+
+  function showError(): void {
+    plot?.querySelector("svg")?.remove();
+    skeleton!.hidden = true;
+    plot!.hidden = true;
+    error!.hidden = false;
+    rangeCaption!.hidden = true;
+    sourceCaption!.hidden = true;
+    root.removeAttribute("aria-busy");
+    delete root.dataset.drawnRange;
+  }
+
+  function draw(fade: boolean): void {
+    if (!mod || !records) return;
+    const range = checkedRange();
+    let drawn: ReturnType<DrawModule["renderChart"]>;
+    try {
+      plot!.hidden = false;
+      drawn = mod.renderChart(plot!, records, range, pair, lang);
+    } catch {
+      showError();
+      return;
+    }
+    skeleton!.hidden = true;
+    error!.hidden = true;
+    plot!.querySelector("svg")?.remove();
+    plot!.append(drawn.svg);
+    lastWidth = plot!.clientWidth;
+    if (fade && !reducedMotion()) {
+      // A fade-in of at most 150ms (the transition lives in CSS; none under reduced motion).
+      plot!.classList.add("rate-chart__plot--fading");
+      void plot!.offsetWidth;
+      plot!.classList.remove("rate-chart__plot--fading");
+    }
+    plot!.dataset.windowStart = drawn.start;
+    plot!.dataset.windowEnd = drawn.end;
+    plot!.dataset.segments = String(drawn.segments);
+    rangeCaption!.textContent = drawn.captions.range ?? "";
+    rangeCaption!.hidden = drawn.captions.range === null;
+    sourceCaption!.textContent = drawn.captions.source;
+    sourceCaption!.hidden = false;
+    root.dataset.drawnRange = range;
+    root.removeAttribute("aria-busy");
+  }
+
+  async function load(): Promise<void> {
+    if (loading) return;
+    loading = true;
+    // Hiding the focused "Try again" would drop focus to <body>: keep it in the region, on its heading.
+    if (retry!.contains(document.activeElement)) root.querySelector<HTMLElement>("h2")?.focus();
+    error!.hidden = true;
+    plot!.hidden = false;
+    skeleton!.hidden = false;
+    root.setAttribute("aria-busy", "true");
+    try {
+      mod = await loadDrawModule();
+      records = await mod.loadRates(url, pair);
+    } catch {
+      records = null;
+      loading = false;
+      showError();
+      return;
+    }
+    loading = false;
+    draw(false);
+  }
+
+  root.addEventListener("change", (event) => {
+    if ((event.target as HTMLElement | null)?.matches?.("input[data-chart-range]")) draw(true);
+  });
+
+  retry.addEventListener("click", () => {
+    void load();
+  });
+
+  if (typeof ResizeObserver === "function") {
+    let frame = 0;
+    new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (records && !plot.hidden && plot.clientWidth !== lastWidth) draw(false);
+      });
+    }).observe(plot);
+  }
+
+  if (typeof IntersectionObserver === "function") {
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          void load();
+        }
+      },
+      { rootMargin: "100% 0% 100% 0%" },
+    );
+    io.observe(root);
+  } else {
+    void load();
+  }
+}

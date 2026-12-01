@@ -3,11 +3,13 @@
 // With data for the pair it leads with the Rate header (its pair is the page's h1); with none it
 // says so honestly (Rate.noData), shows no number and stays out of search (noindex, so no thin
 // pages in the sitemap). With data, the Stale banner (Story 1.16) sits above the Rate header and the
-// page inlines a slice for its pair, so the browser can re-judge freshness. The History Chart arrives in Epic 2.
+// page inlines a slice for its pair, so the browser can re-judge freshness. The History Chart (Story 2.1)
+// follows, and only with data: it fetches its own history file in the browser.
 import type { GetStaticPaths } from "astro";
 import Base from "../../../layouts/Base.astro";
 import InlineSlice from "../../../components/InlineSlice.astro";
 import RateHeader from "../../../components/RateHeader.astro";
+import RateChart from "../../../components/charts/RateChart.astro";
 import StaleBanner from "../../../components/StaleBanner.astro";
 import { currencyName } from "../../../i18n/currency-name";
 import { enabledLocales } from "../../../i18n/locales";
@@ -56,6 +58,7 @@ const slice = entry ? inlineSlice(loadSiteData(), [code]) : null;
         <StaleBanner lang={lang} slice={slice} pairs={[pair]} />
         <RateHeader lang={lang} latest={entry.latest} previous={entry.previous} pairAs="h1" />
         <InlineSlice slice={slice} />
+        <RateChart lang={lang} code={code} pair={pair} />
       </>
     ) : (
       <>

@@ -45,6 +45,16 @@ export function currencyPathPrefix(lang: Locale): string {
   return `/${assertEnabledLocale(lang)}/currency/`;
 }
 
+/**
+ * `/data/rates/{CODE}.json`: the published history file of one pair (Story 2.1), fetched by the
+ * History Chart. `code` is a registry currency code (case-insensitive); throws for anything else.
+ */
+export function ratesDataPath(code: string): string {
+  const currency = byCode(code);
+  if (!currency) throw new Error(`ratesDataPath: ${JSON.stringify(code)} is not a registry currency code (src/lib/currencies.ts)`);
+  return `/data/rates/${currency.code}.json`;
+}
+
 /** The enabled locale named by the leading `/{lang}/` segment of `path`, or `null` (`/`, `/404.html`). */
 export function pathLocale(path: string): Locale | null {
   const code = /^\/([^/?#]+)\//.exec(path)?.[1];

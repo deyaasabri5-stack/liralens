@@ -79,6 +79,10 @@
   --focus-ring-width: 2px;
   --focus-ring-offset: 2px;
 
+  /* History Chart (Story 2.1): the plot's reserved block size and the range-change fade (at most 150ms). */
+  --chart-block-size: 240px;
+  --chart-fade-duration: 150ms;
+
   /* Elevation: the design is flat; only sheets, menus and the Toast use this soft shadow. */
   --shadow-overlay: 0 4px 16px rgb(15 31 28 / 0.16);
 }
