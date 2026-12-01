@@ -8,6 +8,11 @@ import { siteConfig } from "./site.config.ts";
 import { isSitemapPage } from "./src/lib/seo.ts";
 import { dataDir } from "./src/lib/data/load.ts";
 import { publishDataFiles } from "./scripts/publish-data.ts";
+import { siteContact } from "./src/lib/contact.ts";
+
+// Story 3.1: an empty or "TODO" contact field (site.config.ts) fails every build and dev start, naming
+// the field. Marked placeholders pass here; scripts/check-dist.mjs warns and `npm run check:launch` fails.
+siteContact();
 
 /** The build output directory: `LL_OUT_DIR` (the e2e fixture build uses dist-fixtures), else dist (also when empty). */
 const OUT_DIR = process.env.LL_OUT_DIR || "dist";

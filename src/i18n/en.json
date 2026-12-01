@@ -134,5 +134,17 @@
   "EventSheet.loading": "Loading event",
   "Share.button": "Share",
   "Share.copied": "Link copied",
-  "Share.fieldLabel": "Link to this page"
+  "Share.fieldLabel": "Link to this page",
+  "Footer.about": "About & contact",
+  "Footer.email": "Email:",
+  "Footer.contactDetails": "Full contact details",
+  "About.pageTitle": "About",
+  "About.title": "About Lira Lens",
+  "About.contact": "Contact",
+  "About.contactName": "Name",
+  "About.contactResidence": "Place of residence",
+  "About.contactEmail": "Email",
+  "About.contactPhone": "Phone",
+  "About.contactHosting": "Hosting provider",
+  "Seo.aboutDescription": "Who runs Lira Lens, why it exists, and how to get in touch."
 }

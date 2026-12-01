@@ -1,0 +1,4 @@
+# Trust page (Story 3.1): About & İletişim. Each {lang}.md publishes only when factChecked and
+# languageReviewed are both true. The contact details are not here: they come from site.config.ts.
+requiresLegal: false
+legalReviewed: false

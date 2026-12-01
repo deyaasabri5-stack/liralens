@@ -134,5 +134,17 @@
   "EventSheet.loading": "Olay yükleniyor",
   "Share.button": "Paylaş",
   "Share.copied": "Bağlantı kopyalandı",
-  "Share.fieldLabel": "Bu sayfanın bağlantısı"
+  "Share.fieldLabel": "Bu sayfanın bağlantısı",
+  "Footer.about": "Hakkımızda ve iletişim",
+  "Footer.email": "E-posta:",
+  "Footer.contactDetails": "Tüm iletişim bilgileri",
+  "About.pageTitle": "Hakkımızda",
+  "About.title": "Hakkımızda",
+  "About.contact": "İletişim",
+  "About.contactName": "Ad soyad",
+  "About.contactResidence": "Yerleşim yeri",
+  "About.contactEmail": "E-posta",
+  "About.contactPhone": "Telefon",
+  "About.contactHosting": "Yer sağlayıcı",
+  "Seo.aboutDescription": "Lira Lens'i kimin yürüttüğü, neden var olduğu ve nasıl iletişim kurabileceğiniz."
 }

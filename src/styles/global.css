@@ -442,6 +442,42 @@ body {
   padding-block-end: var(--space-5);
 }
 
+/* Footer links and contact line (Story 3.1): before the Disclaimer. Underlined in both themes, each
+   at least --target-min tall and wide, the global focus ring; the rows wrap at 320px and at zoom. */
+.footer-nav {
+  padding-block: var(--space-3);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
+}
+
+.footer-nav__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer-nav__contact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-3);
+  margin: 0;
+  color: var(--color-text-secondary);
+}
+
+.footer-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  color: var(--color-brand);
+  text-decoration-line: underline;
+  overflow-wrap: anywhere;
+}
+
 /* Caption size and text-secondary, always shown in full: never collapsed, clipped or truncated. */
 .disclaimer {
   padding-block-start: var(--space-4);
@@ -2352,4 +2388,49 @@ body {
     scroll-behavior: auto !important;
     transition: none !important;
   }
+}
+
+/* ---------- Content Pages: About & İletişim (Story 3.1), later Privacy, Terms, Sources ---------- */
+
+.content-page > * {
+  margin-block: 0;
+}
+
+.content-page > * + * {
+  margin-block-start: var(--space-5);
+}
+
+.content-page__body > :first-child {
+  margin-block-start: 0;
+}
+
+.content-page__body > :last-child {
+  margin-block-end: 0;
+}
+
+.contact__list {
+  margin: 0;
+}
+
+.contact__row + .contact__row {
+  margin-block-start: var(--space-3);
+}
+
+.contact__row > dt {
+  color: var(--color-text-secondary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+}
+
+.contact__row > dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.contact__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  overflow-wrap: anywhere;
 }

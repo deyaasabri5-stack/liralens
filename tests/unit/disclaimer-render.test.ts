@@ -7,6 +7,8 @@ import { disclaimerErrors } from "../../scripts/check-dist.mjs";
 type Flags = { factChecked: boolean; languageReviewed: boolean };
 const store = vi.hoisted(() => ({
   texts: [] as { id: string; data: Flags; rendered: { html: string } }[],
+  /** Trust pages (Story 3.1): `pages` entries; About's meta.yaml exists whenever this is non-empty. */
+  pages: [] as { id: string; data: Flags; rendered: { html: string } }[],
 }));
 
 vi.mock("astro:content", () => ({
@@ -15,7 +17,11 @@ vi.mock("astro:content", () => ({
       ? store.texts
       : name === "fixedMeta"
         ? [{ id: "disclaimer", data: { required: true, requiresLegal: false, legalReviewed: false } }]
-        : [],
+        : name === "pages"
+          ? store.pages
+          : name === "pageMeta"
+            ? [{ id: "about", data: { requiresLegal: false, legalReviewed: false } }]
+            : [],
 }));
 
 const { default: Base } = await import("../../src/layouts/Base.astro");
@@ -35,6 +41,7 @@ beforeAll(async () => {
 });
 beforeEach(() => {
   store.texts = [text("tr"), text("en")];
+  store.pages = [];
 });
 
 /** The markup between `<footer…>` and `</footer>`. */
@@ -60,9 +67,31 @@ describe("Base.astro footer", () => {
     expect(disclaimerErrors(html)).toEqual([]);
   });
 
-  it("renders no .shell-width wrapper in the footer when the slot is empty", async () => {
+  it("renders no slot wrapper in the footer when the slot is empty", async () => {
     const html = await renderBase({});
-    expect(footerOf(html)).not.toContain("shell-width");
+    expect(footerOf(html)).not.toContain('<div class="shell-width">');
+    expect(disclaimerErrors(html)).toEqual([]);
+  });
+
+  it("with About unpublished: no footer links, only the mailto contact line, then the Disclaimer (Story 3.1)", async () => {
+    store.pages = [{ id: "about/en", data: UNREVIEWED, rendered: { html: "<p>a</p>" } }];
+    const html = await renderBase({});
+    const footer = footerOf(html);
+    expect(footer).toMatch(/^\s*<div class="footer-nav shell-width" data-footer-links>/);
+    expect(footer).not.toContain("data-footer-link=");
+    expect(footer).not.toContain("data-footer-contact-link");
+    expect(footer).toContain('href="mailto:iletisim@placeholder.invalid"');
+    expect(footer.indexOf("data-footer-links")).toBeLessThan(footer.indexOf("data-disclaimer"));
+    expect(disclaimerErrors(html)).toEqual([]);
+  });
+
+  it("with About published (here only in TR, so EN falls back): the About link and #contact link (Story 3.1)", async () => {
+    store.pages = [{ id: "about/tr", data: OK, rendered: { html: "<p>a</p>" } }];
+    const html = await renderBase({ footer: "<p>slot</p>" });
+    const footer = footerOf(html);
+    expect(footer).toContain('<a class="footer-nav__link" href="/en/about/" data-footer-link="about">About &amp; contact</a>');
+    expect(footer).toContain('href="/en/about/#contact" data-footer-contact-link>Full contact details</a>');
+    expect(footer.indexOf("<p>slot</p>")).toBeLessThan(footer.indexOf("data-footer-links"));
     expect(disclaimerErrors(html)).toEqual([]);
   });
 });

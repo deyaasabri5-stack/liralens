@@ -3,12 +3,17 @@
 // accessible page shell (Story 1.9): skip link, header (wordmark + Navigation bar + Language
 // switcher), the switch-suggestion notice on /{lang}/ pages (Story 1.10), main, footer.
 // Pages put their content in the default slot (never their own <main>) and any footer content in the
-// "footer" slot; the Disclaimer (Story 1.11) always follows it as the footer's last element.
+// "footer" slot; then come the footer links and contact line (Story 3.1, src/lib/footer-links.ts), and
+// the Disclaimer (Story 1.11) always follows them as the footer's last element.
 // Pages never write <title> or meta tags themselves: <SeoHead> builds them from the props below.
 import type { Locale } from "../../site.config";
 import { dirOf, enabledLocales } from "../i18n/locales";
 import { t } from "../i18n/t";
-import { pathLocale } from "../lib/routes";
+import { siteContact, mailtoHref } from "../lib/contact";
+import { TRUST_PAGE_IDS, type TrustPageId } from "../lib/content/page-items";
+import { getPage } from "../lib/content/pages";
+import { footerLinks } from "../lib/footer-links";
+import { aboutContactPath, pathLocale } from "../lib/routes";
 import Disclaimer from "../components/Disclaimer.astro";
 import LanguageNotice from "../components/LanguageNotice.astro";
 import SeoHead from "../components/SeoHead.astro";
@@ -56,6 +61,13 @@ const showNotice = !notFound && pathLocale(pagePath) !== null;
 // On not-found pages the switcher gets a path with no per-language twin, so alternatePath() gives
 // each language's Home.
 const switcherPath = Astro.props.languageSwitcher === false ? null : notFound ? "/" : pagePath;
+// Footer (Story 3.1): the trust-page links published for this language, in FOOTER_ORDER, then the
+// contact line (mailto + the İletişim section on About, so it is one tap from Home). Never a dead link.
+// A plain block inside the contentinfo landmark, not a <nav>: the shell has exactly one navigation landmark.
+const published = new Set<TrustPageId>();
+for (const id of TRUST_PAGE_IDS) if ((await getPage(id, lang)) !== null) published.add(id);
+const links = footerLinks(lang, (id) => published.has(id));
+const contact = siteContact();
 ---
 
 <!doctype html>
@@ -89,6 +101,32 @@ const switcherPath = Astro.props.languageSwitcher === false ? null : notFound ? 
           </div>
         )
       }
+      <div class="footer-nav shell-width" data-footer-links>
+        {
+          links.length > 0 && (
+            <ul class="footer-nav__list">
+              {links.map((link) => (
+                <li>
+                  <a class="footer-nav__link" href={link.href} data-footer-link={link.id}>
+                    {t(lang, link.labelKey)}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )
+        }
+        <p class="footer-nav__contact" data-footer-contact>
+          <span>{t(lang, "Footer.email")}</span>
+          <a class="footer-nav__link" href={mailtoHref(contact.email)} data-footer-email dir="ltr">{contact.email}</a>
+          {
+            published.has("about") && (
+              <a class="footer-nav__link" href={aboutContactPath(lang)} data-footer-contact-link>
+                {t(lang, "Footer.contactDetails")}
+              </a>
+            )
+          }
+        </p>
+      </div>
       <Disclaimer lang={lang} />
     </footer>
   </body>

@@ -17,6 +17,12 @@
 //     <script type="module" src> plus the /_astro/ modules it statically imports, transitively, each
 //     counted once) is at most 50 KB, and the inline data (every <script type="application/json">
 //     body, gzip) is at most 20 KB.
+//   - Footer (Story 3.1): every page's site <footer> holds one [data-footer-links] block whose
+//     a[data-footer-link] hrefs are, in FOOTER_ORDER, exactly the trust pages built for the page's
+//     <html lang> (`{lang}/{page}/index.html`), one mailto: [data-footer-email] link, and the
+//     #contact link [data-footer-contact-link] exactly when About is built for that language.
+// Warnings (printed, never failing; `npm run check:launch` fails on them): contact placeholders in
+// site.config.ts, and a trust page with no built page for an enabled locale.
 // Later stories add more built-page checks here.
 //
 // Usage: node scripts/check-dist.mjs [path/to/dist]   (default: $LL_OUT_DIR, else dist)
@@ -25,6 +31,8 @@ import { join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { siteConfig } from "../site.config.ts";
+import { contactPlaceholderFields, siteContact } from "../src/lib/contact.ts";
+import { TRUST_PAGE_IDS } from "../src/lib/content/page-items.ts";
 
 const VOID = new Set([
   "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
@@ -118,6 +126,74 @@ export function disclaimerErrors(html) {
     errors.push("the Disclaimer is not the last element of the <footer>");
   }
   return errors;
+}
+
+/**
+ * The footer links in their final order (Story 3.1): a copy of src/lib/footer-links.ts FOOTER_ORDER
+ * (a unit test keeps them equal), each the trust page id, which is also its URL segment
+ * (`/{lang}/{id}/`, src/lib/routes.ts).
+ */
+export const FOOTER_ORDER = ["sources", "about", "privacy", "terms"];
+
+/**
+ * The footer problems in one built page; empty when it passes. `exists` says whether a
+ * dist-relative file was built. The expected links are those trust pages built for the page's
+ * `<html lang>`, in FOOTER_ORDER.
+ * @param {string} html
+ * @param {(distFile: string) => boolean} exists
+ * @returns {string[]}
+ */
+export function footerErrors(html, exists) {
+  const all = [...descendants(parseHtml(html))];
+  const lang = all.find((n) => n.tag === "html")?.attrs.lang ?? "";
+  const footers = all.filter((n) => n.tag === "footer" && n.parent?.tag === "body");
+  if (footers.length !== 1) return []; // disclaimerErrors reports it
+  const inFooter = [...descendants(footers[0])];
+  const blocks = inFooter.filter((n) => Object.hasOwn(n.attrs, "data-footer-links"));
+  if (blocks.length !== 1) return [`expected exactly one [data-footer-links] in the <footer>, found ${blocks.length}`];
+  const block = [...descendants(blocks[0])];
+  const hrefOf = (n) => decodeEntities(n.attrs.href ?? "").trim();
+  const errors = [];
+  const expected = FOOTER_ORDER.filter((id) => exists(`${lang}/${id}/index.html`)).map((id) => `/${lang}/${id}/`);
+  const actual = block.filter((n) => n.tag === "a" && Object.hasOwn(n.attrs, "data-footer-link")).map(hrefOf);
+  if (actual.join(" ") !== expected.join(" ")) {
+    errors.push(
+      `footer links are [${actual.join(", ")}], expected [${expected.join(", ")}] (FOOTER_ORDER, pages built for lang="${lang}")`,
+    );
+  }
+  const emails = block.filter((n) => n.tag === "a" && Object.hasOwn(n.attrs, "data-footer-email"));
+  if (emails.length !== 1 || !/^mailto:[^@\s]+@[^@\s]+$/.test(hrefOf(emails[0]))) {
+    errors.push("the footer needs exactly one mailto: contact e-mail link [data-footer-email]");
+  }
+  const contactLinks = block.filter((n) => n.tag === "a" && Object.hasOwn(n.attrs, "data-footer-contact-link")).map(hrefOf);
+  const aboutBuilt = exists(`${lang}/about/index.html`);
+  const wantContact = aboutBuilt ? [`/${lang}/about/#contact`] : [];
+  if (contactLinks.join(" ") !== wantContact.join(" ")) {
+    errors.push(
+      aboutBuilt
+        ? `the footer needs one link to /${lang}/about/#contact [data-footer-contact-link], found [${contactLinks.join(", ")}]`
+        : `the footer links to the contact section, but no ${lang}/about/ page is built`,
+    );
+  }
+  return errors;
+}
+
+/**
+ * Launch warnings for a built site (Story 3.1): the site.config.ts contact fields still holding a
+ * placeholder, and every trust page with no built page for an enabled locale. Never a failure here;
+ * `npm run check:launch` fails on them.
+ * @param {(distFile: string) => boolean} exists
+ * @param {{ enabled?: readonly string[], contact?: import("../src/lib/contact.ts").Contact }} [options]
+ * @returns {string[]}
+ */
+export function launchWarnings(exists, { enabled = siteConfig.locales.enabled, contact = siteContact() } = {}) {
+  const warnings = contactPlaceholderFields(contact).map((f) => `site.config.ts ${f} is a placeholder`);
+  for (const id of TRUST_PAGE_IDS) {
+    for (const lang of enabled) {
+      if (!exists(`${lang}/${id}/index.html`)) warnings.push(`trust page "${id}" is not published for ${lang} (no ${lang}/${id}/ page)`);
+    }
+  }
+  return warnings;
 }
 
 /** Decodes the few HTML entities Astro writes inside attribute values and titles. */
@@ -475,6 +551,7 @@ export function checkDist(distDir, { origin = siteConfig.url, enabled = siteConf
 
   for (const { file, html } of pages) {
     add(file, disclaimerErrors(html));
+    add(file, footerErrors(html, exists));
     add(file, brokenLinkErrors(html, pagePathFor(file), exists, origin));
     add(file, h1Errors(html));
     add(file, budgetErrors(html, pagePathFor(file), readAsset, { origin, sizeOf }));
@@ -520,6 +597,10 @@ if (isMain) {
   const root = fileURLToPath(new URL("..", import.meta.url));
   const distDir = process.argv[2] ? resolve(process.argv[2]) : resolve(root, process.env.LL_OUT_DIR || "dist");
   const { files, failures } = checkDist(distDir);
+  if (files > 0) {
+    const exists = (/** @type {string} */ file) => existsSync(join(distDir, ...file.split("/")));
+    for (const w of launchWarnings(exists)) console.warn(`check-dist: warning: ${w} (npm run check:launch fails on this)`);
+  }
   if (files === 0) {
     console.error(`check-dist: no .html files under ${distDir}`);
     process.exit(1);
@@ -529,5 +610,5 @@ if (isMain) {
     for (const { file, errors } of failures) for (const error of errors) console.error(`  ${file}: ${error}`);
     process.exit(1);
   }
-  console.log(`check-dist: all ${files} built pages pass (Disclaimer, links, one h1, unique titles, sitemap, JS and inline-data budgets)`);
+  console.log(`check-dist: all ${files} built pages pass (Disclaimer, footer, links, one h1, unique titles, sitemap, JS and inline-data budgets)`);
 }

@@ -15,9 +15,12 @@ const FIXTURE_PORT = 4323;
 // stale. tests/e2e/stale.spec.ts fixes the browser clock with page.clock.
 // LL_EVENTS_DIR (Story 2.6) points the Event collections at synthetic published Events, so the
 // fixture build has Event pages (tests/e2e/event-page.spec.ts); the real build has none yet.
+// LL_PAGES_DIR (Story 3.1) points the trust-page collections at reviewed fixture pages, so the fixture
+// build has About & İletişim in TR and EN (tests/e2e/about.spec.ts); the real build's drafts are unpublished.
 const FIXTURE_ENV = {
   LL_DATA_DIR: "tests/fixtures/site-data",
   LL_EVENTS_DIR: "tests/fixtures/site-events/events",
+  LL_PAGES_DIR: "tests/fixtures/site-pages",
   LL_OUT_DIR: "dist-fixtures",
   LL_BUILD_NOW: "2026-11-30T09:00:00+03:00",
 };

@@ -5,7 +5,16 @@
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { eventMetaId, eventMetaSchema, eventTextId, eventTextSchema } from "./lib/content/event-schemas";
-import { fixedMetaId, fixedMetaSchema, fixedTextId, fixedTextSchema } from "./lib/content/schemas";
+import {
+  fixedMetaId,
+  fixedMetaSchema,
+  fixedTextId,
+  fixedTextSchema,
+  pageMetaId,
+  pageMetaSchema,
+  pageTextId,
+  pageTextSchema,
+} from "./lib/content/schemas";
 
 const FIXED_BASE = "./src/content/fixed";
 
@@ -43,4 +52,25 @@ const eventMeta = defineCollection({
   schema: eventMetaSchema,
 });
 
-export const collections = { fixed, fixedMeta, events, eventMeta };
+// Trust pages (Story 3.1): src/content/pages/{id}/meta.yaml + {lang}.md (About & İletişim; later
+// Privacy, Terms, Sources & Method). The gate and the fallback are applied in src/lib/content/pages.ts.
+// LL_PAGES_DIR points both collections at another directory (the e2e fixture build uses the reviewed
+// fixture pages in tests/fixtures/site-pages); refused, like LL_EVENTS_DIR, unless LL_OUT_DIR names
+// another output than dist/. Default (unset or empty): src/content/pages.
+const PAGES_DIR = process.env.LL_PAGES_DIR;
+if (PAGES_DIR && (OUT_DIR === "" || OUT_DIR === "dist")) {
+  throw new Error("LL_PAGES_DIR is set but LL_OUT_DIR is not (or is dist): fixture pages must never build into dist/");
+}
+const PAGES_BASE = PAGES_DIR || "./src/content/pages";
+
+const pages = defineCollection({
+  loader: glob({ pattern: "*/*.md", base: PAGES_BASE, generateId: pageTextId }),
+  schema: pageTextSchema,
+});
+
+const pageMeta = defineCollection({
+  loader: glob({ pattern: "*/meta.yaml", base: PAGES_BASE, generateId: pageMetaId }),
+  schema: pageMetaSchema,
+});
+
+export const collections = { fixed, fixedMeta, events, eventMeta, pages, pageMeta };

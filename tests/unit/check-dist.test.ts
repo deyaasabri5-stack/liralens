@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { randomBytes } from "node:crypto";
+import { contactPlaceholderFields, siteContact } from "../../src/lib/contact";
 import {
   budgetErrors,
   gzipSize,
@@ -19,6 +20,9 @@ import {
   checkDist,
   disclaimerErrors,
   distFileFor,
+  FOOTER_ORDER as DIST_FOOTER_ORDER,
+  footerErrors,
+  launchWarnings,
   h1Errors,
   internalLinks,
   isMisplacedNotFound,
@@ -38,6 +42,79 @@ const page = (footer: string, extra = "") =>
   `<!doctype html><html lang="en"><head><title>x</title><script type="module" src="/a.js"></script></head><body>` +
   `<header><nav><svg><path d="M0 0" /></svg></nav></header><main><p>Hi<br>there</p><img src="/x.png">${extra}</main>` +
   `<footer class="site-footer">${footer}</footer></body></html>`;
+
+/** The footer links block of an `en` page with no trust page built (Story 3.1). */
+const FOOTER_NAV = `<div data-footer-links><p><a href="mailto:a@b.example" data-footer-email>a@b.example</a></p></div>`;
+
+describe("footerErrors() (Story 3.1)", () => {
+  const ABOUT_NAV =
+    `<div data-footer-links><ul><li><a href="/en/about/" data-footer-link="about">About</a></li></ul>` +
+    `<p><a href="mailto:a@b.example" data-footer-email>a@b.example</a> <a href="/en/about/#contact" data-footer-contact-link>Contact</a></p></div>`;
+  const none = () => false;
+  const aboutBuilt = (file: string) => file === "en/about/index.html";
+
+  it("keeps the same order as src/lib/footer-links.ts", async () => {
+    const { FOOTER_ORDER } = await import("../../src/lib/footer-links");
+    expect(DIST_FOOTER_ORDER).toEqual([...FOOTER_ORDER]);
+  });
+
+  it("passes with only the mailto link when no trust page is built", () => {
+    expect(footerErrors(page(`${FOOTER_NAV}${DISCLAIMER}`), none)).toEqual([]);
+  });
+
+  it("passes with the About link and the #contact link when About is built for the page's language", () => {
+    expect(footerErrors(page(`${ABOUT_NAV}${DISCLAIMER}`), aboutBuilt)).toEqual([]);
+  });
+
+  it("fails on a missing block, a missing link, a dead link or a missing mailto", () => {
+    expect(footerErrors(page(DISCLAIMER), none)).toEqual(["expected exactly one [data-footer-links] in the <footer>, found 0"]);
+    expect(footerErrors(page(`${FOOTER_NAV}${DISCLAIMER}`), aboutBuilt)).toEqual([
+      'footer links are [], expected [/en/about/] (FOOTER_ORDER, pages built for lang="en")',
+      "the footer needs one link to /en/about/#contact [data-footer-contact-link], found []",
+    ]);
+    expect(footerErrors(page(`${ABOUT_NAV}${DISCLAIMER}`), none)).toEqual([
+      'footer links are [/en/about/], expected [] (FOOTER_ORDER, pages built for lang="en")',
+      "the footer links to the contact section, but no en/about/ page is built",
+    ]);
+    expect(footerErrors(page(`${FOOTER_NAV.replace("mailto:", "/x/")}${DISCLAIMER}`), none)).toEqual([
+      "the footer needs exactly one mailto: contact e-mail link [data-footer-email]",
+    ]);
+  });
+
+  it("fails when the links are out of FOOTER_ORDER", () => {
+    const built = (file: string) => ["en/about/index.html", "en/sources/index.html"].includes(file);
+    const nav = ABOUT_NAV.replace(
+      "</ul>",
+      `<li><a href="/en/sources/" data-footer-link="sources">Sources</a></li></ul>`,
+    );
+    expect(footerErrors(page(`${nav}${DISCLAIMER}`), built)).toEqual([
+      'footer links are [/en/about/, /en/sources/], expected [/en/sources/, /en/about/] (FOOTER_ORDER, pages built for lang="en")',
+    ]);
+  });
+});
+
+describe("launchWarnings() (Story 3.1)", () => {
+  const contact = {
+    name: "[PLACEHOLDER] x",
+    residence: "Ankara",
+    email: "a@placeholder.invalid",
+    phone: "+90 312 000 00 00",
+    hosting: { name: "Host", address: "Somewhere 1" },
+  };
+
+  it("lists contact placeholders and trust pages missing for an enabled locale", () => {
+    expect(launchWarnings((f: string) => f === "tr/about/index.html", { enabled: ["tr", "en"], contact })).toEqual([
+      "site.config.ts contact.name is a placeholder",
+      "site.config.ts contact.email is a placeholder",
+      'trust page "about" is not published for en (no en/about/ page)',
+    ]);
+  });
+
+  it("is empty for real details and every page built", () => {
+    const real = { ...contact, name: "Ad Soyad", email: "a@lira-lens.com.tr" };
+    expect(launchWarnings(() => true, { enabled: ["tr", "en"], contact: real })).toEqual([]);
+  });
+});
 
 describe("disclaimerErrors()", () => {
   it("passes when the Disclaimer is the footer's last element with a lang=tr block", () => {
@@ -314,7 +391,7 @@ describe("checkDist() and the CLI", () => {
 
   /** A page that passes every check: one h1, its own title and canonical, assets that exist. */
   const good = (title: string, path: string | null, extra = "") =>
-    page(DISCLAIMER, `<h1>${title}</h1>${extra}`)
+    page(`${FOOTER_NAV}${DISCLAIMER}`, `<h1>${title}</h1>${extra}`)
       .replace("<title>x</title>", `<title>${title}</title>${path === null ? `<meta name="robots" content="noindex">` : `<link rel="canonical" href="${siteUrl}${path}">`}`);
   const siteUrl = "https://lira-lens.workers.dev";
   const sitemapFiles = (...paths: string[]) => ({
@@ -330,17 +407,20 @@ describe("checkDist() and the CLI", () => {
       "en/index.html": good("En", "/en/"),
       "tr/index.html": good("Tr", "/tr/").replace(DISCLAIMER, ""),
       "404.html": good("Nf", null).replace(DISCLAIMER, `${DISCLAIMER}<p>x</p>`),
+      "en/x/index.html": good("X", null).replace(FOOTER_NAV, ""),
     });
     expect(checkDist(root)).toEqual({
-      files: 3,
+      files: 4,
       failures: [
         { file: "404.html", errors: ["the Disclaimer is not the last element of the <footer>"] },
+        { file: "en/x/index.html", errors: ["expected exactly one [data-footer-links] in the <footer>, found 0"] },
         { file: "tr/index.html", errors: ["expected exactly one [data-disclaimer], found 0"] },
       ],
     });
     const run = spawnSync(process.execPath, [CLI, root], { encoding: "utf8" });
     expect(run.status).toBe(1);
-    expect(run.stderr).toContain("2 file(s) fail");
+    expect(run.stderr).toContain("3 file(s) fail");
+    expect(run.stderr).toContain("en/x/index.html: expected exactly one [data-footer-links]");
     expect(run.stderr).toContain("tr/index.html");
   });
 
@@ -429,7 +509,13 @@ describe("checkDist() and the CLI", () => {
       "en/index.html": good("En", "/en/"),
     });
     const ok = spawnSync(process.execPath, [CLI, root], { encoding: "utf8" });
-    expect(ok.stderr).toBe("");
+    // Only launch warnings (placeholder contact, unpublished trust pages) on stderr, never a failure.
+    expect(ok.stderr.split("\n").filter((l) => l !== "" && !l.startsWith("check-dist: warning: "))).toEqual([]);
+    // Launch warnings: each site.config.ts placeholder (if any remain), and About missing here.
+    for (const field of contactPlaceholderFields(siteContact())) {
+      expect(ok.stderr).toContain(`check-dist: warning: site.config.ts ${field} is a placeholder`);
+    }
+    expect(ok.stderr).toContain('check-dist: warning: trust page "about" is not published for tr (no tr/about/ page)');
     expect(ok.status).toBe(0);
     expect(ok.stdout).toContain("all 2 built pages pass");
     rmSync(root, { recursive: true, force: true });

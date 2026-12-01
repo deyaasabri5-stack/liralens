@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { CURRENCIES } from "../../src/lib/currencies";
 import {
+  aboutContactPath,
+  aboutPath,
+  privacyPath,
+  sourcesPath,
+  termsPath,
   alternatePath,
   currenciesPath,
   currencyPath,
@@ -17,6 +22,19 @@ import { homeTeasers } from "../../src/lib/home";
 import type { Locale } from "../../site.config";
 
 describe("routes", () => {
+  it("builds the trust page paths (Story 3.1)", () => {
+    expect(aboutPath("tr")).toBe("/tr/about/");
+    expect(aboutPath("en")).toBe("/en/about/");
+    expect(aboutContactPath("tr")).toBe("/tr/about/#contact");
+    expect(aboutContactPath("en")).toBe("/en/about/#contact");
+    expect(privacyPath("en")).toBe("/en/privacy/");
+    expect(termsPath("tr")).toBe("/tr/terms/");
+    expect(sourcesPath("en")).toBe("/en/sources/");
+    for (const fn of [aboutPath, aboutContactPath, privacyPath, termsPath, sourcesPath]) {
+      expect(() => fn("ar" as Locale)).toThrow();
+    }
+  });
+
   it("builds Event paths (Story 2.6)", () => {
     expect(eventPath("en", "2023-06-tcmb-rate-decision")).toBe("/en/events/2023-06-tcmb-rate-decision/");
     expect(eventPath("tr", "x")).toBe("/tr/events/x/");

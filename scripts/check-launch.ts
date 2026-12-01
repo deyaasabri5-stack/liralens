@@ -1,0 +1,138 @@
+#!/usr/bin/env node
+// The launch gate (Story 3.1, Epic 8 checklist: docs/pre-launch-checklist.md), run as
+// `npm run check:launch`. Not part of `npm run build`: the site builds (with warnings) while these
+// are open, but it must not launch. Exits 1, listing each problem, when:
+//   - a site.config.ts `contact` field still holds a marked placeholder (`[PLACEHOLDER]`, or an
+//     e-mail on a reserved domain such as `.invalid` or example.com): Law 5651 needs the real
+//     details from launch;
+//   - a trust page (src/lib/content/page-items.ts TRUST_PAGE_IDS) has no published text, native or
+//     through the fallback, for an enabled locale (both review flags true in src/content/pages/{id}/).
+// An invalid contact or page file is reported too (the build fails on those as well).
+//
+// LL_PAGES_DIR overrides the pages directory (the same variable as src/content.config.ts); the default
+// src/content/pages is resolved from this script's location, so the working directory does not matter.
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseDocument } from "yaml";
+import { siteConfig } from "../site.config.ts";
+import { contactPlaceholderFields, contactSchema } from "../src/lib/contact.ts";
+import { isPublishable } from "../src/lib/content/gate.ts";
+import { trustPageCoverageErrors } from "../src/lib/content/page-items.ts";
+import { pageMetaSchema, pageTextSchema, type PageMeta } from "../src/lib/content/schemas.ts";
+import type { ContentLang, TranslationItem } from "../src/lib/content/translation.ts";
+import { LOCALES } from "../src/i18n/locales.ts";
+
+/** src/content/pages, resolved from this file (not the working directory). */
+export const DEFAULT_PAGES_DIR = fileURLToPath(new URL("../src/content/pages", import.meta.url));
+
+const CONTENT_LANGS: readonly string[] = LOCALES.map((l) => l.code);
+
+function parseYaml(text: string): unknown {
+  const doc = parseDocument(text, { customTags: ["timestamp"], merge: true, schema: "core" });
+  if (doc.errors.length > 0) throw doc.errors[0];
+  return doc.toJS();
+}
+
+const issues = (list: readonly { path: readonly PropertyKey[]; message: string }[]): string =>
+  list.map((i) => `${i.path.map(String).join(".") || "(root)"}: ${i.message}`).join("; ");
+
+/**
+ * Each page under `pagesDir` as its gated translation item (only `publishable` matters here).
+ * Files that do not parse are reported in `errors` and left out.
+ */
+export function readPageItems(pagesDir: string, errors: string[]): Map<string, TranslationItem> {
+  const items = new Map<string, TranslationItem>();
+  if (!existsSync(pagesDir) || !lstatSync(pagesDir).isDirectory()) return items;
+  for (const id of readdirSync(pagesDir).sort()) {
+    const dir = join(pagesDir, id);
+    if (id.startsWith(".") || !lstatSync(dir).isDirectory()) continue;
+    const metaFile = join(dir, "meta.yaml");
+    if (!existsSync(metaFile)) {
+      errors.push(`${pagesDir}/${id}/meta.yaml: missing`);
+      continue;
+    }
+    let meta: PageMeta;
+    try {
+      const result = pageMetaSchema.safeParse(parseYaml(readFileSync(metaFile, "utf8")));
+      if (!result.success) {
+        errors.push(`${pagesDir}/${id}/meta.yaml: ${issues(result.error.issues)}`);
+        continue;
+      }
+      meta = result.data;
+    } catch (e) {
+      errors.push(`${pagesDir}/${id}/meta.yaml: not valid YAML (${(e as Error).message})`);
+      continue;
+    }
+    const item: Record<string, { publishable: boolean }> = {};
+    for (const file of readdirSync(dir).sort()) {
+      const lang = /^([^.]+)\.md$/.exec(file)?.[1];
+      if (lang === undefined) continue;
+      if (!CONTENT_LANGS.includes(lang)) {
+        errors.push(`${pagesDir}/${id}/${file}: "${lang}" is not a content language`);
+        continue;
+      }
+      const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(join(dir, file), "utf8"));
+      try {
+        const result = pageTextSchema.safeParse(fm ? parseYaml(fm[1] ?? "") : undefined);
+        if (!result.success) {
+          errors.push(`${pagesDir}/${id}/${file}: frontmatter ${issues(result.error.issues)}`);
+          continue;
+        }
+        item[lang] = { publishable: isPublishable(result.data, meta) };
+      } catch (e) {
+        errors.push(`${pagesDir}/${id}/${file}: frontmatter is not valid YAML (${(e as Error).message})`);
+      }
+    }
+    items.set(id, item as TranslationItem);
+  }
+  return items;
+}
+
+export interface LaunchOptions {
+  /** The raw `contact` object (default: site.config.ts). */
+  readonly contact?: unknown;
+  /** The trust pages directory (default: src/content/pages). */
+  readonly pagesDir?: string;
+  /** The languages every trust page must cover (default: the enabled locales). */
+  readonly langs?: readonly ContentLang[];
+}
+
+/** Every launch-blocking problem; empty when the site may launch. */
+export function launchErrors(options: LaunchOptions = {}): string[] {
+  const {
+    contact = siteConfig.contact,
+    pagesDir = DEFAULT_PAGES_DIR,
+    langs = siteConfig.locales.enabled as readonly ContentLang[],
+  } = options;
+  const errors: string[] = [];
+  const parsed = contactSchema.safeParse(contact);
+  if (!parsed.success) {
+    errors.push(`site.config.ts contact is invalid: ${issues(parsed.error.issues)}`);
+  } else {
+    for (const field of contactPlaceholderFields(parsed.data)) {
+      errors.push(`site.config.ts ${field} is still a placeholder: fill in the real value`);
+    }
+  }
+  const items = readPageItems(pagesDir, errors);
+  errors.push(...trustPageCoverageErrors(items, langs));
+  return errors;
+}
+
+const isMain = (() => {
+  try {
+    return realpathSync(process.argv[1] ?? "") === realpathSync(fileURLToPath(import.meta.url));
+  } catch {
+    return false;
+  }
+})();
+
+if (isMain) {
+  const errors = launchErrors({ pagesDir: process.env.LL_PAGES_DIR || DEFAULT_PAGES_DIR });
+  if (errors.length > 0) {
+    console.error(`check-launch: ${errors.length} problem(s) block the launch:`);
+    for (const e of errors) console.error(`  - ${e}`);
+    process.exit(1);
+  }
+  console.log("check-launch: ok (contact details filled in, every trust page published in every enabled locale)");
+}

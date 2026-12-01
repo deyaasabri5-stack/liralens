@@ -1,0 +1,98 @@
+---
+// About & İletişim (Story 3.1, Law 5651 Art. 3): who runs Lira Lens and why (the reviewed Markdown
+// body of src/content/pages/about/{lang}.md), then the #contact section (the same anchor in every
+// language) with the details from site.config.ts `contact`. Built for a language only when the page
+// resolves for it through the review gate and the fallback (src/lib/content/pages.ts): otherwise
+// there is no route, no footer link and no sitemap entry. A fallback page shows the Translation
+// notice, marks the body with the shown language, canonicalises to it and gets no hreflang.
+// The h1 and the contact labels are UI labels (src/i18n, About.*); the title is "About · Lira Lens".
+import type { GetStaticPaths } from "astro";
+import Base from "../../layouts/Base.astro";
+import TranslationNotice from "../../components/TranslationNotice.astro";
+import { dirOf, enabledLocales, isEnabledLocale } from "../../i18n/locales";
+import { t } from "../../i18n/t";
+import { mailtoHref, siteContact } from "../../lib/contact";
+import { getPage, pageNatives, trustPageCoverageErrors, type ResolvedPage } from "../../lib/content/pages";
+import { aboutPath, CONTACT_ANCHOR } from "../../lib/routes";
+import type { Locale } from "../../../site.config";
+
+export const getStaticPaths = (async () => {
+  // D2: an unpublished trust page is a build warning here and an error in `npm run check:launch`.
+  for (const message of await trustPageCoverageErrors()) console.warn(`[lira-lens] warning: ${message}`);
+  const natives = await pageNatives("about");
+  const paths = await Promise.all(
+    enabledLocales().map(async ({ code: lang }) => {
+      const page = await getPage("about", lang);
+      return page === null ? [] : [{ params: { lang }, props: { lang, page, natives } }];
+    }),
+  );
+  return paths.flat();
+}) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+  page: ResolvedPage;
+  natives: readonly Locale[];
+}
+
+const { lang, page, natives } = Astro.props;
+const shownLang = page.fallback && isEnabledLocale(page.shownLang) ? page.shownLang : undefined;
+if (page.fallback && shownLang === undefined) {
+  throw new Error(`About: /${lang}/ falls back to ${page.shownLang}, which is not an enabled language`);
+}
+const contact = siteContact();
+const rows = [
+  { label: t(lang, "About.contactName"), value: contact.name },
+  { label: t(lang, "About.contactResidence"), value: contact.residence },
+];
+---
+
+<Base
+  lang={lang}
+  pageTitle={t(lang, "About.pageTitle")}
+  description={t(lang, "Seo.aboutDescription")}
+  natives={natives}
+  shownLang={shownLang}
+>
+  {shownLang !== undefined && <TranslationNotice lang={lang} shownLang={shownLang} pagePath={aboutPath(lang)} />}
+  <article class="content-page" data-about>
+    <h1>{t(lang, "About.title")}</h1>
+    <div
+      class="content-page__body"
+      lang={shownLang}
+      dir={shownLang === undefined ? undefined : dirOf(shownLang)}
+      set:html={page.entry.html}
+    />
+    <section id={CONTACT_ANCHOR} class="contact" aria-labelledby="contact-heading" data-contact>
+      <h2 id="contact-heading">{t(lang, "About.contact")}</h2>
+      <dl class="contact__list">
+        {
+          rows.map((row) => (
+            <div class="contact__row">
+              <dt>{row.label}</dt>
+              <dd>{row.value}</dd>
+            </div>
+          ))
+        }
+        <div class="contact__row">
+          <dt>{t(lang, "About.contactEmail")}</dt>
+          <dd>
+            <a class="contact__link" href={mailtoHref(contact.email)} dir="ltr" data-contact-email>{contact.email}</a>
+          </dd>
+        </div>
+        <div class="contact__row">
+          <dt>{t(lang, "About.contactPhone")}</dt>
+          <dd dir="ltr" data-contact-phone>{contact.phone}</dd>
+        </div>
+        <div class="contact__row">
+          <dt>{t(lang, "About.contactHosting")}</dt>
+          <dd data-contact-hosting>
+            <span>{contact.hosting.name}</span>
+            <br />
+            <span>{contact.hosting.address}</span>
+          </dd>
+        </div>
+      </dl>
+    </section>
+  </article>
+</Base>

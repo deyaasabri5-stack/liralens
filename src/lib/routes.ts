@@ -23,6 +23,34 @@ export function currenciesPath(lang: Locale): string {
   return `/${assertEnabledLocale(lang)}/currencies/`;
 }
 
+/** `/{lang}/about/`: About & İletişim (Story 3.1). */
+export function aboutPath(lang: Locale): string {
+  return `/${assertEnabledLocale(lang)}/about/`;
+}
+
+/** The id of the contact section on About & İletişim: the same anchor in every language. */
+export const CONTACT_ANCHOR = "contact";
+
+/** `/{lang}/about/#contact`: the İletişim section, linked from the footer of every page (Law 5651). */
+export function aboutContactPath(lang: Locale): string {
+  return `${aboutPath(lang)}#${CONTACT_ANCHOR}`;
+}
+
+/** `/{lang}/privacy/`: the Privacy page (Story 3.2). */
+export function privacyPath(lang: Locale): string {
+  return `/${assertEnabledLocale(lang)}/privacy/`;
+}
+
+/** `/{lang}/terms/`: the Terms of use page (Story 3.3). */
+export function termsPath(lang: Locale): string {
+  return `/${assertEnabledLocale(lang)}/terms/`;
+}
+
+/** `/{lang}/sources/`: the Sources & Method page (Story 3.4). */
+export function sourcesPath(lang: Locale): string {
+  return `/${assertEnabledLocale(lang)}/sources/`;
+}
+
 /** A kebab-case Event id (the same rule as src/lib/content/event-schemas.ts KEBAB_ID). */
 const EVENT_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 

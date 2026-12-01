@@ -19,6 +19,7 @@
     "pipeline": "node pipeline/run.ts",
     "check:freshness": "node pipeline/check-freshness.ts",
     "markers:check": "node scripts/markers-check.ts",
+    "check:launch": "node scripts/check-launch.ts",
     "deploy": "wrangler deploy"
   },
   "dependencies": {
