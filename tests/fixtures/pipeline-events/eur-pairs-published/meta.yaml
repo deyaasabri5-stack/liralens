@@ -1,0 +1,14 @@
+# Synthetic test fixture (Story 2.5); not a real Event.
+type: large-move
+scope: pairs
+pairs:
+  - EUR/TRY
+date: "2026-11-27"
+rateDate: "2026-11-27"
+causeUnclear: false
+sources:
+  - id: off
+    kind: official
+    title: "Synthetic official source"
+    url: "https://example.org/official"
+    accessed: "2026-12-01"

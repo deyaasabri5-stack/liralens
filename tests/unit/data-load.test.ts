@@ -135,6 +135,14 @@ describe("parseDataFile", () => {
     expect(() => parseDataFile("calendar/tcmb.json", '[{"source":"X"}]')).toThrow(/calendar\/tcmb\.json/);
   });
 
+  it("validates derived/large-moves.json with LargeMovesFile (Story 2.5)", () => {
+    const moves = [{ pair: "USD/TRY", date: "2026-11-27", pctChange: 2.3456 }];
+    expect(parseDataFile("derived/large-moves.json", JSON.stringify(moves))).toEqual(moves);
+    expect(parseDataFile("derived/large-moves.json", "[]")).toEqual([]);
+    expect(() => parseDataFile("derived/large-moves.json", '[{"pair":"USD/TRY"}]')).toThrow(/derived\/large-moves\.json: does not match/);
+    expect(() => parseDataFile("derived/other.json", "[]")).toThrow(/not a known data file/);
+  });
+
   it("rejects a rates file whose pair does not match its name", () => {
     expect(() => parseDataFile("rates/EUR.json", JSON.stringify([usd("2026-11-27", 34.7)]))).toThrow(
       /rates\/EUR\.json: holds USD\/TRY/,
@@ -159,6 +167,14 @@ describe("publishDataFiles", () => {
     expect(publishDataFiles(dir, out())).toEqual(["calendar/tcmb.json", "latest.json", "rates/USD.json"]);
     expect(readFileSync(join(out(), "rates", "USD.json"), "utf8")).toBe(readFileSync(join(dir, "rates", "USD.json"), "utf8"));
     expect(existsSync(join(out(), "calendar", "tcmb.json"))).toBe(true);
+  });
+
+  it("copies derived/large-moves.json to the same subpath", () => {
+    put("derived/large-moves.json", [{ pair: "USD/TRY", date: "2026-11-27", pctChange: -3.5 }]);
+    expect(publishDataFiles(dir, out())).toEqual(["derived/large-moves.json"]);
+    expect(readFileSync(join(out(), "derived", "large-moves.json"), "utf8")).toBe(
+      readFileSync(join(dir, "derived", "large-moves.json"), "utf8"),
+    );
   });
 
   it("throws naming an invalid rates/USD.json and writes nothing", () => {

@@ -6,8 +6,9 @@ import { roundValue } from "../../pipeline/fetch-evds";
 import { reviewedMoveKeys } from "../../pipeline/reviewed-moves";
 import { runPipeline, type PipelineDeps } from "../../pipeline/run";
 import { launchCurrencies } from "../../src/lib/currencies";
-import { LatestFile, MetaFile, RatesFile } from "../../src/lib/data/schemas";
-import { dataDirWithCalendars, fixtureFetch, isEcbUrl, snapshot } from "./pipeline-helpers";
+import { LargeMovesFile, LatestFile, MetaFile, RatesFile } from "../../src/lib/data/schemas";
+import type { GitHubClient } from "../../pipeline/marker-alerts";
+import { dataDirWithCalendars, fixtureFetch, isEcbUrl, snapshot, tempDir } from "./pipeline-helpers";
 
 // Every series verified, as after the live probe, except `registry.unverified` when a test sets it.
 // The real (all-unverified) registry is covered in pipeline-unverified.test.ts.
@@ -300,5 +301,159 @@ describe("runPipeline", () => {
     for (const dir of dirs) for (const content of Object.values(snapshot(dir))) expect(content).not.toContain(KEY);
     const text = (name: string) => /\.(html|js|mjs|css|json|txt|xml|svg|webmanifest)$|^_headers$/.test(name);
     for (const content of Object.values(snapshot(join(root, "dist"), { accept: text }))) expect(content).not.toContain(KEY);
+  });
+});
+
+describe("runPipeline: Large Moves and marker-owed alerts (Story 2.5)", () => {
+  /** Weekdays from 2026-10-01 to 2026-11-27 (41 changes) as EVDS items: +0.1 % a day, −3 % on 2026-11-10 and +5 % on 2026-11-25. */
+  const usdHistory = (field: string) => {
+    const items: Record<string, unknown>[] = [];
+    let value = 40;
+    for (let t = Date.UTC(2026, 9, 1); t <= Date.UTC(2026, 10, 27); t += 86_400_000) {
+      const iso = new Date(t).toISOString().slice(0, 10);
+      const dow = new Date(t).getUTCDay();
+      if (dow === 0 || dow === 6) continue;
+      value *= iso === "2026-11-25" ? 1.05 : iso === "2026-11-10" ? 0.97 : 1.001;
+      const [y, m, d] = iso.split("-");
+      items.push({ Tarih: `${d}-${m}-${y}`, [field]: value.toFixed(4) });
+    }
+    return items;
+  };
+  const longUsd = () => fixtureFetch(editSeries("USD", (field) => usdHistory(field)));
+  const pegPairs = launchCurrencies().filter((c) => c.peg?.base === "USD").map((c) => `${c.code}/TRY`);
+  const movePairs = ["USD/TRY", ...pegPairs];
+
+  /** An in-memory GitHub: remembers created issues, so dedup works across runs. */
+  function fakeGitHub(fail = false) {
+    const created: string[] = [];
+    let lists = 0;
+    const client: GitHubClient = {
+      async listIssueTitles() {
+        lists++;
+        if (fail) throw new Error("GitHub GET /repos/o/r/issues: HTTP 500");
+        return [...created];
+      },
+      async createIssue({ title }) {
+        created.push(title);
+      },
+    };
+    return { client, created, lists: () => lists };
+  }
+
+  const withAlerts = (dir: string, f: typeof fetch, github: GitHubClient | null, eventsDir = tempDir(), now = NOW): PipelineDeps => ({
+    ...deps(dir, f, now),
+    github,
+    eventsDir,
+    markerAlertsFrom: "2026-11-01",
+  });
+
+  it("writes derived/large-moves.json ([] for short series) with the other files, valid against LargeMovesFile", async () => {
+    const dir = dataDir();
+    expect(await runPipeline(ENV, deps(dir, fixtureFetch().fetch))).toBe(0);
+    const text = readFileSync(join(dir, "derived", "large-moves.json"), "utf8");
+    expect(text).toBe("[]\n");
+    expect(LargeMovesFile.parse(JSON.parse(text))).toEqual([]);
+    expect(out.join("\n")).toMatch(/wrote 16 files .*0 Large Moves/);
+  });
+
+  it("finds the Large Moves over the full series, by registry pair order then date, 4 decimals", async () => {
+    const dir = dataDir();
+    expect(await runPipeline(ENV, deps(dir, longUsd().fetch))).toBe(0);
+    const moves = LargeMovesFile.parse(JSON.parse(readFileSync(join(dir, "derived", "large-moves.json"), "utf8")));
+    // 41 counted changes: P95 is the third largest, so exactly the −3 % and +5 % days are moves.
+    const registryOrder = launchCurrencies().map((c) => `${c.code}/TRY`).filter((p) => movePairs.includes(p));
+    expect(moves.map((m) => `${m.pair} ${m.date}`)).toEqual(registryOrder.flatMap((p) => [`${p} 2026-11-10`, `${p} 2026-11-25`]));
+    for (const m of moves) {
+      expect(m.pctChange).toBeCloseTo(m.date === "2026-11-10" ? -3 : 5, 2);
+      expect(Math.round(m.pctChange * 1e4) / 1e4).toBe(m.pctChange);
+    }
+  });
+
+  it("rejection: nothing is written (large-moves.json included) and no alert runs", async () => {
+    const dir = dataDir();
+    const gh = fakeGitHub();
+    const jump = fixtureFetch(editSeries("GBP", (field) => [
+      { Tarih: "26-11-2026", [field]: "50" },
+      { Tarih: "27-11-2026", [field]: "61" },
+    ]));
+    expect(await runPipeline(ENV, withAlerts(dir, jump.fetch, gh.client))).toBe(1);
+    expect(readdirSync(dir)).toEqual(["calendar"]);
+    expect(gh.lists()).toBe(0);
+  });
+
+  it("opens one issue per unexplained post-cut-off move; an unchanged rerun writes nothing and opens none", async () => {
+    const dir = dataDir();
+    const gh = fakeGitHub();
+    expect(await runPipeline(ENV, withAlerts(dir, longUsd().fetch, gh.client))).toBe(0);
+    const owed = movePairs.flatMap((p) => [`Marker owed: ${p} 2026-11-10`, `Marker owed: ${p} 2026-11-25`]);
+    expect([...gh.created].sort()).toEqual(owed.slice(0, 20).sort());
+    const first = snapshot(dir);
+    out = [];
+    expect(await runPipeline(ENV, withAlerts(dir, longUsd().fetch, gh.client, tempDir(), "2026-11-27T16:00:00.000Z"))).toBe(0);
+    expect(snapshot(dir)).toEqual(first);
+    expect(out.join("\n")).toMatch(/no new data/);
+    expect(gh.lists()).toBe(2);
+    expect(gh.created).toHaveLength(Math.min(20, owed.length));
+  });
+
+  it("a published lira-wide Event on the Rate Date explains every pair; an unpublished one does not", async () => {
+    const events = tempDir();
+    mkdirSync(join(events, "big-day"));
+    writeFileSync(
+      join(events, "big-day", "meta.yaml"),
+      [
+        "type: large-move",
+        "scope: lira-wide",
+        'date: "2026-11-25"',
+        'rateDate: "2026-11-25"',
+        "causeUnclear: true",
+        "sources:",
+        "  - id: off",
+        "    kind: official",
+        '    title: "Synthetic"',
+        '    url: "https://example.org/x"',
+        '    accessed: "2026-12-01"',
+        "",
+      ].join("\n"),
+    );
+    const text = (flags: string) => `---\ntitle: "Synthetic"\n${flags}\n---\n\nBody.\n`;
+    writeFileSync(join(events, "big-day", "en.md"), text("factChecked: true\nlanguageReviewed: false"));
+    const gh = fakeGitHub();
+    // Not yet published: issues are opened.
+    expect(await runPipeline(ENV, withAlerts(dataDir(), longUsd().fetch, gh.client, events))).toBe(0);
+    expect(gh.created.filter((t) => t.endsWith("2026-11-25"))).toEqual(movePairs.map((p) => `Marker owed: ${p} 2026-11-25`));
+    // Published: nothing owed.
+    writeFileSync(join(events, "big-day", "en.md"), text("factChecked: true\nlanguageReviewed: true"));
+    const gh2 = fakeGitHub();
+    expect(await runPipeline(ENV, withAlerts(dataDir(), longUsd().fetch, gh2.client, events))).toBe(0);
+    expect(gh2.created).toEqual(movePairs.map((p) => `Marker owed: ${p} 2026-11-10`));
+  });
+
+  it("a GitHub failure is logged and never changes the exit code", async () => {
+    const gh = fakeGitHub(true);
+    expect(await runPipeline(ENV, withAlerts(dataDir(), longUsd().fetch, gh.client))).toBe(0);
+    expect(out.join("\n")).toMatch(/marker-owed alerts failed \(the refresh is unaffected\): .*HTTP 500/);
+  });
+
+  it("off by default (MARKER_ALERTS_FROM null) and skipped without a client, each with one log line", async () => {
+    const gh = fakeGitHub();
+    expect(await runPipeline(ENV, { ...deps(dataDir(), longUsd().fetch), github: gh.client })).toBe(0);
+    expect(gh.lists()).toBe(0);
+    expect(out.filter((l) => l.includes("marker-owed alerts are off"))).toHaveLength(1);
+    out = [];
+    expect(await runPipeline(ENV, withAlerts(dataDir(), longUsd().fetch, null))).toBe(0);
+    expect(out.filter((l) => l.includes("GITHUB_TOKEN or GITHUB_REPOSITORY is not set"))).toHaveLength(1);
+  });
+
+  it("never logs GITHUB_TOKEN", async () => {
+    const token = "ghs_TOPSECRET";
+    const leaky: GitHubClient = {
+      async listIssueTitles() {
+        throw new Error(`bad credentials ${token}`);
+      },
+      async createIssue() {},
+    };
+    expect(await runPipeline({ ...ENV, GITHUB_TOKEN: token }, withAlerts(dataDir(), longUsd().fetch, leaky))).toBe(0);
+    expect(out.join("\n")).not.toContain(token);
   });
 });

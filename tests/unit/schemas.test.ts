@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CalendarFile, LatestFile, MetaFile, Rate, RatesFile } from "../../src/lib/data/schemas";
+import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, Rate, RatesFile } from "../../src/lib/data/schemas";
 
 const direct = { pair: "USD/TRY", date: "2026-11-27", value: 50.71, source: "TCMB_EVDS", method: "direct" } as const;
 const derived = {
@@ -126,5 +126,24 @@ describe("calendar file", () => {
     expect(CalendarFile.safeParse([entry, { ...entry }]).success).toBe(false);
     expect(CalendarFile.safeParse([entry, { ...entry, source: "TCMB_EVDS" }]).success).toBe(true);
     expect(CalendarFile.safeParse([{ ...entry, year: 10000 }]).success).toBe(false);
+  });
+});
+
+describe("large moves file (Story 2.5)", () => {
+  const move = { pair: "USD/TRY", date: "2026-11-27", pctChange: 2.3456 };
+
+  it("parses a list of moves and the empty list", () => {
+    expect(LargeMovesFile.safeParse([move, { ...move, pair: "EUR/TRY", pctChange: -3.1 }]).success).toBe(true);
+    expect(LargeMovesFile.safeParse([]).success).toBe(true);
+  });
+
+  it("rejects an unknown pair, a bad date, a non-finite change and extra keys", () => {
+    expect(LargeMovesFile.safeParse([{ ...move, pair: "XYZ/TRY" }]).success).toBe(false);
+    expect(LargeMovesFile.safeParse([{ ...move, date: "2026-02-30" }]).success).toBe(false);
+    expect(LargeMovesFile.safeParse([{ ...move, pctChange: Number.POSITIVE_INFINITY }]).success).toBe(false);
+    expect(LargeMovesFile.safeParse([{ ...move, pctChange: Number.NaN }]).success).toBe(false);
+    expect(LargeMovesFile.safeParse([{ ...move, pctChange: "2.3" }]).success).toBe(false);
+    expect(LargeMovesFile.safeParse([{ ...move, reason: "x" }]).success).toBe(false);
+    expect(LargeMovesFile.safeParse({}).success).toBe(false);
   });
 });

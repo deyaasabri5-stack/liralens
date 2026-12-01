@@ -12,6 +12,8 @@ The pipeline is the only code that calls TCMB EVDS or the ECB, and the only code
 | `validate.ts` | Pure validation: schema, value ≤ 0, duplicate or out-of-order dates, day-over-day change above 20% (unless reviewed). |
 | `reviewed-moves.ts` / `reviewed-moves.json` | Schema-checked list of real historic moves above 20% allowed past the 20% rule. |
 | `write.ts` | Deterministic JSON, the run lock and the all-or-nothing write (staging directory inside `data/`, then rename per file). The only file that writes into `data/`. |
+| `events.ts` | `readPublishedEvents(dir)`: the published Events (≥1 language past the review gate) for the alerts; invalid Events are reported and ignored. |
+| `marker-alerts.ts` | The GitHub client (`GITHUB_TOKEN`, `GITHUB_REPOSITORY`) and `openMarkerOwedIssues()`: one `marker-owed` issue per unexplained Large Move. Never throws. |
 | `run.ts` | The orchestrator behind `npm run pipeline`. |
 
 ## Daily run: `npm run pipeline`
@@ -41,8 +43,8 @@ is never logged). Then, in order:
    A stored `data/rates/{CODE}.json` that is not valid JSON or fails its schema refuses the run.
 4. Derives the pegged currencies (those with a `peg` in the registry) from USD/TRY with `derivePeg()`.
    Then fills missed EVDS days from the ECB (see "ECB backup" below).
-5. Writes `data/rates/{CODE}.json` (one per Launch Currency), `data/latest.json` and `data/meta.json`
-   all-or-nothing. Output is deterministic (fixed key order, 2-space indent, trailing newline). When
+5. Writes `data/rates/{CODE}.json` (one per Launch Currency), `data/latest.json`, `data/meta.json`
+   and `data/derived/large-moves.json` all-or-nothing, then runs the marker-owed alerts (below). Output is deterministic (fixed key order, 2-space indent, trailing newline). When
    nothing changed, nothing is written, so `meta.json` `generatedAt` changes only with the content.
    Files are replaced one by one; in `data/rates/` only stale files of registry currencies are
    removed. `data/calendar/` and any other file are never touched.
@@ -120,6 +122,44 @@ To allow it, add one entry to `pipeline/reviewed-moves.json` (it starts as `[]`)
   to make the run pass.
 - The file is schema-checked on every run; an invalid file or a duplicate (pair, date) fails the run.
   Only the listed (pair, date) passes; every other jump still fails.
+
+### Large Moves and marker-owed issues
+
+Every write also builds `data/derived/large-moves.json` (`{pair, date, pctChange}[]`, `pctChange` in
+percent points rounded to 4 decimals, registry pair order then date; `[]` when there are none). It
+is part of the same all-or-nothing write and the same "unchanged" check, and is validated against
+`LargeMovesFile` in `src/lib/data/schemas.ts` (the build then copies it to `/data/derived/`).
+The rules live in `src/lib/analytics/largeMoves.ts`:
+
+- A daily change counts only when the day and the previous Rate Date are both EVDS records (pegs
+  derived from EVDS USD count); any ECB record excludes the change on both sides.
+- The threshold per pair is the nearest-rank 95th percentile of the counted absolute changes; a
+  Large Move is strictly above it. Fewer than 20 counted changes → no Large Moves for that pair.
+- `explainingEvent(move, events)` is the only matcher: a published Event with `rateDate` equal to
+  the move's date and either `scope: lira-wide` or the move's pair in `pairs`.
+
+After a write **or** an unchanged run (never after a rejection or failure, and not after a run
+that returns early because neither EVDS nor the ECB brought anything new; the next successful run
+catches up, and dedup keeps it from opening an issue twice), each Large Move dated
+after `MARKER_ALERTS_FROM` (`config.ts`) that no published Event explains gets one GitHub issue
+titled `Marker owed: USD/TRY 2026-11-27` with the label `marker-owed` (GitHub creates the label on
+first use). The body gives the pair, the change, the target date (Rate Date + 7 calendar days) and
+a checklist: write the Event (or a `causeUnclear: true` Event with sources), fact-check,
+language-review. Close the issue once the Event is published.
+
+- **Dedup** is by exact title against every issue (open and closed) with the label, so a closed
+  issue is never reopened or duplicated. At most `MAX_MARKER_ISSUES_PER_RUN` (20) new issues per run;
+  the rest are logged and opened on the next run. The first failed create (401, 403, 429…) stops the
+run and defers every remaining title. Each GitHub call times out after 15 s and the issue list reads
+at most 10 pages, so a hanging GitHub cannot outlast the refresh job.
+- **Off** while `MARKER_ALERTS_FROM` is `null` (as shipped): one log line per run. Set it to the
+  launch date once the launch Events are in; only moves strictly after it alert.
+- **Skipped** (one log line) without `GITHUB_TOKEN` and `GITHUB_REPOSITORY`. In `data-refresh.yml`
+  the refresh job has `issues: write` and passes `GITHUB_TOKEN` to the pipeline step; Actions sets
+  `GITHUB_REPOSITORY`. The token goes only in the `Authorization` header and is never logged.
+- **A GitHub failure never fails the refresh:** it is logged and the exit code is unchanged.
+
+Overdue labels (Story 2.16) and TCMB/TÜİK calendar alerts (Story 4.7) are not part of this step.
 
 ### Interrupted write
 

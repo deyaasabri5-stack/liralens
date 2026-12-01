@@ -32,8 +32,10 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # issues: write lets the pipeline open `marker-owed` issues for unexplained Large Moves (Story 2.5).
     permissions:
       contents: write
+      issues: write
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
       sha: ${{ steps.commit.outputs.sha }}
@@ -53,9 +55,11 @@ jobs:
 
       # A non-zero exit (validation failure, unverified series, missing key) stops the job here:
       # nothing is committed or deployed, and the pipeline's `PAIR DATE: reason` lines are the log.
+      # GITHUB_TOKEN is only for the marker-owed issues; a GitHub API failure never fails this step.
       - name: Run the pipeline
         env:
           EVDS_KEY: ${{ secrets.EVDS_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: npm run pipeline
 
       - name: Commit and push data/ if it changed

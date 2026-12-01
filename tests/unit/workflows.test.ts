@@ -71,7 +71,7 @@ const gateCommands = (steps: Step[]) =>
 const indexOfRun = (steps: Step[], pattern: RegExp) => steps.findIndex((s) => s.run && pattern.test(s.run));
 const indexOfUses = (steps: Step[], prefix: string) => steps.findIndex((s) => s.uses?.startsWith(prefix));
 
-const SECRET_ALLOW_LIST = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "EVDS_KEY"];
+const SECRET_ALLOW_LIST = ["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "EVDS_KEY", "GITHUB_TOKEN"];
 
 describe("deploy.yml triggers", () => {
   it("deploys on push to main, dispatch and workflow_call, each with an optional string `ref`", () => {
@@ -330,9 +330,9 @@ describe("data-refresh.yml triggers and limits", () => {
     expect(refreshWf.concurrency).toEqual({ group: "data-refresh", "cancel-in-progress": false });
   });
 
-  it("reads contents only, except the refresh job, which may write", () => {
+  it("reads contents only, except the refresh job, which may write data and open marker-owed issues", () => {
     expect(refreshWf.permissions).toEqual({ contents: "read" });
-    expect(refreshJob.permissions).toEqual({ contents: "write" });
+    expect(refreshJob.permissions).toEqual({ contents: "write", issues: "write" });
     expect(refreshWf.jobs.deploy!.permissions).toEqual({ contents: "read" });
     for (const [name, job] of Object.entries(refreshWf.jobs)) {
       if (name !== "refresh") expect(JSON.stringify(job.permissions ?? {})).not.toMatch(/write/);
@@ -369,10 +369,10 @@ describe("data-refresh.yml refresh job", () => {
     expect(steps[4]!.id).toBe("commit");
   });
 
-  it("gives EVDS_KEY to the pipeline step only, as its only secret", () => {
-    expect(refreshJob.steps[3]!.env).toEqual({ EVDS_KEY: "${{ secrets.EVDS_KEY }}" });
+  it("gives EVDS_KEY and GITHUB_TOKEN (marker-owed issues) to the pipeline step only, as its only secrets", () => {
+    expect(refreshJob.steps[3]!.env).toEqual({ EVDS_KEY: "${{ secrets.EVDS_KEY }}", GITHUB_TOKEN: "${{ secrets.GITHUB_TOKEN }}" });
     refreshJob.steps.forEach((s, i) => {
-      if (i !== 3) expect(JSON.stringify(s)).not.toMatch(/EVDS_KEY|secrets\./);
+      if (i !== 3) expect(JSON.stringify(s)).not.toMatch(/EVDS_KEY|GITHUB_TOKEN|secrets\./);
     });
     expect(JSON.stringify(refreshJob)).not.toMatch(/secrets\.CLOUDFLARE/);
   });
@@ -570,7 +570,7 @@ describe("all workflows: secrets and injection", () => {
     }
   });
 
-  it("use secrets only in step env of wrangler (Cloudflare) or `npm run pipeline` (EVDS_KEY) steps, or a reusable-workflow job's `secrets:`", () => {
+  it("use secrets only in step env of wrangler (Cloudflare) or `npm run pipeline` (EVDS_KEY, GITHUB_TOKEN) steps, or a reusable-workflow job's `secrets:`", () => {
     const secretNames = (v: unknown) => [...JSON.stringify(v).matchAll(/secrets\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
     for (const { wf } of allWorkflows) {
       for (const job of Object.values(wf.jobs)) {
@@ -580,7 +580,7 @@ describe("all workflows: secrets and injection", () => {
           const names = secretNames(env ?? {});
           if (names.length === 0) continue;
           if (step.run?.trim() === "npm run pipeline") {
-            expect(names).toEqual(["EVDS_KEY"]);
+            expect(names).toEqual(["EVDS_KEY", "GITHUB_TOKEN"]);
           } else {
             expect(step.run).toMatch(/^npx wrangler /);
             for (const name of names) expect(["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"]).toContain(name);

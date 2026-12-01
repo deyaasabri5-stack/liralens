@@ -1,0 +1,12 @@
+# Synthetic test fixture (Story 2.5); not a real Event.
+type: large-move
+scope: lira-wide
+date: "2026-11-27"
+rateDate: "2026-11-27"
+causeUnclear: maybe
+sources:
+  - id: off
+    kind: official
+    title: "Synthetic official source"
+    url: "https://example.org/official"
+    accessed: "2026-12-01"

@@ -1,0 +1,269 @@
+import { describe, expect, it } from "vitest";
+import { MARKER_ALERTS_FROM } from "../../pipeline/config";
+import { IsoDate } from "../../src/lib/data/schemas";
+import {
+  GITHUB_API,
+  addDays,
+  githubClient,
+  issueBody,
+  issueTitle,
+  openMarkerOwedIssues,
+  type GitHubClient,
+} from "../../pipeline/marker-alerts";
+
+// Story 2.5: marker-owed GitHub issues. No real GitHub call: mocked clients and a mocked fetch only.
+
+const move = (pair: string, date: string, pctChange = 3.4567) => ({ pair, date, pctChange });
+
+/** An in-memory client: `existing` titles, every create recorded; `fail` makes a call throw. */
+function fakeClient(existing: string[] = [], fail: { list?: boolean; create?: (title: string) => boolean } = {}) {
+  const created: { title: string; body: string; labels: string[] }[] = [];
+  const listCalls: string[] = [];
+  const client: GitHubClient = {
+    async listIssueTitles(label) {
+      listCalls.push(label);
+      if (fail.list) throw new Error("GitHub GET /repos/o/r/issues: HTTP 502");
+      return [...existing, ...created.map((c) => c.title)];
+    },
+    async createIssue(issue) {
+      if (fail.create?.(issue.title)) throw new Error("GitHub POST /repos/o/r/issues: HTTP 403");
+      created.push(issue);
+    },
+  };
+  return { client, created, listCalls };
+}
+
+async function run(
+  moves: ReturnType<typeof move>[],
+  events: Parameters<typeof openMarkerOwedIssues>[1],
+  client: GitHubClient | null,
+  cutoff: string | null = "2026-11-01",
+) {
+  const log: string[] = [];
+  const summary = await openMarkerOwedIssues(moves, events, { cutoff, client, log: (s) => log.push(s), max: 20 });
+  return { summary, log };
+}
+
+describe("MARKER_ALERTS_FROM", () => {
+  it("is null or a valid YYYY-MM-DD calendar date", () => {
+    if (MARKER_ALERTS_FROM !== null) expect(IsoDate.safeParse(MARKER_ALERTS_FROM).success).toBe(true);
+    else expect(MARKER_ALERTS_FROM).toBeNull();
+  });
+});
+
+describe("issueTitle and issueBody", () => {
+  it("titles the issue `Marker owed: {pair} {date}`", () => {
+    expect(issueTitle(move("USD/TRY", "2026-11-27"))).toBe("Marker owed: USD/TRY 2026-11-27");
+  });
+
+  it("gives the target date (+7 calendar days), the pair, the formatted change and the checklist", () => {
+    const body = issueBody(move("USD/TRY", "2026-11-27", -3.4567));
+    expect(body).toContain("USD/TRY");
+    expect(body).toContain("2026-12-04");
+    expect(body).toContain("Rate Date + 7 calendar days");
+    expect(body).toContain("−3.5%"); // formatPercent(−3.4567, "en")
+    expect(body).toMatch(/- \[ \] Write the Event[^\n]*rateDate: "2026-11-27"[^\n]*causeUnclear: true/);
+    expect(body).toMatch(/- \[ \] Fact-check/);
+    expect(body).toMatch(/- \[ \] Language-review/);
+  });
+
+  it("adds calendar days across months and years", () => {
+    expect(addDays("2026-12-28", 7)).toBe("2027-01-04");
+    expect(addDays("2028-02-25", 7)).toBe("2028-03-03");
+  });
+});
+
+describe("openMarkerOwedIssues", () => {
+  const moves = [move("USD/TRY", "2026-11-26"), move("USD/TRY", "2026-11-27"), move("EUR/TRY", "2026-11-27")];
+
+  it("opens one labelled issue per unexplained move after the cut-off", async () => {
+    const { client, created, listCalls } = fakeClient();
+    const { summary } = await run(moves, [], client);
+    expect(created.map((c) => c.title)).toEqual([
+      "Marker owed: USD/TRY 2026-11-26",
+      "Marker owed: USD/TRY 2026-11-27",
+      "Marker owed: EUR/TRY 2026-11-27",
+    ]);
+    expect(created.every((c) => c.labels.length === 1 && c.labels[0] === "marker-owed")).toBe(true);
+    expect(created[0]!.body).toBe(issueBody(moves[0]!));
+    expect(listCalls).toEqual(["marker-owed"]);
+    expect(summary.status).toBe("ran");
+    expect(summary.opened).toHaveLength(3);
+  });
+
+  it("lira-wide Event explains every pair on its Rate Date", async () => {
+    const { client, created } = fakeClient();
+    await run(moves, [{ id: "e", rateDate: "2026-11-27", scope: "lira-wide" }], client);
+    expect(created.map((c) => c.title)).toEqual(["Marker owed: USD/TRY 2026-11-26"]);
+  });
+
+  it("pair-scoped Event explains only its pairs", async () => {
+    const { client, created } = fakeClient();
+    await run(moves, [{ id: "e", rateDate: "2026-11-27", scope: "pairs", pairs: ["EUR/TRY"] }], client);
+    expect(created.map((c) => c.title)).toEqual(["Marker owed: USD/TRY 2026-11-26", "Marker owed: USD/TRY 2026-11-27"]);
+  });
+
+  it("an Event on another pair or another Rate Date does not explain", async () => {
+    const { client, created } = fakeClient();
+    await run(
+      [move("USD/TRY", "2026-11-27")],
+      [
+        { id: "a", rateDate: "2026-11-26", scope: "lira-wide" },
+        { id: "b", rateDate: "2026-11-27", scope: "pairs", pairs: ["GBP/TRY"] },
+      ],
+      client,
+    );
+    expect(created.map((c) => c.title)).toEqual(["Marker owed: USD/TRY 2026-11-27"]);
+  });
+
+  it("dedups by exact title against existing (open or closed) issues; a rerun opens none", async () => {
+    const { client, created } = fakeClient(["Marker owed: USD/TRY 2026-11-27", "Marker owed: USD/TRY 2026-11-2"]);
+    await run(moves, [], client);
+    expect(created.map((c) => c.title)).toEqual(["Marker owed: USD/TRY 2026-11-26", "Marker owed: EUR/TRY 2026-11-27"]);
+    const again = await run(moves, [], client);
+    expect(created).toHaveLength(2);
+    expect(again.summary.opened).toEqual([]);
+  });
+
+  it("cut-off: only moves strictly after it alert; none at all when nothing is owed (no API call)", async () => {
+    const { client, created, listCalls } = fakeClient();
+    await run(moves, [], client, "2026-11-26");
+    expect(created.map((c) => c.title)).toEqual(["Marker owed: USD/TRY 2026-11-27", "Marker owed: EUR/TRY 2026-11-27"]);
+    const late = fakeClient();
+    const { log } = await run(moves, [], late.client, "2026-11-27");
+    expect(late.created).toEqual([]);
+    expect(late.listCalls).toEqual([]);
+    expect(log.join("\n")).toMatch(/no unexplained Large Move after 2026-11-27/);
+    expect(listCalls).toHaveLength(1);
+  });
+
+  it("cut-off null: alerts off with one log line, no API call", async () => {
+    const { client, created, listCalls } = fakeClient();
+    const { summary, log } = await run(moves, [], client, null);
+    expect(summary.status).toBe("off");
+    expect(created).toEqual([]);
+    expect(listCalls).toEqual([]);
+    expect(log).toEqual(["pipeline: marker-owed alerts are off (MARKER_ALERTS_FROM is null in pipeline/config.ts)."]);
+  });
+
+  it("no client (missing token or repository): skipped with one log line", async () => {
+    const { summary, log } = await run(moves, [], null);
+    expect(summary.status).toBe("no-client");
+    expect(log).toEqual(["pipeline: marker-owed alerts skipped: GITHUB_TOKEN or GITHUB_REPOSITORY is not set."]);
+  });
+
+  it("opens at most `max` issues per run; the rest are logged and open on the next run", async () => {
+    const many = Array.from({ length: 25 }, (_, i) => move("USD/TRY", addDays("2026-11-02", i)));
+    const { client, created } = fakeClient();
+    const first = await run(many, [], client);
+    expect(created).toHaveLength(20);
+    expect(first.summary.deferred).toHaveLength(5);
+    expect(first.log.join("\n")).toMatch(/5 more issue\(s\) over the cap of 20/);
+    await run(many, [], client);
+    expect(created).toHaveLength(25);
+    expect(new Set(created.map((c) => c.title)).size).toBe(25);
+  });
+
+  it("a failing list never throws: logged, nothing created", async () => {
+    const { client, created } = fakeClient([], { list: true });
+    const { summary, log } = await run(moves, [], client);
+    expect(summary.status).toBe("failed");
+    expect(created).toEqual([]);
+    expect(log.join("\n")).toMatch(/marker-owed alerts failed \(the refresh is unaffected\): GitHub GET .*HTTP 502/);
+  });
+
+  it("a failing create never throws: logged, and it stops the run, deferring every remaining title", async () => {
+    const attempts: string[] = [];
+    const { client, created } = fakeClient([], {
+      create: (t) => {
+        attempts.push(t);
+        return t.includes("USD/TRY 2026-11-27") || t.includes("EUR");
+      },
+    });
+    const { summary, log } = await run(moves, [], client);
+    expect(attempts).toEqual(["Marker owed: USD/TRY 2026-11-26", "Marker owed: USD/TRY 2026-11-27"]);
+    expect(created.map((c) => c.title)).toEqual(["Marker owed: USD/TRY 2026-11-26"]);
+    expect(summary.deferred).toEqual(["Marker owed: USD/TRY 2026-11-27", "Marker owed: EUR/TRY 2026-11-27"]);
+    expect(log.join("\n")).toMatch(/could not open issue "Marker owed: USD\/TRY 2026-11-27".*HTTP 403/);
+    expect(log.at(-1)).toBe("pipeline: marker-owed alerts: 3 owed, 0 already filed, 1 opened, 2 deferred.");
+  });
+});
+
+describe("githubClient", () => {
+  const TOKEN = "ghs_SECRET123";
+
+  /** A mocked fetch: `pages` issue lists (linked with rel="next"), POSTs recorded. */
+  function mockFetch(pages: string[][], opts: { status?: number; throws?: boolean } = {}) {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fn = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      calls.push({ url, init: init ?? {} });
+      if (opts.throws) throw new TypeError("fetch failed");
+      if (opts.status) return new Response("{}", { status: opts.status });
+      if (init?.method === "POST") return Response.json({ number: 1 }, { status: 201 });
+      const page = Number(new URL(url).searchParams.get("page"));
+      const headers = new Headers();
+      if (page < pages.length) headers.set("link", `<${GITHUB_API}/x?page=${page + 1}>; rel="next", <${GITHUB_API}/x?page=${pages.length}>; rel="last"`);
+      return Response.json(
+        (pages[page - 1] ?? []).map((title) => ({ title })),
+        { headers },
+      );
+    }) as typeof fetch;
+    return { fn, calls };
+  }
+
+  it("is null without a token or a repository (or a malformed one)", () => {
+    const { fn } = mockFetch([]);
+    expect(githubClient({ fetch: fn, token: undefined, repo: "o/r" })).toBeNull();
+    expect(githubClient({ fetch: fn, token: " ", repo: "o/r" })).toBeNull();
+    expect(githubClient({ fetch: fn, token: TOKEN, repo: undefined })).toBeNull();
+    expect(githubClient({ fetch: fn, token: TOKEN, repo: "no-slash" })).toBeNull();
+  });
+
+  it("lists every page of open and closed issues with the label, with a Bearer token", async () => {
+    const { fn, calls } = mockFetch([["A", "B"], ["C"], ["D"]]);
+    const client = githubClient({ fetch: fn, token: TOKEN, repo: "owner/repo" })!;
+    expect(await client.listIssueTitles("marker-owed")).toEqual(["A", "B", "C", "D"]);
+    expect(calls).toHaveLength(3);
+    const u = new URL(calls[0]!.url);
+    expect(`${u.origin}${u.pathname}`).toBe(`${GITHUB_API}/repos/owner/repo/issues`);
+    expect(u.searchParams.get("state")).toBe("all");
+    expect(u.searchParams.get("labels")).toBe("marker-owed");
+    expect(u.searchParams.get("per_page")).toBe("100");
+    expect(calls.map((c) => new URL(c.url).searchParams.get("page"))).toEqual(["1", "2", "3"]);
+    const headers = calls[0]!.init.headers as Record<string, string>;
+    expect(headers.Authorization).toBe(`Bearer ${TOKEN}`);
+    expect(headers.Accept).toBe("application/vnd.github+json");
+    expect(calls.every((c) => !c.url.includes(TOKEN))).toBe(true);
+  });
+
+  it("creates an issue with POST and a JSON body", async () => {
+    const { fn, calls } = mockFetch([]);
+    const client = githubClient({ fetch: fn, token: TOKEN, repo: "owner/repo" })!;
+    await client.createIssue({ title: "Marker owed: USD/TRY 2026-11-27", body: "b", labels: ["marker-owed"] });
+    expect(calls[0]!.url).toBe(`${GITHUB_API}/repos/owner/repo/issues`);
+    expect(calls[0]!.init.method).toBe("POST");
+    expect(JSON.parse(String(calls[0]!.init.body))).toEqual({ title: "Marker owed: USD/TRY 2026-11-27", body: "b", labels: ["marker-owed"] });
+  });
+
+  it("throws on a non-2xx answer or a network error, naming the status but never the token", async () => {
+    for (const opts of [{ status: 401 }, { status: 500 }, { throws: true }]) {
+      const client = githubClient({ fetch: mockFetch([], opts).fn, token: TOKEN, repo: "owner/repo" })!;
+      const list = await client.listIssueTitles("marker-owed").catch((e: Error) => e);
+      const create = await client.createIssue({ title: "t", body: "b", labels: [] }).catch((e: Error) => e);
+      for (const e of [list, create]) {
+        expect(e).toBeInstanceOf(Error);
+        expect((e as Error).message).not.toContain(TOKEN);
+        if (opts.status) expect((e as Error).message).toContain(`HTTP ${opts.status}`);
+      }
+    }
+  });
+
+  it("end to end with the alerts: an API failure is logged and nothing throws", async () => {
+    const client = githubClient({ fetch: mockFetch([], { status: 503 }).fn, token: TOKEN, repo: "owner/repo" });
+    const { summary, log } = await run([move("USD/TRY", "2026-11-27")], [], client);
+    expect(summary.status).toBe("failed");
+    expect(log.join("\n")).toContain("HTTP 503");
+    expect(log.join("\n")).not.toContain(TOKEN);
+  });
+});

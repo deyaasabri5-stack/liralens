@@ -70,6 +70,20 @@ export const RatesFile = z.array(Rate).min(1).superRefine((rates, ctx) => {
 });
 export type RatesFile = z.infer<typeof RatesFile>;
 
+/** One Large Move in `data/derived/large-moves.json` (FR-12): the pair, its Rate Date and the daily change in percent points (4 decimals). */
+export const LargeMove = z
+  .object({
+    pair: Pair,
+    date: IsoDate,
+    pctChange: z.number() /* Zod 4 numbers reject NaN and ±Infinity */,
+  })
+  .strict();
+export type LargeMove = z.infer<typeof LargeMove>;
+
+/** `data/derived/large-moves.json`: every Large Move, by registry pair order then date (`[]` when there are none). */
+export const LargeMovesFile = z.array(LargeMove);
+export type LargeMovesFile = z.infer<typeof LargeMovesFile>;
+
 /** `data/latest.json`: per pair, the latest Rate and the previous one (null before a second Rate exists). */
 export const LatestFile = z.record(
   Pair,

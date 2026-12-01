@@ -22,12 +22,18 @@
  *    bring nothing, nothing is written.
  * 6. Merges per pair: EVDS records, stored ECB records for dates EVDS does not cover, then new ECB
  *    records for dates with neither. Only an EVDS record may replace an ECB one. Validates the result.
- * 7. Writes `rates/{CODE}.json`, `latest.json` and `meta.json` (latest Rate Date per source) all-or-
- *    nothing. When nothing changed, nothing is written, so files (including `meta.json` `generatedAt`)
- *    stay byte-identical.
+ * 7. Writes `rates/{CODE}.json`, `latest.json`, `meta.json` (latest Rate Date per source) and
+ *    `derived/large-moves.json` (the Large Moves of every pair, `largeMoves()`) all-or-nothing. When
+ *    nothing changed, nothing is written, so files (including `meta.json` `generatedAt`) stay
+ *    byte-identical.
+ * 8. Marker-owed alerts (Story 2.5), after a write and after an unchanged run only: every Large Move
+ *    dated after `MARKER_ALERTS_FROM` that no published Event explains gets one `marker-owed` GitHub
+ *    issue (deduplicated by title, at most `MAX_MARKER_ISSUES_PER_RUN` per run). Off while the
+ *    cut-off is `null`; skipped without `GITHUB_TOKEN` and `GITHUB_REPOSITORY`. A GitHub failure is
+ *    logged and never changes the exit code.
  *
  * The key is read from `EVDS_KEY` (shell or `lira-lens/.env`), sent only in the HTTP header `key`
- * and never logged. Plain, erasable TypeScript only: Node runs this file with type stripping.
+ * and never logged; `GITHUB_TOKEN` likewise goes only in the GitHub `Authorization` header. Plain, erasable TypeScript only: Node runs this file with type stripping.
  */
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
@@ -35,11 +41,15 @@ import { fileURLToPath } from "node:url";
 import { derivePeg } from "../src/lib/analytics/derive.ts";
 import { assertVerifiedSeries, launchCurrencies } from "../src/lib/currencies.ts";
 import { missedPublishingDates } from "../src/lib/analytics/freshness.ts";
-import { CalendarFile, LatestFile, MetaFile, RatesFile, type Rate, type SourceId } from "../src/lib/data/schemas.ts";
+import { largeMoves } from "../src/lib/analytics/largeMoves.ts";
+import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, RatesFile, type Rate, type SourceId } from "../src/lib/data/schemas.ts";
+import { MARKER_ALERTS_FROM, MAX_MARKER_ISSUES_PER_RUN } from "./config.ts";
 import { ECB_DENOMINATOR, baseCode, crossCodes, directCode, seriesId } from "./ecb.ts";
 import { EcbClientError, fetchEcbRates, type EcbRate } from "./fetch-ecb.ts";
+import { readPublishedEvents } from "./events.ts";
 import { istanbulToday } from "./evds.ts";
 import { fetchEvdsSeries, roundValue } from "./fetch-evds.ts";
+import { githubClient, openMarkerOwedIssues, type GitHubClient } from "./marker-alerts.ts";
 import { loadReviewedMoves } from "./reviewed-moves.ts";
 import { formatError, validateSeries, type ValidationError } from "./validate.ts";
 import { acquireLock, canonicalRate, isUnchanged, leftoverStaging, serialize, writeDataAtomic } from "./write.ts";
@@ -53,7 +63,15 @@ export interface PipelineDeps {
   error: (line: string) => void;
   /** Reviewed (pair, date) keys allowed past the 20% rule; defaults to `pipeline/reviewed-moves.json`. */
   reviewedMoves?: ReadonlySet<string>;
+  /** The GitHub client for marker-owed issues; `null` or absent skips the alerts (logged). */
+  github?: GitHubClient | null;
+  /** The Events directory; defaults to `src/content/events`. */
+  eventsDir?: string;
+  /** Overrides `MARKER_ALERTS_FROM` (tests); `null` turns the alerts off. */
+  markerAlertsFrom?: string | null;
 }
+
+const DEFAULT_EVENTS_DIR = fileURLToPath(new URL("../src/content/events", import.meta.url));
 
 const pairOf = (code: string) => `${code}/TRY`;
 
@@ -83,7 +101,11 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
     return 1;
   }
   // Belt and braces: never let the key reach the output, whatever a message contains.
-  const redact = (s: string) => s.split(key).join("***");
+  const githubToken = env.GITHUB_TOKEN?.trim();
+  const redact = (s: string) => {
+    const out = s.split(key).join("***");
+    return githubToken ? out.split(githubToken).join("***") : out;
+  };
   const log = (s: string) => deps.log(redact(s));
   const error = (s: string) => deps.error(redact(s));
 
@@ -233,12 +255,23 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
     }
     files.set("latest.json", serialize(latest));
 
+    // Large Moves over each full published series (EVDS-only changes), registry order then date.
+    const moves = launchCurrencies().flatMap((c) =>
+      largeMoves(byPair.get(pairOf(c.code)) ?? []).map((m) => ({ pair: m.pair, date: m.date, pctChange: round4(m.pctChange) })),
+    );
+    const movesCheck = LargeMovesFile.safeParse(moves);
+    if (!movesCheck.success) {
+      return reject([{ pair: "-", date: "-", reason: `derived/large-moves.json: ${movesCheck.error.issues[0]?.message ?? "invalid"}` }], error);
+    }
+    files.set("derived/large-moves.json", serialize(moves));
+
     // `generatedAt` changes only when content changes: try the existing timestamp first.
     const previousGeneratedAt = readGeneratedAt(deps.dataDir);
     if (previousGeneratedAt !== null) {
       const candidate = new Map(files).set("meta.json", serialize({ generatedAt: previousGeneratedAt, pairs }));
       if (isUnchanged(deps.dataDir, candidate)) {
         log("pipeline: no new data; data/ is unchanged.");
+        await markerAlerts(moves, deps, log);
         return exitCode;
       }
     }
@@ -250,7 +283,8 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
     files.set("meta.json", serialize(meta));
 
     writeDataAtomic(deps.dataDir, files);
-    log(`pipeline: wrote ${files.size} files to data/ (${Object.keys(pairs).length} pairs, latest EVDS date ${maxDate(pairs, "TCMB_EVDS") || "none"}${ecbSummary(pairs)}).`);
+    log(`pipeline: wrote ${files.size} files to data/ (${Object.keys(pairs).length} pairs, latest EVDS date ${maxDate(pairs, "TCMB_EVDS") || "none"}${ecbSummary(pairs)}, ${moves.length} Large Moves).`);
+    await markerAlerts(moves, deps, log);
     return exitCode;
   } catch (e) {
     error(`pipeline: failed: ${e instanceof Error ? e.message : String(e)}. data/ is unchanged.`);
@@ -258,6 +292,31 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
   } finally {
     release?.();
   }
+}
+
+/**
+ * Step 8: the marker-owed alerts. Reads the published Events only when the alerts are on and a
+ * client exists. Never throws: anything unexpected is logged and the exit code stays as it was.
+ */
+async function markerAlerts(moves: readonly LargeMovesFile[number][], deps: PipelineDeps, log: (s: string) => void): Promise<void> {
+  try {
+    const cutoff = deps.markerAlertsFrom === undefined ? MARKER_ALERTS_FROM : deps.markerAlertsFrom;
+    const client = deps.github ?? null;
+    let events: ReturnType<typeof readPublishedEvents>["events"] = [];
+    if (cutoff !== null && client !== null) {
+      const read = readPublishedEvents(deps.eventsDir ?? DEFAULT_EVENTS_DIR);
+      for (const p of read.problems) log(`pipeline: marker-owed alerts ignore an invalid Event: ${p}`);
+      events = read.events;
+    }
+    await openMarkerOwedIssues(moves, events, { cutoff, client, log, max: MAX_MARKER_ISSUES_PER_RUN });
+  } catch (e) {
+    log(`pipeline: marker-owed alerts failed (the refresh is unaffected): ${e instanceof Error ? e.message : String(e)}`);
+  }
+}
+
+/** `n` rounded to 4 decimals (the precision of `large-moves.json`). */
+function round4(n: number): number {
+  return Math.round(n * 1e4) / 1e4;
 }
 
 /** Latest Rate Date per source of one pair, as stored in `meta.json` (EVDS first). */
@@ -449,5 +508,6 @@ if (isMainModule()) {
     dataDir: fileURLToPath(new URL("../data", import.meta.url)),
     log: (s) => console.log(s),
     error: (s) => console.error(s),
+    github: githubClient({ fetch: globalThis.fetch, token: process.env.GITHUB_TOKEN, repo: process.env.GITHUB_REPOSITORY }),
   });
 }

@@ -13,7 +13,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import type { z } from "astro/zod";
 import type { Calendars } from "../analytics/freshness.ts";
-import { CalendarFile, LatestFile, MetaFile, RatesFile } from "./schemas.ts";
+import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, RatesFile } from "./schemas.ts";
 
 export interface SiteData {
   /** Per pair, the latest Rate and the previous one; `{}` when data/latest.json does not exist. */
@@ -49,6 +49,7 @@ export function dataDir(): string {
 function schemaFor(rel: string): z.ZodType | null {
   if (rel === "latest.json") return LatestFile;
   if (rel === "meta.json") return MetaFile;
+  if (rel === "derived/large-moves.json") return LargeMovesFile;
   if (/^rates\/[A-Z]{3,6}\.json$/.test(rel)) return RatesFile;
   if (/^calendar\/[a-z]+\.json$/.test(rel)) return CalendarFile;
   return null;
@@ -62,7 +63,7 @@ function schemaFor(rel: string): z.ZodType | null {
 export function parseDataFile(rel: string, text: string, file: string = rel): unknown {
   const schema = schemaFor(rel);
   if (!schema) {
-    throw new Error(`${file}: not a known data file (expected latest.json, meta.json, rates/{CODE}.json or calendar/{name}.json)`);
+    throw new Error(`${file}: not a known data file (expected latest.json, meta.json, rates/{CODE}.json, calendar/{name}.json or derived/large-moves.json)`);
   }
   let json: unknown;
   try {

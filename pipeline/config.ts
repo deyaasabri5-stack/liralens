@@ -20,3 +20,16 @@ export const FIRST_DATE = "2005-01-01";
  * Used only to fill missed EVDS days (Story 1.5). Pending its first live check (pipeline/README.md).
  */
 export const ECB_BASE_URL = "https://data-api.ecb.europa.eu/service/data/";
+
+/**
+ * Marker-owed alerts (Story 2.5, FR-12a): only Large Moves dated strictly after this Rate Date
+ * (`YYYY-MM-DD`) open a `marker-owed` GitHub issue. `null` turns the alerts off (one log line per
+ * run); set it to the launch date once the launch Events are in.
+ */
+export const MARKER_ALERTS_FROM: string | null = null;
+
+/** The label of every marker-owed issue; dedup is by exact title among issues with this label. */
+export const MARKER_ISSUE_LABEL = "marker-owed";
+
+/** At most this many new marker-owed issues per run; the rest are logged and opened on a later run. */
+export const MAX_MARKER_ISSUES_PER_RUN = 20;
