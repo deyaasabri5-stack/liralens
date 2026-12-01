@@ -15,6 +15,7 @@ import {
   pageTextId,
   pageTextSchema,
 } from "./lib/content/schemas";
+import { upcomingMetaId, upcomingMetaSchema, upcomingTextId, upcomingTextSchema } from "./lib/content/upcoming-schemas";
 
 const FIXED_BASE = "./src/content/fixed";
 
@@ -73,4 +74,25 @@ const pageMeta = defineCollection({
   schema: pageMetaSchema,
 });
 
-export const collections = { fixed, fixedMeta, events, eventMeta, pages, pageMeta };
+// Upcoming Event notes (Story 4.2): src/content/upcoming/{id}/meta.yaml + {lang}.md, where {id} is a
+// calendar id from data/calendar/events.json. Schemas in src/lib/content/upcoming-schemas.ts; the
+// calendar join, the gate and the no-prediction lint run in scripts/check-upcoming.ts (npm run lint
+// and npm run build). LL_UPCOMING_DIR points both collections at another directory; refused, like
+// LL_EVENTS_DIR, unless LL_OUT_DIR names another output than dist/. Default: src/content/upcoming.
+const UPCOMING_DIR = process.env.LL_UPCOMING_DIR;
+if (UPCOMING_DIR && (OUT_DIR === "" || OUT_DIR === "dist")) {
+  throw new Error("LL_UPCOMING_DIR is set but LL_OUT_DIR is not (or is dist): fixture notes must never build into dist/");
+}
+const UPCOMING_BASE = UPCOMING_DIR || "./src/content/upcoming";
+
+const upcoming = defineCollection({
+  loader: glob({ pattern: "*/*.md", base: UPCOMING_BASE, generateId: upcomingTextId }),
+  schema: upcomingTextSchema,
+});
+
+const upcomingMeta = defineCollection({
+  loader: glob({ pattern: "*/meta.yaml", base: UPCOMING_BASE, generateId: upcomingMetaId }),
+  schema: upcomingMetaSchema,
+});
+
+export const collections = { fixed, fixedMeta, events, eventMeta, pages, pageMeta, upcoming, upcomingMeta };

@@ -1,0 +1,6 @@
+sources:
+  - id: news-report
+    kind: news
+    title: "Synthetic news report"
+    url: "https://news.example.org/report"
+    accessed: "2026-12-01"

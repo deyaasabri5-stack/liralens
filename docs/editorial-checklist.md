@@ -121,3 +121,36 @@ Copy this list for each Event and tick it before setting any flag to true.
 Large Moves deliberately left without an Event, with the reason. Filled after the EVDS backfill (Story 2.15 left it pending).
 
 _Not yet decidable._ `data/rates` and `data/derived/large-moves.json` do not exist yet, so no unexplained Large Move can be identified. After the EVDS backfill, run `npm run markers:check`, then list here each unexplained pre-launch Large Move left without an Event on purpose, with its reason (FR-12).
+
+## Upcoming notes (Story 4.2)
+
+The "why it matters" notes for the What's Ahead calendar live in `src/content/upcoming/{id}/`: a
+`meta.yaml` (`sources` only) plus one `{lang}.md` per language (`title`, `factChecked`,
+`languageReviewed` and a 1–3 sentence body). `{id}` is the calendar id from
+`data/calendar/events.json` (e.g. `tcmb-decision-2026-12-10`). `npm run lint` and `npm run build`
+run `scripts/check-upcoming.ts`.
+
+- **No dates.** A note never carries a date; a `date` key fails. Dates live only in the calendar file.
+- **Sources.** The official TCMB or TÜİK page is listed first (`kind: official`); news sources are
+  optional. Every `(#src-{id})` citation names a listed source.
+- **Length.** 1 to 3 sentences (sentences end with `.` or `?`; link targets are not counted, so
+  write abbreviations without dots).
+- **No predictions, ever.** Every file, draft or not, passes the no-prediction lint
+  (`lintUpcomingText`): no future-tense forecasts or expectation phrases ("will weaken", "expected
+  to", "likely to", "forecast"; "yükselecek", "değer kaybedecek", "bekleniyor", "tahmin ediliyor"),
+  no rate-style decimals ("34.82", "34,82"), no hype words, no `!`. Saying how past outcomes compared
+  with expectations is allowed: "Rate decisions that surprised markets have moved the lira sharply
+  before." The `Calendar.*`, `Ahead.*` and `Home.comingUp*` UI strings pass the same lint.
+- **AR and RU.** There are no word lists for AR and RU yet (Story 7.8), so an AR or RU note may exist
+  only as a draft (checked for images, quotes, `!` and numbers only): once both flags are true,
+  the build fails.
+- **Review gate.** Same as Events: both flags true publishes the file; an agent-written note ships
+  with both false.
+- **Calendar join.** A calendar entry dated today or later with no TR or EN note file fails the
+  build. One whose TR/EN notes are all drafts only warns in the build, but `npm run check:launch`
+  fails until one is published. A note whose id is not in the calendar only warns.
+- **New calendar entry.** Add a note folder named exactly its calendar id
+  (`src/content/upcoming/{type}-{date}/`), or the build fails.
+- **Past dates.** A note folder for a passed date may stay (an orphan only warns) or be deleted.
+- **Numbers.** Avoid thousands separators ("1,000") and dotted times ("14.00"): the rate-level
+  number rule flags any digit-dot-digit or digit-comma-digit.

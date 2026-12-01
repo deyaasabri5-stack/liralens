@@ -1,0 +1,20 @@
+[
+  {
+    "id": "tcmb-decision-2026-11-19",
+    "type": "tcmb-decision",
+    "date": "2026-11-19",
+    "officialUrl": "https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular/takvim"
+  },
+  {
+    "id": "cpi-release-2026-12-03",
+    "type": "cpi-release",
+    "date": "2026-12-03",
+    "officialUrl": "https://www.tuik.gov.tr/Kurumsal/Veri_Takvimi"
+  },
+  {
+    "id": "tcmb-decision-2026-12-10",
+    "type": "tcmb-decision",
+    "date": "2026-12-10",
+    "officialUrl": "https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular/takvim"
+  }
+]

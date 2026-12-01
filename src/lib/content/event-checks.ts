@@ -17,8 +17,8 @@ export function checkSources(meta: Pick<EventMeta, "sources">): string[] {
   return errors;
 }
 
-/** Every `(#src-{id})` link target in `body` must name a listed source. */
-export function checkCitations(body: string, meta: Pick<EventMeta, "sources">): string[] {
+/** Every `(#src-{id})` link target in `body` must name a listed source (Events and Upcoming notes). */
+export function checkCitations(body: string, meta: { readonly sources: readonly { readonly id: string }[] }): string[] {
   const ids = new Set(meta.sources.map((s) => s.id));
   const errors: string[] = [];
   for (const m of body.matchAll(/\(\s*#src-([^)\s]*)/g)) {

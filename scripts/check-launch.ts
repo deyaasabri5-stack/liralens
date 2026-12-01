@@ -9,12 +9,16 @@
 //     through the fallback, for an enabled locale (both review flags true in src/content/pages/{id}/);
 //   - a page that must always be published natively in a language (REQUIRED_NATIVE: Privacy in TR,
 //     Story 3.2) is published in some language but not natively in that one (the build fails too);
+//   - a calendar entry in data/calendar/events.json dated today (Istanbul) or later has no published
+//     TR or EN "why it matters" note in src/content/upcoming/{id}/ (Story 4.2; the build only warns
+//     while the notes are unreviewed drafts, and fails when a note is missing altogether);
 //   - a trust page Markdown file (src/content/pages/{id}/{lang}.md) still holds a `[PLACEHOLDER]`
 //     text: a fact not yet confirmed (Story 3.2: e.g. the Umami region, the retention periods).
 // An invalid contact or page file is reported too (the build fails on those as well).
 //
 // LL_PAGES_DIR overrides the pages directory (the same variable as src/content.config.ts); the default
 // src/content/pages is resolved from this script's location, so the working directory does not matter.
+// LL_UPCOMING_DIR and LL_DATA_DIR override the notes and data directories (defaults resolved the same way).
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,6 +30,7 @@ import { requiredNativeErrors, trustPageCoverageErrors } from "../src/lib/conten
 import { pageMetaSchema, pageTextSchema, type PageMeta } from "../src/lib/content/schemas.ts";
 import type { ContentLang, TranslationItem } from "../src/lib/content/translation.ts";
 import { LOCALES } from "../src/i18n/locales.ts";
+import { DEFAULT_DATA_DIR, DEFAULT_UPCOMING_DIR, upcomingLaunchErrors } from "./check-upcoming.ts";
 
 /** src/content/pages, resolved from this file (not the working directory). */
 export const DEFAULT_PAGES_DIR = fileURLToPath(new URL("../src/content/pages", import.meta.url));
@@ -123,6 +128,12 @@ export interface LaunchOptions {
   readonly pagesDir?: string;
   /** The languages every trust page must cover (default: the enabled locales). */
   readonly langs?: readonly ContentLang[];
+  /** The Upcoming Event notes directory (default: src/content/upcoming). */
+  readonly upcomingDir?: string;
+  /** The data directory holding calendar/events.json (default: data). */
+  readonly dataDir?: string;
+  /** Istanbul today, `YYYY-MM-DD` (default: todayIstanbul(buildNow())). */
+  readonly today?: string;
 }
 
 /** Every launch-blocking problem; empty when the site may launch. */
@@ -131,6 +142,9 @@ export function launchErrors(options: LaunchOptions = {}): string[] {
     contact = siteConfig.contact,
     pagesDir = DEFAULT_PAGES_DIR,
     langs = siteConfig.locales.enabled as readonly ContentLang[],
+    upcomingDir = DEFAULT_UPCOMING_DIR,
+    dataDir = DEFAULT_DATA_DIR,
+    today,
   } = options;
   const errors: string[] = [];
   const parsed = contactSchema.safeParse(contact);
@@ -145,6 +159,7 @@ export function launchErrors(options: LaunchOptions = {}): string[] {
   errors.push(...trustPageCoverageErrors(items, langs));
   errors.push(...requiredNativeErrors(items));
   errors.push(...placeholderTextErrors(pagesDir));
+  errors.push(...upcomingLaunchErrors({ upcomingDir, dataDir, ...(today === undefined ? {} : { today }) }));
   return errors;
 }
 
@@ -157,13 +172,17 @@ const isMain = (() => {
 })();
 
 if (isMain) {
-  const errors = launchErrors({ pagesDir: process.env.LL_PAGES_DIR || DEFAULT_PAGES_DIR });
+  const errors = launchErrors({
+    pagesDir: process.env.LL_PAGES_DIR || DEFAULT_PAGES_DIR,
+    upcomingDir: process.env.LL_UPCOMING_DIR || DEFAULT_UPCOMING_DIR,
+    dataDir: process.env.LL_DATA_DIR || DEFAULT_DATA_DIR,
+  });
   if (errors.length > 0) {
     console.error(`check-launch: ${errors.length} problem(s) block the launch:`);
     for (const e of errors) console.error(`  - ${e}`);
     process.exit(1);
   }
   console.log(
-    "check-launch: ok (contact details filled in, every trust page published in every enabled locale, Privacy native in TR, no [PLACEHOLDER] texts)",
+    "check-launch: ok (contact details filled in, every trust page published in every enabled locale, Privacy native in TR, no [PLACEHOLDER] texts, every upcoming calendar entry has a published note)",
   );
 }

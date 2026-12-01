@@ -1,10 +1,11 @@
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { DEFAULT_PAGES_DIR, launchErrors, placeholderTextErrors } from "../../scripts/check-launch.ts";
+import { DEFAULT_DATA_DIR } from "../../scripts/check-upcoming.ts";
 import { contactPlaceholderFields, siteContact } from "../../src/lib/contact.ts";
 
 // Story 3.1: `npm run check:launch`, the launch gate (docs/pre-launch-checklist.md).
@@ -12,6 +13,11 @@ import { contactPlaceholderFields, siteContact } from "../../src/lib/contact.ts"
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const CLI = join(ROOT, "scripts", "check-launch.ts");
 const PUBLISHED = join(ROOT, "tests", "fixtures", "site-pages");
+const UPCOMING_FIXTURES = join(ROOT, "tests", "fixtures", "upcoming");
+/** Story 4.2: no calendar entry is upcoming on this "today", so no note is owed (keeps the page tests focused). */
+const NO_UPCOMING = { upcomingDir: join(UPCOMING_FIXTURES, "valid"), dataDir: join(UPCOMING_FIXTURES, "data"), today: "2099-12-31" };
+/** CLI env for the same: the fixture notes and calendar on a clock after every fixture entry. */
+const NO_UPCOMING_ENV = { LL_UPCOMING_DIR: NO_UPCOMING.upcomingDir, LL_DATA_DIR: NO_UPCOMING.dataDir, LL_BUILD_NOW: "2099-12-31T12:00:00+03:00" };
 const REAL = {
   name: "Ad Soyad",
   residence: "Ankara, Türkiye",
@@ -28,11 +34,11 @@ describe("launchErrors()", () => {
   });
 
   it("passes with real contact details and About published in TR and EN", () => {
-    expect(launchErrors({ contact: REAL, pagesDir: PUBLISHED, langs: ["tr", "en"] })).toEqual([]);
+    expect(launchErrors({ ...NO_UPCOMING, contact: REAL, pagesDir: PUBLISHED, langs: ["tr", "en"] })).toEqual([]);
   });
 
   it("names every placeholder contact field", () => {
-    const errors = launchErrors({ contact: { ...REAL, phone: "[PLACEHOLDER] x", email: "a@placeholder.invalid" }, pagesDir: PUBLISHED });
+    const errors = launchErrors({ ...NO_UPCOMING, contact: { ...REAL, phone: "[PLACEHOLDER] x", email: "a@placeholder.invalid" }, pagesDir: PUBLISHED });
     expect(errors).toEqual([
       "site.config.ts contact.email is still a placeholder: fill in the real value",
       "site.config.ts contact.phone is still a placeholder: fill in the real value",
@@ -43,9 +49,9 @@ describe("launchErrors()", () => {
     dir = mkdtempSync(join(tmpdir(), "check-launch-"));
     cpSync(PUBLISHED, dir, { recursive: true });
     writeFileSync(join(dir, "about", "en.md"), "---\nfactChecked: true\nlanguageReviewed: false\n---\n\nx\n");
-    expect(launchErrors({ contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([]);
+    expect(launchErrors({ ...NO_UPCOMING, contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([]);
     writeFileSync(join(dir, "about", "tr.md"), "---\nfactChecked: false\nlanguageReviewed: true\n---\n\nx\n");
-    expect(launchErrors({ contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
+    expect(launchErrors({ ...NO_UPCOMING, contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
       expect.stringContaining('trust page "about" has no published text for "tr"'),
       expect.stringContaining('trust page "about" has no published text for "en"'),
     ]);
@@ -55,7 +61,7 @@ describe("launchErrors()", () => {
     dir = mkdtempSync(join(tmpdir(), "check-launch-"));
     cpSync(PUBLISHED, dir, { recursive: true });
     writeFileSync(join(dir, "about", "en.md"), "---\nfactChecked: yes\n---\n\nx\n");
-    expect(launchErrors({ contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
+    expect(launchErrors({ ...NO_UPCOMING, contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
       expect.stringMatching(/about\/en\.md: frontmatter /),
     ]);
   });
@@ -66,7 +72,7 @@ describe("launchErrors()", () => {
     writeFileSync(join(dir, "privacy", "en.md"), "---\nfactChecked: true\nlanguageReviewed: false\n---\n\nKept [PLACEHOLDER] x and [placeholder] y.\n");
     expect(placeholderTextErrors(dir)).toEqual([`${dir}/privacy/en.md: 2 [PLACEHOLDER] text(s) left: replace each with the confirmed fact`]);
     // An unpublished file counts too: the gate is about the text, not whether it is live yet.
-    expect(launchErrors({ contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
+    expect(launchErrors({ ...NO_UPCOMING, contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
       `${dir}/privacy/en.md: 2 [PLACEHOLDER] text(s) left: replace each with the confirmed fact`,
     ]);
   });
@@ -76,7 +82,7 @@ describe("launchErrors()", () => {
     cpSync(PUBLISHED, dir, { recursive: true });
     writeFileSync(join(dir, "privacy", "en.md"), "---\nfactChecked: true\nlanguageReviewed: true\n---\n\nx\n");
     writeFileSync(join(dir, "privacy", "tr.md"), "---\nfactChecked: true\nlanguageReviewed: false\n---\n\nx\n");
-    expect(launchErrors({ contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
+    expect(launchErrors({ ...NO_UPCOMING, contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
       expect.stringContaining('trust page "privacy" is published in [en] but not natively in "tr"'),
     ]);
   });
@@ -112,7 +118,7 @@ describe("launchErrors()", () => {
     for (const lang of ["tr", "en"]) {
       writeFileSync(join(dir, "sources", `${lang}.md`), "---\nfactChecked: true\nlanguageReviewed: false\n---\n\nx\n");
     }
-    expect(launchErrors({ contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
+    expect(launchErrors({ ...NO_UPCOMING, contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
       expect.stringContaining('trust page "sources" has no published text for "tr"'),
       expect.stringContaining('trust page "sources" has no published text for "en"'),
     ]);
@@ -122,7 +128,7 @@ describe("launchErrors()", () => {
     dir = mkdtempSync(join(tmpdir(), "check-launch-"));
     cpSync(PUBLISHED, dir, { recursive: true });
     writeFileSync(join(dir, "terms", "meta.yaml"), "requiresLegal: true\nlegalReviewed: false\n");
-    expect(launchErrors({ contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
+    expect(launchErrors({ ...NO_UPCOMING, contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
       expect.stringContaining('trust page "terms" has no published text for "tr"'),
       expect.stringContaining('trust page "terms" has no published text for "en"'),
     ]);
@@ -142,10 +148,53 @@ describe("launchErrors()", () => {
   });
 
   it("reads LL_PAGES_DIR instead of src/content/pages", () => {
-    const env = { ...process.env, LL_PAGES_DIR: PUBLISHED };
+    const env = { ...process.env, ...NO_UPCOMING_ENV, LL_PAGES_DIR: PUBLISHED };
     const run = spawnSync(process.execPath, [CLI], { cwd: tmpdir(), encoding: "utf8", env });
     expect(run.stderr).not.toContain("trust page");
+    expect(run.stderr).not.toContain("upcoming note");
     const placeholders = contactPlaceholderFields(siteContact());
     expect(run.status).toBe(placeholders.length > 0 ? 1 : 0);
+  });
+
+  it("names every upcoming calendar entry with no published TR or EN note (Story 4.2)", () => {
+    const base = { contact: REAL, pagesDir: PUBLISHED, langs: ["tr", "en"] as const, upcomingDir: join(UPCOMING_FIXTURES, "valid") };
+    // cpi-release-2026-12-03 has drafts only; tcmb-decision-2026-12-10 is published in EN; the past entry needs nothing.
+    expect(launchErrors({ ...base, dataDir: join(UPCOMING_FIXTURES, "data"), today: "2026-12-01" })).toEqual([
+      expect.stringContaining('upcoming note "cpi-release-2026-12-03" (2026-12-03) has no published TR or EN text'),
+    ]);
+    // A future entry with no note folder at all is named too.
+    expect(launchErrors({ ...base, dataDir: join(UPCOMING_FIXTURES, "data-extra"), today: "2026-12-01" })).toEqual([
+      expect.stringContaining('upcoming note "cpi-release-2026-12-03"'),
+      expect.stringContaining("tcmb-decision-2027-01-21: calendar entry on 2027-01-21 has no \"why it matters\" note"),
+    ]);
+    // A missing calendar file blocks the launch.
+    expect(launchErrors({ ...base, dataDir: join(UPCOMING_FIXTURES, "does-not-exist"), today: "2026-12-01" })).toEqual([
+      expect.stringMatching(/calendar\/events\.json: missing/),
+    ]);
+  });
+
+  it("for the real repository, names only upcoming ids that are calendar entries dated today or later (Story 4.2)", () => {
+    const today = "2026-12-01";
+    const calendar = JSON.parse(readFileSync(join(DEFAULT_DATA_DIR, "calendar", "events.json"), "utf8")) as { id: string; date: string }[];
+    const upcoming = new Set(calendar.filter((e) => e.date >= today).map((e) => e.id));
+    const named = launchErrors({ today })
+      .map((e) => /^upcoming note "([^"]+)"/.exec(e)?.[1] ?? /^([a-z0-9-]+): calendar entry on /.exec(e)?.[1])
+      .filter((id): id is string => id !== undefined);
+    for (const id of named) expect(upcoming.has(id), id).toBe(true);
+  });
+
+  it("reads LL_UPCOMING_DIR and LL_DATA_DIR instead of the real notes and calendar (Story 4.2)", () => {
+    const env = {
+      ...process.env,
+      LL_PAGES_DIR: PUBLISHED,
+      LL_UPCOMING_DIR: join(UPCOMING_FIXTURES, "valid"),
+      LL_DATA_DIR: join(UPCOMING_FIXTURES, "data"),
+      LL_BUILD_NOW: "2026-12-01T12:00:00+03:00",
+    };
+    const run = spawnSync(process.execPath, [CLI], { cwd: tmpdir(), encoding: "utf8", env });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('upcoming note "cpi-release-2026-12-03"');
+    expect(run.stderr).not.toContain("tcmb-decision-2027-01-21");
+    expect(run.stderr).not.toContain(join(ROOT, "src", "content", "upcoming"));
   });
 });

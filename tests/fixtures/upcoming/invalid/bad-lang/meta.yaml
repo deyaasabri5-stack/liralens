@@ -1,0 +1,12 @@
+sources:
+  - id: official-page
+    kind: official
+    title: "Synthetic official page"
+    url: "https://www.tcmb.gov.tr/synthetic"
+    accessed: "2026-12-01"
+  - id: news-report
+    kind: news
+    title: "Synthetic news report"
+    outlet: "Synthetic outlet"
+    url: "https://news.example.org/report"
+    accessed: "2026-12-01"

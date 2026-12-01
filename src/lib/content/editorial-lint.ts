@@ -90,3 +90,62 @@ export function lintEventText(text: string, lang: string): LintHit[] {
   }
   return hits;
 }
+
+/**
+ * The no-prediction lint for Upcoming Event notes and the What's Ahead UI strings (Story 4.2).
+ * Expectation phrases, matched case-insensitively at a word start: future-tense forecasts and the
+ * words that announce an expected direction or level. EN "forecast" and "predict" are stems
+ * ("forecasts", "predicted"). The nouns "expectations", "surprise" and TR "beklenti" stay allowed: a
+ * note may say how past outcomes compared with expectations. AR and RU lists come with Story 7.8;
+ * until then a published AR or RU note fails (see {@link hasUpcomingWordList}).
+ */
+export const EXPECTATION_PHRASES: Readonly<Record<string, readonly string[]>> = {
+  en: [
+    "will rise", "will fall", "will weaken", "will strengthen", "will reach", "will drop", "will climb",
+    "will increase", "will decrease", "will cut", "will hike", "will raise", "will lower",
+    "will likely", "is going to", "set to rise", "set to fall",
+    "expected to", "likely to", "poised to", "forecast", "predict",
+  ],
+  tr: [
+    "yükselecek", "düşecek", "değer kaybedecek", "değer kazanacak", "artacak", "azalacak", "ulaşacak",
+    "zayıflayacak", "güçlenecek", "gerileyecek",
+    "bekleniyor", "beklenmektedir", "tahmin ediliyor", "tahmin edilmektedir", "öngörülüyor", "öngörülmektedir",
+  ],
+};
+
+/** True when `lang` has the word lists `lintUpcomingText` needs (hype words and expectation phrases). */
+export function hasUpcomingWordList(lang: string): boolean {
+  return Object.hasOwn(EXPECTATION_PHRASES, lang) && Object.hasOwn(HYPE_WORDS, lang);
+}
+
+/** A rate-style decimal ("34.82", "34,82"): a level the lira could be read as heading for. */
+const RATE_LEVEL = /\d+[.,]\d+/g;
+
+/**
+ * Removes Markdown link targets (`[text](#src-x)` → `[text]`) and bare URLs, so a source id or a
+ * URL (dots, digits) never counts as prose.
+ */
+export function stripLinkTargets(text: string): string {
+  return text.replace(/\]\([^)]*\)/g, "]").replace(/<?https?:\/\/[^\s)>]*>?/g, "");
+}
+
+/**
+ * Every rule `text` (a note title, a raw Markdown note body or a UI string) breaks, for `lang`:
+ * the Event lint ({@link lintEventText}: images, quotes, `!`, hype words, predictions), plus
+ * expectation phrases and rate-level numbers. Link targets are stripped before matching.
+ * A language without an expectation list gets only the language-independent rules.
+ */
+export function lintUpcomingText(text: string, lang: string): LintHit[] {
+  const prose = stripLinkTargets(text);
+  const hits = lintEventText(prose, lang);
+  const predicted = new Set(hits.filter((h) => h.rule === "prediction").map((h) => h.match));
+  const terms = EXPECTATION_PHRASES[lang];
+  if (terms && terms.length > 0) {
+    const re = termsRegex(terms.map((t) => lower(t, lang)));
+    for (const m of lower(prose, lang).matchAll(re)) {
+      if (!predicted.has(m[0])) hits.push({ rule: "expectation phrase", match: m[0] });
+    }
+  }
+  for (const m of prose.matchAll(RATE_LEVEL)) hits.push({ rule: "rate-level number", match: m[0] });
+  return hits;
+}
