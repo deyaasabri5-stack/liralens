@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { pctChange, previousRateDate } from "../../src/lib/analytics/change";
-import { dailyChanges, explainingEvent, largeMoveThreshold, largeMoves } from "../../src/lib/analytics/largeMoves";
+import { appliesToPair, dailyChanges, explainingEvent, largeMoveThreshold, largeMoves } from "../../src/lib/analytics/largeMoves";
 import type { Rate } from "../../src/lib/data/schemas";
 
 // Story 2.5: Large Moves (FR-12, AD-18) and the single explainingEvent matcher.
@@ -143,5 +143,15 @@ describe("explainingEvent", () => {
     const a = { id: "a", rateDate: "2026-02-13", scope: "pairs", pairs: ["USD/TRY"] };
     const b = { id: "b", rateDate: "2026-02-13", scope: "lira-wide" };
     expect(explainingEvent(move, [{ id: "x", rateDate: "2026-01-01", scope: "lira-wide" }, a, b])).toBe(a);
+  });
+});
+
+describe("appliesToPair", () => {
+  it("lira-wide applies to every pair; pair-scoped only to its listed pairs", () => {
+    expect(appliesToPair({ scope: "lira-wide" }, "USD/TRY")).toBe(true);
+    expect(appliesToPair({ scope: "lira-wide" }, "JOD/TRY")).toBe(true);
+    expect(appliesToPair({ scope: "pairs", pairs: ["EUR/TRY"] }, "EUR/TRY")).toBe(true);
+    expect(appliesToPair({ scope: "pairs", pairs: ["EUR/TRY"] }, "USD/TRY")).toBe(false);
+    expect(appliesToPair({ scope: "pairs" }, "USD/TRY")).toBe(false);
   });
 });

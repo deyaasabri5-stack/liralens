@@ -91,7 +91,9 @@ describe("EventSummary.astro", () => {
   it("global.css: the event colour only on the summary's top border", () => {
     const css = readFileSync(new URL("../../src/styles/global.css", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1]!.trim(), body: m[2]! }));
-    const amber = rules.filter((r) => /event|share|toast/.test(r.selector) && r.body.includes("--color-event"));
+    // Story 2.7: the Event Markers and the "Events in this range" dot use the event colour by design.
+    const exempt = (selector: string) => /^\.rate-chart__marker\b|^\.events-in-range__dot$/.test(selector);
+    const amber = rules.filter((r) => /event|share|toast/.test(r.selector) && !exempt(r.selector) && r.body.includes("--color-event"));
     expect(amber.map((r) => r.selector)).toEqual([".event-summary"]);
     expect(amber[0]!.body).toMatch(/border-block-start:\s*4px solid var\(--color-event\)/);
   });

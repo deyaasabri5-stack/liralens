@@ -9,6 +9,8 @@
 // (USD/TRY for a lira-wide Event, else its first pair) and a link to that Currency page. The chart
 // and the link appear only for a Launch Currency with published rates near the Event's Rate Date.
 // No redirect by language.
+// Story 2.7: the centred chart gets its pair's Event slice and marks this Event's marker as the
+// current page; the Event page has no "Events in this range" list.
 import type { GetStaticPaths } from "astro";
 import Base from "../../../layouts/Base.astro";
 import RateChart from "../../../components/charts/RateChart.astro";
@@ -20,6 +22,7 @@ import { formatRateDate } from "../../../i18n/format";
 import { enabledLocales, isEnabledLocale } from "../../../i18n/locales";
 import { t } from "../../../i18n/t";
 import { launchCurrencies } from "../../../lib/currencies";
+import { eventSlice } from "../../../lib/content/event-slice";
 import { chartPairOf, nativeLanguages } from "../../../lib/content/event-view";
 import { getPublishedEvents, loadEvents, type ResolvedEvent } from "../../../lib/content/events";
 import { hasCentredRecords } from "../../../components/charts/range";
@@ -61,6 +64,7 @@ const showChart =
   launchCurrencies().some((c) => c.code === code) &&
   loadSiteData().latest[pair] !== undefined &&
   hasCentredRecords(loadRatesFile(code) ?? [], meta.rateDate);
+const events = showChart ? eventSlice(await getPublishedEvents(lang), pair, lang) : [];
 ---
 
 <Base
@@ -80,7 +84,7 @@ const showChart =
     {
       showChart && (
         <>
-          <RateChart lang={lang} code={code} pair={pair} center={meta.rateDate} />
+          <RateChart lang={lang} code={code} pair={pair} center={meta.rateDate} events={events} currentEvent={event.id} />
           <p class="event-page__currency">
             <a href={currencyPath(lang, code)}>{t(lang, "Event.currencyLink", { pair })}</a>
           </p>

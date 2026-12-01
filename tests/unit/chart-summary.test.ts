@@ -21,6 +21,21 @@ describe("chartSummary", () => {
   const fall = [rec("2026-10-27", 40), rec("2026-11-27", 39)];
   const flat = [rec("2026-10-27", 34.5), rec("2026-11-02", 35), rec("2026-11-27", 34.5)];
 
+  it("Story 2.7: ends with the Event Marker count when N ≥ 1 (EN, TR); 0 leaves it unchanged", () => {
+    expect(chartSummary(rise, "1Y", false, "USD/TRY", "en", undefined, 0)).toBe(
+      "USD/TRY rose from 32.1000 to 34.8200 over the past year (+8.5%).",
+    );
+    expect(chartSummary(rise, "1Y", false, "USD/TRY", "en", undefined, 1)).toBe(
+      "USD/TRY rose from 32.1000 to 34.8200 over the past year (+8.5%), with 1 Event Marker.",
+    );
+    expect(chartSummary(rise, "1Y", false, "USD/TRY", "en", undefined, 2)).toBe(
+      "USD/TRY rose from 32.1000 to 34.8200 over the past year (+8.5%), with 2 Event Markers.",
+    );
+    expect(chartSummary(rise, "1Y", false, "USD/TRY", "tr", undefined, 2)).toBe(
+      "USD/TRY son bir yılda 32,1000 seviyesinden 34,8200 seviyesine yükseldi (+%8,5), 2 olay işaretiyle.",
+    );
+  });
+
   it("rise, with the percent from pctChange (EN, TR)", () => {
     expect(chartSummary(rise, "1Y", false, "USD/TRY", "en")).toBe(
       "USD/TRY rose from 32.1000 to 34.8200 over the past year (+8.5%).",

@@ -19,6 +19,12 @@
  *
  * Story 2.6: a centred chart (an Event page) carries `data-center` (an ISO Rate Date) and has no
  * Range chips; every draw passes the centre, with the default range for the axis, table and keys.
+ *
+ * Story 2.7: with an Event slice (`script[data-event-slice]`, read by the lazy module) each draw
+ * passes the Events and places the Event Markers in the marker layer (`[data-chart-markers]`), with
+ * `data-current-event` marking the Event page's own Event. The page's "Events in this range" list
+ * (`[data-events-in-range]` with the same `data-pair`, outside the section) shows only the rows of
+ * the Events drawn as markers, or its empty message; before a draw and after a failure every row shows.
  */
 
 type DrawModule = typeof import("./rate-chart-draw");
@@ -59,6 +65,11 @@ function setUp(root: HTMLElement): void {
   if (!keysNote || !overlay || !rule || !dot || !label || !live) return;
   const pegText = root.dataset.pegText ?? null;
   const center = root.dataset.center || undefined;
+  const currentEvent = root.dataset.currentEvent || undefined;
+  const markers = root.querySelector<HTMLElement>("[data-chart-markers]");
+  const list = [...root.ownerDocument.querySelectorAll<HTMLElement>("[data-events-in-range]")].find((el) => el.dataset.pair === pair) ?? null;
+  const listRows = list ? [...list.querySelectorAll<HTMLElement>("[data-event-id]")] : [];
+  const listEmpty = list?.querySelector<HTMLElement>("[data-events-empty]") ?? null;
   // Busy from the moment the script runs (never in the markup, so a page without JS is not stuck busy).
   root.setAttribute("aria-busy", "true");
 
@@ -68,6 +79,17 @@ function setUp(root: HTMLElement): void {
   let lastWidth = -1;
   let drawn: ReturnType<DrawModule["renderChart"]> | null = null;
   let crosshair: ReturnType<DrawModule["attachCrosshair"]> | null = null;
+  let events: ReturnType<DrawModule["readEventSlice"]> = [];
+
+  /** Shows the list rows of the Events drawn (`ids`), or every row when no draw is given. */
+  function filterList(ids?: ReadonlySet<string>): void {
+    let shown = 0;
+    for (const row of listRows) {
+      row.hidden = ids !== undefined && !ids.has(row.dataset.eventId ?? "");
+      if (!row.hidden) shown += 1;
+    }
+    if (listEmpty) listEmpty.hidden = shown > 0;
+  }
 
   const checkedRange = (): RangeValue =>
     (root.querySelector<HTMLInputElement>("input[data-chart-range]:checked")?.value ?? "1Y") as RangeValue;
@@ -92,6 +114,8 @@ function setUp(root: HTMLElement): void {
     toggle!.hidden = true;
     setTable(false);
     plot?.querySelector("svg")?.remove();
+    markers?.replaceChildren();
+    filterList();
     skeleton!.hidden = true;
     plot!.hidden = true;
     error!.hidden = false;
@@ -106,7 +130,7 @@ function setUp(root: HTMLElement): void {
     const range = center === undefined ? checkedRange() : CENTRED_RANGE;
     try {
       plot!.hidden = false;
-      drawn = mod.renderChart(plot!, records, range, pair, lang, center);
+      drawn = mod.renderChart(plot!, records, range, pair, lang, center, events);
     } catch {
       showError();
       return;
@@ -137,6 +161,8 @@ function setUp(root: HTMLElement): void {
     setTable(tableOpen());
     crosshair ??= mod.attachCrosshair({ plot: plot!, overlay: overlay!, rule: rule!, dot: dot!, label: label!, live: live! }, lang, pegText);
     crosshair.update(drawn, range);
+    if (markers) mod.placeMarkers(markers, drawn, currentEvent);
+    filterList(new Set(drawn.events.map((e) => e.id)));
     root.dataset.drawnRange = range;
     root.removeAttribute("aria-busy");
   }
@@ -153,6 +179,7 @@ function setUp(root: HTMLElement): void {
     try {
       mod = await loadDrawModule();
       records = await mod.loadRates(url, pair);
+      events = mod.readEventSlice(root);
     } catch {
       records = null;
       loading = false;

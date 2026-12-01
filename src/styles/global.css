@@ -1249,6 +1249,7 @@ body {
 
 /* The plot area keeps its block size while loading, so the page does not jump when the line arrives. */
 .rate-chart__stage {
+  position: relative;
   min-block-size: var(--chart-block-size);
 }
 
@@ -1357,6 +1358,71 @@ body {
   animation: none;
 }
 
+/* ---------- Event Markers (Story 2.7): real links in a layer over the plot ---------- */
+
+/* A sibling of the role="img" plot laid over it (dir="ltr", like the plot). Only the markers take
+   pointer input; elsewhere the plot below keeps its crosshair. */
+.rate-chart__markers {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  block-size: var(--chart-block-size);
+  pointer-events: none;
+}
+
+/* A 44px hit area centred on the point, holding the dot. */
+.rate-chart__marker {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--target-min);
+  block-size: var(--target-min);
+  border-radius: var(--radius-full);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+
+.rate-chart__marker:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 0;
+}
+
+/* A 12px amber dot with a 2px surface halo. */
+.rate-chart__marker-dot {
+  position: relative;
+  box-sizing: content-box;
+  flex: none;
+  inline-size: var(--space-3);
+  block-size: var(--space-3);
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-full);
+  background-color: var(--color-event);
+}
+
+/* Cause unclear: a hollow ring (2px amber border, surface fill) inside the halo. */
+.rate-chart__marker--unclear .rate-chart__marker-dot {
+  background-color: var(--color-surface);
+}
+
+.rate-chart__marker--unclear .rate-chart__marker-dot::before {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--color-event);
+  border-radius: var(--radius-full);
+  content: "";
+}
+
+/* The Event page's own Event: larger (16px) and ringed outside the halo, not only coloured. */
+.rate-chart__marker[aria-current="page"] .rate-chart__marker-dot {
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
+  outline: 2px solid var(--color-event);
+  outline-offset: 0;
+}
+
 /* The live region: read by assistive technology, never seen. It wraps within the chart's width
    (never nowrap), so a long announcement cannot widen the page at 320px. */
 .rate-chart > .rate-chart__live {
@@ -1424,6 +1490,11 @@ body {
   text-align: start;
 }
 
+/* The Event column (Story 2.7): text, read from the start. */
+.rate-chart__table .rate-chart__cell--event {
+  text-align: start;
+}
+
 .rate-chart__table th {
   font-weight: var(--type-label-weight);
 }
@@ -1460,6 +1531,26 @@ body {
     border-color: CanvasText;
   }
 
+  .rate-chart__marker-dot {
+    forced-color-adjust: none;
+    border-color: Canvas;
+    background-color: LinkText;
+  }
+
+  .rate-chart__marker--unclear .rate-chart__marker-dot {
+    background-color: Canvas;
+  }
+
+  .rate-chart__marker--unclear .rate-chart__marker-dot::before,
+  .events-in-range__dot {
+    forced-color-adjust: none;
+    border-color: LinkText;
+  }
+
+  .rate-chart__marker[aria-current="page"] .rate-chart__marker-dot {
+    outline-color: LinkText;
+  }
+
   .rate-chart__chip:has(.rate-chart__radio:checked) {
     forced-color-adjust: none;
     border-color: SelectedItem;
@@ -1473,6 +1564,93 @@ body {
   .rate-chart {
     display: none;
   }
+}
+
+/* ---------- Events in this range (Story 2.7): server-rendered, outside the chart, works without JS ---------- */
+
+.events-in-range {
+  margin-block: var(--space-5);
+}
+
+.events-in-range > * {
+  margin-block: 0;
+}
+
+.events-in-range > * + * {
+  margin-block-start: var(--space-3);
+}
+
+.events-in-range__title {
+  font-size: var(--type-title-2-size);
+  font-weight: var(--type-title-2-weight);
+  line-height: var(--type-title-2-line-height);
+}
+
+.events-in-range__list {
+  display: flex;
+  flex-direction: column;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.events-in-range__item {
+  border-block-end: 1px solid var(--color-border);
+}
+
+.events-in-range__link {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  color: var(--color-text-primary);
+  text-decoration-line: none;
+}
+
+.events-in-range__link:hover .events-in-range__name {
+  text-decoration-line: underline;
+}
+
+/* A leading 4px amber dot (decorative; the row's text names the Event). Drawn as a border so it
+   keeps a system color in forced-colors mode. */
+.events-in-range__dot {
+  box-sizing: border-box;
+  flex: none;
+  inline-size: var(--space-1);
+  block-size: var(--space-1);
+  border: calc(var(--space-1) / 2) solid var(--color-event);
+  border-radius: var(--radius-full);
+}
+
+.events-in-range__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.events-in-range__date {
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-line-height);
+}
+
+.events-in-range__chevron {
+  flex: none;
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  color: var(--color-text-secondary);
+}
+
+.events-in-range__empty {
+  color: var(--color-text-secondary);
+}
+
+.events-in-range [hidden] {
+  display: none;
 }
 
 /* ---------- Visually hidden (Story 2.6): read by assistive technology, never shown ---------- */

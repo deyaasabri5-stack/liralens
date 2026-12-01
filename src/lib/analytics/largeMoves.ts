@@ -81,6 +81,14 @@ export function largeMoves(series: readonly SeriesRecord[]): LargeMove[] {
 }
 
 /**
+ * True when `event` applies to `pair` ("USD/TRY"): it is lira-wide, or it names the pair. The one
+ * pair matcher, shared by `explainingEvent` and the chart's Event slice (Story 2.7).
+ */
+export function appliesToPair(event: Pick<MatchableEvent, "scope" | "pairs">, pair: string): boolean {
+  return event.scope === "lira-wide" || (event.pairs ?? []).includes(pair);
+}
+
+/**
  * The first Event that explains `move`: same Rate Date and either lira-wide or naming the move's
  * pair. `null` when none does.
  */
@@ -90,7 +98,7 @@ export function explainingEvent<E extends MatchableEvent>(
 ): E | null {
   for (const e of events) {
     if (e.rateDate !== move.date) continue;
-    if (e.scope === "lira-wide" || (e.pairs ?? []).includes(move.pair)) return e;
+    if (appliesToPair(e, move.pair)) return e;
   }
   return null;
 }

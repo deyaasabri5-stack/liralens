@@ -10,6 +10,9 @@
  *   `<table>` (Story 2.2), all from the same records in view, and (Story 2.3) the records and the
  *   pixel mapping the crosshair needs.
  * - `attachCrosshair` (re-exported from crosshair-view.ts) wires the crosshair to one plot.
+ * - Story 2.7: `renderChart` takes the page's Event slice and returns the Events in the window
+ *   (counted in the summary, listed in the table); `readEventSlice` and `placeMarkers` (re-exported
+ *   from marker-view.ts) read the slice and draw the Event Markers after the SVG is attached.
  *
  * Colors and sizes come from tokens.css through CSS: the line is `currentColor`, coloured by
  * `.rate-chart__line { color: var(--color-chart-line) }`; the plot's block size, margins and
@@ -34,10 +37,13 @@ import {
   type ChartCaptions,
   type Range,
 } from "./range";
+import type { EventSliceEntry } from "../../lib/content/event-slice";
+import { drawableEvents } from "./events";
 import { chartName, chartSummary } from "./summary";
 import { chartTable } from "./table";
 
 export { attachCrosshair, type Crosshair } from "./crosshair-view";
+export { placeMarkers, readEventSlice } from "./marker-view";
 
 const DAY_MS = 86_400_000;
 
@@ -86,6 +92,8 @@ export interface DrawnChart {
   /** The plot frame's top and bottom (SVG pixels), for the crosshair rule. */
   readonly top: number;
   readonly bottom: number;
+  /** The Events of the page's slice drawn as markers (Story 2.7): in the window, with a record on or before them in view; oldest first. */
+  readonly events: readonly EventSliceEntry[];
 }
 
 /**
@@ -107,6 +115,7 @@ export function buildTable(doc: Document, model: ReturnType<typeof chartTable>):
     headRow.append(th);
   }
   head.append(headRow);
+  if (model.eventColumn !== null) headRow.children[model.eventColumn]?.classList.add("rate-chart__cell--event");
   const body = doc.createElement("tbody");
   for (const cells of model.rows) {
     const tr = doc.createElement("tr");
@@ -114,6 +123,7 @@ export function buildTable(doc: Document, model: ReturnType<typeof chartTable>):
       // The date names its row: a row header, so each Rate and change is read with its date.
       const td: HTMLTableCellElement = i === 0 ? doc.createElement("th") : doc.createElement("td");
       if (i === 0) td.scope = "row";
+      if (i === model.eventColumn) td.className = "rate-chart__cell--event";
       if (cell.hiddenText === undefined) {
         td.textContent = cell.text;
       } else {
@@ -138,6 +148,7 @@ export function buildTable(doc: Document, model: ReturnType<typeof chartTable>):
  * it in). `records` must be non-empty and ascending (as `loadRates` returns them). With `center`
  * (Story 2.6, an ISO Rate Date) the window is `centredWindow` around it instead; `range` then only
  * sets the axis unit, the table sampling and the crosshair steps, and is always CENTRED_RANGE.
+ * `events` is the page's Event slice (Story 2.7); only those dated in the window are used.
  */
 export function renderChart(
   container: HTMLElement,
@@ -146,6 +157,7 @@ export function renderChart(
   pair: string,
   lang: Locale,
   center?: string,
+  events: readonly EventSliceEntry[] = [],
 ): DrawnChart {
   // A centred chart always draws with CENTRED_RANGE; its period is named by the centre, or by the
   // actual days when the data cut the window short.
@@ -154,6 +166,8 @@ export function renderChart(
   const view = centred ?? rangeWindow(records, range);
   const period = centred === null ? undefined : centred.clamped ? { start: centred.start, end: centred.end } : center;
   const segments = lineSegments(view.records);
+  // The Events with a marker: in the window and with a record on or before them in view.
+  const inWindow = drawableEvents(events, view.records, view.start, view.end);
   const data = segments.flatMap((segment, z) => segment.map((r) => ({ x: isoToUtcDate(r.date), y: r.value, z })));
   // A segment of one record (a lone Rate, or an isolated day between outages) is a dot: a one-point path is invisible.
   const lone = segments.filter((segment) => segment.length === 1).map(([r]) => ({ x: isoToUtcDate(r!.date), y: r!.value }));
@@ -229,7 +243,9 @@ export function renderChart(
     end: view.end,
     segments: segments.length,
     name: chartName(pair, range, lang, period),
-    summary: chartSummary(view.records, range, view.startsAtEarliest, pair, lang, period),
-    table: () => buildTable(container.ownerDocument, chartTable(view.records, range, pair, lang, period)),
+    summary: chartSummary(view.records, range, view.startsAtEarliest, pair, lang, period, inWindow.length),
+    table: () =>
+      buildTable(container.ownerDocument, chartTable(view.records, range, pair, lang, period, { windowStart: view.start, windowEnd: view.end, events: inWindow })),
+    events: inWindow,
   };
 }

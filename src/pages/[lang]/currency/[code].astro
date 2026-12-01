@@ -5,16 +5,21 @@
 // pages in the sitemap). With data, the Stale banner (Story 1.16) sits above the Rate header and the
 // page inlines a slice for its pair, so the browser can re-judge freshness. The History Chart (Story 2.1)
 // follows, and only with data: it fetches its own history file in the browser.
+// Story 2.7: the chart gets the pair's Event slice (published Events that apply to the pair) for its
+// Event Markers, and the "Events in this range" list follows it; with no such Event, neither appears.
 import type { GetStaticPaths } from "astro";
 import Base from "../../../layouts/Base.astro";
 import InlineSlice from "../../../components/InlineSlice.astro";
 import RateHeader from "../../../components/RateHeader.astro";
+import EventsInRange from "../../../components/charts/EventsInRange.astro";
 import RateChart from "../../../components/charts/RateChart.astro";
 import StaleBanner from "../../../components/StaleBanner.astro";
 import { currencyName } from "../../../i18n/currency-name";
 import { enabledLocales } from "../../../i18n/locales";
 import { t } from "../../../i18n/t";
 import { launchCurrencies } from "../../../lib/currencies";
+import { eventSlice } from "../../../lib/content/event-slice";
+import { getPublishedEvents } from "../../../lib/content/events";
 import type { Rate } from "../../../lib/data/schemas";
 import { loadSiteData } from "../../../lib/data/load";
 import { inlineSlice } from "../../../lib/data/slice";
@@ -43,6 +48,7 @@ const { lang, code, pair, entry } = Astro.props;
 const name = currencyName(code, lang);
 // The page's one inline slice: this pair's latest Rate, its meta and both calendars (Story 1.16).
 const slice = entry ? inlineSlice(loadSiteData(), [code]) : null;
+const events = entry ? eventSlice(await getPublishedEvents(lang), pair, lang) : [];
 ---
 
 <Base
@@ -58,7 +64,8 @@ const slice = entry ? inlineSlice(loadSiteData(), [code]) : null;
         <StaleBanner lang={lang} slice={slice} pairs={[pair]} />
         <RateHeader lang={lang} latest={entry.latest} previous={entry.previous} pairAs="h1" />
         <InlineSlice slice={slice} />
-        <RateChart lang={lang} code={code} pair={pair} />
+        <RateChart lang={lang} code={code} pair={pair} events={events} />
+        <EventsInRange lang={lang} code={code} pair={pair} events={events} />
       </>
     ) : (
       <>

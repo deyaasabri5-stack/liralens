@@ -11,6 +11,7 @@ import { pctChange } from "../../lib/analytics/change";
 import type { SourceId } from "../../lib/data/schemas";
 import { sourceById } from "../../lib/sources";
 import { periodName, type CentredPeriod } from "./summary";
+import { eventsByRow } from "./events";
 import { dayNumber, type Range } from "./range";
 
 /** How the rows of a range are sampled. */
@@ -56,15 +57,26 @@ export interface TableCell {
 export interface ChartTableModel {
   readonly caption: string;
   readonly headers: readonly string[];
-  /** One entry per row, oldest first: date, rate, change and (when sources mix) source. */
+  /** One entry per row, oldest first: date, rate, change, (when sources mix) source and (with Events) Event. */
   readonly rows: readonly (readonly TableCell[])[];
+  /** The index of the Event column (Story 2.7), or `null` when no Event is in the window. */
+  readonly eventColumn: number | null;
+}
+
+/** The Events of the window the table lists (Story 2.7): its first and last days and the Events in it. */
+export interface TableEvents {
+  readonly windowStart: string;
+  readonly windowEnd: string;
+  readonly events: readonly { readonly rateDate: string; readonly title: string }[];
 }
 
 /**
  * The table of the records in view (non-empty, ascending) for `range`: its caption ("{pair},
  * {period}: {granularity}. Source: {sources}."), the column headers and the cells. The Source
  * column appears only when the rows mix sources. The first row's change is "—" with a hidden
- * "no previous row".
+ * "no previous row". Story 2.7: with at least one Event in the window an Event column comes last;
+ * a row lists the Events dated after the previous row up to its own date ("Event: {title}", joined
+ * by "; "), the first row those from the window start; other cells are empty.
  */
 export function chartTable(
   records: readonly { readonly date: string; readonly value: number; readonly source: SourceId }[],
@@ -72,6 +84,7 @@ export function chartTable(
   pair: string,
   lang: Locale,
   center?: CentredPeriod,
+  events?: TableEvents,
 ): ChartTableModel {
   const rows = tableRows(records, range);
   if (rows.length === 0) throw new RangeError("chartTable: no records");
@@ -88,9 +101,13 @@ export function chartTable(
   });
   const headers = [t(lang, "Chart.colDate"), t(lang, "Chart.colRate"), t(lang, "Chart.colChange")];
   if (mixed) headers.push(t(lang, "Chart.colSource"));
+  const withEvents = events !== undefined && events.events.length > 0;
+  const byRow = withEvents ? eventsByRow(rows.map((r) => r.date), events.events, events.windowStart, events.windowEnd) : [];
+  if (withEvents) headers.push(t(lang, "Chart.colEvent"));
   return {
     caption,
     headers,
+    eventColumn: withEvents ? headers.length - 1 : null,
     rows: rows.map((r, i) => {
       const prev = rows[i - 1];
       const pct = prev === undefined ? null : pctChange(prev.value, r.value);
@@ -98,6 +115,7 @@ export function chartTable(
         prev === undefined ? { text: "—", hiddenText: t(lang, "Chart.noPrevious") } : { text: pct === null ? "—" : formatPercent(pct, lang) };
       const cells: TableCell[] = [{ text: formatRateDate(r.date, lang) }, { text: formatRate(r.value, lang) }, change];
       if (mixed) cells.push({ text: sourceById(r.source).label });
+      if (withEvents) cells.push({ text: (byRow[i] ?? []).map((e) => t(lang, "Chart.eventCell", { title: e.title })).join("; ") });
       return cells;
     }),
   };

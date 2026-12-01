@@ -58,11 +58,30 @@ export function chartName(pair: string, range: Range, lang: Locale, center?: Cen
  * the pair's earliest Rate. A centred chart (Story 2.6, `center` set) reads "between {first date}
  * and {last date}".
  *
+ * Story 2.7: with `markers` ≥ 1 (the Events in the window) the sentence ends ", with N Event
+ * Markers." ("1 Event Marker"; TR "… N olay işaretiyle."); 0 leaves it unchanged.
+ *
  * Direction comes from `pctChange(first, last)`: rose above 0, fell below 0, unchanged only at
  * exactly 0. When `pctChange` is null (a value it cannot divide by), the sentence drops the percent
  * and the direction is read from the two values themselves.
  */
 export function chartSummary(
+  records: readonly { readonly date: string; readonly value: number }[],
+  range: Range,
+  startsAtEarliest: boolean,
+  pair: string,
+  lang: Locale,
+  center?: CentredPeriod,
+  markers = 0,
+): string {
+  const sentence = summarySentence(records, range, startsAtEarliest, pair, lang, center);
+  if (markers < 1) return sentence;
+  // Story 2.7: ", with N Event Markers." replaces the sentence's final full stop.
+  const clause = markers === 1 ? t(lang, "Chart.withEventMarker") : t(lang, "Chart.withEventMarkers", { n: String(markers) });
+  return sentence.replace(/\.$/, "") + clause;
+}
+
+function summarySentence(
   records: readonly { readonly date: string; readonly value: number }[],
   range: Range,
   startsAtEarliest: boolean,

@@ -1,0 +1,55 @@
+---
+// "Events in this range" (Story 2.7, FR-8, UX-DR25): the server-rendered list of every Event that
+// applies to the chart's pair (the page's Event slice), oldest first, placed right after the History
+// Chart section and outside it, so it shows and works without JS. Each row is one link to the Event
+// page: a leading amber dot (decorative), the date, the title and a chevron that mirrors in RTL.
+// With JS the chart controller shows only the rows of the Events drawn as markers, or the empty message;
+// before a draw and after a chart failure every row shows. Nothing renders without Events.
+import type { Locale } from "../../../site.config";
+import { formatRateDate } from "../../i18n/format";
+import { t } from "../../i18n/t";
+import type { EventSliceEntry } from "../../lib/content/event-slice";
+import Icon from "../Icon.astro";
+
+interface Props {
+  lang: Locale;
+  /** The registry currency code ("USD"), for unique ids. */
+  code: string;
+  /** The chart's pair ("USD/TRY"): the controller finds this list by it. */
+  pair: string;
+  events: readonly EventSliceEntry[];
+}
+
+const { lang, code, pair, events } = Astro.props;
+const id = `events-in-range-${code.toLowerCase()}`;
+---
+
+{
+  events.length > 0 && (
+    <section class="events-in-range" aria-labelledby={`${id}-title`} data-events-in-range data-pair={pair}>
+      <h2 class="events-in-range__title" id={`${id}-title`}>
+        {t(lang, "Chart.eventsInRange")}
+      </h2>
+      <ul class="events-in-range__list">
+        {events.map((e) => (
+          <li class="events-in-range__item" data-event-id={e.id}>
+            <a class="events-in-range__link" href={e.href}>
+              <span class="events-in-range__dot" aria-hidden="true" />
+              <span class="events-in-range__text">
+                <span class="events-in-range__date">{formatRateDate(e.rateDate, lang)}</span>
+                {" "}
+                <span class="events-in-range__name" lang={e.titleLang}>
+                  {e.title}
+                </span>
+              </span>
+              <Icon name="chevron" class="events-in-range__chevron" />
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="events-in-range__empty" data-events-empty hidden>
+        {t(lang, "Chart.noEventsInRange")}
+      </p>
+    </section>
+  )
+}

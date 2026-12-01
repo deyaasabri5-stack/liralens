@@ -97,3 +97,30 @@ describe("chartTable, centred (Story 2.6)", () => {
     expect(model.caption).toBe("USD/TRY, between 1 Sept 2026 and 27 Nov 2026: last rate of each week. Source: TCMB EVDS.");
   });
 });
+
+describe("chartTable, Event column (Story 2.7)", () => {
+  const records = [rec("2026-11-23", 40), rec("2026-11-24", 41), rec("2026-11-25", 42, "ECB"), rec("2026-11-26", 43, "ECB")];
+
+  it("no Event in the window: no Event column", () => {
+    const model = chartTable(records, "1M", "GBP/TRY", "en", undefined, { windowStart: "2026-10-26", windowEnd: "2026-11-26", events: [] });
+    expect(model.headers).toEqual(["Date", "Rate (TRY)", "Change", "Source"]);
+    expect(model.eventColumn).toBeNull();
+    expect(chartTable(records, "1M", "GBP/TRY", "en").eventColumn).toBeNull();
+  });
+
+  it("lists each Event on the row it falls before, joined by '; ', last column (EN, TR)", () => {
+    const events = [
+      { rateDate: "2026-11-20", title: "A" },
+      { rateDate: "2026-11-24", title: "B" },
+      { rateDate: "2026-11-24", title: "C" },
+    ];
+    const model = chartTable(records, "1M", "GBP/TRY", "en", undefined, { windowStart: "2026-10-26", windowEnd: "2026-11-26", events });
+    expect(model.headers).toEqual(["Date", "Rate (TRY)", "Change", "Source", "Event"]);
+    expect(model.eventColumn).toBe(4);
+    expect(model.rows.map((r) => r[4]?.text)).toEqual(["Event: A", "Event: B; Event: C", "", ""]);
+    const tr = chartTable(records.slice(0, 2), "1M", "USD/TRY", "tr", undefined, { windowStart: "2026-10-26", windowEnd: "2026-11-26", events });
+    expect(tr.headers).toEqual(["Tarih", "Kur (TRY)", "Değişim", "Olay"]);
+    expect(tr.eventColumn).toBe(3);
+    expect(tr.rows.map((r) => r[3]?.text)).toEqual(["Olay: A", "Olay: B; Olay: C"]);
+  });
+});

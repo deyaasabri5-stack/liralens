@@ -185,13 +185,15 @@ test.describe("Stale banner (fixture data)", () => {
     expect(errors).toEqual([]);
   });
 
-  test("one inline slice per page, carrying both calendars", async ({ request }) => {
+  test("one inline slice per page, carrying both calendars", async ({ page }) => {
     for (const path of ["/en/", "/en/currency/usd/"]) {
-      const html = await (await request.get(fx(path))).text();
-      const bodies = [...html.matchAll(/<script type="application\/json"[^>]*>([\s\S]*?)<\/script>/g)];
-      expect(bodies, path).toHaveLength(1);
-      expect(html).toContain("data-inline-slice");
-      const slice = JSON.parse(bodies[0]![1]!) as { calendars: Record<string, unknown> | null };
+      await page.goto(fx(path));
+      const slices = page.locator("script[data-inline-slice]");
+      await expect(slices, path).toHaveCount(1);
+      expect(await slices.getAttribute("type"), path).toBe("application/json");
+      // Story 2.7: a chart page may also inline its Event slice, in its own (single) element.
+      expect(await page.locator("script[data-event-slice]").count(), path).toBeLessThanOrEqual(1);
+      const slice = JSON.parse((await slices.textContent()) ?? "") as { calendars: Record<string, unknown> | null };
       expect(Object.keys(slice.calendars ?? {})).toEqual(["TCMB_EVDS", "ECB"]);
     }
   });
