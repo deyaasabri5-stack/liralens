@@ -37,6 +37,14 @@ describe("EventsInRange.astro", () => {
     expect(html).toMatch(/data-events-empty[^>]*hidden/);
   });
 
+  it("Story 4.5: each row carries its Event type and a hidden type word", async () => {
+    const html = await render([entry("euro-move", "2022-03-15"), { ...entry("rate-decision", "2023-06-22"), type: "tcmb-decision" }]);
+    expect([...html.matchAll(/data-event-type="([^"]+)"/g)].map((m) => m[1])).toEqual(["other", "tcmb-decision"]);
+    const words = [...html.matchAll(/<span[^>]*data-event-type-word[^>]*>([^<]*)<\/span>/g)];
+    expect(words.map((m) => m[1]!.trim())).toEqual(["Other event", "TCMB rate decision"]);
+    for (const m of words) expect(m[0]).toMatch(/\shidden[\s>]/);
+  });
+
   it("a fallback title carries its language; a native one has no lang", async () => {
     const html = await render([entry("euro-move", "2022-03-15", "tr"), entry("rate-decision", "2023-06-22")]);
     const names = [...html.matchAll(/<span class="events-in-range__name"([^>]*)>/g)].map((m) => m[1]!);

@@ -5,10 +5,12 @@
 // page: a leading amber dot (decorative), the date, the title and a chevron that mirrors in RTL.
 // With JS the chart controller shows only the rows of the Events drawn as markers, or the empty message;
 // before a draw and after a chart failure every row shows. Nothing renders without Events.
+// Story 4.5: each row carries `data-event-type` and a hidden type word ("TCMB rate decision"); with a
+// past-effects `type` in the address the controller shows the word on that type's rows.
 import type { Locale } from "../../../site.config";
 import { formatRateDate } from "../../i18n/format";
 import { t } from "../../i18n/t";
-import type { EventSliceEntry } from "../../lib/content/event-slice";
+import { EVENT_TYPE_KEY, type EventSliceEntry } from "../../lib/content/event-slice";
 import Icon from "../Icon.astro";
 
 interface Props {
@@ -32,11 +34,15 @@ const id = `events-in-range-${code.toLowerCase()}`;
       </h2>
       <ul class="events-in-range__list">
         {events.map((e) => (
-          <li class="events-in-range__item" data-event-id={e.id}>
+          <li class="events-in-range__item" data-event-id={e.id} data-event-type={e.type}>
             <a class="events-in-range__link" href={e.href}>
               <span class="events-in-range__dot" aria-hidden="true" />
               <span class="events-in-range__text">
                 <span class="events-in-range__date">{formatRateDate(e.rateDate, lang)}</span>
+                {" "}
+                <span class="events-in-range__type" data-event-type-word hidden>
+                  {t(lang, EVENT_TYPE_KEY[e.type])}
+                </span>
                 {" "}
                 <span class="events-in-range__name" lang={e.titleLang}>
                   {e.title}

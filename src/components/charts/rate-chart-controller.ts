@@ -41,7 +41,16 @@
  * nearest published day and the plot focused (at once, so focus never waits on the load). Before the
  * records are loaded the request waits for the first draw. Its only import is the tiny, pure
  * src/lib/event-sheet.ts.
+ *
+ * Story 4.5: a chart with Range chips reads `range` and `type` from `location.search` once at setup
+ * (the tiny, pure src/lib/chart-query.ts). A valid range checks its chip before the first draw; a
+ * past-effects type is passed to every draw (chip changes and resizes keep it). Each such draw fills
+ * the status line (`[data-chart-highlight]`, role="status") with the lazy module's text and a "Show
+ * all events" link (the landing address without `type`); the line is unhidden (empty) at setup so its first fill is announced, refilled only when its text changes, and hidden on a failure with the type words. Focus never moves. The list
+ * rows of that type show their type word. Without a type the status line stays hidden and empty.
+ * The address is never rewritten.
  */
+import { parseChartQuery, withoutTypeParam } from "../../lib/chart-query";
 import { rangeForDate, SHOW_DATE_EVENT, type ShowDateDetail } from "../../lib/event-sheet";
 
 type DrawModule = typeof import("./rate-chart-draw");
@@ -88,6 +97,28 @@ function setUp(root: HTMLElement): void {
   const list = [...root.ownerDocument.querySelectorAll<HTMLElement>("[data-events-in-range]")].find((el) => el.dataset.pair === pair) ?? null;
   const listRows = list ? [...list.querySelectorAll<HTMLElement>("[data-event-id]")] : [];
   const listEmpty = list?.querySelector<HTMLElement>("[data-events-empty]") ?? null;
+  const status = root.querySelector<HTMLElement>("[data-chart-highlight]");
+  // Story 4.5: the address's range and past-effects type (a chart with Range chips only).
+  const query = center === undefined ? parseChartQuery(location.search) : { range: null, type: null };
+  // "Show all events": the landing address without `type`, taken now (the Event sheet may push its own address later).
+  const showAllHref = query.type === null ? "" : withoutTypeParam(location.href);
+  if (query.range !== null) {
+    const chip = root.querySelector<HTMLInputElement>(`input[data-chart-range][value="${query.range}"]`);
+    if (chip) chip.checked = true;
+  }
+  // An empty live region present before its first fill, so the first status text is announced.
+  if (query.type !== null && status) status.hidden = false;
+  /** The last status text and link label shown, so an unchanged redraw does not re-announce it. */
+  let lastStatus = "";
+
+  /** Shows the type word on the list rows of `eventType` (Story 4.5); none when null. */
+  function showTypeWords(eventType: string | null): void {
+    for (const row of listRows) {
+      const word = row.querySelector<HTMLElement>("[data-event-type-word]");
+      if (word) word.hidden = eventType === null || row.dataset.eventType !== eventType;
+    }
+  }
+
   // Busy from the moment the script runs (never in the markup, so a page without JS is not stuck busy).
   root.setAttribute("aria-busy", "true");
 
@@ -145,6 +176,12 @@ function setUp(root: HTMLElement): void {
     plot?.querySelector("svg")?.remove();
     markers?.replaceChildren();
     filterList();
+    if (status) {
+      status.hidden = true;
+      status.replaceChildren();
+      lastStatus = "";
+    }
+    if (query.type !== null) showTypeWords(null);
     skeleton!.hidden = true;
     plot!.hidden = true;
     error!.hidden = false;
@@ -159,7 +196,7 @@ function setUp(root: HTMLElement): void {
     const range = center === undefined ? checkedRange() : CENTRED_RANGE;
     try {
       plot!.hidden = false;
-      drawn = mod.renderChart(plot!, records, range, pair, lang, center, events);
+      drawn = mod.renderChart(plot!, records, range, pair, lang, center, events, query.type);
     } catch {
       showError();
       return;
@@ -195,6 +232,7 @@ function setUp(root: HTMLElement): void {
     crosshair.update({ ...drawn, unexplained }, range);
     if (markers) mod.placeMarkers(markers, drawn, lang, currentEvent);
     filterList(new Set(drawn.events.map((e) => e.id)));
+    showHighlight(drawn.highlight);
     root.dataset.drawnRange = range;
     root.removeAttribute("aria-busy");
     if (pendingShow) {
@@ -203,6 +241,23 @@ function setUp(root: HTMLElement): void {
       showDate(request);
     }
   }
+
+  /** Story 4.5: fills and shows the status line for a highlighted type (never moving focus). */
+  function showHighlight(highlight: ReturnType<DrawModule["renderChart"]>["highlight"]): void {
+    if (!highlight) return;
+    showTypeWords(highlight.eventType);
+    if (!status) return;
+    status.hidden = false;
+    const key = `${highlight.status}\u0000${highlight.showAll}`;
+    if (key === lastStatus) return;
+    lastStatus = key;
+    const link = status.ownerDocument.createElement("a");
+    link.className = "rate-chart__show-all";
+    link.href = showAllHref;
+    link.textContent = highlight.showAll;
+    status.replaceChildren(`${highlight.status} `, link);
+  }
+
 
   /** Story 2.10: brings `date` into the drawn window (checking a wider chip if needed), then places the crosshair. */
   function showDate(request: ShowDateDetail): void {

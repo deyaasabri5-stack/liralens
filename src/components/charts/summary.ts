@@ -11,6 +11,7 @@ import type { Locale } from "../../../site.config";
 import { formatPercent, formatRate, formatRateDate } from "../../i18n/format";
 import { t, type MessageKey } from "../../i18n/t";
 import { pctChange } from "../../lib/analytics/change";
+import { CALENDARS, type UpcomingEventType } from "../../lib/calendars";
 import { CENTRED_WINDOW_DAYS, type Range } from "./range";
 
 /** The range as a name: "past month", "past year", "past 5 years", "all data". */
@@ -61,6 +62,10 @@ export function chartName(pair: string, range: Range, lang: Locale, center?: Cen
  * Story 2.7: with `markers` ≥ 1 (the Events in the window) the sentence ends ", with N Event
  * Markers." ("1 Event Marker"; TR "… N olay işaretiyle."); 0 leaves it unchanged.
  *
+ * Story 4.5: with `highlight` (the past-effects type and the count of its Events in the window) and
+ * a count ≥ 1, a separate sentence follows ("3 TCMB rate decisions are marked."; D3, so the Story
+ * 2.7 clause stays as it is); a count of 0 adds nothing.
+ *
  * Direction comes from `pctChange(first, last)`: rose above 0, fell below 0, unchanged only at
  * exactly 0. When `pctChange` is null (a value it cannot divide by), the sentence drops the percent
  * and the direction is read from the two values themselves.
@@ -73,12 +78,25 @@ export function chartSummary(
   lang: Locale,
   center?: CentredPeriod,
   markers = 0,
+  highlight?: ChartHighlight,
 ): string {
-  const sentence = summarySentence(records, range, startsAtEarliest, pair, lang, center);
-  if (markers < 1) return sentence;
-  // Story 2.7: ", with N Event Markers." replaces the sentence's final full stop.
-  const clause = markers === 1 ? t(lang, "Chart.withEventMarker") : t(lang, "Chart.withEventMarkers", { n: String(markers) });
-  return sentence.replace(/\.$/, "") + clause;
+  let sentence = summarySentence(records, range, startsAtEarliest, pair, lang, center);
+  if (markers >= 1) {
+    // Story 2.7: ", with N Event Markers." replaces the sentence's final full stop.
+    const clause = markers === 1 ? t(lang, "Chart.withEventMarker") : t(lang, "Chart.withEventMarkers", { n: String(markers) });
+    sentence = sentence.replace(/\.$/, "") + clause;
+  }
+  if (highlight === undefined || highlight.count < 1) return sentence;
+  const facts = CALENDARS[highlight.type];
+  const count =
+    highlight.count === 1 ? t(lang, facts.highlightCountOneKey) : t(lang, facts.highlightCountKey, { n: String(highlight.count) });
+  return `${sentence} ${count}`;
+}
+
+/** The highlighted past-effects type of a chart (Story 4.5) and the number of its Events drawn. */
+export interface ChartHighlight {
+  readonly type: UpcomingEventType;
+  readonly count: number;
 }
 
 function summarySentence(

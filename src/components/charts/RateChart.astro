@@ -22,6 +22,9 @@
 // keyboard shortcuts note lists `[` / `]` (previous or next Event) and Enter (open the Event).
 // Story 2.9: `data-large-moves-url` (largeMovesDataPath) is the Large Moves file the controller
 // fetches for the crosshair's "No explanation recorded yet for this move." sentence.
+// Story 4.5: below the Range chips (no centre only), an empty, hidden role="status" line; with a
+// past-effects `type` in the address the controller fills it ("Showing past TCMB rate decisions" and
+// a "Show all events" link) on each draw.
 import type { Locale } from "../../../site.config";
 import { t, type MessageKey } from "../../i18n/t";
 import { getFixedText } from "../../lib/content/fixed";
@@ -93,6 +96,7 @@ const pegText = pegFixed ? plainText(pegFixed.value.html) : undefined;
       </fieldset>
     )
   }
+  {center === undefined && <p class="rate-chart__highlight" role="status" data-chart-highlight hidden />}
   <div class="rate-chart__stage">
     <div
       class="rate-chart__plot"

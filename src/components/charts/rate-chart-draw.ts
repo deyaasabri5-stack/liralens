@@ -19,6 +19,11 @@
  *   gives no moves) and `unexplainedMoveDates` (re-exported from events.ts) picks the pair's moves
  *   no Event explains, for the crosshair's "No explanation recorded yet" sentence.
  *
+ * - Story 4.5: `renderChart` takes the highlighted past-effects type (from the address, parsed by the
+ *   controller) and returns its count in the window, the status line's text and the "Show all
+ *   events" label (all strings live here, never in the initial JS); the summary states the count and
+ *   `placeMarkers` marks each marker `data-highlight="match"` or `"dim"`.
+ *
  * Colors and sizes come from tokens.css through CSS: the line is `currentColor`, coloured by
  * `.rate-chart__line { color: var(--color-chart-line) }`; the plot's block size, margins and
  * label size are read from the container's computed style.
@@ -26,6 +31,8 @@
 import * as Plot from "@observablehq/plot";
 import type { Locale } from "../../../site.config";
 import { formatRate } from "../../i18n/format";
+import { t } from "../../i18n/t";
+import { CALENDARS, type UpcomingEventType } from "../../lib/calendars";
 import { LargeMovesFile, RatesFile, type LargeMove, type Rate } from "../../lib/data/schemas";
 import {
   CENTRED_RANGE,
@@ -43,6 +50,7 @@ import {
   type Range,
 } from "./range";
 import type { EventSliceEntry } from "../../lib/content/event-slice";
+import type { EventTypeName } from "../../lib/content/event-types";
 import { drawableEvents } from "./events";
 import { chartName, chartSummary } from "./summary";
 import { chartTable } from "./table";
@@ -116,6 +124,22 @@ export interface DrawnChart {
   readonly bottom: number;
   /** The Events of the page's slice drawn as markers (Story 2.7): in the window, with a record on or before them in view; oldest first. */
   readonly events: readonly EventSliceEntry[];
+  /** Story 4.5: the highlighted past-effects type, or null when the address names none. */
+  readonly highlight: DrawnHighlight | null;
+}
+
+/** What the controller shows for a highlighted type (Story 4.5). */
+export interface DrawnHighlight {
+  /** The past-effects type the address names. */
+  readonly type: UpcomingEventType;
+  /** The Event type whose markers are highlighted (`CALENDARS[type].pastEffectsType`). */
+  readonly eventType: EventTypeName;
+  /** The Events of that type drawn as markers. */
+  readonly count: number;
+  /** The status line: "Showing past TCMB rate decisions", or the none-marked sentence when `count` is 0. */
+  readonly status: string;
+  /** The status line's link label: "Show all events". */
+  readonly showAll: string;
 }
 
 /**
@@ -171,6 +195,7 @@ export function buildTable(doc: Document, model: ReturnType<typeof chartTable>):
  * (Story 2.6, an ISO Rate Date) the window is `centredWindow` around it instead; `range` then only
  * sets the axis unit, the table sampling and the crosshair steps, and is always CENTRED_RANGE.
  * `events` is the page's Event slice (Story 2.7); only those dated in the window are used.
+ * `highlight` (Story 4.5) is the past-effects type the address names, or null.
  */
 export function renderChart(
   container: HTMLElement,
@@ -180,6 +205,7 @@ export function renderChart(
   lang: Locale,
   center?: string,
   events: readonly EventSliceEntry[] = [],
+  highlight: UpcomingEventType | null = null,
 ): DrawnChart {
   // A centred chart always draws with CENTRED_RANGE; its period is named by the centre, or by the
   // actual days when the data cut the window short.
@@ -190,6 +216,8 @@ export function renderChart(
   const segments = lineSegments(view.records);
   // The Events with a marker: in the window and with a record on or before them in view.
   const inWindow = drawableEvents(events, view.records, view.start, view.end);
+  const facts = highlight === null ? null : CALENDARS[highlight];
+  const matches = facts === null ? 0 : inWindow.filter((e) => e.type === facts.pastEffectsType).length;
   const data = segments.flatMap((segment, z) => segment.map((r) => ({ x: isoToUtcDate(r.date), y: r.value, z })));
   // A segment of one record (a lone Rate, or an isolated day between outages) is a dot: a one-point path is invisible.
   const lone = segments.filter((segment) => segment.length === 1).map(([r]) => ({ x: isoToUtcDate(r!.date), y: r!.value }));
@@ -265,9 +293,28 @@ export function renderChart(
     end: view.end,
     segments: segments.length,
     name: chartName(pair, range, lang, period),
-    summary: chartSummary(view.records, range, view.startsAtEarliest, pair, lang, period, inWindow.length),
+    summary: chartSummary(
+      view.records,
+      range,
+      view.startsAtEarliest,
+      pair,
+      lang,
+      period,
+      inWindow.length,
+      highlight === null ? undefined : { type: highlight, count: matches },
+    ),
     table: () =>
       buildTable(container.ownerDocument, chartTable(view.records, range, pair, lang, period, { windowStart: view.start, windowEnd: view.end, events: inWindow })),
     events: inWindow,
+    highlight:
+      highlight === null || facts === null
+        ? null
+        : {
+            type: highlight,
+            eventType: facts.pastEffectsType,
+            count: matches,
+            status: t(lang, matches > 0 ? facts.highlightStatusKey : facts.highlightNoneKey),
+            showAll: t(lang, "Chart.showAllEvents"),
+          },
   };
 }

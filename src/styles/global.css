@@ -1469,6 +1469,21 @@ body {
   outline-offset: 0;
 }
 
+/* Past-effects highlight (Story 4.5): a matching marker is larger (16px) with a wider surface halo
+   and an amber ring outside it (shape and size, never colour alone). A dimmed marker fades its dot
+   only: the hit area, the link, its name and the focus ring are unchanged. */
+.rate-chart__marker[data-highlight="match"] .rate-chart__marker-dot {
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
+  border-width: var(--space-1);
+  outline: 2px solid var(--color-event);
+  outline-offset: 0;
+}
+
+.rate-chart__marker[data-highlight="dim"] .rate-chart__marker-dot {
+  opacity: var(--marker-dim-opacity);
+}
+
 /* ---------- Event Marker clusters (Story 2.8): markers closer than 44px merge ---------- */
 
 /* A button with the marker's 44px hit area, centred on the members' mean point. */
@@ -1523,6 +1538,25 @@ body {
   outline-offset: 0;
 }
 
+/* Past-effects highlight (Story 4.5): a cluster holding a matching Event gets the wider surface halo
+   and the amber ring; one holding none turns hollow (surface fill, amber border, secondary count),
+   which keeps its count text at full contrast. Its list links mark matching Events with a leading bar. */
+.rate-chart__cluster[data-highlight="match"] .rate-chart__cluster-count {
+  border-width: var(--space-1);
+  outline: 2px solid var(--color-event);
+  outline-offset: 0;
+}
+
+.rate-chart__cluster[data-highlight="dim"] .rate-chart__cluster-count {
+  border-color: var(--color-event);
+  background-color: var(--color-surface);
+  color: var(--color-text-secondary);
+}
+
+.rate-chart__cluster-link[data-highlight="match"] {
+  border-inline-start: var(--space-1) solid var(--color-event);
+}
+
 /* The cluster's Events: a small surface menu beside the cluster (placed by marker-view.ts). */
 .rate-chart__cluster-list {
   position: absolute;
@@ -1567,6 +1601,23 @@ body {
 
 .rate-chart__cluster-link[aria-current="page"] {
   font-weight: var(--type-title-1-weight);
+}
+
+/* The past-effects status line (Story 4.5): caption text above the chart, with its "Show all
+   events" link at the 44px target height. */
+.rate-chart__highlight {
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-line-height);
+  overflow-wrap: anywhere;
+}
+
+.rate-chart__show-all {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  font-weight: var(--type-label-weight);
 }
 
 /* The live region: read by assistive technology, never seen. It wraps within the chart's width
@@ -1712,6 +1763,21 @@ body {
     border-color: CanvasText;
   }
 
+  .rate-chart__marker[data-highlight="match"] .rate-chart__marker-dot,
+  .rate-chart__cluster[data-highlight="match"] .rate-chart__cluster-count {
+    outline-color: LinkText;
+  }
+
+  .rate-chart__cluster[data-highlight="dim"] .rate-chart__cluster-count {
+    border-color: LinkText;
+    background-color: Canvas;
+    color: CanvasText;
+  }
+
+  .rate-chart__cluster-link[data-highlight="match"] {
+    border-inline-start-color: LinkText;
+  }
+
   .rate-chart__chip:has(.rate-chart__radio:checked) {
     forced-color-adjust: none;
     border-color: SelectedItem;
@@ -1796,6 +1862,14 @@ body {
   color: var(--color-text-secondary);
   font-size: var(--type-caption-size);
   font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-line-height);
+}
+
+/* Story 4.5: the type word shown on rows of the highlighted past-effects type. */
+.events-in-range__type {
+  color: var(--color-text-primary);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-label-weight);
   line-height: var(--type-caption-line-height);
 }
 

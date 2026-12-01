@@ -33,6 +33,8 @@ describe("readEventSlice", () => {
       { ...entry, rateDate: "22/06/2023" },
       { ...entry, href: undefined },
       { ...entry, causeUnclear: "no" },
+      { ...entry, type: undefined },
+      { ...entry, type: 3 },
       null,
     ];
     expect(readEventSlice(root(JSON.stringify([...bad, entry])))).toEqual([entry]);

@@ -28,6 +28,14 @@ export interface CalendarFacts {
   readonly pastEffectsLabelKey: MessageKey;
   /** The Event type highlighted by the past-effects link (the type itself, D4). */
   readonly pastEffectsType: EventTypeName;
+  /** Story 4.5: the chart's status line when markers of this type are highlighted ("Showing past TCMB rate decisions"). */
+  readonly highlightStatusKey: MessageKey;
+  /** Story 4.5: the status line when none of this type is marked in the drawn window. */
+  readonly highlightNoneKey: MessageKey;
+  /** Story 4.5: the text summary's count sentence for one highlighted marker ("1 TCMB rate decision is marked."). */
+  readonly highlightCountOneKey: MessageKey;
+  /** Story 4.5: the count sentence for `{n}` highlighted markers. */
+  readonly highlightCountKey: MessageKey;
 }
 
 export const CALENDARS: Readonly<Record<UpcomingEventType, CalendarFacts>> = {
@@ -36,12 +44,20 @@ export const CALENDARS: Readonly<Record<UpcomingEventType, CalendarFacts>> = {
     sourceLabelKey: "Calendar.sourceTcmb",
     pastEffectsLabelKey: "Calendar.pastTcmb",
     pastEffectsType: "tcmb-decision",
+    highlightStatusKey: "Chart.highlightTcmb",
+    highlightNoneKey: "Chart.highlightNoneTcmb",
+    highlightCountOneKey: "Chart.highlightCountTcmbOne",
+    highlightCountKey: "Chart.highlightCountTcmb",
   },
   "cpi-release": {
     calendarUrl: "https://www.tuik.gov.tr/Kurumsal/Veri_Takvimi",
     sourceLabelKey: "Calendar.sourceTuik",
     pastEffectsLabelKey: "Calendar.pastTuik",
     pastEffectsType: "cpi-release",
+    highlightStatusKey: "Chart.highlightTuik",
+    highlightNoneKey: "Chart.highlightNoneTuik",
+    highlightCountOneKey: "Chart.highlightCountTuikOne",
+    highlightCountKey: "Chart.highlightCountTuik",
   },
 };
 

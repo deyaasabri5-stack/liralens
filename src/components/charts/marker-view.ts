@@ -14,6 +14,10 @@
  *     its Events. Activating it toggles the list and focuses its first link; Esc (on the button or
  *     in the list) closes it and returns focus to the button; a click outside closes it; a redraw
  *     rebuilds it closed. It is ringed when it holds the Event page's own Event.
+ * - Story 4.5: with a highlighted Event type (`chart.highlight`), a lone marker of that type gets
+ *   `data-highlight="match"` and every other `"dim"`; a cluster button is `match` when any member
+ *   matches, else `dim`, and each link of its list gets its own. Without one, no attribute is set.
+ *   Dimming is visual only (CSS): every marker stays a focusable link or button.
  * - `openMarkerFor` (Story 2.8, Enter on the plot) follows a lone marker's link or opens the
  *   cluster holding the Event.
  */
@@ -21,6 +25,7 @@ import type { Locale } from "../../../site.config";
 import { formatRateDate, formatRateDateRange } from "../../i18n/format";
 import { t } from "../../i18n/t";
 import type { EventSliceEntry } from "../../lib/content/event-slice";
+import type { EventTypeName } from "../../lib/content/event-types";
 import { clusterMarkers, markerRecord, type MarkerPoint } from "./events";
 
 /** What the markers need from one draw (a subset of rate-chart-draw.ts DrawnChart). */
@@ -31,6 +36,8 @@ export interface MarkerChart {
   readonly events: readonly EventSliceEntry[];
   readonly x: (iso: string) => number;
   readonly y: (value: number) => number;
+  /** Story 4.5: the highlighted Event type, or null/absent for none. */
+  readonly highlight?: { readonly eventType: EventTypeName } | null;
 }
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -44,6 +51,7 @@ const isEntry = (v: unknown): v is EventSliceEntry => {
     ISO_DATE.test(e.rateDate) &&
     typeof e.href === "string" &&
     typeof e.name === "string" &&
+    typeof e.type === "string" &&
     typeof e.title === "string" &&
     typeof e.causeUnclear === "boolean" &&
     (e.titleLang === undefined || typeof e.titleLang === "string")
@@ -179,7 +187,12 @@ export function openMarkerFor(layer: HTMLElement, eventId: string): boolean {
   return false;
 }
 
-function markerLink(doc: Document, event: EventSliceEntry, currentEvent: string | undefined): HTMLAnchorElement {
+/** Sets `el`'s `data-highlight` for a highlighted Event type (Story 4.5); none without one. */
+function setHighlight(el: HTMLElement, match: boolean, eventType: string | undefined): void {
+  if (eventType !== undefined) el.dataset.highlight = match ? "match" : "dim";
+}
+
+function markerLink(doc: Document, event: EventSliceEntry, currentEvent: string | undefined, eventType?: string): HTMLAnchorElement {
   const a = doc.createElement("a");
   a.className = "rate-chart__marker";
   if (event.causeUnclear) a.classList.add("rate-chart__marker--unclear");
@@ -187,6 +200,7 @@ function markerLink(doc: Document, event: EventSliceEntry, currentEvent: string 
   a.setAttribute("aria-label", event.name);
   a.dataset.eventId = event.id;
   if (currentEvent !== undefined && event.id === currentEvent) a.setAttribute("aria-current", "page");
+  setHighlight(a, event.type === eventType, eventType);
   const dot = doc.createElement("span");
   dot.className = "rate-chart__marker-dot";
   dot.setAttribute("aria-hidden", "true");
@@ -195,7 +209,13 @@ function markerLink(doc: Document, event: EventSliceEntry, currentEvent: string 
 }
 
 /** A cluster button and its (hidden) list of Event links. */
-function cluster(doc: Document, events: readonly EventSliceEntry[], lang: Locale, currentEvent: string | undefined): [HTMLButtonElement, HTMLUListElement] {
+function cluster(
+  doc: Document,
+  events: readonly EventSliceEntry[],
+  lang: Locale,
+  currentEvent: string | undefined,
+  eventType?: string,
+): [HTMLButtonElement, HTMLUListElement] {
   const id = `rate-chart-cluster-${++listSeq}`;
   const button = doc.createElement("button");
   button.type = "button";
@@ -205,6 +225,7 @@ function cluster(doc: Document, events: readonly EventSliceEntry[], lang: Locale
   button.setAttribute("aria-label", t(lang, "Chart.clusterName", { count: events.length, dates: formatRateDateRange(first, last, lang) }));
   button.setAttribute("aria-expanded", "false");
   button.setAttribute("aria-controls", id);
+  setHighlight(button, events.some((e) => e.type === eventType), eventType);
   const count = doc.createElement("span");
   count.className = "rate-chart__cluster-count";
   count.setAttribute("aria-hidden", "true");
@@ -220,6 +241,7 @@ function cluster(doc: Document, events: readonly EventSliceEntry[], lang: Locale
     a.className = "rate-chart__cluster-link";
     a.href = event.href;
     a.dataset.eventId = event.id;
+    setHighlight(a, event.type === eventType, eventType);
     if (currentEvent !== undefined && event.id === currentEvent) {
       a.setAttribute("aria-current", "page");
       button.classList.add("rate-chart__cluster--current");
@@ -264,11 +286,12 @@ export function placeMarkers(layer: HTMLElement, chart: MarkerChart, lang: Local
     const button = active.closest<HTMLElement>(".rate-chart__cluster") ?? (list ? buttonFor(layer, list) : null);
     focusedId = active.dataset.eventId ?? (button ? (listOf(button)?.querySelector<HTMLElement>("[data-event-id]")?.dataset.eventId ?? undefined) : undefined);
   }
+  const eventType = chart.highlight?.eventType;
   const children: HTMLElement[] = [];
   let refocus: HTMLElement | null = null;
   for (const group of clusterMarkers(points)) {
     const events = group.members.map((m) => m.event);
-    const [el, list] = events.length === 1 ? [markerLink(doc, events[0]!, currentEvent), null] : cluster(doc, events, lang, currentEvent);
+    const [el, list] = events.length === 1 ? [markerLink(doc, events[0]!, currentEvent, eventType), null] : cluster(doc, events, lang, currentEvent, eventType);
     el.style.insetInlineStart = `${group.x}px`;
     el.style.insetBlockStart = `${group.y}px`;
     children.push(el);

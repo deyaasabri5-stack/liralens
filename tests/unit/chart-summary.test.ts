@@ -36,6 +36,27 @@ describe("chartSummary", () => {
     );
   });
 
+  it("Story 4.5: a highlighted count adds its own sentence after the summary (EN, TR); 0 adds nothing", () => {
+    expect(chartSummary(rise, "1Y", false, "USD/TRY", "en", undefined, 3, { type: "tcmb-decision", count: 2 })).toBe(
+      "USD/TRY rose from 32.1000 to 34.8200 over the past year (+8.5%), with 3 Event Markers. 2 TCMB rate decisions are marked.",
+    );
+    expect(chartSummary(rise, "1Y", false, "USD/TRY", "en", undefined, 3, { type: "cpi-release", count: 1 })).toBe(
+      "USD/TRY rose from 32.1000 to 34.8200 over the past year (+8.5%), with 3 Event Markers. 1 inflation release is marked.",
+    );
+    expect(chartSummary(rise, "1Y", false, "USD/TRY", "tr", undefined, 2, { type: "tcmb-decision", count: 2 })).toBe(
+      "USD/TRY son bir yılda 32,1000 seviyesinden 34,8200 seviyesine yükseldi (+%8,5), 2 olay işaretiyle. 2 TCMB faiz kararı işaretli.",
+    );
+    expect(chartSummary(rise, "1Y", false, "USD/TRY", "tr", undefined, 1, { type: "cpi-release", count: 1 })).toBe(
+      "USD/TRY son bir yılda 32,1000 seviyesinden 34,8200 seviyesine yükseldi (+%8,5), 1 olay işaretiyle. 1 enflasyon açıklaması işaretli.",
+    );
+    expect(chartSummary(rise, "1Y", false, "USD/TRY", "en", undefined, 1, { type: "tcmb-decision", count: 0 })).toBe(
+      chartSummary(rise, "1Y", false, "USD/TRY", "en", undefined, 1),
+    );
+    expect(chartSummary(rise, "1Y", false, "USD/TRY", "en", undefined, 0, { type: "tcmb-decision", count: 0 })).toBe(
+      "USD/TRY rose from 32.1000 to 34.8200 over the past year (+8.5%).",
+    );
+  });
+
   it("rise, with the percent from pctChange (EN, TR)", () => {
     expect(chartSummary(rise, "1Y", false, "USD/TRY", "en")).toBe(
       "USD/TRY rose from 32.1000 to 34.8200 over the past year (+8.5%).",

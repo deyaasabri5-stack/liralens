@@ -155,4 +155,31 @@ describe("src/lib/calendars.ts", () => {
       expect(tr[key]).toBeTruthy();
     }
   });
+
+  it.each(UPCOMING_EVENT_TYPES)("%s: Story 4.5 highlight keys in en and tr, distinct, count key with {n}", (type) => {
+    const facts = calendarFor(type);
+    const keys = [facts.highlightStatusKey, facts.highlightNoneKey, facts.highlightCountOneKey, facts.highlightCountKey];
+    expect(new Set(keys).size).toBe(4);
+    for (const key of keys) {
+      expect(en[key]).toBeTruthy();
+      expect(tr[key]).toBeTruthy();
+    }
+    expect(en[facts.highlightCountKey]).toContain("{n}");
+    expect(tr[facts.highlightCountKey]).toContain("{n}");
+    expect(en[facts.highlightCountOneKey]).not.toContain("{n}");
+  });
+
+  it("Story 4.5: the EN highlight wording", () => {
+    const tcmb = CALENDARS["tcmb-decision"];
+    const cpi = CALENDARS["cpi-release"];
+    expect(en[tcmb.highlightStatusKey]).toBe("Showing past TCMB rate decisions.");
+    expect(en[cpi.highlightStatusKey]).toBe("Showing past inflation releases.");
+    expect(en[tcmb.highlightNoneKey]).toBe("No past TCMB rate decisions are marked on this chart yet.");
+    expect(en[cpi.highlightNoneKey]).toBe("No past inflation releases are marked on this chart yet.");
+    expect(en[tcmb.highlightCountOneKey]).toBe("1 TCMB rate decision is marked.");
+    expect(en[tcmb.highlightCountKey]).toBe("{n} TCMB rate decisions are marked.");
+    expect(en[cpi.highlightCountOneKey]).toBe("1 inflation release is marked.");
+    expect(en[cpi.highlightCountKey]).toBe("{n} inflation releases are marked.");
+    expect(en["Chart.showAllEvents"]).toBe("Show all events");
+  });
 });
