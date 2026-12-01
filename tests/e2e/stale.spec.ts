@@ -1,0 +1,205 @@
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { existsSync } from "node:fs";
+
+// Story 1.16: the Stale banner, judged at build and re-judged in the browser. Runs on the fixture
+// build (synthetic data, FIXTURE_ORIGIN), whose build clock is pinned by LL_BUILD_NOW in
+// playwright.config.ts to Mon 30 Nov 2026 09:00 Istanbul: every pair is built fresh except AED/TRY
+// (27 Oct 2026), which is built stale. Each test fixes the browser clock with page.clock.
+// The last block checks the real build, which has no rates and so never shows the banner.
+
+const FIXTURE_ORIGIN = "http://localhost:4323";
+const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
+
+/** A moment in Europe/Istanbul (UTC+3 all year). */
+const ist = (local: string) => new Date(`${local}+03:00`);
+const MONDAY_MORNING = ist("2026-11-30T09:00:00");
+const WEDNESDAY_LATE = ist("2026-12-02T17:00:00");
+
+const EN_27_NOV = "Rates may be out of date. Latest official rate: 27 Nov 2026.";
+const TR_27_NOV = "Kurlar güncel olmayabilir. En son resmî kur: 27 Kasım 2026.";
+
+const container = (page: Page) => page.locator("[data-stale-banner]");
+const banner = (page: Page) => page.locator("[data-stale-banner] > .stale-banner");
+
+async function openAt(page: Page, now: Date, path: string, url: (p: string) => string = fx) {
+  await page.clock.setFixedTime(now);
+  await page.goto(url(path));
+  await page.waitForLoadState("load");
+}
+
+async function expectNoAxeViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodes)`)).toEqual([]);
+}
+
+/** Opens a Converter chip's picker and chooses `code`. */
+async function choose(page: Page, side: "top" | "bottom", code: string) {
+  await page.locator(`[data-field="${side}"] [data-chip]`).click();
+  await page.locator(`#converter-${side}-list [data-code="${code}"]`).click();
+}
+
+test.describe("Stale banner (fixture data)", () => {
+  for (const path of ["/en/", "/tr/", "/en/currency/usd/", "/tr/currency/usd/"]) {
+    test(`${path}: Monday morning, a Friday Rate is fresh, no banner`, async ({ page }) => {
+      await openAt(page, MONDAY_MORNING, path);
+      await expect(container(page)).toHaveCount(1);
+      await expect(banner(page)).toHaveCount(0);
+    });
+
+    test(`${path}: Wednesday 17:00, the banner names the Friday Rate Date`, async ({ page }) => {
+      await openAt(page, WEDNESDAY_LATE, path);
+      await expect(banner(page)).toHaveCount(1);
+      await expect(banner(page)).toBeVisible();
+      await expect(banner(page)).toHaveText(path.startsWith("/tr/") ? TR_27_NOV : EN_27_NOV);
+      await expect(banner(page).locator("svg")).toHaveAttribute("aria-hidden", "true");
+      // Not dismissible, and the Rate stays on screen.
+      await expect(container(page).getByRole("button")).toHaveCount(0);
+      if (path.includes("/currency/")) {
+        await expect(page.locator(".rate-header__value")).toHaveText(/34[.,]7140/);
+      } else {
+        await expect(page.locator("[data-result]")).not.toHaveText("—");
+      }
+    });
+  }
+
+  test("the banner sits at the top of the content: above the Converter on Home, above the Rate header", async ({ page }) => {
+    await openAt(page, WEDNESDAY_LATE, "/en/");
+    const [b, c] = await Promise.all([banner(page).boundingBox(), page.locator("[data-converter]").boundingBox()]);
+    expect(b!.y + b!.height).toBeLessThanOrEqual(c!.y);
+    await openAt(page, WEDNESDAY_LATE, "/en/currency/usd/");
+    const [b2, h] = await Promise.all([banner(page).boundingBox(), page.locator(".rate-header").boundingBox()]);
+    expect(b2!.y + b2!.height).toBeLessThanOrEqual(h!.y);
+  });
+
+  test("built fresh: an empty role=status container that the browser fills, so it is announced", async ({ page, request }) => {
+    const html = await (await request.get(fx("/en/currency/usd/"))).text();
+    expect(html).toMatch(/<div class="stale" role="status" data-stale-banner/);
+    expect(html.replace(/<template[\s\S]*?<\/template>/g, "")).not.toContain('<p class="stale-banner"');
+    await openAt(page, WEDNESDAY_LATE, "/en/currency/usd/");
+    await expect(page.getByRole("status")).toHaveText(EN_27_NOV);
+    await expect(container(page)).toHaveAttribute("role", "status");
+    // Focus never moves to the banner.
+    expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+  });
+
+  test("Turkish holiday: AED Rate of Tue 27 Oct is fresh on Fri 30 Oct 10:00; the build-stale banner is hidden", async ({
+    page,
+    request,
+  }) => {
+    const html = await (await request.get(fx("/en/currency/aed/"))).text();
+    expect(html).toContain('<p class="stale-banner" data-stale-date="2026-10-27"');
+    expect(html).not.toMatch(/<div class="stale" role="status"/);
+    await openAt(page, ist("2026-10-30T10:00:00"), "/en/currency/aed/");
+    await expect(banner(page)).toHaveCount(0);
+    await expect(page.locator(".rate-header")).toBeVisible();
+  });
+
+  test("built stale and still stale: the banner stays, with no live role", async ({ page }) => {
+    await openAt(page, WEDNESDAY_LATE, "/en/currency/aed/");
+    await expect(banner(page)).toHaveText("Rates may be out of date. Latest official rate: 27 Oct 2026.");
+    await expect(container(page)).not.toHaveAttribute("role", /.*/);
+  });
+
+  test("mixed dates: EUR ↔ SAR shows both dates in the caption and the banner names 26 Nov", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ll.lastPair", "EUR/SAR"));
+    await openAt(page, ist("2026-12-01T17:00:00"), "/en/");
+    const caption = page.locator("[data-caption]");
+    await expect(caption).toContainText("27 Nov 2026");
+    await expect(caption).toContainText("26 Nov 2026");
+    await expect(banner(page)).toHaveText("Rates may be out of date. Latest official rate: 26 Nov 2026.");
+  });
+
+  test("Home follows the Converter's pair: re-judged on every pair change", async ({ page }) => {
+    // Mon 30 Nov 17:00: USD (27 Nov) missed one day (fresh), SAR (26 Nov) missed two (stale).
+    await openAt(page, ist("2026-11-30T17:00:00"), "/en/");
+    await expect(banner(page)).toHaveCount(0);
+    await choose(page, "top", "SAR");
+    await expect(page.getByRole("status").filter({ hasText: "Latest official rate" })).toHaveText(
+      "Rates may be out of date. Latest official rate: 26 Nov 2026.",
+    );
+    await choose(page, "top", "USD");
+    await expect(banner(page)).toHaveCount(0);
+    // A pair with no Rate (KZT) never triggers the banner; its "no rate yet" text covers it.
+    await choose(page, "top", "KZT");
+    await expect(page.locator("[data-no-rate]")).toBeVisible();
+    await expect(banner(page)).toHaveCount(0);
+  });
+
+  test("Home never warns for the build-default pair when a remembered pair replaces it", async ({ page }) => {
+    // Wed 17:00: USD/TRY (the build default) is stale; the remembered KZT/TRY has no Rate, so no banner.
+    await page.addInitScript(() => {
+      localStorage.setItem("ll.lastPair", "KZT/TRY");
+      (window as unknown as { staleSeen: boolean }).staleSeen = false;
+      new MutationObserver(() => {
+        if (document.querySelector("[data-stale-banner] > .stale-banner")) {
+          (window as unknown as { staleSeen: boolean }).staleSeen = true;
+        }
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await openAt(page, WEDNESDAY_LATE, "/en/");
+    await expect(page.locator("[data-converter]")).toHaveAttribute("data-ready", "true");
+    await expect(page.locator("[data-no-rate]")).toBeVisible();
+    await expect(banner(page)).toHaveCount(0);
+    expect(await page.evaluate(() => (window as unknown as { staleSeen: boolean }).staleSeen)).toBe(false);
+  });
+
+  test("Home: the banner container is always a status region", async ({ page }) => {
+    await openAt(page, WEDNESDAY_LATE, "/en/");
+    await expect(container(page)).toHaveAttribute("role", "status");
+  });
+
+  test("a remembered stale pair is judged on load", async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem("ll.lastPair", "SAR/TRY"));
+    await openAt(page, ist("2026-11-30T17:00:00"), "/tr/");
+    await expect(banner(page)).toHaveText("Kurlar güncel olmayabilir. En son resmî kur: 26 Kasım 2026.");
+  });
+
+  test("calendar gap: in a year with no holiday calendar the build-time state stays, with no console error", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("console", (m) => {
+      if (m.type() === "error") errors.push(m.text());
+    });
+    page.on("pageerror", (e) => errors.push(e.message));
+    await openAt(page, ist("2029-01-03T17:00:00"), "/en/currency/usd/");
+    await expect(banner(page)).toHaveCount(0);
+    await openAt(page, ist("2029-01-03T17:00:00"), "/en/currency/aed/");
+    await expect(banner(page)).toHaveText("Rates may be out of date. Latest official rate: 27 Oct 2026.");
+    expect(errors).toEqual([]);
+  });
+
+  test("one inline slice per page, carrying both calendars", async ({ request }) => {
+    for (const path of ["/en/", "/en/currency/usd/"]) {
+      const html = await (await request.get(fx(path))).text();
+      const bodies = [...html.matchAll(/<script type="application\/json"[^>]*>([\s\S]*?)<\/script>/g)];
+      expect(bodies, path).toHaveLength(1);
+      expect(html).toContain("data-inline-slice");
+      const slice = JSON.parse(bodies[0]![1]!) as { calendars: Record<string, unknown> | null };
+      expect(Object.keys(slice.calendars ?? {})).toEqual(["TCMB_EVDS", "ECB"]);
+    }
+  });
+
+  for (const scheme of ["light", "dark"] as const) {
+    for (const path of ["/en/", "/tr/currency/usd/"]) {
+      test(`${path} with the banner has no WCAG 2.1 A/AA violations in ${scheme} mode`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        await openAt(page, WEDNESDAY_LATE, path);
+        await expect(banner(page)).toBeVisible();
+        await expectNoAxeViolations(page);
+      });
+    }
+  }
+});
+
+test.describe("Stale banner, real build (no rates)", () => {
+  // Asserts today's empty data/; once the EVDS backfill writes data/latest.json this no longer applies.
+  test.skip(existsSync("data/latest.json"), "data/latest.json exists: the real build has rates now");
+
+  for (const path of ["/en/", "/tr/", "/en/currency/usd/", "/tr/currency/gbp/"]) {
+    test(`${path}: no banner and no number, even on a late Wednesday`, async ({ page }) => {
+      await openAt(page, WEDNESDAY_LATE, path, (p) => p);
+      await expect(banner(page)).toHaveCount(0);
+      await expect(page.locator("main")).not.toContainText(/\d+[.,]\d{4}/);
+    });
+  }
+});

@@ -3,9 +3,12 @@
 // after each (showing the currency name, so its accessible name "Currency: {name}, change" contains
 // its visible text), a swap button between them, the result line and the Rate/source caption. The build
 // renders the default state (1 USD → TRY, or the no-rate state), so it reads without JS; the script
-// below re-renders it on every change. Each chip opens a CurrencyPicker (Story 1.15). The data comes from the inline slice
-// (<script type="application/json">, never executable); reviewed captions are passed as plain text
-// and only ever set with textContent. View logic: src/lib/converter-view.ts.
+// below re-renders it on every change. Each chip opens a CurrencyPicker (Story 1.15). The data comes from the page's
+// one inline slice (<InlineSlice>, a <script type="application/json">, never executable), which the page
+// renders; reviewed captions are passed as plain text and only ever set with textContent. After every pair
+// change (and once at the end of init, when data-ready is set) the root's data-from/data-to are updated and an
+// "ll:converter-pair" event bubbles from it, so the
+// Stale banner (Story 1.16) can re-judge the pair shown. View logic: src/lib/converter-view.ts.
 import type { Locale } from "../../site.config";
 import { currencyName } from "../i18n/currency-name";
 import { t } from "../i18n/t";
@@ -21,13 +24,13 @@ import {
   type ConverterFixedTexts,
 } from "../lib/converter-view";
 import { DEFAULT_CONVERTER_PAIR } from "../lib/currencies";
-import { sliceJson, type InlineSlice } from "../lib/data/slice";
+import type { InlineSlice } from "../lib/data/slice";
 import CurrencyPicker from "./CurrencyPicker.astro";
 import Icon from "./Icon.astro";
 
 interface Props {
   lang: Locale;
-  /** The inline slice for TRY and the Launch Currencies (src/lib/data/slice.ts). */
+  /** The page's inline slice for TRY and the Launch Currencies (src/lib/data/slice.ts); the page inlines it. */
   slice: InlineSlice;
 }
 
@@ -110,7 +113,6 @@ const sides = [
   </div>
   <p class="converter__no-rate" data-no-rate hidden={view.noRate === null}>{view.noRate ?? ""}</p>
   <div class="converter__live" aria-live="polite" data-live></div>
-  <script is:inline type="application/json" data-converter-slice set:html={sliceJson(slice)} />
 </section>
 
 <script>
@@ -132,6 +134,8 @@ const sides = [
     type Side,
   } from "../lib/converter-view";
   import { supportedCurrencies } from "../lib/currencies";
+  import { readPageSlice } from "../lib/data/slice";
+  import { CONVERTER_PAIR_EVENT } from "../lib/stale-controller";
   import { setUpPicker, type PickerController } from "../lib/picker-controller";
   import { getLastPair, setLastPair } from "../lib/prefs";
 
@@ -139,21 +143,16 @@ const sides = [
   const ANNOUNCE_DELAY_MS = 500;
   const SIDES: readonly Side[] = ["top", "bottom"];
 
-  function readSlice(root: HTMLElement): LatestRates {
-    try {
-      const parsed: unknown = JSON.parse(root.querySelector("script[data-converter-slice]")?.textContent ?? "");
-      const latest = (parsed as { latest?: unknown } | null)?.latest;
-      return latest && typeof latest === "object" ? (latest as LatestRates) : {};
-    } catch {
-      return {};
-    }
-  }
-
   function setUp(root: HTMLElement): void {
     const address = root.dataset.lang ?? "";
-    if (!isEnabledLocale(address)) return;
+    if (!isEnabledLocale(address)) {
+      // No working Converter: still publish the build-time pair so the Stale banner can judge it.
+      root.dataset.ready = "true";
+      root.dispatchEvent(new CustomEvent(CONVERTER_PAIR_EVENT, { bubbles: true }));
+      return;
+    }
     const lang: Locale = address;
-    const latest = readSlice(root);
+    const latest: LatestRates = readPageSlice(document).latest;
     const texts = { peg: root.dataset.textPeg ?? "", throughTry: root.dataset.textThroughTry ?? "" };
     const q = <T extends Element>(scope: ParentNode, sel: string) => scope.querySelector<T>(sel) as T;
 
@@ -212,6 +211,13 @@ const sides = [
       ]),
     ) as Record<Side, PickerController>;
 
+    /** Publishes the current pair: the root's data-from/data-to and a bubbling pair-change event. */
+    function announcePair(): void {
+      root.dataset.from = state.from;
+      root.dataset.to = state.to;
+      root.dispatchEvent(new CustomEvent(CONVERTER_PAIR_EVENT, { bubbles: true, detail: { from: state.from, to: state.to } }));
+    }
+
     function renderPair(): void {
       for (const side of SIDES) {
         const f = fields[side];
@@ -269,6 +275,7 @@ const sides = [
         setError(side, null);
       }
       renderOutput();
+      announcePair();
     }
 
     for (const side of SIDES) {
@@ -310,6 +317,9 @@ const sides = [
       fields.bottom.input.value = amountText(lang, state.bottom);
       renderOutput(false);
     }
+    // Init done: mark the root ready and publish the pair shown (the Stale banner waits for this).
+    root.dataset.ready = "true";
+    announcePair();
   }
 
   for (const root of document.querySelectorAll<HTMLElement>("[data-converter]")) setUp(root);

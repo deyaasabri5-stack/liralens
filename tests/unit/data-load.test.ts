@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { dataDir, dataFiles, loadSiteData, parseDataFile } from "../../src/lib/data/load";
+import { buildNow, dataDir, dataFiles, loadSiteData, parseDataFile } from "../../src/lib/data/load";
 import { publishDataFiles } from "../../scripts/publish-data";
 
 const usd = (date: string, value: number) =>
@@ -24,16 +24,53 @@ function put(rel: string, value: unknown): void {
   writeFileSync(file, typeof value === "string" ? value : JSON.stringify(value));
 }
 
+describe("buildNow", () => {
+  it("is LL_BUILD_NOW when set, else the current time; rejects a non-date", () => {
+    const saved = process.env.LL_BUILD_NOW;
+    try {
+      delete process.env.LL_BUILD_NOW;
+      const before = Date.now();
+      expect(buildNow().getTime()).toBeGreaterThanOrEqual(before);
+      process.env.LL_BUILD_NOW = "2026-11-30T09:00:00+03:00";
+      expect(buildNow().toISOString()).toBe("2026-11-30T06:00:00.000Z");
+      process.env.LL_BUILD_NOW = "soon";
+      expect(() => buildNow()).toThrow(/LL_BUILD_NOW/);
+    } finally {
+      if (saved === undefined) delete process.env.LL_BUILD_NOW;
+      else process.env.LL_BUILD_NOW = saved;
+    }
+  });
+});
+
 describe("loadSiteData", () => {
   it("gives no data for an empty or missing directory", () => {
-    expect(loadSiteData(dir)).toEqual({ latest: {}, meta: null });
-    expect(loadSiteData(join(dir, "nope"))).toEqual({ latest: {}, meta: null });
+    expect(loadSiteData(dir)).toEqual({ latest: {}, meta: null, calendars: null });
+    expect(loadSiteData(join(dir, "nope"))).toEqual({ latest: {}, meta: null, calendars: null });
   });
 
   it("reads valid latest.json and meta.json", () => {
     put("latest.json", LATEST);
     put("meta.json", META);
-    expect(loadSiteData(dir)).toEqual({ latest: LATEST, meta: META });
+    expect(loadSiteData(dir)).toEqual({ latest: LATEST, meta: META, calendars: null });
+  });
+
+  it("reads both holiday calendars; null when either is missing", () => {
+    const tcmb = [{ source: "TCMB_EVDS", year: 2026, holidays: ["2026-10-29"] }];
+    const target = [{ source: "ECB", year: 2026, holidays: ["2026-12-25"] }];
+    put("calendar/tcmb.json", tcmb);
+    expect(loadSiteData(dir).calendars).toBeNull();
+    put("calendar/target.json", target);
+    expect(loadSiteData(dir).calendars).toEqual({ TCMB_EVDS: tcmb, ECB: target });
+  });
+
+  it("throws naming a calendar that fails its schema", () => {
+    put("calendar/tcmb.json", [{ source: "TCMB_EVDS", year: 2026, holidays: ["2025-01-01"] }]);
+    put("calendar/target.json", []);
+    expect(() => loadSiteData(dir)).toThrow(/tcmb\.json: does not match its schema/);
+  });
+
+  it("the real data/ has both calendars", () => {
+    expect(loadSiteData("data").calendars).not.toBeNull();
   });
 
   it("missing meta.json alone is null", () => {

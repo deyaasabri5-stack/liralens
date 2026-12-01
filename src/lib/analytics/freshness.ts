@@ -127,3 +127,25 @@ export function isStale(pairMeta: PairMeta, calendars: Calendars, now: Date): bo
   if (!inUse) return true;
   return missedPublishingDays(inUse.date, calendars[inUse.source], now, inUse.source) >= STALE_AFTER_MISSED_DAYS;
 }
+
+/**
+ * The date the Stale banner names for the displayed pairs (AD-10): the source-in-use Rate Date of
+ * every stale pair, the oldest when several are stale; `null` when none is stale. A pair with no
+ * meta entry (or no Rate Date at all) is ignored: with no Rate there is nothing to warn about, and
+ * the "no rate yet" text covers it. The build default and the browser re-judge both use this, so
+ * there is one freshness rule. Throws like `isStale` (a missing calendar, a year with no entry).
+ */
+export function staleBannerDate(
+  pairMetas: readonly (PairMeta | null | undefined)[],
+  calendars: Calendars,
+  now: Date,
+): string | null {
+  let oldest: string | null = null;
+  for (const pairMeta of pairMetas) {
+    if (!pairMeta) continue;
+    const inUse = sourceInUse(pairMeta);
+    if (!inUse || !isStale(pairMeta, calendars, now)) continue;
+    if (oldest === null || inUse.date < oldest) oldest = inUse.date;
+  }
+  return oldest;
+}

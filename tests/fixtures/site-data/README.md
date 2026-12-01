@@ -13,6 +13,7 @@ copied into `data/` or the default build.
 | JOD/TRY | derived from USD/TRY and the USD peg   | 34.0 / 0.709 → 34.714 / 0.709                   |
 | AZN/TRY | direct, no previous Rate (no badge)    | — → 20.42                                       |
 | SAR/TRY | direct, no previous Rate, an older Rate Date (26 Nov) for converter tests with differing dates | — → 9.25 (26 Nov 2026) |
+| AED/TRY | direct, no previous Rate, dated Tue 27 Oct 2026 (before the 28–29 Oct Republic Day holidays) for the stale-banner holiday test | — → 9.45 (27 Oct 2026) |
 
 Every other pair is absent (keep at least KZT/TRY absent: the converter's no-rate test uses it), so its Currency page shows the "no data yet" state. `calendar/` is a
 copy of `data/calendar/`.

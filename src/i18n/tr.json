@@ -20,6 +20,7 @@
   "Seo.notFoundDescription": "Bu sayfa Lira Lens'te bulunamadı.",
   "Rate.calculatedFrom": "{inputs} kurlarından hesaplanmıştır.",
   "Rate.noData": "Burada henüz resmî bir kur yayımlanmadı. Kurlar ilk günlük güncellemeden sonra görünür.",
+  "Stale.banner": "Kurlar güncel olmayabilir. En son resmî kur: {date}.",
   "Change.vs": "{date} kuruna göre",
   "Change.rose": "{pair}, {date} tarihinden bu yana {pct} yükseldi",
   "Change.fell": "{pair}, {date} tarihinden bu yana {pct} düştü",

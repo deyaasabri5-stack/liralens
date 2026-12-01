@@ -2,16 +2,20 @@
 // A Currency page (Story 1.13): one per Launch Currency and enabled language, at currencyPath().
 // With data for the pair it leads with the Rate header (its pair is the page's h1); with none it
 // says so honestly (Rate.noData), shows no number and stays out of search (noindex, so no thin
-// pages in the sitemap). The History Chart arrives in Epic 2.
+// pages in the sitemap). With data, the Stale banner (Story 1.16) sits above the Rate header and the
+// page inlines a slice for its pair, so the browser can re-judge freshness. The History Chart arrives in Epic 2.
 import type { GetStaticPaths } from "astro";
 import Base from "../../../layouts/Base.astro";
+import InlineSlice from "../../../components/InlineSlice.astro";
 import RateHeader from "../../../components/RateHeader.astro";
+import StaleBanner from "../../../components/StaleBanner.astro";
 import { currencyName } from "../../../i18n/currency-name";
 import { enabledLocales } from "../../../i18n/locales";
 import { t } from "../../../i18n/t";
 import { launchCurrencies } from "../../../lib/currencies";
 import type { Rate } from "../../../lib/data/schemas";
 import { loadSiteData } from "../../../lib/data/load";
+import { inlineSlice } from "../../../lib/data/slice";
 import { currencyPath } from "../../../lib/routes";
 import type { Locale } from "../../../../site.config";
 
@@ -35,6 +39,8 @@ interface Props {
 
 const { lang, code, pair, entry } = Astro.props;
 const name = currencyName(code, lang);
+// The page's one inline slice: this pair's latest Rate, its meta and both calendars (Story 1.16).
+const slice = entry ? inlineSlice(loadSiteData(), [code]) : null;
 ---
 
 <Base
@@ -45,8 +51,12 @@ const name = currencyName(code, lang);
   noindex={entry === null}
 >
   {
-    entry ? (
-      <RateHeader lang={lang} latest={entry.latest} previous={entry.previous} pairAs="h1" />
+    entry && slice ? (
+      <>
+        <StaleBanner lang={lang} slice={slice} pairs={[pair]} />
+        <RateHeader lang={lang} latest={entry.latest} previous={entry.previous} pairAs="h1" />
+        <InlineSlice slice={slice} />
+      </>
     ) : (
       <>
         <h1>{pair}</h1>

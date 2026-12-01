@@ -10,7 +10,14 @@ const WRANGLER_PORT = 8788;
 // so tests/e2e/currency.spec.ts can check Rate headers without real rates (Story 1.13). Keep in
 // sync with FIXTURE_ORIGIN in currency.spec.ts.
 const FIXTURE_PORT = 4323;
-const FIXTURE_ENV = { LL_DATA_DIR: "tests/fixtures/site-data", LL_OUT_DIR: "dist-fixtures" };
+// LL_BUILD_NOW pins the build's clock (Mon 30 Nov 2026 09:00 Istanbul) so the build-time Stale
+// banner state is fixed: every fixture pair is built fresh except AED/TRY (27 Oct), which is built
+// stale. tests/e2e/stale.spec.ts fixes the browser clock with page.clock.
+const FIXTURE_ENV = {
+  LL_DATA_DIR: "tests/fixtures/site-data",
+  LL_OUT_DIR: "dist-fixtures",
+  LL_BUILD_NOW: "2026-11-30T09:00:00+03:00",
+};
 
 // Serves the already-built dist/ (run `npm run build` first); the fixture server builds its own.
 export default defineConfig({

@@ -7,6 +7,7 @@ import {
   missedPublishingDates,
   missedPublishingDays,
   sourceInUse,
+  staleBannerDate,
   todayIstanbul,
 } from "../../src/lib/analytics/freshness";
 import { CalendarFile } from "../../src/lib/data/schemas";
@@ -192,5 +193,70 @@ describe("isStale", () => {
   it("a pair with no Rate Date is stale", () => {
     expect(sourceInUse({})).toBeNull();
     expect(isStale({}, calendars, ist("2026-11-30T10:00:00"))).toBe(true);
+  });
+});
+
+describe("staleBannerDate (Stale banner, Story 1.16)", () => {
+  const usd = { TCMB_EVDS: "2026-11-27" } as const;
+
+  it("Monday morning: a Friday Rate is fresh, no banner", () => {
+    expect(staleBannerDate([usd], calendars, ist("2026-11-30T09:00:00"))).toBeNull();
+  });
+
+  it("Wednesday 17:00: the Friday Rate is stale, the banner names its date", () => {
+    expect(staleBannerDate([usd], calendars, ist("2026-12-02T17:00:00"))).toBe("2026-11-27");
+  });
+
+  it("Turkish holiday: a Tuesday Rate before Republic Day is fresh on Friday morning", () => {
+    // 28-29 Oct 2026 are TR holidays; Fri 30 Oct before 16:30 does not count yet.
+    expect(staleBannerDate([{ TCMB_EVDS: "2026-10-27" }], calendars, ist("2026-10-30T10:00:00"))).toBeNull();
+    expect(staleBannerDate([{ TCMB_EVDS: "2026-10-27" }], calendars, ist("2026-11-02T17:00:00"))).toBe("2026-10-27");
+  });
+
+  it("ECB in use: judged with the TARGET calendar only", () => {
+    const gbp = { ECB: "2026-11-27" } as const;
+    const now = ist("2026-12-01T17:00:00");
+    // TR holidays on Mon/Tue must not keep an ECB Rate fresh...
+    const trHolidays: Calendars = {
+      TCMB_EVDS: [{ source: "TCMB_EVDS", year: 2026, holidays: ["2026-11-30", "2026-12-01"] }],
+      ECB: [{ source: "ECB", year: 2026, holidays: [] }],
+    };
+    expect(staleBannerDate([gbp], trHolidays, now)).toBe("2026-11-27");
+    // ...while TARGET holidays on those days do.
+    const targetHolidays: Calendars = {
+      TCMB_EVDS: [{ source: "TCMB_EVDS", year: 2026, holidays: [] }],
+      ECB: [{ source: "ECB", year: 2026, holidays: ["2026-11-30", "2026-12-01"] }],
+    };
+    expect(staleBannerDate([gbp], targetHolidays, now)).toBeNull();
+  });
+
+  it("mixed dates: names the oldest stale date", () => {
+    const eur = { TCMB_EVDS: "2026-11-27" } as const;
+    const sar = { TCMB_EVDS: "2026-11-26" } as const;
+    expect(staleBannerDate([eur, sar], calendars, ist("2026-12-01T17:00:00"))).toBe("2026-11-26");
+    expect(staleBannerDate([sar, eur], calendars, ist("2026-12-01T17:00:00"))).toBe("2026-11-26");
+  });
+
+  it("only stale pairs count: a fresh pair's older date is never named", () => {
+    // Mon 30 Nov 17:00: the 27 Nov Rate missed 1 day (fresh), the 25 Nov Rate missed 3 (stale).
+    const now = ist("2026-11-30T17:00:00");
+    expect(staleBannerDate([{ TCMB_EVDS: "2026-11-27" }], calendars, now)).toBeNull();
+    expect(staleBannerDate([{ TCMB_EVDS: "2026-11-27" }, { TCMB_EVDS: "2026-11-25" }], calendars, now)).toBe("2026-11-25");
+  });
+
+  it("names the source-in-use date, not an older backup date", () => {
+    const meta = { TCMB_EVDS: "2026-11-20", ECB: "2026-11-27" } as const;
+    expect(staleBannerDate([meta], calendars, ist("2026-12-02T17:00:00"))).toBe("2026-11-27");
+  });
+
+  it("ignores pairs with no meta entry or no Rate Date (no Rate, no banner)", () => {
+    const now = ist("2026-12-02T17:00:00");
+    expect(staleBannerDate([], calendars, now)).toBeNull();
+    expect(staleBannerDate([undefined, null, {}], calendars, now)).toBeNull();
+    expect(staleBannerDate([undefined, usd], calendars, now)).toBe("2026-11-27");
+  });
+
+  it("throws on a calendar gap (the caller keeps its earlier state)", () => {
+    expect(() => staleBannerDate([usd], calendars, ist("2029-01-03T17:00:00"))).toThrow(/No TCMB_EVDS holiday calendar entry/);
   });
 });

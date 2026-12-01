@@ -34,7 +34,7 @@ const { default: Converter } = await import("../../src/components/Converter.astr
 
 const codes = supportedCurrencies().map((c) => c.code);
 const fixtureSlice = inlineSlice(loadSiteData(fileURLToPath(new URL("../fixtures/site-data", import.meta.url))), codes);
-const emptySlice: InlineSlice = inlineSlice({ latest: {}, meta: null }, codes);
+const emptySlice: InlineSlice = inlineSlice({ latest: {}, meta: null, calendars: null }, codes);
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -121,11 +121,9 @@ describe("Converter.astro, default state (fixture data)", () => {
     expect(html).toContain('href="/tr/currencies/"');
   });
 
-  it("the slice travels as non-executable JSON; the fixed texts as plain text", async () => {
+  it("inlines no slice of its own (the page does, once); the fixed texts travel as plain text", async () => {
     const html = await render("en", fixtureSlice);
-    const m = /<script type="application\/json" data-converter-slice>([\s\S]*?)<\/script>/.exec(html);
-    expect(m).not.toBeNull();
-    expect(JSON.parse(m![1]!)).toEqual(fixtureSlice);
+    expect(html).not.toContain('type="application/json"');
     expect(html).toContain('data-text-peg="Calculated from USD/TRY and the official USD peg."');
     expect(html).toContain('data-text-through-try="Calculated through TRY from {inputA} and {inputB} ({caption})."');
   });

@@ -22,12 +22,21 @@ describe("inlineSlice()", () => {
     expect(MetaFile.safeParse(slice.meta).success).toBe(true);
   });
 
-  it("is empty with null meta when there is no data (today's real build)", () => {
-    const empty: SiteData = { latest: {}, meta: null };
-    expect(inlineSlice(empty, supportedCurrencies().map((c) => c.code))).toEqual({ latest: {}, meta: null });
+  it("carries both holiday calendars, whole", () => {
+    const slice = inlineSlice(fixture, ["USD"]);
+    expect(fixture.calendars).not.toBeNull();
+    expect(slice.calendars).toEqual(fixture.calendars);
+    expect(Object.keys(slice.calendars!)).toEqual(["TCMB_EVDS", "ECB"]);
   });
 
-  it("all 13 launch pairs stay within the 20 KB gzip inline-data budget", () => {
+  it("is empty with null meta when there is no data (today's real build)", () => {
+    const empty: SiteData = { latest: {}, meta: null, calendars: null };
+    expect(inlineSlice(empty, supportedCurrencies().map((c) => c.code))).toEqual({ latest: {}, meta: null, calendars: null });
+    // The real data/ always has both calendars, so every real page can re-judge freshness.
+    expect(inlineSlice(loadSiteData("data"), ["USD"]).calendars).not.toBeNull();
+  });
+
+  it("all 13 launch pairs plus both calendars stay within the 20 KB gzip inline-data budget", () => {
     // Fill every Launch Currency the fixture lacks with a copy of a fixture Rate (worst case: all present).
     const template = fixture.latest["GBP/TRY"]!;
     const latest: LatestFile = { ...fixture.latest };
@@ -40,8 +49,12 @@ describe("inlineSlice()", () => {
       };
       pairs[pair] ??= { TCMB_EVDS: "2026-11-27", ECB: "2026-11-27" };
     }
-    const slice = inlineSlice({ latest, meta: { ...fixture.meta!, pairs } }, supportedCurrencies().map((c) => c.code));
+    const slice = inlineSlice(
+      { latest, meta: { ...fixture.meta!, pairs }, calendars: fixture.calendars },
+      supportedCurrencies().map((c) => c.code),
+    );
     expect(Object.keys(slice.latest)).toHaveLength(13);
+    expect(slice.calendars).not.toBeNull();
     expect(gzipSync(sliceJson(slice)).length).toBeLessThanOrEqual(20 * 1024);
   });
 });

@@ -12,6 +12,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import type { z } from "astro/zod";
+import type { Calendars } from "../analytics/freshness.ts";
 import { CalendarFile, LatestFile, MetaFile, RatesFile } from "./schemas.ts";
 
 export interface SiteData {
@@ -19,6 +20,21 @@ export interface SiteData {
   readonly latest: LatestFile;
   /** Latest Rate Date per pair and source; `null` when data/meta.json does not exist. */
   readonly meta: MetaFile | null;
+  /** Both holiday calendars (calendar/tcmb.json, calendar/target.json); `null` when either is missing. */
+  readonly calendars: Calendars | null;
+}
+
+/**
+ * The build's clock for build-time defaults such as the Stale banner (Story 1.16):
+ * `LL_BUILD_NOW` (an ISO date-time; the e2e fixture build pins it so its default state is fixed),
+ * else the current time. Throws on a value that is not a date-time.
+ */
+export function buildNow(): Date {
+  const raw = process.env.LL_BUILD_NOW;
+  if (!raw) return new Date();
+  const now = new Date(raw);
+  if (Number.isNaN(now.getTime())) throw new Error(`LL_BUILD_NOW: not a date-time: ${JSON.stringify(raw)}`);
+  return now;
 }
 
 /** The data directory the build reads: `LL_DATA_DIR`, else `data`. */
@@ -93,9 +109,12 @@ export function dataFiles(dir: string = dataDir()): string[] {
   return out.sort();
 }
 
-/** The latest Rates and meta for the build. Throws, naming the file, on invalid data. */
+/** The latest Rates, meta and holiday calendars for the build. Throws, naming the file, on invalid data. */
 export function loadSiteData(dir: string = dataDir()): SiteData {
   const latest = readDataFile(dir, "latest.json") as LatestFile | undefined;
   const meta = readDataFile(dir, "meta.json") as MetaFile | undefined;
-  return { latest: latest ?? {}, meta: meta ?? null };
+  const tcmb = readDataFile(dir, "calendar/tcmb.json") as CalendarFile | undefined;
+  const target = readDataFile(dir, "calendar/target.json") as CalendarFile | undefined;
+  const calendars = tcmb && target ? { TCMB_EVDS: tcmb, ECB: target } : null;
+  return { latest: latest ?? {}, meta: meta ?? null, calendars };
 }

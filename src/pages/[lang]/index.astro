@@ -2,9 +2,11 @@
 import type { GetStaticPaths } from "astro";
 import Base from "../../layouts/Base.astro";
 import Converter from "../../components/Converter.astro";
+import InlineSlice from "../../components/InlineSlice.astro";
+import StaleBanner from "../../components/StaleBanner.astro";
 import { enabledLocales } from "../../i18n/locales";
 import { t } from "../../i18n/t";
-import { supportedCurrencies } from "../../lib/currencies";
+import { DEFAULT_CONVERTER_PAIR, supportedCurrencies } from "../../lib/currencies";
 import { loadSiteData } from "../../lib/data/load";
 import { inlineSlice } from "../../lib/data/slice";
 import type { Locale } from "../../../site.config";
@@ -17,12 +19,17 @@ interface Props {
 }
 
 const { lang } = Astro.props;
-// The Converter's inline data: the latest Rate for TRY and every Launch Currency (Story 1.14).
+// The page's one inline slice: the latest Rate for TRY and every Launch Currency (Story 1.14) plus
+// the meta and calendars the Stale banner re-judges with (Story 1.16).
 const slice = inlineSlice(loadSiteData(), supportedCurrencies().map((c) => c.code));
+// The Stale banner follows the Converter's pair; at build that is the default pair's non-TRY sides.
+const defaultPairs = [DEFAULT_CONVERTER_PAIR.from, DEFAULT_CONVERTER_PAIR.to].filter((c) => c !== "TRY").map((c) => `${c}/TRY`);
 ---
 
 <Base lang={lang} pageTitle={t(lang, "Nav.home")} description={t(lang, "Seo.homeDescription")}>
   <h1>{t(lang, "Site.name")}</h1>
   <p>{t(lang, "Placeholder.comingSoon")}</p>
+  <StaleBanner lang={lang} slice={slice} pairs={defaultPairs} follow="converter" />
   <Converter lang={lang} slice={slice} />
+  <InlineSlice slice={slice} />
 </Base>

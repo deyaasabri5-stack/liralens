@@ -1,0 +1,14 @@
+---
+// The page's one inline data slice (Stories 1.14, 1.16): a non-executable
+// <script type="application/json" data-inline-slice>. Every client script on the page (the
+// Converter, the Stale banner) reads this copy with readPageSlice(), so the data is inlined once.
+import { sliceJson, type InlineSlice } from "../lib/data/slice";
+
+interface Props {
+  slice: InlineSlice;
+}
+
+const { slice } = Astro.props;
+---
+
+<script is:inline type="application/json" data-inline-slice set:html={sliceJson(slice)} />

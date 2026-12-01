@@ -1,0 +1,67 @@
+---
+// The Stale banner (Story 1.16, FR-3, AD-10): "Rates may be out of date. Latest official rate: {date}."
+// at the top of the content when the Data Source in use for a displayed pair has missed 2 or more of
+// its own publishing days. Not dismissible; it never moves focus and never hides or changes a Rate.
+//
+// The build renders the default for the build time. The browser re-judges on load with the page's
+// inline slice (meta + both calendars) and the current time (src/lib/stale-controller.ts):
+// - built stale: the banner is visible, with no live role;
+// - built fresh: an empty role="status" container, which the browser fills if it finds the data
+//   stale, so screen readers announce it.
+// `follow="converter"` (Home): the displayed pair is the Converter's current pair, re-judged on
+// every pair change; the container always has role="status" there, so a changed or re-appearing
+// banner is announced. The banner text for each possible date is rendered here (data-texts), so the
+// client script needs no formatter.
+import type { Locale } from "../../site.config";
+import { buildNow } from "../lib/data/load";
+import type { InlineSlice } from "../lib/data/slice";
+import { buildStaleDate, staleBannerTexts } from "../lib/stale-view";
+import Icon from "./Icon.astro";
+
+interface Props {
+  lang: Locale;
+  /** The page's inline slice (the same object the page inlines with <InlineSlice>). */
+  slice: InlineSlice;
+  /** The pairs displayed at build ("USD/TRY"); on Home, the Converter's default pair. */
+  pairs: readonly string[];
+  /** "converter": follow the Converter's current pair in the browser. */
+  follow?: "converter";
+  /** The build-time clock; default `buildNow()` (LL_BUILD_NOW, else now). Tests pass a fixed time. */
+  now?: Date;
+}
+
+const { lang, slice, pairs, follow } = Astro.props;
+const now = Astro.props.now ?? buildNow();
+const date = buildStaleDate(slice, pairs, now);
+const texts = staleBannerTexts(lang, slice);
+---
+
+<div
+  class="stale"
+  role={date === null || follow === "converter" ? "status" : undefined}
+  data-stale-banner
+  data-pairs={pairs.join(" ")}
+  data-follow={follow}
+  data-texts={JSON.stringify(texts)}
+>
+  {
+    date !== null && (
+      <p class="stale-banner" data-stale-date={date}>
+        <Icon name="warning" class="stale-banner__icon" />
+        <span data-stale-text>{texts[date]}</span>
+      </p>
+    )
+  }
+  <template data-stale-template>
+    <p class="stale-banner">
+      <Icon name="warning" class="stale-banner__icon" />
+      <span data-stale-text></span>
+    </p>
+  </template>
+</div>
+
+<script>
+  import { setUpStaleBanners } from "../lib/stale-controller";
+
+  setUpStaleBanners(document);
+</script>

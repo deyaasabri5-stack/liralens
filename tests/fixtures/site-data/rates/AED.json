@@ -1,0 +1,10 @@
+[
+  {
+    "pair": "AED/TRY",
+    "date": "2026-10-27",
+    "value": 9.45,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.AED.A"
+  }
+]
