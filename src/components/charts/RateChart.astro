@@ -3,12 +3,16 @@
 // 1Y checked), a static skeleton holding the plot's space, and the captions. The build renders
 // only this frame; the browser draws the line from the pair's /data/rates/{CODE}.json once the
 // chart nears the viewport (rate-chart-controller.ts → lazy rate-chart-draw.ts with Plot). History
-// is never inlined into the page. Without JS the whole section is hidden (the table view arrives
-// in Story 2.2); the controller sets aria-busy while it loads. The plot sits in a dir="ltr" container so time always runs left to right.
+// is never inlined into the page, so without JS the whole section is hidden (nothing could fill the
+// summary or table); the controller sets aria-busy while it loads. The plot sits in a dir="ltr" container so time always runs left to right.
+// Story 2.2: the plot container is the chart's one focusable element (role img, roledescription
+// "chart", named from pair and range, described by the text summary); below it the summary, the
+// captions and the "View as table" toggle with its table. The controller fills them on each draw.
 import type { Locale } from "../../../site.config";
 import { t, type MessageKey } from "../../i18n/t";
 import { ratesDataPath } from "../../lib/routes";
 import { DEFAULT_RANGE, RANGES, type Range } from "./range";
+import { chartName } from "./summary";
 
 interface Props {
   lang: Locale;
@@ -57,7 +61,16 @@ const LABELS: Readonly<Record<Range, readonly [MessageKey, MessageKey]>> = {
     }
   </fieldset>
   <div class="rate-chart__stage">
-    <div class="rate-chart__plot" dir="ltr" data-chart-plot>
+    <div
+      class="rate-chart__plot"
+      dir="ltr"
+      tabindex="0"
+      role="img"
+      aria-roledescription={t(lang, "Chart.roleDescription")}
+      aria-label={chartName(pair, DEFAULT_RANGE, lang)}
+      aria-describedby={`${id}-summary`}
+      data-chart-plot
+    >
       <div class="rate-chart__skeleton" data-chart-skeleton></div>
     </div>
     <div class="rate-chart__error" role="alert" data-chart-error hidden>
@@ -65,8 +78,20 @@ const LABELS: Readonly<Record<Range, readonly [MessageKey, MessageKey]>> = {
       <button class="button-primary" type="button" data-chart-retry>{t(lang, "Chart.retry")}</button>
     </div>
   </div>
+  <p class="rate-chart__summary" id={`${id}-summary`} data-chart-summary hidden></p>
   <p class="rate-chart__caption" data-chart-range-caption hidden></p>
   <p class="rate-chart__caption" data-chart-source-caption hidden></p>
+  <button
+    class="button-secondary"
+    type="button"
+    aria-expanded="false"
+    aria-controls={`${id}-table`}
+    data-chart-table-toggle
+    hidden
+  >
+    {t(lang, "Chart.viewTable")}
+  </button>
+  <div class="rate-chart__table-box" id={`${id}-table`} data-chart-table hidden></div>
 </section>
 
 <script>

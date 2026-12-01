@@ -1142,6 +1142,28 @@ body {
   cursor: pointer;
 }
 
+/* ---------- Secondary button (outline: brand border and text on the page, 44px target) ---------- */
+
+.button-secondary {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-5);
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius-full);
+  background-color: transparent;
+  color: var(--color-brand);
+  font: inherit;
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+  cursor: pointer;
+}
+
 /* ---------- History Chart (Story 2.1) ---------- */
 
 .rate-chart {
@@ -1162,7 +1184,8 @@ body {
   line-height: var(--type-title-2-line-height);
 }
 
-/* Read by assistive technology, never shown; anchored inside its positioned chip or fieldset. */
+/* Read by assistive technology, never shown; anchored inside its positioned chip, fieldset or
+   table cell (the table's th/td are position: relative for this). */
 .rate-chart__hidden {
   position: absolute;
   inset-block-start: 0;
@@ -1291,6 +1314,47 @@ body {
   line-height: var(--type-caption-line-height);
 }
 
+/* The text summary (Story 2.2): body text, right under the plot. */
+.rate-chart__summary {
+  color: var(--color-text-primary);
+}
+
+/* "View as table" (Story 2.2): a plain table that wraps within the page at 320px, never scrolls sideways. */
+.rate-chart__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.rate-chart__table caption {
+  padding-block-end: var(--space-2);
+  color: var(--color-text-secondary);
+  text-align: start;
+}
+
+.rate-chart__table th,
+.rate-chart__table td {
+  position: relative;
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.rate-chart__table th:first-child,
+.rate-chart__table td:first-child,
+.rate-chart__table th:nth-child(4),
+.rate-chart__table td:nth-child(4) {
+  text-align: start;
+}
+
+.rate-chart__table th {
+  font-weight: var(--type-label-weight);
+}
+
 .rate-chart [hidden] {
   display: none;
 }
@@ -1307,6 +1371,16 @@ body {
     border-color: CanvasText;
   }
 
+  .button-secondary {
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+
+  .rate-chart__table th,
+  .rate-chart__table td {
+    border-color: CanvasText;
+  }
+
   .rate-chart__chip:has(.rate-chart__radio:checked) {
     forced-color-adjust: none;
     border-color: SelectedItem;
@@ -1315,7 +1389,7 @@ body {
   }
 }
 
-/* Without JS nothing can draw: hide the whole chart (Story 2.2 adds the table view). */
+/* Without JS nothing can draw, summarise or tabulate (history is never inlined): hide the whole chart. */
 @media (scripting: none) {
   .rate-chart {
     display: none;

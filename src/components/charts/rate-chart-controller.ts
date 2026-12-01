@@ -7,6 +7,11 @@
  * One fetch per load attempt; range changes and resizes redraw from the parsed records. A failure
  * (chunk, network, status, JSON, schema or pair) shows the message and "Try again", which retries.
  * The region is `aria-busy="true"` until the chart is drawn or has failed.
+ *
+ * Story 2.2: each draw also sets the plot's accessible name and the text summary, shows the "View
+ * as table" toggle and, when the table is open, rebuilds it; a closed table is built when opened.
+ * A failure hides the summary, the toggle and the table. The names, summary and table all come
+ * from the lazy module; this file only places them.
  */
 
 type DrawModule = typeof import("./rate-chart-draw");
@@ -31,7 +36,10 @@ function setUp(root: HTMLElement): void {
   const retry = root.querySelector<HTMLButtonElement>("[data-chart-retry]");
   const rangeCaption = root.querySelector<HTMLElement>("[data-chart-range-caption]");
   const sourceCaption = root.querySelector<HTMLElement>("[data-chart-source-caption]");
-  if (!plot || !skeleton || !error || !retry || !rangeCaption || !sourceCaption) return;
+  const summary = root.querySelector<HTMLElement>("[data-chart-summary]");
+  const toggle = root.querySelector<HTMLButtonElement>("[data-chart-table-toggle]");
+  const tableBox = root.querySelector<HTMLElement>("[data-chart-table]");
+  if (!plot || !skeleton || !error || !retry || !rangeCaption || !sourceCaption || !summary || !toggle || !tableBox) return;
   // Busy from the moment the script runs (never in the markup, so a page without JS is not stuck busy).
   root.setAttribute("aria-busy", "true");
 
@@ -39,12 +47,27 @@ function setUp(root: HTMLElement): void {
   let records: Records | null = null;
   let loading = false;
   let lastWidth = -1;
+  let drawn: ReturnType<DrawModule["renderChart"]> | null = null;
 
   const checkedRange = (): RangeValue =>
     (root.querySelector<HTMLInputElement>("input[data-chart-range]:checked")?.value ?? "1Y") as RangeValue;
   const reducedMotion = (): boolean => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
+  const tableOpen = (): boolean => toggle!.getAttribute("aria-expanded") === "true";
+
+  /** Shows (building it from the latest draw) or hides the table, and syncs `aria-expanded`. */
+  function setTable(open: boolean): void {
+    toggle!.setAttribute("aria-expanded", String(open));
+    if (open && drawn) tableBox!.replaceChildren(drawn.table());
+    else tableBox!.replaceChildren();
+    tableBox!.hidden = !open;
+  }
+
   function showError(): void {
+    drawn = null;
+    summary!.hidden = true;
+    toggle!.hidden = true;
+    setTable(false);
     plot?.querySelector("svg")?.remove();
     skeleton!.hidden = true;
     plot!.hidden = true;
@@ -58,7 +81,6 @@ function setUp(root: HTMLElement): void {
   function draw(fade: boolean): void {
     if (!mod || !records) return;
     const range = checkedRange();
-    let drawn: ReturnType<DrawModule["renderChart"]>;
     try {
       plot!.hidden = false;
       drawn = mod.renderChart(plot!, records, range, pair, lang);
@@ -84,6 +106,11 @@ function setUp(root: HTMLElement): void {
     rangeCaption!.hidden = drawn.captions.range === null;
     sourceCaption!.textContent = drawn.captions.source;
     sourceCaption!.hidden = false;
+    plot!.setAttribute("aria-label", drawn.name);
+    summary!.textContent = drawn.summary;
+    summary!.hidden = false;
+    toggle!.hidden = false;
+    setTable(tableOpen());
     root.dataset.drawnRange = range;
     root.removeAttribute("aria-busy");
   }
@@ -112,6 +139,10 @@ function setUp(root: HTMLElement): void {
 
   root.addEventListener("change", (event) => {
     if ((event.target as HTMLElement | null)?.matches?.("input[data-chart-range]")) draw(true);
+  });
+
+  toggle.addEventListener("click", () => {
+    setTable(!tableOpen());
   });
 
   retry.addEventListener("click", () => {

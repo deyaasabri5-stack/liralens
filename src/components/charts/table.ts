@@ -1,0 +1,103 @@
+/**
+ * Pure builders of the History Chart's "View as table" (Story 2.2, UX-DR29): the downsampler and
+ * the table's text (caption, headers, cells). No Plot and no DOM, so they are unit-tested directly
+ * (tests/unit/chart-table.test.ts); the lazy draw module turns the model into a `<table>` with DOM
+ * APIs. Change is `pctChange` vs the previous row (AD-5); numbers and dates via src/i18n/format.ts.
+ */
+import type { Locale } from "../../../site.config";
+import { formatList, formatPercent, formatRate, formatRateDate } from "../../i18n/format";
+import { t, type MessageKey } from "../../i18n/t";
+import { pctChange } from "../../lib/analytics/change";
+import type { SourceId } from "../../lib/data/schemas";
+import { sourceById } from "../../lib/sources";
+import { PERIOD_NAME } from "./summary";
+import { dayNumber, type Range } from "./range";
+
+/** How the rows of a range are sampled. */
+export type Granularity = "daily" | "weekly" | "monthly";
+export const GRANULARITY: Readonly<Record<Range, Granularity>> = { "1M": "daily", "1Y": "weekly", "5Y": "monthly", All: "monthly" };
+
+const GRANULARITY_KEY: Readonly<Record<Granularity, MessageKey>> = {
+  daily: "Chart.granularityDaily",
+  weekly: "Chart.granularityWeekly",
+  monthly: "Chart.granularityMonthly",
+};
+
+/** The ISO week (Monday to Sunday) of a date, as a number: days since 1970-01-01 are UTC day numbers, and day 4 was a Monday. */
+const isoWeek = (iso: string): number => Math.floor((dayNumber(iso) - 4) / 7);
+/** The calendar month of a date, "YYYY-MM". */
+const month = (iso: string): string => iso.slice(0, 7);
+
+/**
+ * The rows of the table for `range`, from the records in view (ascending by date): every record
+ * for 1M; the last published record of each ISO week (Mon–Sun) for 1Y; the last published record
+ * of each calendar month for 5Y and All. A period without records has no row; the latest record
+ * is always the last row. Rows stay oldest first.
+ */
+export function tableRows<T extends { readonly date: string }>(records: readonly T[], range: Range): T[] {
+  const granularity = GRANULARITY[range];
+  if (granularity === "daily") return [...records];
+  const period = granularity === "weekly" ? isoWeek : month;
+  const rows: T[] = [];
+  records.forEach((r, i) => {
+    const next = records[i + 1];
+    if (next === undefined || period(next.date) !== period(r.date)) rows.push(r);
+  });
+  return rows;
+}
+
+export interface TableCell {
+  /** The visible text. */
+  readonly text: string;
+  /** Text for assistive technology only, read instead of `text` (which is then hidden from it). */
+  readonly hiddenText?: string;
+}
+
+export interface ChartTableModel {
+  readonly caption: string;
+  readonly headers: readonly string[];
+  /** One entry per row, oldest first: date, rate, change and (when sources mix) source. */
+  readonly rows: readonly (readonly TableCell[])[];
+}
+
+/**
+ * The table of the records in view (non-empty, ascending) for `range`: its caption ("{pair},
+ * {period}: {granularity}. Source: {sources}."), the column headers and the cells. The Source
+ * column appears only when the rows mix sources. The first row's change is "—" with a hidden
+ * "no previous row".
+ */
+export function chartTable(
+  records: readonly { readonly date: string; readonly value: number; readonly source: SourceId }[],
+  range: Range,
+  pair: string,
+  lang: Locale,
+): ChartTableModel {
+  const rows = tableRows(records, range);
+  if (rows.length === 0) throw new RangeError("chartTable: no records");
+  const ids = [...new Set(rows.map((r) => r.source))];
+  const mixed = ids.length > 1;
+  const caption = t(lang, "Chart.tableCaption", {
+    pair,
+    period: t(lang, PERIOD_NAME[range]),
+    granularity: t(lang, GRANULARITY_KEY[GRANULARITY[range]]),
+    sources: formatList(
+      ids.map((id) => sourceById(id).label),
+      lang,
+    ),
+  });
+  const headers = [t(lang, "Chart.colDate"), t(lang, "Chart.colRate"), t(lang, "Chart.colChange")];
+  if (mixed) headers.push(t(lang, "Chart.colSource"));
+  return {
+    caption,
+    headers,
+    rows: rows.map((r, i) => {
+      const prev = rows[i - 1];
+      const pct = prev === undefined ? null : pctChange(prev.value, r.value);
+      const change: TableCell =
+        prev === undefined ? { text: "—", hiddenText: t(lang, "Chart.noPrevious") } : { text: pct === null ? "—" : formatPercent(pct, lang) };
+      const cells: TableCell[] = [{ text: formatRateDate(r.date, lang) }, { text: formatRate(r.value, lang) }, change];
+      if (mixed) cells.push({ text: sourceById(r.source).label });
+      return cells;
+    }),
+  };
+}

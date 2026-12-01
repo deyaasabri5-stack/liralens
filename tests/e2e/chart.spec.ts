@@ -14,6 +14,9 @@ const chart = (page: Page) => page.locator("[data-rate-chart]");
 const plot = (page: Page) => page.locator("[data-chart-plot]");
 const rangeCaption = (page: Page) => page.locator("[data-chart-range-caption]");
 const sourceCaption = (page: Page) => page.locator("[data-chart-source-caption]");
+const summary = (page: Page) => page.locator("[data-chart-summary]");
+const tableToggle = (page: Page) => page.locator("[data-chart-table-toggle]");
+const table = (page: Page) => page.locator("[data-chart-table] table");
 
 async function expectNoAxeViolations(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -125,6 +128,134 @@ test.describe("History Chart (fixture data)", () => {
     }
   }
 
+  // Story 2.2: the focusable, named plot, the text summary and "View as table".
+  for (const [lang, names, summaryStart, toggleName, caption1Y, headers] of [
+    [
+      "en",
+      { "1M": "past month", "1Y": "past year", "5Y": "past 5 years", All: "all data" },
+      /^USD\/TRY (rose|fell) from \d+\.\d{4} to 34\.7140 over the past year \([+−]\d+\.\d%\)\.$/,
+      "View as table",
+      "USD/TRY, past year: last rate of each week. Source: TCMB EVDS.",
+      ["Date", "Rate (TRY)", "Change"],
+    ],
+    [
+      "tr",
+      { "1M": "son bir ay", "1Y": "son bir yıl", "5Y": "son 5 yıl", All: "tüm veriler" },
+      /^USD\/TRY son bir yılda \d+,\d{4} seviyesinden 34,7140 seviyesine (yükseldi|düştü) \([+−]%\d+,\d\)\.$/,
+      "Tablo olarak göster",
+      "USD/TRY, son bir yıl: her haftanın son kuru. Kaynak: TCMB EVDS.",
+      ["Tarih", "Kur (TRY)", "Değişim"],
+    ],
+  ] as const) {
+    test(`/${lang}/currency/usd/: focusable named plot, summary and "View as table" per range`, async ({ page }) => {
+      await openChart(page, `/${lang}/currency/usd/`);
+      const pre = lang === "en" ? "USD/TRY history chart, " : "USD/TRY geçmiş grafiği, ";
+      await expect(plot(page)).toHaveAttribute("tabindex", "0");
+      await expect(plot(page)).toHaveAttribute("role", "img");
+      await expect(plot(page)).toHaveAttribute("aria-roledescription", lang === "en" ? "chart" : "grafik");
+      await expect(plot(page)).toHaveAttribute("aria-label", `${pre}${names["1Y"]}`);
+      const summaryId = await summary(page).getAttribute("id");
+      expect(summaryId).toBeTruthy();
+      await expect(plot(page)).toHaveAttribute("aria-describedby", summaryId ?? "");
+      await expect(summary(page)).toBeVisible();
+      await expect(summary(page)).toHaveText(summaryStart);
+      await expect(page.getByRole("img", { name: `${pre}${names["1Y"]}` })).toHaveAccessibleDescription(summaryStart);
+      // The plot takes keyboard focus.
+      await plot(page).focus();
+      await expect(plot(page)).toBeFocused();
+
+      const toggle = page.getByRole("button", { name: toggleName });
+      await expect(toggle).toBeVisible();
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      const box = await toggle.boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+      await expect(table(page)).toHaveCount(0);
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      await expect(page.locator(`#${await toggle.getAttribute("aria-controls")}`)).toBeVisible();
+      await expect(table(page).locator("caption")).toHaveText(caption1Y);
+      await expect(table(page).locator('th[scope="col"]')).toHaveText([...headers]);
+      const rows1Y = await table(page).locator("tbody tr").count();
+      expect(rows1Y).toBeGreaterThanOrEqual(52);
+      expect(rows1Y).toBeLessThanOrEqual(54);
+      await expect(table(page).locator('tbody tr th[scope="row"]')).toHaveCount(rows1Y);
+      await expect(table(page).locator("tbody tr").last().locator('th[scope="row"]')).toHaveText(lang === "en" ? "27 Nov 2026" : "27 Kasım 2026");
+      const firstChange = table(page).locator("tbody tr").first().locator("th, td").nth(2);
+      await expect(firstChange).toHaveText(`—${lang === "en" ? "no previous row" : "önceki satır yok"}`);
+      // "—" is for sight only; the hidden text is read instead and is not visually shown.
+      await expect(firstChange.locator('span[aria-hidden="true"]')).toHaveText("—");
+      const hiddenNote = firstChange.locator("span.rate-chart__hidden");
+      await expect(hiddenNote).toHaveText(lang === "en" ? "no previous row" : "önceki satır yok");
+      await expect(hiddenNote).not.toHaveAttribute("aria-hidden", /.*/);
+      expect(await hiddenNote.evaluate((el) => getComputedStyle(el).clipPath)).toBe("inset(50%)");
+
+      const counts: Record<string, number> = {};
+      for (const range of ["1M", "5Y", "All"] as const) {
+        await page.locator(`input[data-chart-range][value="${range}"]`).check();
+        await expect(chart(page)).toHaveAttribute("data-drawn-range", range);
+        await expect(plot(page)).toHaveAttribute("aria-label", `${pre}${names[range]}`);
+        await expect(table(page).locator("caption")).toContainText(names[range]);
+        counts[range] = await table(page).locator("tbody tr").count();
+      }
+      await expect(summary(page)).toContainText(lang === "en" ? "since 3 Jan 2005" : "3 Ocak 2005 tarihinden bu yana");
+      expect(counts["1M"]).toBeGreaterThanOrEqual(20);
+      expect(counts["1M"]).toBeLessThanOrEqual(24);
+      expect(counts["5Y"]).toBe(61);
+      expect(counts["All"]).toBeGreaterThan(260);
+
+      await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-expanded", "false");
+      await expect(table(page)).toHaveCount(0);
+      // A closed table is built from the current range when opened again.
+      await page.locator('input[data-chart-range][value="1M"]').check();
+      await expect(chart(page)).toHaveAttribute("data-drawn-range", "1M");
+      await toggle.click();
+      await expect(table(page).locator("tbody tr")).toHaveCount(counts["1M"] ?? -1);
+      // No export link of any kind.
+      await expect(page.getByRole("link", { name: /csv|download|indir/i })).toHaveCount(0);
+      await expect(page.locator("[data-rate-chart] a")).toHaveCount(0);
+    });
+
+    for (const scheme of ["light", "dark"] as const) {
+      test(`/${lang}/currency/usd/: no axe violations with the table open (${scheme})`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        await openChart(page, `/${lang}/currency/usd/`);
+        await tableToggle(page).click();
+        await expect(table(page)).toBeVisible();
+        await expectNoAxeViolations(page);
+      });
+    }
+  }
+
+  test("GBP 1M table: both sources in the caption and a Source column", async ({ page }) => {
+    await openChart(page, "/en/currency/gbp/");
+    await page.locator('input[data-chart-range][value="1M"]').check();
+    await expect(chart(page)).toHaveAttribute("data-drawn-range", "1M");
+    await tableToggle(page).click();
+    await expect(table(page).locator("caption")).toHaveText("GBP/TRY, past month: daily rates. Source: TCMB EVDS and ECB.");
+    await expect(table(page).locator('th[scope="col"]')).toHaveText(["Date", "Rate (TRY)", "Change", "Source"]);
+    await expect(table(page).locator("tbody tr").last().locator("th, td").nth(3)).toHaveText("ECB");
+  });
+
+  test("AZN (one Rate): one-rate summary and a one-row table", async ({ page }) => {
+    await openChart(page, "/en/currency/azn/");
+    await expect(summary(page)).toHaveText("AZN/TRY: one rate in this range, 20.4200 on 27 Nov 2026.");
+    await tableToggle(page).click();
+    await expect(table(page).locator("tbody tr")).toHaveCount(1);
+    await expect(table(page).locator("tbody tr").first().locator("th, td").nth(2)).toHaveText("—no previous row");
+  });
+
+  test("JOD All: 'since 1 Jun 2023' and monthly rows from June 2023", async ({ page }) => {
+    await openChart(page, "/en/currency/jod/");
+    await page.locator('input[data-chart-range][value="All"]').check();
+    await expect(chart(page)).toHaveAttribute("data-drawn-range", "All");
+    await expect(summary(page)).toContainText("since 1 Jun 2023");
+    await tableToggle(page).click();
+    await expect(table(page).locator("tbody tr").first().locator('th[scope="row"]')).toHaveText("30 Jun 2023");
+    await expect(table(page).locator("tbody tr")).toHaveCount(42);
+  });
+
   test("USD All starts 2005-01-03 with the new-lira caption, broken at the 2015 outage", async ({ page }) => {
     await openChart(page, "/en/currency/usd/");
     await expect(plot(page)).toHaveAttribute("data-segments", "1");
@@ -233,12 +364,17 @@ test.describe("History Chart (fixture data)", () => {
     test(`load failure (${name}): message and Try again, which retries and draws`, async ({ page }) => {
       await page.route("**/data/rates/USD.json", (route) => route.fulfill(fulfil));
       await page.goto(fx("/en/currency/usd/"));
+      // The build-time name (1Y), before any draw: the rates fetch never succeeds here.
+      await expect(plot(page)).toHaveAttribute("aria-label", "USD/TRY history chart, past year");
       await chart(page).scrollIntoViewIfNeeded();
       await expect(page.getByText("The chart couldn't load.")).toBeVisible();
       await expect(chart(page)).not.toHaveAttribute("aria-busy", "true");
       await expect(page.locator("[data-chart-skeleton]")).toBeHidden();
       await expect(plot(page).locator("svg")).toHaveCount(0);
       await expect(sourceCaption(page)).toBeHidden();
+      await expect(summary(page)).toBeHidden();
+      await expect(tableToggle(page)).toBeHidden();
+      await expect(page.locator("[data-chart-table]")).toBeHidden();
       // The rest of the page is unaffected.
       await expect(page.locator("[data-rate-header] .rate-header__value")).toHaveText("34.7140");
 
@@ -279,6 +415,20 @@ test.describe("History Chart (fixture data)", () => {
   });
 
   for (const path of ["/en/currency/usd/", "/tr/currency/usd/"]) {
+    test(`${path} has no sideways scroll at 320px with the table open`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openChart(page, path);
+      await page.locator('input[data-chart-range][value="1M"]').check();
+      await expect(chart(page)).toHaveAttribute("data-drawn-range", "1M");
+      await tableToggle(page).click();
+      await expect(table(page)).toBeVisible();
+      const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+    });
+
     test(`${path} has no sideways scroll at 320px with the chart drawn, and redraws on resize`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 });
       await openChart(page, path);
@@ -320,6 +470,7 @@ test.describe("History Chart (real build, no rates yet)", () => {
     await page.goto("/en/currency/usd/");
     await expect(page.locator("[data-no-data]")).toBeVisible();
     await expect(chart(page)).toHaveCount(0);
+    await expect(page.locator("[data-chart-summary], [data-chart-table], [data-chart-table-toggle]")).toHaveCount(0);
     expect(requests).toEqual([]);
   });
 });

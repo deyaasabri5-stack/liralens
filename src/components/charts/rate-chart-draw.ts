@@ -5,7 +5,9 @@
  * page's initial JS.
  *
  * - `loadRates` fetches one pair's `/data/rates/{CODE}.json` and validates it against `RatesFile`.
- * - `renderChart` draws one line for a range: published Rate Dates only, broken at outages.
+ * - `renderChart` draws one line for a range: published Rate Dates only, broken at outages. It also
+ *   returns the plot's accessible name, the text summary and a builder of the "View as table"
+ *   `<table>` (Story 2.2), all from the same records in view.
  *
  * Colors and sizes come from tokens.css through CSS: the line is `currentColor`, coloured by
  * `.rate-chart__line { color: var(--color-chart-line) }`; the plot's block size, margins and
@@ -28,6 +30,8 @@ import {
   type ChartCaptions,
   type Range,
 } from "./range";
+import { chartName, chartSummary } from "./summary";
+import { chartTable } from "./table";
 
 /**
  * Fetches and validates the pair's history. Throws on a network error, a non-OK status, invalid
@@ -55,6 +59,57 @@ export interface DrawnChart {
   readonly start: string;
   readonly end: string;
   readonly segments: number;
+  /** The focusable plot's accessible name ("USD/TRY history chart, past year"). */
+  readonly name: string;
+  /** The text summary below the chart. */
+  readonly summary: string;
+  /** Builds the "View as table" `<table>` of the records in view (not attached). */
+  readonly table: () => HTMLTableElement;
+}
+
+/**
+ * The `<table>` of `model`, built with DOM APIs only (`textContent`, never markup from data). Each
+ * row's first cell (the date) is a `<th scope="row">`. A cell with hidden text shows its visible
+ * text to sight only and reads the hidden text instead.
+ */
+export function buildTable(doc: Document, model: ReturnType<typeof chartTable>): HTMLTableElement {
+  const table = doc.createElement("table");
+  table.className = "rate-chart__table";
+  const caption = doc.createElement("caption");
+  caption.textContent = model.caption;
+  const head = doc.createElement("thead");
+  const headRow = doc.createElement("tr");
+  for (const label of model.headers) {
+    const th = doc.createElement("th");
+    th.scope = "col";
+    th.textContent = label;
+    headRow.append(th);
+  }
+  head.append(headRow);
+  const body = doc.createElement("tbody");
+  for (const cells of model.rows) {
+    const tr = doc.createElement("tr");
+    cells.forEach((cell, i) => {
+      // The date names its row: a row header, so each Rate and change is read with its date.
+      const td: HTMLTableCellElement = i === 0 ? doc.createElement("th") : doc.createElement("td");
+      if (i === 0) td.scope = "row";
+      if (cell.hiddenText === undefined) {
+        td.textContent = cell.text;
+      } else {
+        const shown = doc.createElement("span");
+        shown.setAttribute("aria-hidden", "true");
+        shown.textContent = cell.text;
+        const hidden = doc.createElement("span");
+        hidden.className = "rate-chart__hidden";
+        hidden.textContent = cell.hiddenText;
+        td.append(shown, hidden);
+      }
+      tr.append(td);
+    });
+    body.append(tr);
+  }
+  table.append(caption, head, body);
+  return table;
 }
 
 /**
@@ -106,8 +161,8 @@ export function renderChart(container: HTMLElement, records: readonly Rate[], ra
       Plot.gridY({ className: "rate-chart__grid", stroke: "currentColor", strokeOpacity: 1 }),
       Plot.axisY({ tickFormat: (v: number) => formatRate(v, lang), tickSize: 0, label: null }),
       Plot.axisX({ ticks, tickFormat: (d: Date) => tickLabel(utcDateToIso(d), unit, lang), label: null }),
-      // The line itself is visual only (a generic <g> may not carry Plot's aria-label); the text
-      // summary and table arrive in Story 2.2.
+      // The line itself is visual only (a generic <g> may not carry Plot's aria-label); the plot
+      // container is the named, focusable chart, described by the text summary (Story 2.2).
       Plot.lineY(data, { x: "x", y: "y", z: "z", stroke: "currentColor", className: "rate-chart__line", ariaHidden: "true" }),
       Plot.dot(lone, { x: "x", y: "y", r: fontSize / 4, fill: "currentColor", stroke: null, className: "rate-chart__line", ariaHidden: "true" }),
     ],
@@ -122,5 +177,8 @@ export function renderChart(container: HTMLElement, records: readonly Rate[], ra
     start: view.start,
     end: view.end,
     segments: segments.length,
+    name: chartName(pair, range, lang),
+    summary: chartSummary(view.records, range, view.startsAtEarliest, pair, lang),
+    table: () => buildTable(container.ownerDocument, chartTable(view.records, range, pair, lang)),
   };
 }

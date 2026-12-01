@@ -1,0 +1,70 @@
+/**
+ * Pure text builders of the History Chart (Story 2.2, UX-DR23): the focusable plot's accessible
+ * name and the text summary below it. No Plot and no DOM, so they are unit-tested directly
+ * (tests/unit/chart-summary.test.ts). In the browser only the lazy draw module imports them; the
+ * Astro frame uses `chartName` at build time for the 1Y name in the markup.
+ *
+ * The change is always `pctChange` (src/lib/analytics/change.ts, AD-5); numbers and dates go
+ * through src/i18n/format.ts only. Neutral verbs ("rose", "fell"), never hype.
+ */
+import type { Locale } from "../../../site.config";
+import { formatPercent, formatRate, formatRateDate } from "../../i18n/format";
+import { t, type MessageKey } from "../../i18n/t";
+import { pctChange } from "../../lib/analytics/change";
+import type { Range } from "./range";
+
+/** The range as a name: "past month", "past year", "past 5 years", "all data". */
+export const PERIOD_NAME: Readonly<Record<Range, MessageKey>> = {
+  "1M": "Chart.period1M",
+  "1Y": "Chart.period1Y",
+  "5Y": "Chart.period5Y",
+  All: "Chart.periodAll",
+};
+
+/** The range inside a sentence: "over the past month" / "son bir ayda" (All always uses "since"). */
+const PERIOD_PHRASE: Readonly<Record<Exclude<Range, "All">, MessageKey>> = {
+  "1M": "Chart.over1M",
+  "1Y": "Chart.over1Y",
+  "5Y": "Chart.over5Y",
+};
+
+/** The plot's accessible name: "USD/TRY history chart, past year". */
+export function chartName(pair: string, range: Range, lang: Locale): string {
+  return t(lang, "Chart.name", { pair, period: t(lang, PERIOD_NAME[range]) });
+}
+
+/**
+ * The text summary of the records in view (`records` non-empty, ascending), e.g. "USD/TRY rose from
+ * 32.1000 to 34.8200 over the past year (+8.5%)." With one record it states that Rate and its Rate
+ * Date (no division). The period reads "since {first date}" for All or when the window starts at
+ * the pair's earliest Rate.
+ *
+ * Direction comes from `pctChange(first, last)`: rose above 0, fell below 0, unchanged only at
+ * exactly 0. When `pctChange` is null (a value it cannot divide by), the sentence drops the percent
+ * and the direction is read from the two values themselves.
+ */
+export function chartSummary(
+  records: readonly { readonly date: string; readonly value: number }[],
+  range: Range,
+  startsAtEarliest: boolean,
+  pair: string,
+  lang: Locale,
+): string {
+  const first = records[0];
+  const last = records.at(-1);
+  if (first === undefined || last === undefined) throw new RangeError("chartSummary: no records");
+  if (records.length === 1) {
+    return t(lang, "Chart.summaryOne", { pair, value: formatRate(last.value, lang), date: formatRateDate(last.date, lang) });
+  }
+  const period =
+    range === "All" || startsAtEarliest
+      ? t(lang, "Chart.since", { date: formatRateDate(first.date, lang) })
+      : t(lang, PERIOD_PHRASE[range]);
+  const pct = pctChange(first.value, last.value);
+  const sign = pct !== null ? Math.sign(pct) : Math.sign(last.value - first.value);
+  const vars = { pair, period, first: formatRate(first.value, lang), last: formatRate(last.value, lang) };
+  if (Number.isNaN(sign)) throw new RangeError("chartSummary: a Rate is not a finite number");
+  if (sign === 0) return t(lang, "Chart.summaryUnchanged", vars);
+  if (pct === null) return t(lang, sign > 0 ? "Chart.summaryRoseNoPct" : "Chart.summaryFellNoPct", vars);
+  return t(lang, sign > 0 ? "Chart.summaryRose" : "Chart.summaryFell", { ...vars, pct: formatPercent(pct, lang) });
+}
