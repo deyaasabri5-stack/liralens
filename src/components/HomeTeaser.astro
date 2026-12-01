@@ -21,7 +21,7 @@ const label = t(lang, teaser.variant === "latest" ? "Home.latestEvent" : "Home.c
 <a class:list={["home-teaser", `home-teaser--${teaser.variant}`]} href={teaser.href} data-teaser={teaser.variant}>
   <span class="home-teaser__body">
     <span class="home-teaser__label">{label}</span>
-    <span class="home-teaser__title">{teaser.title}</span>
+    <span class="home-teaser__title" lang={teaser.titleLang}>{teaser.title}</span>
     <span class="home-teaser__caption">{formatRateDate(teaser.date, lang)} · {teaser.sourceLabel}</span>
   </span>
   <Icon name="chevron" class="home-teaser__chevron" />

@@ -13,6 +13,7 @@ import RateHeader from "../../components/RateHeader.astro";
 import StaleBanner from "../../components/StaleBanner.astro";
 import { enabledLocales } from "../../i18n/locales";
 import { t } from "../../i18n/t";
+import { getPublishedEvents } from "../../lib/content/events";
 import { DEFAULT_CONVERTER_PAIR, HOME_RATE_CODE, supportedCurrencies } from "../../lib/currencies";
 import { loadSiteData } from "../../lib/data/load";
 import { inlineSlice } from "../../lib/data/slice";
@@ -38,7 +39,8 @@ const header = Object.hasOwn(data.latest, headerPair) ? data.latest[headerPair] 
 // The Stale banner judges the Rate header's pair plus the Converter's pair (at build, the default
 // pair's non-TRY sides); in the browser it follows the Converter.
 const defaultPairs = [DEFAULT_CONVERTER_PAIR.from, DEFAULT_CONVERTER_PAIR.to].filter((c) => c !== "TRY").map((c) => `${c}/TRY`);
-const teasers = homeTeasers(lang);
+// The "Latest event" teaser (Story 2.11): the published Event with the latest Rate Date, if any.
+const teasers = homeTeasers(lang, await getPublishedEvents(lang));
 const sectionLinks = homeSectionLinks(lang);
 ---
 

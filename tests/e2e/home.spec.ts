@@ -20,6 +20,9 @@ const SPACE_5 = 24;
 
 const H1: Record<string, string> = { tr: "Liranın bugünü", en: "The lira today" };
 
+/** The fixture Event with the latest Rate Date (tests/fixtures/site-events/events): the Home teaser. */
+const LATEST = "2025-03-fixture-other";
+
 const home = (page: Page) => page.locator("main .home");
 const header = (page: Page) => page.locator("[data-rate-header]");
 const converter = (page: Page) => page.locator("[data-converter]");
@@ -44,18 +47,18 @@ async function gap(page: Page, a: string, b: string): Promise<number> {
 }
 
 test.describe("Home (fixture data)", () => {
-  test("EN: h1, Rate header linking to the USD page, Converter USD→TRY, no banner; nothing else", async ({ page }) => {
+  test("EN: h1, Rate header linking to the USD page, Converter USD→TRY, the Latest event teaser, no banner", async ({ page }) => {
     await openAt(page, MONDAY_MORNING, "/en/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("The lira today");
     await expect(banner(page)).toHaveCount(0);
 
-    // Order inside main: h1 → Stale banner → Rate header → Converter.
+    // Order inside main: h1 → Stale banner → Rate header → Converter → teasers (Story 2.11).
     const order = await home(page).evaluate((el) =>
       [...el.children]
         .filter((c) => !c.matches("script"))
         .map((c) => (c.matches("h1") ? "h1" : (c.getAttribute("class") ?? c.tagName).split(" ")[0])),
     );
-    expect(order).toEqual(["h1", "stale", "rate-header", "converter"]);
+    expect(order).toEqual(["h1", "stale", "rate-header", "converter", "home-teasers"]);
 
     const link = header(page).getByRole("link");
     await expect(link).toHaveCount(1);
@@ -76,9 +79,53 @@ test.describe("Home (fixture data)", () => {
     expect(chevron!.x).toBeGreaterThan(value!.x + value!.width);
 
     await expect(page.locator("[data-result]")).toHaveText("1.00 USD = 34.71 TRY");
-    // No teasers and no section links until their content exists: no card, wrapper or heading.
-    await expect(page.locator("[data-home-teasers], .home-teaser, [data-home-links]")).toHaveCount(0);
+    // One "Latest event" teaser (Story 2.11); no section links until their pages exist; no heading.
+    await expect(page.locator(".home-teaser")).toHaveCount(1);
+    await expect(page.locator("[data-home-links]")).toHaveCount(0);
     await expect(page.locator("main h2")).toHaveText(["Converter"]);
+  });
+
+  // Story 2.11: the "Latest event" teaser is the fixture Event with the latest Rate Date.
+  for (const c of [
+    {
+      lang: "en",
+      label: "Latest event",
+      caption: "24 Mar 2025 · Fixture Central Bank",
+      title: "Fixture: a statement on the foreign exchange market",
+    },
+    {
+      lang: "tr",
+      label: "Son olay",
+      caption: "24 Mart 2025 · Fixture Central Bank",
+      title: "Test verisi: Döviz piyasasına ilişkin bir açıklama",
+    },
+  ] as const) {
+    test(`/${c.lang}/: the Latest event teaser opens the USD page on that Event (panel), axe`, async ({ page }) => {
+      await openAt(page, MONDAY_MORNING, `/${c.lang}/`);
+      const teaser = page.locator(".home-teaser");
+      await expect(teaser).toHaveCount(1);
+      await expect(teaser).toHaveAttribute("data-teaser", "latest");
+      await expect(teaser).toHaveAttribute("href", `/${c.lang}/currency/usd/?event=${LATEST}`);
+      await expect(teaser.locator(".home-teaser__label")).toHaveText(c.label);
+      await expect(teaser.locator(".home-teaser__title")).toHaveText(c.title);
+      await expect(teaser.locator(".home-teaser__caption")).toHaveText(c.caption);
+      await expectNoAxeViolations(page);
+
+      await teaser.click();
+      const region = page.getByRole("region", { name: c.title });
+      await expect(region).toBeVisible();
+      await expect(region.getByRole("heading", { level: 2, name: c.title })).toBeFocused();
+      await expect(page).toHaveURL(fx(`/${c.lang}/events/${LATEST}/`));
+    });
+  }
+
+  test("the Latest event teaser opens the sheet on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    await openAt(page, MONDAY_MORNING, "/en/");
+    await page.locator(".home-teaser").click();
+    const title = "Fixture: a statement on the foreign exchange market";
+    await expect(page.getByRole("dialog", { name: title })).toBeVisible();
+    await expect(page).toHaveURL(fx(`/en/events/${LATEST}/`));
   });
 
   test("TR: Turkish h1 and formats", async ({ page }) => {

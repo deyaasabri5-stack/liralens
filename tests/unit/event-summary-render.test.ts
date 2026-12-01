@@ -93,7 +93,8 @@ describe("EventSummary.astro", () => {
     const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ selector: m[1]!.trim(), body: m[2]! }));
     // Story 2.7: the Event Markers and the "Events in this range" dot use the event colour by design.
     // Story 2.10: the phone Event sheet's 4px top accent (it drops the summary's own rule inside it).
-    const exempt = (selector: string) => /^\.rate-chart__marker\b|^\.events-in-range__dot$/.test(selector);
+    // Story 2.11: the Events list row dot.
+    const exempt = (selector: string) => /^\.rate-chart__marker\b|^\.events-in-range__dot$|^\.events-list__dot$/.test(selector);
     const sheet = rules.filter((r) => r.selector === ".event-sheet" && r.body.includes("--color-event"));
     expect(sheet).toHaveLength(1);
     expect(sheet[0]!.body).toMatch(/border-block-start:\s*4px solid var\(--color-event\)/);

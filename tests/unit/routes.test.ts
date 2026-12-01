@@ -6,6 +6,7 @@ import {
   currencyPath,
   currencyPathPrefix,
   eventPath,
+  eventsPath,
   homePath,
   homeSectionLinks,
   pathLocale,
@@ -23,6 +24,21 @@ describe("routes", () => {
       expect(() => eventPath("en", bad)).toThrow(/not a kebab-case Event id/);
     }
     expect(() => eventPath("ar" as Locale, "x")).toThrow();
+  });
+
+  it("builds the Events list path with its filters (Story 2.11)", () => {
+    expect(eventsPath("en")).toBe("/en/events/");
+    expect(eventsPath("tr", {})).toBe("/tr/events/");
+    expect(eventsPath("en", { type: "tcmb-decision" })).toBe("/en/events/?type=tcmb-decision");
+    expect(eventsPath("en", { pair: "usd" })).toBe("/en/events/?pair=usd");
+    expect(eventsPath("en", { pair: "EUR" })).toBe("/en/events/?pair=eur");
+    // Type first, then pair, whatever the object order.
+    expect(eventsPath("tr", { pair: "gbp", type: "other" })).toBe("/tr/events/?type=other&pair=gbp");
+    expect(eventsPath("en", { type: undefined, pair: undefined })).toBe("/en/events/");
+    expect(() => eventsPath("en", { type: "foo" as never })).toThrow(/not an Event type/);
+    expect(() => eventsPath("en", { pair: "xyz" })).toThrow(/not a registry currency code/);
+    expect(() => eventsPath("en", { pair: "try" })).toThrow(/not a registry currency code/);
+    expect(() => eventsPath("ar" as Locale)).toThrow();
   });
 
   it("builds the published history path of a pair (Story 2.1)", () => {
@@ -148,8 +164,8 @@ describe("Home helpers (Story 1.17)", () => {
     expect(() => homeSectionLinks("ar" as Locale)).toThrow();
   });
 
-  it("homeTeasers is empty until Epics 2 and 4 supply events", () => {
-    expect(homeTeasers("tr")).toEqual([]);
-    expect(homeTeasers("en")).toEqual([]);
+  it("homeTeasers is empty with no published Event (Story 2.11)", () => {
+    expect(homeTeasers("tr", [])).toEqual([]);
+    expect(homeTeasers("en", [])).toEqual([]);
   });
 });

@@ -8,6 +8,7 @@ import type { Locale } from "../../site.config";
 import type { MessageKey } from "../i18n/t";
 import { assertEnabledLocale, isEnabledLocale } from "../i18n/locales";
 import { byCode } from "./currencies";
+import { EVENT_TYPES, type EventTypeName } from "./content/event-types";
 
 /** Reserved currency-page slug for the Lira Basket. */
 export const BASKET_SLUG = "basket";
@@ -64,6 +65,38 @@ export function eventPath(lang: Locale, id: string): string {
   const locale = assertEnabledLocale(lang);
   if (!EVENT_ID.test(id)) throw new Error(`eventPath: ${JSON.stringify(id)} is not a kebab-case Event id`);
   return `/${locale}/events/${id}/`;
+}
+
+/** The filters of the Events list (Story 2.11). */
+export interface EventsFilters {
+  /** An Event type, verbatim (`tcmb-decision`). */
+  readonly type?: EventTypeName;
+  /** A registry currency code (case-insensitive); written lowercase (`usd`). */
+  readonly pair?: string;
+}
+
+/**
+ * `/{lang}/events/`: the Events list (Story 2.11). With filters: `?type=…&pair=…`, only the keys that
+ * are set, type first; the type verbatim and the pair as the lowercase currency code. Throws for an
+ * unknown type or currency code (and for a disabled locale).
+ */
+export function eventsPath(lang: Locale, filters: EventsFilters = {}): string {
+  const path = `/${assertEnabledLocale(lang)}/events/`;
+  const params: string[] = [];
+  if (filters.type !== undefined) {
+    if (!(EVENT_TYPES as readonly string[]).includes(filters.type)) {
+      throw new Error(`eventsPath: ${JSON.stringify(filters.type)} is not an Event type`);
+    }
+    params.push(`type=${filters.type}`);
+  }
+  if (filters.pair !== undefined) {
+    const currency = byCode(filters.pair);
+    if (!currency || currency.code === "TRY") {
+      throw new Error(`eventsPath: ${JSON.stringify(filters.pair)} is not a registry currency code other than TRY`);
+    }
+    params.push(`pair=${currency.code.toLowerCase()}`);
+  }
+  return params.length === 0 ? path : `${path}?${params.join("&")}`;
 }
 
 /** `/{lang}/currency/`: every Currency page's address starts with this (for nav matching). */

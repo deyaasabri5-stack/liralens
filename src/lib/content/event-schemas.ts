@@ -8,13 +8,14 @@ import { z } from "astro/zod";
 import { LOCALES } from "../../i18n/locales.ts";
 import { byCode } from "../currencies.ts";
 import { IsoDate } from "../data/schemas.ts";
+import { EVENT_TYPES } from "./event-types.ts";
 
 export const EVENT_LANGS: readonly string[] = LOCALES.map((l) => l.code);
 
 /** A kebab-case English Event id, e.g. `2018-08-currency-crisis`. Source ids use the same shape. */
 export const KEBAB_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-export const EVENT_TYPES = ["tcmb-decision", "cpi-release", "crisis", "large-move", "other"] as const;
+export { EVENT_TYPES };
 export const EVENT_SCOPES = ["lira-wide", "pairs"] as const;
 export const SOURCE_KINDS = ["official", "news", "data"] as const;
 

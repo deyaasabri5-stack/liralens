@@ -1768,6 +1768,149 @@ body {
   display: none;
 }
 
+/* ---------- Events list (Story 2.11): filters, count and one link per Event, newest first ---------- */
+
+.events-none {
+  color: var(--color-text-secondary);
+}
+
+.events-list > * {
+  margin-block: 0;
+}
+
+.events-list > * + * {
+  margin-block-start: var(--space-4);
+}
+
+.events-list__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-4);
+}
+
+.events-list__field {
+  display: flex;
+  flex: 1 1 12em;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.events-list__label {
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+}
+
+.events-list__select {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.events-list__apply {
+  flex: none;
+}
+
+.events-list__count {
+  color: var(--color-text-secondary);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
+}
+
+.events-list__clear {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+}
+
+.events-list__list {
+  display: flex;
+  flex-direction: column;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.events-list__item {
+  border-block-end: 1px solid var(--color-border);
+}
+
+.events-list__link {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  color: var(--color-text-primary);
+  text-decoration-line: none;
+}
+
+.events-list__link:hover .events-list__title {
+  text-decoration-line: underline;
+}
+
+/* A leading 12px amber dot (decorative; the row's text names the Event and says "Cause unclear").
+   Drawn as a border so it keeps a system color in forced-colors mode. Cause unclear: a hollow ring. */
+.events-list__dot {
+  box-sizing: border-box;
+  flex: none;
+  inline-size: var(--space-3);
+  block-size: var(--space-3);
+  border: calc(var(--space-3) / 2) solid var(--color-event);
+  border-radius: var(--radius-full);
+}
+
+.events-list__dot--unclear {
+  border-width: 2px;
+  background-color: var(--color-surface);
+}
+
+.events-list__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.events-list__meta {
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-line-height);
+}
+
+.events-list__chevron {
+  flex: none;
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  color: var(--color-text-secondary);
+}
+
+.events-list [hidden] {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .events-list__dot {
+    forced-color-adjust: none;
+    border-color: LinkText;
+  }
+
+  .events-list__dot--unclear {
+    background-color: Canvas;
+  }
+}
+
 /* ---------- Chart with Events (Story 2.10): the chart and the Event panel side by side from 768px ---------- */
 
 @media (min-width: 768px) {

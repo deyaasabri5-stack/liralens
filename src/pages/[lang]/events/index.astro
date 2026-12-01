@@ -1,0 +1,143 @@
+---
+// The Events list (Story 2.11, FR-37, UX-DR64/79/82/83): every published Event (review-gated,
+// src/lib/content/events.ts), newest first by Rate Date, then date, then id. Each row is one link to
+// the Event page: an amber dot (a hollow ring for a cause-unclear Event), the date, the type label
+// (plus "Cause unclear"), the title and a chevron that mirrors in RTL.
+// Above the list a GET form filters by type and currency: without JS it submits to the shareable
+// filtered address (static hosting shows the full list there); with JS the controller
+// (src/lib/events-list-controller.ts) filters the rows from the address on load and on change, keeps
+// the address in step with replaceState and announces the count in a polite live region.
+// With no published Event the page is the h1 and one sentence (no form, count or list), and stays
+// out of search (noindex) as a thin page.
+import type { GetStaticPaths } from "astro";
+import Base from "../../../layouts/Base.astro";
+import Icon from "../../../components/Icon.astro";
+import { formatRateDate } from "../../../i18n/format";
+import { enabledLocales } from "../../../i18n/locales";
+import { t } from "../../../i18n/t";
+import { EVENT_TYPE_KEY } from "../../../lib/content/event-slice";
+import { EVENT_TYPES } from "../../../lib/content/event-types";
+import { getPublishedEvents } from "../../../lib/content/events";
+import { compareEventsNewestFirst } from "../../../lib/events-filter";
+import { launchCurrencies } from "../../../lib/currencies";
+import { eventPath, eventsPath } from "../../../lib/routes";
+import type { Locale } from "../../../../site.config";
+
+export const getStaticPaths = (() =>
+  enabledLocales().map(({ code }) => ({ params: { lang: code }, props: { lang: code } }))) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+
+const rows = (await getPublishedEvents(lang))
+  .slice()
+  .sort(compareEventsNewestFirst)
+  .map((e) => ({
+    id: e.id,
+    href: eventPath(lang, e.id),
+    type: e.meta.type,
+    pairs: e.meta.scope === "lira-wide" ? "*" : (e.meta.pairs ?? []).join(" "),
+    causeUnclear: e.meta.causeUnclear,
+    date: formatRateDate(e.meta.date, lang),
+    typeLabel: t(lang, EVENT_TYPE_KEY[e.meta.type]),
+    title: e.resolved.value.title,
+    // The title's language when it falls back to another one.
+    titleLang: e.resolved.shownLang !== lang ? e.resolved.shownLang : undefined,
+  }));
+
+const typeOptions = EVENT_TYPES.map((type) => ({ value: type, label: t(lang, EVENT_TYPE_KEY[type]) }));
+const pairOptions = launchCurrencies().map((c) => ({ value: c.code.toLowerCase(), label: `${c.code}/TRY` }));
+const countText = (n: number) => (n === 1 ? t(lang, "Events.countOne") : t(lang, "Events.countOther", { count: n }));
+---
+
+<Base lang={lang} pageTitle={t(lang, "Events.title")} description={t(lang, "Seo.eventsDescription")} noindex={rows.length === 0}>
+  <h1>{t(lang, "Events.title")}</h1>
+  {
+    rows.length === 0 ? (
+      <p class="events-none" data-events-none>
+        {t(lang, "Events.none")}
+      </p>
+    ) : (
+      <div
+        class="events-list"
+        data-events-list
+        data-lang={lang}
+        data-count-one={t(lang, "Events.countOne")}
+        data-count-other={t(lang, "Events.countOther", { count: "{count}" })}
+        data-no-match={t(lang, "Events.noMatch")}
+      >
+        <form class="events-list__filters" method="get" action={eventsPath(lang)} data-events-form>
+          <div class="events-list__field">
+            <label class="events-list__label" for="events-type">
+              {t(lang, "Events.filterType")}
+            </label>
+            <select class="events-list__select" id="events-type" name="type" data-events-type>
+              <option value="">{t(lang, "Events.allTypes")}</option>
+              {typeOptions.map((o) => (
+                <option value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </div>
+          <div class="events-list__field">
+            <label class="events-list__label" for="events-pair">
+              {t(lang, "Events.filterPair")}
+            </label>
+            <select class="events-list__select" id="events-pair" name="pair" data-events-pair>
+              <option value="">{t(lang, "Events.allPairs")}</option>
+              {pairOptions.map((o) => (
+                <option value={o.value}>{o.label}</option>
+              ))}
+            </select>
+          </div>
+          <button class="button-secondary events-list__apply" type="submit">
+            {t(lang, "Events.apply")}
+          </button>
+        </form>
+        <p class="events-list__count" data-events-count>
+          {countText(rows.length)}
+        </p>
+        <p class="events-list__empty" data-events-empty hidden>
+          <a class="events-list__clear" href={eventsPath(lang)} data-events-clear>
+            {t(lang, "Events.clear")}
+          </a>
+        </p>
+        <ul class="events-list__list">
+          {rows.map((row) => (
+            <li class="events-list__item" data-events-row data-event-id={row.id} data-type={row.type} data-pairs={row.pairs}>
+              <a class="events-list__link" href={row.href}>
+                <span class:list={["events-list__dot", { "events-list__dot--unclear": row.causeUnclear }]} aria-hidden="true" />
+                <span class="events-list__text">
+                  <span class="events-list__meta">
+                    <span class="events-list__date">{row.date}</span>
+                    {" · "}
+                    <span class="events-list__type">{row.typeLabel}</span>
+                    {row.causeUnclear && (
+                      <>
+                        {" · "}
+                        <span class="events-list__unclear">{t(lang, "Events.causeUnclear")}</span>
+                      </>
+                    )}
+                  </span>
+                  {" "}
+                  <span class="events-list__title" lang={row.titleLang}>
+                    {row.title}
+                  </span>
+                </span>
+                <Icon name="chevron" class="events-list__chevron" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    )
+  }
+</Base>
+
+<script>
+  import { setUpEventsLists } from "../../../lib/events-list-controller";
+
+  setUpEventsLists(document);
+</script>
