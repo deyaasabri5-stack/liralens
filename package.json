@@ -18,6 +18,7 @@
     "probe:evds": "node pipeline/scripts/probe-evds.ts",
     "pipeline": "node pipeline/run.ts",
     "check:freshness": "node pipeline/check-freshness.ts",
+    "markers:check": "node scripts/markers-check.ts",
     "deploy": "wrangler deploy"
   },
   "dependencies": {

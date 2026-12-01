@@ -1,0 +1,5 @@
+[
+  { "pair": "USD/TRY", "date": "2018-08-10", "pctChange": 14.1234 },
+  { "pair": "USD/TRY", "date": "2019-03-08", "pctChange": -3.5 },
+  { "pair": "EUR/TRY", "date": "2019-03-08", "pctChange": -3.25 }
+]

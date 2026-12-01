@@ -1,0 +1,44 @@
+# Anchor Event (Story 2.12). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+type: crisis
+scope: lira-wide
+date: "2018-08-10"
+rateDate: "2018-08-10"
+causeUnclear: false
+sources:
+  - id: tcmb-press-release
+    kind: official
+    title: "Press Release on Financial Markets (2018-31)"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Announcements/Press+Releases/2018/ANO2018-31"
+    accessed: "2026-12-01"
+  - id: tcmb-press-release-tr
+    kind: official
+    title: "Finansal Piyasalara İlişkin Basın Duyurusu (2018-31)"
+    outlet: "Türkiye Cumhuriyet Merkez Bankası"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Duyurular/Basin/2018/DUY2018-31"
+    accessed: "2026-12-01"
+  - id: us-proclamation
+    kind: official
+    title: "Proclamation 9772—Adjusting Imports of Steel Into the United States"
+    outlet: "U.S. Government Publishing Office (Daily Compilation of Presidential Documents)"
+    url: "https://www.govinfo.gov/content/pkg/DCPD-201800531/html/DCPD-201800531.htm"
+    accessed: "2026-12-01"
+  - id: ucsb-tweet
+    kind: data
+    title: "Tweets of August 10, 2018"
+    outlet: "The American Presidency Project, UC Santa Barbara"
+    url: "https://www.presidency.ucsb.edu/documents/tweets-august-10-2018"
+    accessed: "2026-12-01"
+  - id: ap-news
+    kind: news
+    title: "Turkey shaken by financial fears, Trump rattles it further"
+    outlet: "Associated Press (via WJLA)"
+    url: "https://wjla.com/news/nation-world/turkey-shaken-by-financial-fears-trump-rattles-it-further"
+    accessed: "2026-12-01"
+  - id: al-jazeera
+    kind: news
+    title: "Erdogan says Turkey economy under attack as Trump doubles tariffs"
+    outlet: "Al Jazeera"
+    url: "https://www.aljazeera.com/news/2018/08/erdogan-warns-campaign-turkey-lira-plummets-180810100110756.html"
+    accessed: "2026-12-01"

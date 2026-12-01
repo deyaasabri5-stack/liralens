@@ -4,8 +4,8 @@ factChecked: false
 languageReviewed: false
 ---
 
-On 22 June 2023 the Monetary Policy Committee of the Central Bank of the Republic of Türkiye raised the one-week repo auction rate from 8.5% to 15% ([TCMB press release](#src-tcmb-press-release)). It was the first increase since March 2021 and the first decision under the new governor, Hafize Gaye Erkan.
+On 22 June 2023 the Monetary Policy Committee of the Central Bank of the Republic of Türkiye raised the policy rate (the main interest rate the central bank sets, its one-week repo auction rate) from 8.5% to 15% ([TCMB press release](#src-tcmb-press-release)). The bank said it was starting monetary tightening and would strengthen it in a timely and gradual way as needed ([TCMB press release](#src-tcmb-press-release)). It was the first increase since March 2021, made after the re-elected President Erdoğan appointed Mehmet Şimşek as finance minister ([CNBC](#src-cnbc)). It was also the first meeting under governor Hafize Gaye Erkan ([The National](#src-the-national)).
 
-The increase was smaller than many economists had expected. Reports at the time put the median forecast in a market survey at about 20% ([The National](#src-the-national)). The lira weakened against the US dollar after the announcement.
+The increase was smaller than expected: the median estimate in a Bloomberg survey was 20% ([The National](#src-the-national)). By 14:35 Istanbul time the lira had weakened 2.6% to 24.20 per US dollar, a record low ([The National](#src-the-national)).
 
-Why it moved the lira: the decision marked a return to tighter monetary policy, but a smaller step than expected did not ease the pressure on the currency.
+Why it moved the lira: the decision began a return to tighter policy, but the step was smaller than expected and the lira kept weakening.

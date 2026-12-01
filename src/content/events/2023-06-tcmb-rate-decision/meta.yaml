@@ -1,5 +1,5 @@
-# Seed Event (Story 2.4). Agent-written: both texts stay factChecked: false and
-# languageReviewed: false until a human fact-checks and reviews them (Story 2.12).
+# Anchor Event (Story 2.12) — post-2023 policy shift. Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
 type: tcmb-decision
 scope: lira-wide
 date: "2023-06-22"
@@ -24,4 +24,10 @@ sources:
     title: "Central Bank of Turkey raises interest rates to 15%, reversing monetary policy"
     outlet: "The National"
     url: "https://www.thenationalnews.com/business/economy/2023/06/22/central-bank-of-turkey-raises-interest-rates-to-15-reversing-monetary-policy/"
+    accessed: "2026-12-01"
+  - id: cnbc
+    kind: news
+    title: "Turkey's central bank hikes interest rate to 15% in dramatic U-turn to tackle 40% inflation"
+    outlet: "CNBC"
+    url: "https://www.cnbc.com/2023/06/22/turkeys-central-bank-hikes-interest-rate-to-15percent-in-dramatic-u-turn-to-tackle-40percent-inflation.html"
     accessed: "2026-12-01"

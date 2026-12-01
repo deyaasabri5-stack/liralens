@@ -1,0 +1,32 @@
+# Anchor Event (Story 2.12). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+type: tcmb-decision        # one of tcmb-decision | cpi-release | crisis | large-move | other
+scope: lira-wide
+date: "2018-09-13"
+rateDate: "2018-09-13"
+causeUnclear: false
+sources:
+  - id: tcmb-press-release
+    kind: official
+    title: "Press Release on Interest Rates (2018-38)"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Decisions/ANO2018-38"
+    accessed: "2026-12-01"
+  - id: tcmb-press-release-tr
+    kind: official
+    title: "Faiz Oranlarına İlişkin Basın Duyurusu (2018-38)"
+    outlet: "Türkiye Cumhuriyet Merkez Bankası"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/PPK/PPK+Toplanti+Kararlari/DUY2018-38"
+    accessed: "2026-12-01"
+  - id: anadolu-agency
+    kind: news
+    title: "Turkish Central Bank hikes interest rates by 625 bps"
+    outlet: "Anadolu Agency"
+    url: "https://aa.com.tr/en/economy/turkish-central-bank-hikes-interest-rates-by-625-bps/1253857"
+    accessed: "2026-12-01"
+  - id: ap-fox-business
+    kind: news
+    title: "Turkish central bank raises rates to stem currency crisis"
+    outlet: "Associated Press (via Fox Business)"
+    url: "https://www.foxbusiness.com/markets/turkish-central-bank-raises-rates-to-stem-currency-crisis"
+    accessed: "2026-12-01"

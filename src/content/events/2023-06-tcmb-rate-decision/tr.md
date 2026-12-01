@@ -4,8 +4,8 @@ factChecked: false
 languageReviewed: false
 ---
 
-Türkiye Cumhuriyet Merkez Bankası Para Politikası Kurulu, 22 Haziran 2023'te bir hafta vadeli repo ihale faiz oranını yüzde 8,5'ten yüzde 15'e çıkardı ([TCMB basın duyurusu](#src-tcmb-press-release-tr)). Bu, Mart 2021'den bu yana ilk artıştı ve yeni Başkan Hafize Gaye Erkan döneminin ilk kararıydı.
+Türkiye Cumhuriyet Merkez Bankası Para Politikası Kurulu, 22 Haziran 2023'te politika faizini (Merkez Bankası'nın belirlediği temel faiz oranı, yani bir hafta vadeli repo ihale faiz oranı) yüzde 8,5'ten yüzde 15'e yükseltti ([TCMB basın duyurusu](#src-tcmb-press-release-tr)). Banka, parasal sıkılaştırma sürecini başlattığını ve gerektiğinde bu süreci zamanında ve kademeli olarak güçlendireceğini duyurdu ([TCMB basın duyurusu](#src-tcmb-press-release-tr)). Bu, Mart 2021'den bu yana ilk artıştı ve yeniden seçilen Cumhurbaşkanı Erdoğan'ın Mehmet Şimşek'i Hazine ve Maliye Bakanı olarak atamasının ardından geldi ([CNBC](#src-cnbc)). Toplantı, yeni Başkan Hafize Gaye Erkan'ın yönettiği ilk toplantıydı ([The National](#src-the-national)).
 
-Artış, birçok ekonomistin beklediğinden küçük kaldı. O dönemki haberlere göre bir piyasa anketinde ortanca beklenti yüzde 20 civarındaydı ([The National](#src-the-national)). Kararın açıklanmasının ardından lira ABD doları karşısında değer kaybetti.
+Artış beklentinin altında kaldı: Bloomberg anketinde ortanca tahmin yüzde 20'ydi ([The National](#src-the-national)). İstanbul saatiyle 14.35'te lira, ABD doları karşısında yüzde 2,6 değer kaybederek 24,20 ile en düşük seviyesine geriledi ([The National](#src-the-national)).
 
-Lirayı neden etkiledi: Karar para politikasında sıkılaşmaya dönüşü gösterdi, ancak beklenenden küçük bir adım olması kur üzerindeki baskıyı azaltmadı.
+Lirayı neden etkiledi: Karar sıkı para politikasına dönüşü başlattı, ancak adım beklenenden küçük kaldı ve lira değer kaybetmeyi sürdürdü.

@@ -1,0 +1,97 @@
+# Editorial checklist for Events
+
+Every Event in `src/content/events/{id}/` (a `meta.yaml` plus one `{lang}.md` per language) follows
+these rules. `npm run lint` checks the parts a machine can check (schemas, citations, sources order,
+rateDate, hype words, predictions, `!`, images, long quotes). The rest is the builder's job, and this
+list is how it is done.
+
+## Writing
+
+- **Original wording.** Every sentence is written in Lira Lens's own words. AI may draft a text, but
+  no sentence is copied from a news article or any other source. No images, excerpts or long quotes.
+- **Plain language.** Write for a reader who is not an economist. Define jargon on first use, in
+  brackets: "the policy rate (the main interest rate the central bank sets)".
+- **Calm, neutral tone.** No hype words, no exclamation marks, no predictions. Use neutral verbs
+  ("rose", "fell", "weakened", "strengthened"), never "good news" or "bad news".
+- **What happened and why it moved the lira.** Each summary gives the date, what happened, and a
+  "Why it moved the lira" line.
+- **Surprise vs expectations.** Where there was an expectation (a scheduled rate decision, a data
+  release), say how the outcome compared with it and cite the survey or poll it comes from.
+
+## Sources
+
+- **Official source first.** The main source is the official one (TCMB, TÜİK, the Official Gazette,
+  a government document). It is the first entry in `sources` (`kind: official`).
+- **At least one news source.** News sources are used only for factual reporting, never opinion
+  columns or commentary.
+- **Every fact is cited.** Each fact carries an inline citation `[text](#src-{id})` to a listed source.
+- **`accessed` date.** Every source records the date it was opened (`accessed: "YYYY-MM-DD"`).
+- **No invented links.** Every URL was opened and read. A source that could not be opened is not listed.
+
+## Review gate
+
+A language file is published only when both flags are true. They are set by people, never by an
+agent that wrote the text.
+
+- **Fact review.** The builder checks every fact against its source. Claude reviews the facts as a
+  separate pass. `factChecked: true` is set only after that fact review.
+- **Language review.** `languageReviewed: true` is set only after a separate Claude review pass of
+  that language file (each language is reviewed on its own).
+- An agent-written Event ships with `factChecked: false` and `languageReviewed: false`.
+
+## Dates and scope
+
+- **`date`** is the day the Event happened (Istanbul). Add `time` ("HH:MM", Istanbul) when a source
+  states it.
+- **`rateDate` rule.** `rateDate` is the first TCMB publishing day on or after `date`. When the Event
+  happened after 15:30 Istanbul (after the daily rate fixing), it is the next publishing day, and
+  `time` must say so. The lint checks it against `data/calendar/tcmb.json` or the Rate Dates in
+  `data/rates/USD.json`, but only when one of them covers the year: until then it skips the check
+  with a warning ("rateDate not verified"), and the builder checks the rateDate by hand.
+- **Scope.** An Event about the whole lira (a TCMB decision, a TÜİK release, a Turkish crisis) uses
+  `scope: lira-wide`. Use `scope: pairs` with a `pairs` list only when the Event concerns specific
+  currencies.
+
+## When the cause is unclear
+
+- When a cause cannot be established from the sources, set `causeUnclear: true`, list the sources
+  that report the move, and say plainly that no cause could be established. Never guess a cause.
+
+## Languages
+
+- TR and EN are required for every Event. AR and RU files are not required until Epic 7; until
+  then those pages use the language fallback.
+
+## Coverage
+
+- `npm run markers:check` lists every Large Move with the Event that explains it, or "no Event", and
+  per period (2005–2017, 2018–2021, 2022–today) the published Events, Large Moves and explained moves.
+  Only published Events count.
+
+## Per-Event checklist
+
+Copy this list for each Event and tick it before setting any flag to true.
+
+- [ ] Official source listed first; at least one news source; no opinion columns.
+- [ ] Every URL opened and read; `accessed` date recorded on each source.
+- [ ] Every fact has an inline citation, and the builder checked each one against its source.
+- [ ] Claude reviewed the facts as a separate pass.
+- [ ] Wording is original; nothing copied; no images or long quotes.
+- [ ] Plain language; jargon defined on first use.
+- [ ] Calm, neutral tone: no hype, no `!`, no predictions.
+- [ ] Surprise vs expectations given and cited, where relevant.
+- [ ] Ends with a "Why it moved the lira" paragraph.
+- [ ] Both `tr.md` and `en.md` are present and say the same thing.
+- [ ] `date`, `time` (if known) and `rateDate` follow the rateDate rule (checked by hand while the lint skips it).
+- [ ] `rateDate` is the Rate Date of the move the Event explains (check `npm run markers:check` once published).
+- [ ] `scope: lira-wide` for a whole-lira Event; `pairs` only when it concerns specific currencies.
+- [ ] `causeUnclear: true` with sources if no cause could be established.
+- [ ] `npm run lint` passes.
+- [ ] `factChecked: true` set only after the fact review.
+- [ ] `languageReviewed: true` set per language only after a separate Claude review of that file.
+
+## Unexplained on purpose
+
+Large Moves deliberately left without an Event, with the reason. Filled in Story 2.15.
+
+_None yet._
