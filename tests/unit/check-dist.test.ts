@@ -81,6 +81,16 @@ describe("footerErrors() (Story 3.1)", () => {
     ]);
   });
 
+  it("expects Privacy right after About when both are built (Story 3.2)", () => {
+    const built = (file: string) => ["en/about/index.html", "en/privacy/index.html"].includes(file);
+    const privacy = `<li><a href="/en/privacy/" data-footer-link="privacy">Privacy</a></li>`;
+    expect(footerErrors(page(`${ABOUT_NAV.replace("</ul>", `${privacy}</ul>`)}${DISCLAIMER}`), built)).toEqual([]);
+    expect(footerErrors(page(`${ABOUT_NAV.replace("<ul>", `<ul>${privacy}`)}${DISCLAIMER}`), built)).toEqual([
+      'footer links are [/en/privacy/, /en/about/], expected [/en/about/, /en/privacy/] (FOOTER_ORDER, pages built for lang="en")',
+    ]);
+    expect(footerErrors(page(`${ABOUT_NAV}${DISCLAIMER}`), built)).toHaveLength(1);
+  });
+
   it("fails when the links are out of FOOTER_ORDER", () => {
     const built = (file: string) => ["en/about/index.html", "en/sources/index.html"].includes(file);
     const nav = ABOUT_NAV.replace(
@@ -103,10 +113,12 @@ describe("launchWarnings() (Story 3.1)", () => {
   };
 
   it("lists contact placeholders and trust pages missing for an enabled locale", () => {
-    expect(launchWarnings((f: string) => f === "tr/about/index.html", { enabled: ["tr", "en"], contact })).toEqual([
+    const built = (f: string) => f === "tr/about/index.html" || f === "tr/privacy/index.html";
+    expect(launchWarnings(built, { enabled: ["tr", "en"], contact })).toEqual([
       "site.config.ts contact.name is a placeholder",
       "site.config.ts contact.email is a placeholder",
       'trust page "about" is not published for en (no en/about/ page)',
+      'trust page "privacy" is not published for en (no en/privacy/ page)',
     ]);
   });
 

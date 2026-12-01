@@ -77,22 +77,23 @@ describe("buildPageItems() gate and fallback", () => {
 describe("trustPageCoverageErrors()", () => {
   const items = (...texts: RawPageText[]) => new Map(buildPageItems([META], texts).map((p) => [p.id, p.item]));
 
-  it("lists About as the only trust page so far", () => {
-    expect(TRUST_PAGE_IDS).toEqual(["about"]);
+  it("lists About and Privacy as the trust pages so far", () => {
+    expect(TRUST_PAGE_IDS).toEqual(["about", "privacy"]);
   });
 
   it("passes when every locale has a native or fallback text", () => {
-    expect(trustPageCoverageErrors(items(text("tr", true), text("en", true)), ["tr", "en"])).toEqual([]);
-    expect(trustPageCoverageErrors(items(text("tr", true)), ["tr", "en"])).toEqual([]);
+    expect(trustPageCoverageErrors(items(text("tr", true), text("en", true)), ["tr", "en"], ["about"])).toEqual([]);
+    expect(trustPageCoverageErrors(items(text("tr", true)), ["tr", "en"], ["about"])).toEqual([]);
   });
 
   it("is an error for every locale with nothing published, and for a missing page", () => {
-    expect(trustPageCoverageErrors(items(text("tr", false), text("en", false)), ["tr", "en"])).toEqual([
+    expect(trustPageCoverageErrors(items(text("tr", false), text("en", false)), ["tr", "en"], ["about"])).toEqual([
       'trust page "about" has no published text for "tr" or its fallbacks (src/content/pages/about/: needs factChecked and languageReviewed)',
       'trust page "about" has no published text for "en" or its fallbacks (src/content/pages/about/: needs factChecked and languageReviewed)',
     ]);
     expect(trustPageCoverageErrors(new Map(), ["tr"])).toEqual([
       'trust page "about" does not exist (no src/content/pages/about/meta.yaml)',
+      'trust page "privacy" does not exist (no src/content/pages/privacy/meta.yaml)',
     ]);
   });
 });

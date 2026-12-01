@@ -23,7 +23,7 @@ if (!shown) throw new Error(`TranslationNotice: ${JSON.stringify(shownLang)} is 
 
 <p class="translation-notice" role="status" data-translation-notice>
   <span>
-    {t(lang, "TranslationNotice.notYet", { language: t(lang, `LanguageName.${lang}`) })}
+    {t(lang, "TranslationNotice.notYet", { language: t(lang, `LanguageName.${lang}`) })}{" "}
     {t(lang, "TranslationNotice.showOther", { language: t(lang, `LanguageName.${shownLang}`) })}
   </span>
   <a class="translation-notice__link" href={alternatePath(pagePath, shownLang)} hreflang={shownLang} lang={shownLang} dir={shown.dir}>

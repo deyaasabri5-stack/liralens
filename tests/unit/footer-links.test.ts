@@ -10,12 +10,18 @@ describe("footer links", () => {
   });
 
   it("has an entry only for built trust pages", () => {
-    expect(Object.keys(FOOTER_LINKS)).toEqual(["about"]);
+    expect(Object.keys(FOOTER_LINKS)).toEqual(["about", "privacy"]);
     for (const def of Object.values(FOOTER_LINKS)) expect(TRUST_PAGE_IDS).toContain(def.page);
   });
 
-  it("shows About only while it is published for the locale", () => {
-    expect(footerLinks("tr", () => true)).toEqual([{ id: "about", labelKey: "Footer.about", href: "/tr/about/" }]);
+  it("shows Privacy after About, each only while it is published for the locale", () => {
+    expect(footerLinks("tr", () => true)).toEqual([
+      { id: "about", labelKey: "Footer.about", href: "/tr/about/" },
+      { id: "privacy", labelKey: "Footer.privacy", href: "/tr/privacy/" },
+    ]);
+    expect(footerLinks("en", (page) => page === "privacy")).toEqual([
+      { id: "privacy", labelKey: "Footer.privacy", href: "/en/privacy/" },
+    ]);
     expect(footerLinks("en", (page) => page === "about")).toEqual([{ id: "about", labelKey: "Footer.about", href: "/en/about/" }]);
     expect(footerLinks("en", () => false)).toEqual([]);
   });

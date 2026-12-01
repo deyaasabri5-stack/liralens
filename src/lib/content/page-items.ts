@@ -11,10 +11,10 @@ import { resolveTranslation, type ContentLang, type TranslationItem } from "./tr
 
 /**
  * Every trust page that exists, by content id (`src/content/pages/{id}/`). Each later story appends
- * its page (privacy, terms, sources) here once it is built. Every enabled locale must have a native
+ * its page (terms, sources) here once it is built. Every enabled locale must have a native
  * or fallback published text of each (`trustPageCoverageErrors`).
  */
-export const TRUST_PAGE_IDS = ["about"] as const;
+export const TRUST_PAGE_IDS = ["about", "privacy"] as const;
 export type TrustPageId = (typeof TRUST_PAGE_IDS)[number];
 
 /** One language of a page. */
@@ -91,6 +91,40 @@ export function trustPageCoverageErrors(
       if (resolveTranslation(item, lang) === null) {
         errors.push(
           `trust page "${id}" has no published text for "${lang}" or its fallbacks (src/content/pages/${id}/: needs factChecked and languageReviewed)`,
+        );
+      }
+    }
+  }
+  return errors;
+}
+
+/**
+ * Pages that must be published natively in some languages whenever they publish at all (Story 3.2):
+ * the Privacy notice (KVKK aydınlatma metni) is always needed in Turkish, never only as a fallback.
+ */
+export const REQUIRED_NATIVE: Readonly<Partial<Record<TrustPageId, readonly ContentLang[]>>> = {
+  privacy: ["tr"],
+};
+
+/**
+ * The required-native rule (Story 3.2): a page in `required` that is published natively in any
+ * language must also be published natively in each of its required languages. A page with nothing
+ * published passes here (the coverage rule reports it). One message per missing language.
+ */
+export function requiredNativeErrors(
+  items: ReadonlyMap<string, TranslationItem>,
+  required: Readonly<Partial<Record<string, readonly ContentLang[]>>> = REQUIRED_NATIVE,
+): string[] {
+  const errors: string[] = [];
+  for (const [id, langs] of Object.entries(required)) {
+    const item = items.get(id);
+    if (!item || langs === undefined) continue;
+    const natives = nativeLanguagesOf(item);
+    if (natives.length === 0) continue;
+    for (const lang of langs) {
+      if (!natives.includes(lang)) {
+        errors.push(
+          `trust page "${id}" is published in [${natives.join(", ")}] but not natively in "${lang}", which it always needs (src/content/pages/${id}/${lang}.md: needs factChecked and languageReviewed)`,
         );
       }
     }

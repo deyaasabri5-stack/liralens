@@ -7,7 +7,7 @@
  */
 import type { Locale } from "../../site.config";
 import type { MessageKey } from "../i18n/t";
-import { aboutPath } from "./routes";
+import { aboutPath, privacyPath } from "./routes";
 import type { TrustPageId } from "./content/page-items";
 
 /** The final order of the footer links. */
@@ -22,9 +22,10 @@ interface FooterLinkDef {
   readonly path: (lang: Locale) => string;
 }
 
-/** The links whose page is built. Privacy (3.2), Terms (3.3) and Sources & Method (3.4) add theirs. */
+/** The links whose page is built. Terms (3.3) and Sources & Method (3.4) add theirs. */
 export const FOOTER_LINKS: Readonly<Partial<Record<FooterLinkId, FooterLinkDef>>> = {
   about: { page: "about", labelKey: "Footer.about", path: aboutPath },
+  privacy: { page: "privacy", labelKey: "Footer.privacy", path: privacyPath },
 };
 
 export interface FooterLink {

@@ -1,0 +1,124 @@
+---
+// Privacy (Story 3.2, KVKK Art. 10 aydınlatma metni, GDPR for EU visitors): the reviewed Markdown
+// body of src/content/pages/privacy/{lang}.md (what is processed, why, on what legal basis, where,
+// for how long, and the visitor's rights), then three sections built from code, never retyped:
+// #controller (site.config.ts `contact`, src/components/ContactDetails.astro), #device-storage
+// (src/lib/prefs.ts PREF_KEYS via src/lib/storage-disclosure.ts) and #processors
+// (src/lib/processors.ts). The page needs a legal review (meta.yaml requiresLegal) before it
+// publishes. Built for a language only when it resolves for it through the review gate and the
+// fallback (src/lib/content/pages.ts), like About. A published Privacy page always has a native TR
+// text: otherwise the build fails here (D2, REQUIRED_NATIVE). The title is "Privacy · Lira Lens".
+import type { GetStaticPaths } from "astro";
+import Base from "../../layouts/Base.astro";
+import ContactDetails from "../../components/ContactDetails.astro";
+import Icon from "../../components/Icon.astro";
+import TranslationNotice from "../../components/TranslationNotice.astro";
+import { dirOf, enabledLocales, isEnabledLocale } from "../../i18n/locales";
+import { t } from "../../i18n/t";
+import { getPage, pageNatives, requiredNativeErrors, type ResolvedPage } from "../../lib/content/pages";
+import { PROCESSORS } from "../../lib/processors";
+import { privacyPath } from "../../lib/routes";
+import { storageRows } from "../../lib/storage-disclosure";
+import type { Locale } from "../../../site.config";
+
+export const getStaticPaths = (async () => {
+  // The coverage warning is printed by about.astro for every trust page; the TR rule fails the build.
+  const required = await requiredNativeErrors();
+  if (required.length > 0) throw new Error(`Privacy page:\n  ${required.join("\n  ")}`);
+  const natives = await pageNatives("privacy");
+  const paths = await Promise.all(
+    enabledLocales().map(async ({ code: lang }) => {
+      const page = await getPage("privacy", lang);
+      // A published text still holding an unconfirmed fact must never ship literally.
+      if (page !== null && /\[placeholder\]/i.test(page.entry.html)) {
+        throw new Error(`Privacy page: src/content/pages/privacy/${page.shownLang}.md is published but still holds [PLACEHOLDER] text`);
+      }
+      return page === null ? [] : [{ params: { lang }, props: { lang, page, natives } }];
+    }),
+  );
+  return paths.flat();
+}) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+  page: ResolvedPage;
+  natives: readonly Locale[];
+}
+
+const { lang, page, natives } = Astro.props;
+const shownLang = page.fallback && isEnabledLocale(page.shownLang) ? page.shownLang : undefined;
+if (page.fallback && shownLang === undefined) {
+  throw new Error(`Privacy: /${lang}/ falls back to ${page.shownLang}, which is not an enabled language`);
+}
+const storage = storageRows();
+---
+
+<Base
+  lang={lang}
+  pageTitle={t(lang, "Privacy.pageTitle")}
+  description={t(lang, "Seo.privacyDescription")}
+  natives={natives}
+  shownLang={shownLang}
+>
+  {shownLang !== undefined && <TranslationNotice lang={lang} shownLang={shownLang} pagePath={privacyPath(lang)} />}
+  <article class="content-page" data-privacy>
+    <h1>{t(lang, "Privacy.title")}</h1>
+    <div
+      class="content-page__body"
+      lang={shownLang}
+      dir={shownLang === undefined ? undefined : dirOf(shownLang)}
+      set:html={page.entry.html}
+    />
+    <section id="controller" class="privacy-section" aria-labelledby="controller-heading" data-privacy-controller>
+      <h2 id="controller-heading">{t(lang, "Privacy.controller")}</h2>
+      <p>{t(lang, "Privacy.controllerIntro")}</p>
+      <ContactDetails lang={lang} />
+    </section>
+    <section id="device-storage" class="privacy-section" aria-labelledby="device-storage-heading" data-privacy-storage>
+      <h2 id="device-storage-heading">{t(lang, "Privacy.deviceStorage")}</h2>
+      <p>{t(lang, "Privacy.deviceStorageIntro")}</p>
+      <dl class="contact__list">
+        {
+          storage.map((row) => (
+            <div class="contact__row" data-storage-key={row.key}>
+              <dt>{t(lang, row.labelKey)}</dt>
+              <dd>
+                <code dir="ltr">{row.key}</code>
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </section>
+    <section id="processors" class="privacy-section" aria-labelledby="processors-heading" data-privacy-processors>
+      <h2 id="processors-heading">{t(lang, "Privacy.processors")}</h2>
+      <p>{t(lang, "Privacy.processorsIntro")}</p>
+      <ul class="processor-list">
+        {
+          PROCESSORS.map((p) => (
+            <li class="processor" data-processor={p.id}>
+              <h3 class="processor__name">{p.name}</h3>
+              <dl class="contact__list">
+                <div class="contact__row">
+                  <dt>{t(lang, "Privacy.processorRole")}</dt>
+                  <dd>{t(lang, p.role)}</dd>
+                </div>
+                <div class="contact__row">
+                  <dt>{t(lang, "Privacy.processorCountries")}</dt>
+                  <dd>{t(lang, p.countries)}</dd>
+                </div>
+              </dl>
+              <p class="processor__policy">
+                <a class="external-link" href={p.policyUrl} target="_blank" rel="noopener noreferrer" data-processor-policy>
+                  <span>{t(lang, "Privacy.processorPolicy", { name: p.name })}</span>
+                  <Icon name="external" class="external-link__icon" />
+                  <span class="visually-hidden"> ({t(lang, "Privacy.opensNewTab")})</span>
+                </a>
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </article>
+</Base>

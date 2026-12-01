@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { DEFAULT_PAGES_DIR, launchErrors } from "../../scripts/check-launch.ts";
+import { DEFAULT_PAGES_DIR, launchErrors, placeholderTextErrors } from "../../scripts/check-launch.ts";
 import { contactPlaceholderFields, siteContact } from "../../src/lib/contact.ts";
 
 // Story 3.1: `npm run check:launch`, the launch gate (docs/pre-launch-checklist.md).
@@ -58,6 +58,38 @@ describe("launchErrors()", () => {
     expect(launchErrors({ contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
       expect.stringMatching(/about\/en\.md: frontmatter /),
     ]);
+  });
+
+  it("lists each trust page Markdown file that still holds [PLACEHOLDER] text (Story 3.2)", () => {
+    dir = mkdtempSync(join(tmpdir(), "check-launch-"));
+    cpSync(PUBLISHED, dir, { recursive: true });
+    writeFileSync(join(dir, "privacy", "en.md"), "---\nfactChecked: true\nlanguageReviewed: false\n---\n\nKept [PLACEHOLDER] x and [placeholder] y.\n");
+    expect(placeholderTextErrors(dir)).toEqual([`${dir}/privacy/en.md: 2 [PLACEHOLDER] text(s) left: replace each with the confirmed fact`]);
+    // An unpublished file counts too: the gate is about the text, not whether it is live yet.
+    expect(launchErrors({ contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
+      `${dir}/privacy/en.md: 2 [PLACEHOLDER] text(s) left: replace each with the confirmed fact`,
+    ]);
+  });
+
+  it("fails when Privacy is published without a native TR text (Story 3.2)", () => {
+    dir = mkdtempSync(join(tmpdir(), "check-launch-"));
+    cpSync(PUBLISHED, dir, { recursive: true });
+    writeFileSync(join(dir, "privacy", "en.md"), "---\nfactChecked: true\nlanguageReviewed: true\n---\n\nx\n");
+    writeFileSync(join(dir, "privacy", "tr.md"), "---\nfactChecked: true\nlanguageReviewed: false\n---\n\nx\n");
+    expect(launchErrors({ contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
+      expect.stringContaining('trust page "privacy" is published in [en] but not natively in "tr"'),
+    ]);
+  });
+
+  it("the real Privacy drafts are unpublished and still hold [PLACEHOLDER] texts in TR and EN", () => {
+    const placeholders = placeholderTextErrors(DEFAULT_PAGES_DIR);
+    expect(placeholders.length).toBeGreaterThan(0);
+    for (const lang of ["tr", "en"]) {
+      expect(placeholders.some((e) => e.startsWith(`${DEFAULT_PAGES_DIR}/privacy/${lang}.md:`)), `privacy/${lang}.md`).toBe(true);
+    }
+    const errors = launchErrors();
+    for (const p of placeholders) expect(errors).toContain(p);
+    expect(errors).toContainEqual(expect.stringContaining('trust page "privacy" has no published text for "tr"'));
   });
 
   it("for the real repository, exits 1 exactly when placeholders or coverage errors remain, from any cwd", () => {

@@ -18,9 +18,20 @@ problem, when:
   Method) has no published text, native or through the translation fallback, for an enabled
   language. A language file publishes only once a human has set `factChecked: true` and
   `languageReviewed: true` in `src/content/pages/{id}/{lang}.md`. Agent-written drafts ship with both
-  flags `false`.
+  flags `false`. Privacy also needs `legalReviewed: true` in `src/content/pages/privacy/meta.yaml`
+  (set only after the lawyer review below).
+- **Privacy is published without a native Turkish text.** Once Privacy publishes in any language,
+  `src/content/pages/privacy/tr.md` must be published too (KVKK aydınlatma metni in Turkish, never
+  only as a fallback). The build fails on this as well.
+- **A trust page text still holds `[PLACEHOLDER]`.** A `src/content/pages/{id}/{lang}.md` file marks
+  a fact that is not confirmed yet with `[PLACEHOLDER] …`. Replace each with the confirmed fact. Today
+  Privacy (TR and EN) has three: the Umami Cloud region, the Umami Cloud plan and its retention, and
+  the retention of Cloudflare's request logs.
 
-`npm run build` prints the same problems as warnings (it does not fail on them).
+`npm run build` prints the contact placeholders and the unpublished trust pages as warnings (it does
+not fail on them). It does not print the `[PLACEHOLDER]` text check; only `check:launch` reports it.
+The build fails outright when Privacy is published without a native TR text, or when a published
+Privacy text still holds `[PLACEHOLDER]`.
 
 `check:launch` is not yet run automatically: `npm run deploy` does not call it. Run it by hand before
 the launch deploy; wiring it into the deploy step is an Epic 8 live-launch task.
@@ -40,3 +51,24 @@ The gate only sees that a value is no longer a marked placeholder; it cannot tel
   Francisco, CA 94107, USA) is the correct legal entity and address for the actual deployment.
 - **Lawyer review of the contact details (NFR-L3, NFR-L8).** Confirm what the İletişim section must
   show and that the published details are complete and current.
+- **Lawyer review of the Privacy notice (NFR-L3, NFR-L8).** Confirm the KVKK Art. 10 aydınlatma
+  metni and the GDPR text in `src/content/pages/privacy/` (purposes, legal basis 5(2)(f) / 6(1)(f),
+  rights, complaint routes), then set `legalReviewed: true` in its `meta.yaml`.
+- **KVKK Art. 9 transfers abroad.** Get the lawyer's view on transferring visitor data to Cloudflare
+  (US, EEA) and Umami Cloud (US or EU): whether a standard contract is needed and notified to the
+  Kurum within 5 business days of signing, and update the Privacy text to match.
+- **Umami Cloud region and plan.** Check the region chosen for the Umami Cloud account (US or EU;
+  prefer EU) and the plan (Hobby keeps data 6 months, Pro 2 years, per the Umami Cloud FAQ read on
+  2026-12-01). Write both into the Privacy texts and the `Privacy.umamiCountries` label if needed.
+- **Cloudflare log retention.** Find how long Cloudflare keeps request logs for this site (its privacy
+  policy, effective 2025-11-04, gives no end-user figure) and write it into the Privacy texts.
+- **Privacy UI labels.** The lawyer also reviews the `Privacy.*` and `Footer.privacy` labels in
+  `src/i18n/{tr,en}.json`. They carry legal claims (for example that device storage "needs no
+  consent") and, unlike the Markdown texts, are not gated by review flags.
+- **EN Privacy text at launch.** Decide whether `src/content/pages/privacy/en.md` must be natively
+  published at launch for EU visitors (GDPR Art. 12: information in clear, plain language), rather than
+  showing the TR text as a fallback.
+- **"Anonymous" wording.** Confirm with the lawyer that calling the statistics "anonymous" fits the
+  legitimate-interest basis (KVKK 5(2)(f), GDPR 6(1)(f)) and what Umami actually records.
+- **Processors still current.** Re-read the policies linked from `src/lib/processors.ts` and update
+  each entry's facts and `sourceAccessed` if they changed.

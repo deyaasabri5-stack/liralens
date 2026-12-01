@@ -6,7 +6,11 @@
 //     e-mail on a reserved domain such as `.invalid` or example.com): Law 5651 needs the real
 //     details from launch;
 //   - a trust page (src/lib/content/page-items.ts TRUST_PAGE_IDS) has no published text, native or
-//     through the fallback, for an enabled locale (both review flags true in src/content/pages/{id}/).
+//     through the fallback, for an enabled locale (both review flags true in src/content/pages/{id}/);
+//   - a page that must always be published natively in a language (REQUIRED_NATIVE: Privacy in TR,
+//     Story 3.2) is published in some language but not natively in that one (the build fails too);
+//   - a trust page Markdown file (src/content/pages/{id}/{lang}.md) still holds a `[PLACEHOLDER]`
+//     text: a fact not yet confirmed (Story 3.2: e.g. the Umami region, the retention periods).
 // An invalid contact or page file is reported too (the build fails on those as well).
 //
 // LL_PAGES_DIR overrides the pages directory (the same variable as src/content.config.ts); the default
@@ -18,7 +22,7 @@ import { parseDocument } from "yaml";
 import { siteConfig } from "../site.config.ts";
 import { contactPlaceholderFields, contactSchema } from "../src/lib/contact.ts";
 import { isPublishable } from "../src/lib/content/gate.ts";
-import { trustPageCoverageErrors } from "../src/lib/content/page-items.ts";
+import { requiredNativeErrors, trustPageCoverageErrors } from "../src/lib/content/page-items.ts";
 import { pageMetaSchema, pageTextSchema, type PageMeta } from "../src/lib/content/schemas.ts";
 import type { ContentLang, TranslationItem } from "../src/lib/content/translation.ts";
 import { LOCALES } from "../src/i18n/locales.ts";
@@ -89,6 +93,29 @@ export function readPageItems(pagesDir: string, errors: string[]): Map<string, T
   return items;
 }
 
+const PLACEHOLDER = /\[placeholder\]/gi;
+
+/**
+ * One message per trust page Markdown file under `pagesDir` that still holds a `[PLACEHOLDER]`
+ * text (any case), naming the file and the count.
+ */
+export function placeholderTextErrors(pagesDir: string): string[] {
+  const errors: string[] = [];
+  if (!existsSync(pagesDir) || !lstatSync(pagesDir).isDirectory()) return errors;
+  for (const id of readdirSync(pagesDir).sort()) {
+    const dir = join(pagesDir, id);
+    if (id.startsWith(".") || !lstatSync(dir).isDirectory()) continue;
+    for (const file of readdirSync(dir).sort()) {
+      if (!file.endsWith(".md")) continue;
+      const count = readFileSync(join(dir, file), "utf8").match(PLACEHOLDER)?.length ?? 0;
+      if (count > 0) {
+        errors.push(`${pagesDir}/${id}/${file}: ${count} [PLACEHOLDER] text(s) left: replace each with the confirmed fact`);
+      }
+    }
+  }
+  return errors;
+}
+
 export interface LaunchOptions {
   /** The raw `contact` object (default: site.config.ts). */
   readonly contact?: unknown;
@@ -116,6 +143,8 @@ export function launchErrors(options: LaunchOptions = {}): string[] {
   }
   const items = readPageItems(pagesDir, errors);
   errors.push(...trustPageCoverageErrors(items, langs));
+  errors.push(...requiredNativeErrors(items));
+  errors.push(...placeholderTextErrors(pagesDir));
   return errors;
 }
 
@@ -134,5 +163,7 @@ if (isMain) {
     for (const e of errors) console.error(`  - ${e}`);
     process.exit(1);
   }
-  console.log("check-launch: ok (contact details filled in, every trust page published in every enabled locale)");
+  console.log(
+    "check-launch: ok (contact details filled in, every trust page published in every enabled locale, Privacy native in TR, no [PLACEHOLDER] texts)",
+  );
 }

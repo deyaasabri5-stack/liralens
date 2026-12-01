@@ -1,0 +1,49 @@
+---
+// The owner's contact details as a description list (Story 3.1, extracted in Story 3.2): name,
+// place of residence, e-mail (mailto), phone and the hosting provider, all from site.config.ts
+// `contact` (src/lib/contact.ts), never retyped. Used by About & İletişim (#contact) and by the
+// Privacy page's controller section. The labels are UI labels (src/i18n, About.contact*).
+import type { Locale } from "../../site.config";
+import { t } from "../i18n/t";
+import { mailtoHref, siteContact } from "../lib/contact";
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const contact = siteContact();
+const rows = [
+  { label: t(lang, "About.contactName"), value: contact.name },
+  { label: t(lang, "About.contactResidence"), value: contact.residence },
+];
+---
+
+<dl class="contact__list">
+  {
+    rows.map((row) => (
+      <div class="contact__row">
+        <dt>{row.label}</dt>
+        <dd>{row.value}</dd>
+      </div>
+    ))
+  }
+  <div class="contact__row">
+    <dt>{t(lang, "About.contactEmail")}</dt>
+    <dd>
+      <a class="contact__link" href={mailtoHref(contact.email)} dir="ltr" data-contact-email>{contact.email}</a>
+    </dd>
+  </div>
+  <div class="contact__row">
+    <dt>{t(lang, "About.contactPhone")}</dt>
+    <dd dir="ltr" data-contact-phone>{contact.phone}</dd>
+  </div>
+  <div class="contact__row">
+    <dt>{t(lang, "About.contactHosting")}</dt>
+    <dd data-contact-hosting>
+      <span>{contact.hosting.name}</span>
+      <br />
+      <span>{contact.hosting.address}</span>
+    </dd>
+  </div>
+</dl>

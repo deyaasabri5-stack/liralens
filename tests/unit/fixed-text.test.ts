@@ -55,6 +55,7 @@ describe("TranslationNotice", () => {
     expect(attrsOf(html, /<p[^>]*data-translation-notice[^>]*>/)).toMatchObject({ role: "status" });
     expect(html).toContain("Henüz Türkçe değil.");
     expect(html).toContain("İngilizce gösteriliyor.");
+    expect(html).toMatch(/Henüz Türkçe değil\.\s+İngilizce gösteriliyor\./);
     expect(attrsOf(html, /<a[^>]*>/)).toMatchObject({
       href: "/en/currency/jod/",
       hreflang: "en",
@@ -70,6 +71,7 @@ describe("TranslationNotice", () => {
     });
     expect(html).toContain("Not yet available in English.");
     expect(html).toContain("Showing Turkish.");
+    expect(html).toMatch(/Not yet available in English\.\s+Showing Turkish\./);
     expect(attrsOf(html, /<a[^>]*>/)).toMatchObject({ href: "/tr/", hreflang: "tr", lang: "tr" });
     expect(html).toContain("Türkçe</a>");
   });

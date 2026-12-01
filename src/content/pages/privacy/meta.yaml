@@ -1,0 +1,8 @@
+# Trust page (Story 3.2): Privacy (KVKK Art. 10 aydınlatma metni, and GDPR for EU visitors).
+# Agent-written draft pending legal review: it publishes only once a lawyer has reviewed it
+# (legalReviewed: true) and each {lang}.md has factChecked and languageReviewed true. A published
+# Privacy page always needs a native TR text (src/lib/content/page-items.ts REQUIRED_NATIVE).
+# The controller's contact details, the device storage keys and the processors list are not here:
+# they come from site.config.ts, src/lib/prefs.ts and src/lib/processors.ts.
+requiresLegal: true
+legalReviewed: false

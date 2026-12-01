@@ -518,6 +518,7 @@ body {
 
 .translation-notice > span {
   padding-block: var(--space-2);
+  overflow-wrap: anywhere;
 }
 
 .translation-notice__link {
@@ -2433,4 +2434,47 @@ body {
   align-items: center;
   min-block-size: var(--target-min);
   overflow-wrap: anywhere;
+}
+
+/* Privacy (Story 3.2): the processors list and its external policy links. */
+
+.privacy-section > * {
+  margin-block: 0;
+}
+
+.privacy-section > * + * {
+  margin-block-start: var(--space-3);
+}
+
+.processor-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.processor + .processor {
+  margin-block-start: var(--space-5);
+}
+
+.processor > * {
+  margin-block: 0;
+}
+
+.processor > * + * {
+  margin-block-start: var(--space-2);
+}
+
+.external-link {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  min-block-size: var(--target-min);
+  overflow-wrap: anywhere;
+}
+
+.external-link__icon {
+  flex: none;
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
 }

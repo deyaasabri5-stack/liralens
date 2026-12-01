@@ -10,6 +10,7 @@ import type { Locale } from "../../../site.config";
 import {
   buildPageItems,
   nativeLanguagesOf,
+  requiredNativeErrors as requiredNativeErrorsOf,
   trustPageCoverageErrors as coverageErrorsOf,
   type PageItem,
   type PageTextPayload,
@@ -55,4 +56,13 @@ export async function trustPageCoverageErrors(): Promise<string[]> {
     new Map([...pages].map(([id, p]) => [id, p.item])),
     enabledLocales().map((l) => l.code),
   );
+}
+
+/**
+ * The required-native problems (Story 3.2: a published Privacy page always has a native TR text).
+ * Empty when the rule holds; the page that is affected throws on these, failing the build.
+ */
+export async function requiredNativeErrors(): Promise<string[]> {
+  const pages = await loadPages();
+  return requiredNativeErrorsOf(new Map([...pages].map(([id, p]) => [id, p.item])));
 }

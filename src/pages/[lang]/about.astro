@@ -8,10 +8,10 @@
 // The h1 and the contact labels are UI labels (src/i18n, About.*); the title is "About · Lira Lens".
 import type { GetStaticPaths } from "astro";
 import Base from "../../layouts/Base.astro";
+import ContactDetails from "../../components/ContactDetails.astro";
 import TranslationNotice from "../../components/TranslationNotice.astro";
 import { dirOf, enabledLocales, isEnabledLocale } from "../../i18n/locales";
 import { t } from "../../i18n/t";
-import { mailtoHref, siteContact } from "../../lib/contact";
 import { getPage, pageNatives, trustPageCoverageErrors, type ResolvedPage } from "../../lib/content/pages";
 import { aboutPath, CONTACT_ANCHOR } from "../../lib/routes";
 import type { Locale } from "../../../site.config";
@@ -40,11 +40,6 @@ const shownLang = page.fallback && isEnabledLocale(page.shownLang) ? page.shownL
 if (page.fallback && shownLang === undefined) {
   throw new Error(`About: /${lang}/ falls back to ${page.shownLang}, which is not an enabled language`);
 }
-const contact = siteContact();
-const rows = [
-  { label: t(lang, "About.contactName"), value: contact.name },
-  { label: t(lang, "About.contactResidence"), value: contact.residence },
-];
 ---
 
 <Base
@@ -65,34 +60,7 @@ const rows = [
     />
     <section id={CONTACT_ANCHOR} class="contact" aria-labelledby="contact-heading" data-contact>
       <h2 id="contact-heading">{t(lang, "About.contact")}</h2>
-      <dl class="contact__list">
-        {
-          rows.map((row) => (
-            <div class="contact__row">
-              <dt>{row.label}</dt>
-              <dd>{row.value}</dd>
-            </div>
-          ))
-        }
-        <div class="contact__row">
-          <dt>{t(lang, "About.contactEmail")}</dt>
-          <dd>
-            <a class="contact__link" href={mailtoHref(contact.email)} dir="ltr" data-contact-email>{contact.email}</a>
-          </dd>
-        </div>
-        <div class="contact__row">
-          <dt>{t(lang, "About.contactPhone")}</dt>
-          <dd dir="ltr" data-contact-phone>{contact.phone}</dd>
-        </div>
-        <div class="contact__row">
-          <dt>{t(lang, "About.contactHosting")}</dt>
-          <dd data-contact-hosting>
-            <span>{contact.hosting.name}</span>
-            <br />
-            <span>{contact.hosting.address}</span>
-          </dd>
-        </div>
-      </dl>
+      <ContactDetails lang={lang} />
     </section>
   </article>
 </Base>
