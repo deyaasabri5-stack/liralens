@@ -1,0 +1,3 @@
+# Fixture (Story 3.3): legalReviewed is true only so the e2e fixture build publishes the TR text.
+requiresLegal: true
+legalReviewed: true

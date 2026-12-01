@@ -60,7 +60,7 @@ describe("coverage with Privacy", () => {
       [{ requiresLegal: true, legalReviewed: false }, true],
     ] as const) {
       const items = new Map([...itemsOf(meta, text("privacy", "tr", published)), ...about.map((p) => [p.id, p.item] as const)]);
-      expect(trustPageCoverageErrors(items, ["tr", "en"])).toEqual([
+      expect(trustPageCoverageErrors(items, ["tr", "en"], ["about", "privacy"])).toEqual([
         expect.stringContaining('trust page "privacy" has no published text for "tr"'),
         expect.stringContaining('trust page "privacy" has no published text for "en"'),
       ]);
@@ -69,7 +69,7 @@ describe("coverage with Privacy", () => {
 
   it("passes with TR published and legal-reviewed (EN falls back)", () => {
     const items = new Map([...itemsOf(LEGAL_OK, text("privacy", "tr", true)), ...about.map((p) => [p.id, p.item] as const)]);
-    expect(trustPageCoverageErrors(items, ["tr", "en"])).toEqual([]);
+    expect(trustPageCoverageErrors(items, ["tr", "en"], ["about", "privacy"])).toEqual([]);
   });
 });
 
@@ -112,6 +112,6 @@ describe("processors registry (D5)", () => {
 describe("footer with Privacy", () => {
   it("puts Privacy right after About & contact", () => {
     expect(FOOTER_ORDER.indexOf("privacy")).toBe(FOOTER_ORDER.indexOf("about") + 1);
-    expect(footerLinks("tr", () => true).map((l) => l.id)).toEqual(["about", "privacy"]);
+    expect(footerLinks("tr", () => true).map((l) => l.id)).toEqual(["about", "privacy", "terms"]);
   });
 });

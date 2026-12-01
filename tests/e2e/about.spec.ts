@@ -137,11 +137,13 @@ for (const c of CASES) {
       await page.goto(fx(`/${c.lang}/`));
       const footer = page.getByRole("contentinfo");
       const links = footer.locator("[data-footer-link]");
-      // About, then Privacy (Story 3.2, published in the fixture build: TR native, EN fallback).
-      await expect(links).toHaveCount(2);
+      // About, then Privacy (Story 3.2) and Terms (Story 3.3), both published in the fixture build
+      // (TR native, EN fallback).
+      await expect(links).toHaveCount(3);
       await expect(links.first()).toHaveText(c.footerAbout);
       await expect(links.first()).toHaveAttribute("href", `/${c.lang}/about/`);
       await expect(links.nth(1)).toHaveAttribute("href", `/${c.lang}/privacy/`);
+      await expect(links.nth(2)).toHaveAttribute("href", `/${c.lang}/terms/`);
       await expect(footer.locator("[data-footer-email]")).toHaveAttribute("href", `mailto:${CONTACT.email}`);
       const contactLink = footer.getByRole("link", { name: c.contactLink });
       await expect(contactLink).toHaveAttribute("href", `/${c.lang}/about/#contact`);
@@ -155,7 +157,7 @@ for (const c of CASES) {
       await page.goto(fx(`/${c.lang}/`));
       const footerLinks = page.locator("[data-footer-links] a");
       const count = await footerLinks.count();
-      expect(count).toBe(4); // About, Privacy, the mailto, the #contact link
+      expect(count).toBe(5); // About, Privacy, Terms, the mailto, the #contact link
       for (let i = 0; i < count; i++) {
         const link = footerLinks.nth(i);
         await link.scrollIntoViewIfNeeded();
@@ -195,15 +197,20 @@ test.describe("real build footer", () => {
   // Data-driven: today the About drafts are unpublished (no page, no footer link); once a human
   // reviews them, the page exists and the footer must link it. Either way, never a dead link.
   for (const lang of ["tr", "en"] as const) {
-    test(`/${lang}/: the About, Privacy and #contact links show exactly when their pages are built; the mailto always; no donation link`, async ({
+    test(`/${lang}/: the About, Privacy, Terms and #contact links show exactly when their pages are built; the mailto always; no donation link`, async ({
       page,
       request,
     }) => {
       const aboutBuilt = (await request.get(`/${lang}/about/`)).status() === 200;
       const privacyBuilt = (await request.get(`/${lang}/privacy/`)).status() === 200;
+      const termsBuilt = (await request.get(`/${lang}/terms/`)).status() === 200;
       await page.goto(`/${lang}/`);
       const footer = page.getByRole("contentinfo");
-      const expected = [...(aboutBuilt ? [`/${lang}/about/`] : []), ...(privacyBuilt ? [`/${lang}/privacy/`] : [])];
+      const expected = [
+        ...(aboutBuilt ? [`/${lang}/about/`] : []),
+        ...(privacyBuilt ? [`/${lang}/privacy/`] : []),
+        ...(termsBuilt ? [`/${lang}/terms/`] : []),
+      ];
       expect(await footer.locator("[data-footer-link]").evaluateAll((els) => els.map((el) => el.getAttribute("href")))).toEqual(expected);
       await expect(footer.locator("[data-footer-contact-link]")).toHaveCount(aboutBuilt ? 1 : 0);
       if (aboutBuilt) {

@@ -77,8 +77,8 @@ describe("buildPageItems() gate and fallback", () => {
 describe("trustPageCoverageErrors()", () => {
   const items = (...texts: RawPageText[]) => new Map(buildPageItems([META], texts).map((p) => [p.id, p.item]));
 
-  it("lists About and Privacy as the trust pages so far", () => {
-    expect(TRUST_PAGE_IDS).toEqual(["about", "privacy"]);
+  it("lists About, Privacy and Terms as the trust pages so far", () => {
+    expect(TRUST_PAGE_IDS).toEqual(["about", "privacy", "terms"]);
   });
 
   it("passes when every locale has a native or fallback text", () => {
@@ -94,6 +94,7 @@ describe("trustPageCoverageErrors()", () => {
     expect(trustPageCoverageErrors(new Map(), ["tr"])).toEqual([
       'trust page "about" does not exist (no src/content/pages/about/meta.yaml)',
       'trust page "privacy" does not exist (no src/content/pages/privacy/meta.yaml)',
+      'trust page "terms" does not exist (no src/content/pages/terms/meta.yaml)',
     ]);
   });
 });

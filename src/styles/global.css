@@ -2436,15 +2436,25 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* Privacy (Story 3.2): the processors list and its external policy links. */
+/* Trust page sections built from code: Privacy (Story 3.2), Terms (Story 3.3). */
 
-.privacy-section > * {
+.privacy-section > *,
+.trust-section > * {
   margin-block: 0;
 }
 
-.privacy-section > * + * {
+.privacy-section > * + *,
+.trust-section > * + * {
   margin-block-start: var(--space-3);
 }
+
+/* Terms (Story 3.3): the Data Sources list, one external link per source. */
+.source-list {
+  padding: 0;
+  list-style: none;
+}
+
+/* Privacy (Story 3.2): the processors list and its external policy links. */
 
 .processor-list {
   margin: 0;

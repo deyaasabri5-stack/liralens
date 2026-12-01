@@ -137,6 +137,7 @@
   "Share.fieldLabel": "Link to this page",
   "Footer.about": "About & contact",
   "Footer.privacy": "Privacy",
+  "Footer.terms": "Terms of use",
   "Footer.email": "Email:",
   "Footer.contactDetails": "Full contact details",
   "About.pageTitle": "About",
@@ -167,5 +168,15 @@
   "Privacy.cloudflareCountries": "Mainly the United States and the European Economic Area",
   "Privacy.umamiRole": "Anonymous visitor statistics, without cookies",
   "Privacy.umamiCountries": "The United States or the European Union, depending on the region chosen for the account",
-  "Seo.privacyDescription": "What Lira Lens processes when you visit, why, where and for how long, and how to use your rights."
+  "Seo.privacyDescription": "What Lira Lens processes when you visit, why, where and for how long, and how to use your rights.",
+  "Terms.pageTitle": "Terms of use",
+  "Terms.title": "Terms of use",
+  "Terms.notAdviceHeading": "Not investment advice",
+  "Terms.notAdvice": "Nothing on Lira Lens is investment advice, and the full wording is in the {link} at the end of this page.",
+  "Terms.disclaimerLink": "Disclaimer",
+  "Terms.dataSources": "Data Sources",
+  "Terms.sourcesIntro": "Every number on Lira Lens names the Data Source it comes from.",
+  "Terms.sourcesLink": "How each source is used is explained on the Sources & Method page.",
+  "Terms.opensNewTab": "opens in a new tab",
+  "Seo.termsDescription": "The terms for using Lira Lens: general information only, no warranty, data credited to its sources, and the law of Türkiye."
 }

@@ -1,0 +1,111 @@
+---
+// Terms of use (Story 3.3, FR-41, NFR-C2, FR-31): the reviewed Markdown body of
+// src/content/pages/terms/{lang}.md (who runs the site, general information only, no warranty, no buy
+// or sell signals, Rate data always free, content and data, links, changes, the law of Türkiye), then
+// two sections built from code, never retyped: #not-advice, one sentence that links to the page's own
+// Disclaimer (#disclaimer, src/components/Disclaimer.astro, always the last element) instead of
+// rewording it, and #data-sources, the list of src/lib/sources.ts SOURCES. The Sources & Method link
+// in #data-sources renders only while a `sources` page resolves for the language (Story 3.4), so it is
+// never dead. The page needs a legal review (meta.yaml requiresLegal) before it publishes. Built for
+// a language only when it resolves for it through the review gate and the fallback (en↔tr), like
+// About. The title is "Terms of use · Lira Lens".
+import type { GetStaticPaths } from "astro";
+import Base from "../../layouts/Base.astro";
+import Icon from "../../components/Icon.astro";
+import TranslationNotice from "../../components/TranslationNotice.astro";
+import { dirOf, enabledLocales, isEnabledLocale } from "../../i18n/locales";
+import { t } from "../../i18n/t";
+import { getPage, pageNatives, type ResolvedPage } from "../../lib/content/pages";
+import { sourcesPath, termsPath } from "../../lib/routes";
+import { SOURCES } from "../../lib/sources";
+import type { Locale } from "../../../site.config";
+
+export const getStaticPaths = (async () => {
+  // The coverage warning is printed by about.astro for every trust page.
+  const natives = await pageNatives("terms");
+  const paths = await Promise.all(
+    enabledLocales().map(async ({ code: lang }) => {
+      const page = await getPage("terms", lang);
+      // A published text still holding an unconfirmed fact must never ship literally.
+      if (page !== null && /\[placeholder\]/i.test(page.entry.html)) {
+        throw new Error(`Terms page: src/content/pages/terms/${page.shownLang}.md is published but still holds [PLACEHOLDER] text`);
+      }
+      const sourcesPublished = (await getPage("sources", lang)) !== null;
+      return page === null ? [] : [{ params: { lang }, props: { lang, page, natives, sourcesPublished } }];
+    }),
+  );
+  return paths.flat();
+}) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+  page: ResolvedPage;
+  natives: readonly Locale[];
+  /** True while the Sources & Method page resolves for `lang` (Story 3.4); only then is it linked. */
+  sourcesPublished: boolean;
+}
+
+const { lang, page, natives, sourcesPublished } = Astro.props;
+const shownLang = page.fallback && isEnabledLocale(page.shownLang) ? page.shownLang : undefined;
+if (page.fallback && shownLang === undefined) {
+  throw new Error(`Terms: /${lang}/ falls back to ${page.shownLang}, which is not an enabled language`);
+}
+// One sentence around the Disclaimer link: split at the {link} placeholder.
+const LINK_MARK = "\u0000";
+const notAdviceParts = t(lang, "Terms.notAdvice", { link: LINK_MARK }).split(LINK_MARK);
+if (notAdviceParts.length !== 2) {
+  throw new Error(`Terms: the ${lang} label "Terms.notAdvice" must hold exactly one {link} placeholder`);
+}
+const [notAdviceBefore, notAdviceAfter] = notAdviceParts as [string, string];
+---
+
+<Base
+  lang={lang}
+  pageTitle={t(lang, "Terms.pageTitle")}
+  description={t(lang, "Seo.termsDescription")}
+  natives={natives}
+  shownLang={shownLang}
+>
+  {shownLang !== undefined && <TranslationNotice lang={lang} shownLang={shownLang} pagePath={termsPath(lang)} />}
+  <article class="content-page" data-terms>
+    <h1>{t(lang, "Terms.title")}</h1>
+    <div
+      class="content-page__body"
+      lang={shownLang}
+      dir={shownLang === undefined ? undefined : dirOf(shownLang)}
+      set:html={page.entry.html}
+    />
+    <section id="not-advice" class="trust-section" aria-labelledby="not-advice-heading" data-terms-not-advice>
+      <h2 id="not-advice-heading">{t(lang, "Terms.notAdviceHeading")}</h2>
+      <p>
+        {notAdviceBefore}<a href="#disclaimer" data-disclaimer-link>{t(lang, "Terms.disclaimerLink")}</a>{notAdviceAfter}
+      </p>
+    </section>
+    <section id="data-sources" class="trust-section" aria-labelledby="data-sources-heading" data-terms-sources>
+      <h2 id="data-sources-heading">{t(lang, "Terms.dataSources")}</h2>
+      <p>{t(lang, "Terms.sourcesIntro")}</p>
+      <ul class="source-list">
+        {
+          SOURCES.map((s) => (
+            <li data-source={s.id}>
+              <a class="external-link" href={s.url} target="_blank" rel="noopener noreferrer" data-source-link>
+                <span>{s.label}</span>
+                <Icon name="external" class="external-link__icon" />
+                <span class="visually-hidden"> ({t(lang, "Terms.opensNewTab")})</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+      {
+        sourcesPublished && (
+          <p>
+            <a href={`${sourcesPath(lang)}#data-sources`} data-sources-page-link>
+              {t(lang, "Terms.sourcesLink")}
+            </a>
+          </p>
+        )
+      }
+    </section>
+  </article>
+</Base>

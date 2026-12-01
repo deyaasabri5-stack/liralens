@@ -137,6 +137,7 @@
   "Share.fieldLabel": "Bu sayfanın bağlantısı",
   "Footer.about": "Hakkımızda ve iletişim",
   "Footer.privacy": "Gizlilik",
+  "Footer.terms": "Kullanım koşulları",
   "Footer.email": "E-posta:",
   "Footer.contactDetails": "Tüm iletişim bilgileri",
   "About.pageTitle": "Hakkımızda",
@@ -167,5 +168,15 @@
   "Privacy.cloudflareCountries": "Başlıca Amerika Birleşik Devletleri ve Avrupa Ekonomik Alanı",
   "Privacy.umamiRole": "Çerez kullanmadan, anonim ziyaretçi istatistikleri",
   "Privacy.umamiCountries": "Hesap için seçilen bölgeye göre Amerika Birleşik Devletleri ya da Avrupa Birliği",
-  "Seo.privacyDescription": "Lira Lens'i ziyaret ettiğinizde hangi verilerin, neden, nerede ve ne kadar süre işlendiği ve haklarınızı nasıl kullanabileceğiniz."
+  "Seo.privacyDescription": "Lira Lens'i ziyaret ettiğinizde hangi verilerin, neden, nerede ve ne kadar süre işlendiği ve haklarınızı nasıl kullanabileceğiniz.",
+  "Terms.pageTitle": "Kullanım Koşulları",
+  "Terms.title": "Kullanım Koşulları",
+  "Terms.notAdviceHeading": "Yatırım danışmanlığı değildir",
+  "Terms.notAdvice": "Lira Lens'teki hiçbir içerik yatırım danışmanlığı değildir; tam metin bu sayfanın sonundaki {link} bölümündedir.",
+  "Terms.disclaimerLink": "Yasal uyarı",
+  "Terms.dataSources": "Veri Kaynakları",
+  "Terms.sourcesIntro": "Lira Lens'teki her rakam, geldiği Veri Kaynağını belirtir.",
+  "Terms.sourcesLink": "Her kaynağın nasıl kullanıldığı Kaynaklar ve Yöntem sayfasında açıklanır.",
+  "Terms.opensNewTab": "yeni sekmede açılır",
+  "Seo.termsDescription": "Lira Lens'in kullanım koşulları: yalnızca genel bilgi, garanti verilmez, veriler kaynağıyla belirtilir ve Türk hukuku uygulanır."
 }

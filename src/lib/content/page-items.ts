@@ -11,10 +11,10 @@ import { resolveTranslation, type ContentLang, type TranslationItem } from "./tr
 
 /**
  * Every trust page that exists, by content id (`src/content/pages/{id}/`). Each later story appends
- * its page (terms, sources) here once it is built. Every enabled locale must have a native
+ * its page (sources) here once it is built. Every enabled locale must have a native
  * or fallback published text of each (`trustPageCoverageErrors`).
  */
-export const TRUST_PAGE_IDS = ["about", "privacy"] as const;
+export const TRUST_PAGE_IDS = ["about", "privacy", "terms"] as const;
 export type TrustPageId = (typeof TRUST_PAGE_IDS)[number];
 
 /** One language of a page. */

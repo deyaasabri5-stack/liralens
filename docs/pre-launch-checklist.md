@@ -14,12 +14,12 @@ problem, when:
   provider to publish its full name, place of residence, e-mail and phone, and the hosting provider,
   under an "İletişim" heading reachable from the homepage. Fill in the real details. The e-mail
   address must be one the owner reads, since official notices can be served by e-mail.
-- **A trust page is not published.** A trust page (About & İletişim; later Privacy, Terms, Sources &
-  Method) has no published text, native or through the translation fallback, for an enabled
+- **A trust page is not published.** A trust page (About & İletişim, Privacy, Terms of use; later
+  Sources & Method) has no published text, native or through the translation fallback, for an enabled
   language. A language file publishes only once a human has set `factChecked: true` and
   `languageReviewed: true` in `src/content/pages/{id}/{lang}.md`. Agent-written drafts ship with both
-  flags `false`. Privacy also needs `legalReviewed: true` in `src/content/pages/privacy/meta.yaml`
-  (set only after the lawyer review below).
+  flags `false`. Privacy and Terms also need `legalReviewed: true` in their `meta.yaml`
+  (`src/content/pages/{privacy,terms}/meta.yaml`, set only after the lawyer reviews below).
 - **Privacy is published without a native Turkish text.** Once Privacy publishes in any language,
   `src/content/pages/privacy/tr.md` must be published too (KVKK aydınlatma metni in Turkish, never
   only as a fallback). The build fails on this as well.
@@ -70,5 +70,25 @@ The gate only sees that a value is no longer a marked placeholder; it cannot tel
   showing the TR text as a fallback.
 - **"Anonymous" wording.** Confirm with the lawyer that calling the statistics "anonymous" fits the
   legitimate-interest basis (KVKK 5(2)(f), GDPR 6(1)(f)) and what Umami actually records.
+- **Lawyer review of the Terms of use (NFR-L3, NFR-L8).** Confirm the agent-written texts in
+  `src/content/pages/terms/` (general information only, no warranty, no buy or sell signals, Rate
+  data always free, content and Data Source terms, links, changes, the law of the Republic of
+  Türkiye) and the `Terms.*` and `Footer.terms` labels in `src/i18n/{tr,en}.json` (not gated by
+  review flags), then set `legalReviewed: true` in `src/content/pages/terms/meta.yaml`.
+- **Terms: jurisdiction and courts.** The draft names only the governing law. Ask the lawyer whether
+  a jurisdiction clause (which courts and enforcement offices) is needed and, if so, add it to both
+  texts.
+- **Terms: effective date.** The draft shows no effective or "last updated" date. Ask the lawyer
+  whether one is needed and add it to both texts.
+- **Terms: further lawyer questions.** Ask the lawyer about each and update both texts to match:
+  - whether a limitation-of-liability clause is needed and what it may say;
+  - whether to add acceptable-use rules, including automated access (scraping, bulk downloads);
+  - the reuse terms for the site's own text and design (today only "belongs to the owner");
+  - whether "by using the site, you accept these terms" binds visitors under Turkish consumer law
+    (Law No. 6502), or needs different wording;
+  - whether the permanent promise that rates are "always free" and "never behind a paid plan or an
+    account" (FR-31) is worded safely.
+- **Terms: Sources & Method link.** Once Story 3.4 publishes the Sources & Method page, check that
+  the Terms page's Data Sources section links to it (`/{lang}/sources/#data-sources`).
 - **Processors still current.** Re-read the policies linked from `src/lib/processors.ts` and update
   each entry's facts and `sourceAccessed` if they changed.

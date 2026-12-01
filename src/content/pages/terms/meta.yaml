@@ -1,0 +1,8 @@
+# Trust page (Story 3.3): Terms of use.
+# Agent-written draft pending legal review: it publishes only once a lawyer has reviewed it
+# (legalReviewed: true) and each {lang}.md has factChecked and languageReviewed true. The
+# "not investment advice" section links to the Disclaimer (never rewords it) and the Data Sources
+# list comes from src/lib/sources.ts; both are rendered by src/pages/[lang]/terms.astro, not here.
+# Open lawyer items (docs/pre-launch-checklist.md): a jurisdiction/courts clause and an effective date.
+requiresLegal: true
+legalReviewed: false

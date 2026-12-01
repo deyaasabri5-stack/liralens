@@ -92,6 +92,23 @@ describe("launchErrors()", () => {
     expect(errors).toContainEqual(expect.stringContaining('trust page "privacy" has no published text for "tr"'));
   });
 
+  it("the real Terms drafts are unpublished, so check:launch names terms coverage (Story 3.3)", () => {
+    const errors = launchErrors();
+    for (const lang of ["tr", "en"]) {
+      expect(errors).toContainEqual(expect.stringContaining(`trust page "terms" has no published text for "${lang}"`));
+    }
+  });
+
+  it("fails naming terms when the Terms texts are unpublished (Story 3.3)", () => {
+    dir = mkdtempSync(join(tmpdir(), "check-launch-"));
+    cpSync(PUBLISHED, dir, { recursive: true });
+    writeFileSync(join(dir, "terms", "meta.yaml"), "requiresLegal: true\nlegalReviewed: false\n");
+    expect(launchErrors({ contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
+      expect.stringContaining('trust page "terms" has no published text for "tr"'),
+      expect.stringContaining('trust page "terms" has no published text for "en"'),
+    ]);
+  });
+
   it("for the real repository, exits 1 exactly when placeholders or coverage errors remain, from any cwd", () => {
     expect(DEFAULT_PAGES_DIR).toBe(join(ROOT, "src", "content", "pages"));
     const expected = launchErrors();

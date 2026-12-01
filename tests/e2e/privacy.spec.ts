@@ -23,6 +23,7 @@ const CASES = [
     title: "Gizlilik · Lira Lens",
     footerAbout: "Hakkımızda ve iletişim",
     footerPrivacy: "Gizlilik",
+    footerTerms: "Kullanım koşulları",
     newTab: "yeni sekmede açılır",
     fallback: false,
   },
@@ -32,6 +33,7 @@ const CASES = [
     title: "Privacy · Lira Lens",
     footerAbout: "About & contact",
     footerPrivacy: "Privacy",
+    footerTerms: "Terms of use",
     newTab: "opens in a new tab",
     fallback: true,
   },
@@ -118,10 +120,12 @@ for (const c of CASES) {
     test("the footer links Privacy right after About & contact, and the Disclaimer stays last", async ({ page }) => {
       await page.goto(fx(path));
       const links = page.getByRole("contentinfo").locator("[data-footer-link]");
-      await expect(links).toHaveText([c.footerAbout, c.footerPrivacy]);
+      // Terms (Story 3.3) follows Privacy: it is published in the fixture build too.
+      await expect(links).toHaveText([c.footerAbout, c.footerPrivacy, c.footerTerms]);
       expect(await links.evaluateAll((els) => els.map((el) => el.getAttribute("href")))).toEqual([
         `/${c.lang}/about/`,
         `/${c.lang}/privacy/`,
+        `/${c.lang}/terms/`,
       ]);
       const last = await page.evaluate(() => {
         const footer = document.querySelector("body > footer")!;
