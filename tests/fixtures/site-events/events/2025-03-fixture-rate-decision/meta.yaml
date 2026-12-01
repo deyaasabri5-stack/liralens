@@ -1,0 +1,22 @@
+# Synthetic e2e fixture (Story 2.8); not a real Event. See ../README.md.
+type: tcmb-decision
+scope: pairs
+pairs:
+  - USD/TRY
+date: "2025-03-10"
+time: "14:00"
+rateDate: "2025-03-10"
+causeUnclear: false
+sources:
+  - id: fixture-official
+    kind: official
+    title: "Fixture official statement"
+    outlet: "Fixture Central Bank"
+    url: "https://example.org/fixture/2025-03-fixture-rate-decision-official"
+    accessed: "2026-12-01"
+  - id: fixture-news
+    kind: news
+    title: "Fixture news report"
+    outlet: "Fixture News"
+    url: "https://example.org/fixture/2025-03-fixture-rate-decision-news"
+    accessed: "2026-12-01"

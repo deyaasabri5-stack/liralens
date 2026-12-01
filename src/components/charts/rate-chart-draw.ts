@@ -13,6 +13,8 @@
  * - Story 2.7: `renderChart` takes the page's Event slice and returns the Events in the window
  *   (counted in the summary, listed in the table); `readEventSlice` and `placeMarkers` (re-exported
  *   from marker-view.ts) read the slice and draw the Event Markers after the SVG is attached.
+ * - Story 2.8: `placeMarkers` clusters markers closer than 44px; `openMarkerFor` (Enter on the plot)
+ *   follows a marker or opens its cluster; the crosshair reads `events` for `[`/`]` and its text.
  *
  * Colors and sizes come from tokens.css through CSS: the line is `currentColor`, coloured by
  * `.rate-chart__line { color: var(--color-chart-line) }`; the plot's block size, margins and
@@ -43,7 +45,7 @@ import { chartName, chartSummary } from "./summary";
 import { chartTable } from "./table";
 
 export { attachCrosshair, type Crosshair } from "./crosshair-view";
-export { placeMarkers, readEventSlice } from "./marker-view";
+export { openMarkerFor, placeMarkers, readEventSlice } from "./marker-view";
 
 const DAY_MS = 86_400_000;
 

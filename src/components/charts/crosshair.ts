@@ -21,6 +21,18 @@ export const STEP_KEYS = ["ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home
 export type StepKey = (typeof STEP_KEYS)[number];
 export const isStepKey = (key: string): key is StepKey => (STEP_KEYS as readonly string[]).includes(key);
 
+/** The keys that jump the crosshair to the previous / next Event Marker's day (Story 2.8). */
+export const EVENT_STEP_KEYS = ["[", "]"] as const;
+export type EventStepKey = (typeof EVENT_STEP_KEYS)[number];
+export const isEventStepKey = (key: string): key is EventStepKey => (EVENT_STEP_KEYS as readonly string[]).includes(key);
+
+/** What the crosshair text needs of an Event on the crosshair's day (an EventSliceEntry fits). */
+export interface CrosshairEvent {
+  readonly title: string;
+  /** The language of `title` when it is a fallback (differs from the page language). */
+  readonly titleLang?: string;
+}
+
 /**
  * The index of the record nearest to `isoDate` by UTC day distance; on a tie the earlier record.
  * Throws for no records.
@@ -105,11 +117,29 @@ export function crosshairLabel(record: Rate, lang: Locale, pegText: string | nul
 }
 
 /**
+ * The Crosshair label's Event lines (Story 2.8), one per Event on the crosshair's day, after the
+ * `crosshairLabel` lines: "Event: {title}", with the title's language for a fallback title.
+ */
+export function crosshairEventLines(events: readonly CrosshairEvent[], lang: Locale): { text: string; lang?: string }[] {
+  return events.map((e) => {
+    const text = t(lang, "Chart.eventCell", { title: e.title });
+    return e.titleLang === undefined || e.titleLang === lang ? { text } : { text, lang: e.titleLang };
+  });
+}
+
+/**
  * The live-region text for `records[index]`: date, Rate per unit, the change from the previous
  * record (omitted with no previous record, no computable change, or a Data Source switch, as the
- * Change badge) and the source; a derived Rate appends ". {derived line}".
+ * Change badge), the Events on that day (Story 2.8; titles joined by "; ", omitted when none) and
+ * the source; a derived Rate appends ". {derived line}".
  */
-export function crosshairAnnouncement(records: readonly Rate[], index: number, lang: Locale, pegText: string | null = null): string {
+export function crosshairAnnouncement(
+  records: readonly Rate[],
+  index: number,
+  lang: Locale,
+  pegText: string | null = null,
+  events: readonly CrosshairEvent[] = [],
+): string {
   const cur = records[index];
   if (cur === undefined) throw new RangeError(`crosshairAnnouncement: no record at ${index}`);
   const prevDate = previousRateDate(records, cur.date);
@@ -129,8 +159,16 @@ export function crosshairAnnouncement(records: readonly Rate[], index: number, l
     code: cur.pair.split("/")[0] ?? cur.pair,
     source: sourceById(cur.source).label,
   };
-  const text =
-    change === null ? t(lang, "Chart.crosshairAnnounceNoChange", vars) : t(lang, "Chart.crosshairAnnounce", { ...vars, change });
+  const event = events.length === 0 ? null : events.map((e) => e.title).join("; ");
+  let text: string;
+  if (event === null) {
+    text = change === null ? t(lang, "Chart.crosshairAnnounceNoChange", vars) : t(lang, "Chart.crosshairAnnounce", { ...vars, change });
+  } else {
+    text =
+      change === null
+        ? t(lang, "Chart.crosshairAnnounceEventNoChange", { ...vars, event })
+        : t(lang, "Chart.crosshairAnnounceEvent", { ...vars, change, event });
+  }
   const derived = derivedLine(cur, lang, pegText);
   return derived === null ? text : `${text}. ${derived}`;
 }

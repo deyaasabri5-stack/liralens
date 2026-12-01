@@ -11,12 +11,26 @@
  *   The live region is set at touch end.
  * - Keys on the focused plot: ← → PageUp PageDown Home End step (← is always earlier, never
  *   mirrored), announced ~300ms after the last step; Esc hides the label and crosshair.
+ * - Story 2.8: `[` / `]` jump to the previous / next Event Marker's day (matched on `event.key`,
+ *   ignoring Ctrl/Alt for AltGr layouts, not Meta), announced like the other steps; Enter on a
+ *   marker day calls `openEvent` with its first Event (the marker layer follows the link or opens
+ *   the cluster). The label adds "Event: {title}" lines and the live phrase names the Events.
  *
  * Every position snaps to a published Rate Date in view (crosshair.ts). No transitions, ever.
  */
 import type { Locale } from "../../../site.config";
 import type { Rate } from "../../lib/data/schemas";
-import { crosshairAnnouncement, crosshairLabel, isStepKey, nearestIndex, stepIndex } from "./crosshair";
+import {
+  crosshairAnnouncement,
+  crosshairEventLines,
+  crosshairLabel,
+  isEventStepKey,
+  isStepKey,
+  nearestIndex,
+  stepIndex,
+  type CrosshairEvent,
+} from "./crosshair";
+import { eventsOnDay, markerDays, stepEventDay } from "./events";
 import { DEFAULT_RANGE, type Range } from "./range";
 
 /** What the crosshair needs from one draw (a subset of rate-chart-draw.ts DrawnChart). */
@@ -29,6 +43,8 @@ export interface CrosshairChart {
   readonly invertX: (px: number) => string;
   readonly top: number;
   readonly bottom: number;
+  /** The Events drawn as markers (Story 2.8), oldest first; none ⇒ `[`/`]`/Enter do nothing. */
+  readonly events?: readonly (CrosshairEvent & { readonly id: string; readonly rateDate: string })[];
 }
 
 export interface CrosshairElements {
@@ -60,7 +76,16 @@ const CHIP_GAP = 8;
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), Math.max(lo, hi));
 
-export function attachCrosshair(els: CrosshairElements, lang: Locale, pegText: string | null): Crosshair {
+/**
+ * Wires the crosshair to one plot. `openEvent` (Story 2.8) is called with an Event id when Enter is
+ * pressed on the focused plot with the crosshair on that Event's marker day.
+ */
+export function attachCrosshair(
+  els: CrosshairElements,
+  lang: Locale,
+  pegText: string | null,
+  openEvent?: (eventId: string) => void,
+): Crosshair {
   const { plot, overlay, rule, dot, label, live } = els;
   let chart: CrosshairChart | null = null;
   let range: Range = DEFAULT_RANGE;
@@ -86,6 +111,11 @@ export function attachCrosshair(els: CrosshairElements, lang: Locale, pegText: s
     delete plot.dataset.crosshairDate;
   }
 
+  /** The Events whose marker sits on `c.records[i]`. */
+  function dayEvents(c: CrosshairChart, i: number) {
+    return c.events && c.events.length > 0 ? eventsOnDay(c.records, c.events, i) : [];
+  }
+
   function cancelAnnouncement(): void {
     if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
@@ -97,7 +127,11 @@ export function attachCrosshair(els: CrosshairElements, lang: Locale, pegText: s
     const record = chart.records[index];
     if (!record) return;
     const at = chart.history.indexOf(record);
-    live.textContent = at >= 0 ? crosshairAnnouncement(chart.history, at, lang, pegText) : crosshairAnnouncement(chart.records, index, lang, pegText);
+    const events = dayEvents(chart, index);
+    live.textContent =
+      at >= 0
+        ? crosshairAnnouncement(chart.history, at, lang, pegText, events)
+        : crosshairAnnouncement(chart.records, index, lang, pegText, events);
   }
 
   function announceLater(): void {
@@ -121,10 +155,15 @@ export function attachCrosshair(els: CrosshairElements, lang: Locale, pegText: s
     dot.style.insetBlockStart = `${py}px`;
     plot.dataset.crosshairDate = record.date;
 
-    const lines = crosshairLabel(record, lang, pegText).map((text) => {
+    const texts: { text: string; lang?: string }[] = [
+      ...crosshairLabel(record, lang, pegText).map((text) => ({ text })),
+      ...crosshairEventLines(dayEvents(chart, i), lang),
+    ];
+    const lines = texts.map(({ text, lang: textLang }) => {
       const line = plot.ownerDocument.createElement("span");
       line.className = "rate-chart__label-line";
       line.textContent = text;
+      if (textLang !== undefined) line.lang = textLang;
       return line;
     });
     label.replaceChildren(...lines);
@@ -168,6 +207,25 @@ export function attachCrosshair(els: CrosshairElements, lang: Locale, pegText: s
       hide();
       cancelAnnouncement();
       live.textContent = "";
+      return;
+    }
+    // `[` and `]`: matched on the key only; Ctrl/Alt are ignored (AltGr layouts such as Turkish Q
+    // report Ctrl+Alt for them), Meta is not.
+    if (isEventStepKey(event.key) && !event.metaKey) {
+      if (!chart || chart.records.length === 0) return;
+      const next = stepEventDay(markerDays(chart.records, chart.events ?? []), index, event.key);
+      if (next === null) return;
+      event.preventDefault();
+      place(next);
+      announceLater();
+      return;
+    }
+    if (event.key === "Enter" && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      if (!chart || index === null) return;
+      const first = dayEvents(chart, index)[0];
+      if (first === undefined) return;
+      event.preventDefault();
+      openEvent?.(first.id);
       return;
     }
     if (!isStepKey(event.key) || event.altKey || event.ctrlKey || event.metaKey) return;

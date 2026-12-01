@@ -25,6 +25,9 @@
  * `data-current-event` marking the Event page's own Event. The page's "Events in this range" list
  * (`[data-events-in-range]` with the same `data-pair`, outside the section) shows only the rows of
  * the Events drawn as markers, or its empty message; before a draw and after a failure every row shows.
+ *
+ * Story 2.8: markers closer than 44px are clustered on each draw (so on range change and resize);
+ * Enter on the plot at a marker day opens that marker or cluster through the lazy `openMarkerFor`.
  */
 
 type DrawModule = typeof import("./rate-chart-draw");
@@ -159,9 +162,12 @@ function setUp(root: HTMLElement): void {
     toggle!.hidden = false;
     keysNote!.hidden = false;
     setTable(tableOpen());
-    crosshair ??= mod.attachCrosshair({ plot: plot!, overlay: overlay!, rule: rule!, dot: dot!, label: label!, live: live! }, lang, pegText);
+    const open = mod.openMarkerFor;
+    crosshair ??= mod.attachCrosshair({ plot: plot!, overlay: overlay!, rule: rule!, dot: dot!, label: label!, live: live! }, lang, pegText, (id) => {
+      if (markers) open(markers, id);
+    });
     crosshair.update(drawn, range);
-    if (markers) mod.placeMarkers(markers, drawn, currentEvent);
+    if (markers) mod.placeMarkers(markers, drawn, lang, currentEvent);
     filterList(new Set(drawn.events.map((e) => e.id)));
     root.dataset.drawnRange = range;
     root.removeAttribute("aria-busy");

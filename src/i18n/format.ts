@@ -217,6 +217,30 @@ export function formatRateDate(iso: string, lang: LocaleCode): string {
   return latinDigits(dateFormat(lang, "date").format(ms)).replace(BIDI_MARKS, "");
 }
 
+/** A date range's two sides around its en dash, without the (engine-dependent) spaces around it. */
+const RANGE_PARTS = /^(.*?)\s*–\s*(.*)$/s;
+
+/**
+ * A range of Rate Dates (`YYYY-MM-DD`, start ≤ end) as text in `lang` (Story 2.8, marker clusters),
+ * with `formatRateDate`'s options and cleanup and the shared parts written once: "10–24 Mar 2025",
+ * "10 Mar – 2 Apr 2025", "30 Dec 2024 – 2 Jan 2025" (en). Equal dates give one date. The dash is
+ * an en dash, tight after a bare day number ("10–24") and spaced otherwise, whatever spaces the
+ * engine emits.
+ * Throws for invalid dates (as `formatRateDate`) and for a start after the end.
+ */
+export function formatRateDateRange(startIso: string, endIso: string, lang: LocaleCode): string {
+  assertLang(lang);
+  const start = isoDateMs(startIso);
+  const end = isoDateMs(endIso);
+  if (start > end) throw new RangeError(`Range starts after it ends: ${startIso} > ${endIso}`);
+  if (start === end) return formatRateDate(startIso, lang);
+  const text = latinDigits(dateFormat(lang, "date").formatRange(start, end)).replace(BIDI_MARKS, "");
+  const parts = RANGE_PARTS.exec(text);
+  if (!parts) return text;
+  const [, from = "", to = ""] = parts;
+  return /^\d+$/.test(from) ? `${from}–${to}` : `${from} – ${to}`;
+}
+
 /**
  * A History Chart axis tick (Story 2.1) for the date `iso` (`YYYY-MM-DD`): `"day"` gives the day and
  * short month ("2 Nov" en, "2 Kas" tr), `"month"` the short month and year ("Nov 2026", "Kas 2026"),

@@ -1423,6 +1423,106 @@ body {
   outline-offset: 0;
 }
 
+/* ---------- Event Marker clusters (Story 2.8): markers closer than 44px merge ---------- */
+
+/* A button with the marker's 44px hit area, centred on the members' mean point. */
+.rate-chart__cluster {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--target-min);
+  block-size: var(--target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background-color: transparent;
+  color: inherit;
+  font: inherit;
+  transform: translate(-50%, -50%);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.rate-chart__cluster:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: 0;
+}
+
+/* An amber circle (a pill for two digits) with the 2px surface halo; the count is large text
+   (24px bold), since surface on event is 4.29:1 in light mode (3:1 applies to large text). */
+.rate-chart__cluster-count {
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--space-6);
+  block-size: var(--space-6);
+  padding-inline: var(--space-1);
+  border: 2px solid var(--color-surface);
+  border-radius: var(--radius-full);
+  background-color: var(--color-event);
+  color: var(--color-surface);
+  font-size: var(--type-title-1-size);
+  font-weight: var(--type-title-1-weight);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Holds the Event page's own Event: ringed outside the halo, as its lone marker would be. */
+.rate-chart__cluster--current .rate-chart__cluster-count {
+  outline: 2px solid var(--color-event);
+  outline-offset: 0;
+}
+
+/* The cluster's Events: a small surface menu beside the cluster (placed by marker-view.ts). */
+.rate-chart__cluster-list {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  margin: 0;
+  padding-block: var(--space-1);
+  padding-inline: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+  list-style: none;
+  pointer-events: auto;
+}
+
+.rate-chart__cluster-link {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  color: var(--color-text-primary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+  text-decoration-line: none;
+  overflow-wrap: anywhere;
+}
+
+.rate-chart__cluster-link:hover {
+  text-decoration-line: underline;
+}
+
+.rate-chart__cluster-link:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: calc(var(--focus-ring-width) * -1);
+}
+
+.rate-chart__cluster-link[aria-current="page"] {
+  font-weight: var(--type-title-1-weight);
+}
+
 /* The live region: read by assistive technology, never seen. It wraps within the chart's width
    (never nowrap), so a long announcement cannot widen the page at 320px. */
 .rate-chart > .rate-chart__live {
@@ -1549,6 +1649,21 @@ body {
 
   .rate-chart__marker[aria-current="page"] .rate-chart__marker-dot {
     outline-color: LinkText;
+  }
+
+  .rate-chart__cluster-count {
+    forced-color-adjust: none;
+    border-color: Canvas;
+    background-color: LinkText;
+    color: Canvas;
+  }
+
+  .rate-chart__cluster--current .rate-chart__cluster-count {
+    outline-color: LinkText;
+  }
+
+  .rate-chart__cluster-list {
+    border-color: CanvasText;
   }
 
   .rate-chart__chip:has(.rate-chart__radio:checked) {

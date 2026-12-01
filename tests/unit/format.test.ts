@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAmount, formatChartTick, formatList, formatPercent, formatRate, formatRateDate } from "../../src/i18n/format";
+import { formatAmount, formatChartTick, formatList, formatPercent, formatRate, formatRateDate, formatRateDateRange } from "../../src/i18n/format";
 import { LOCALES } from "../../src/i18n/locales";
 
 const LANGS = LOCALES.map((l) => l.code);
@@ -193,5 +193,33 @@ describe("formatChartTick (History Chart axis labels)", () => {
     expect(() => formatChartTick("27.11.2026", "en", "year")).toThrow(/Not a YYYY-MM-DD/);
     expect(() => formatChartTick("2026-01-01", "en", "week" as "year")).toThrow(/Unknown tick unit/);
     expect(() => formatChartTick("2026-01-01", "xx" as "en", "year")).toThrow(/Unknown language/);
+  });
+});
+
+describe("formatRateDateRange (Story 2.8)", () => {
+  it.each([
+    ["2025-03-10", "2025-03-24", "en", "10–24 Mar 2025"],
+    ["2025-03-10", "2025-03-24", "tr", "10–24 Mart 2025"],
+    ["2025-03-10", "2025-04-02", "en", "10 Mar – 2 Apr 2025"],
+    ["2025-03-10", "2025-04-02", "tr", "10 Mart – 2 Nisan 2025"],
+    ["2024-12-30", "2025-01-02", "en", "30 Dec 2024 – 2 Jan 2025"],
+    ["2024-12-30", "2025-01-02", "tr", "30 Aralık 2024 – 2 Ocak 2025"],
+    ["2025-03-10", "2025-03-10", "en", "10 Mar 2025"],
+    ["2025-03-10", "2025-03-10", "tr", "10 Mart 2025"],
+  ] as const)("%s to %s in %s", (start, end, lang, text) => {
+    expect(formatRateDateRange(start, end, lang)).toBe(text);
+  });
+
+  it("has no bidi marks or non-Latin digits in Arabic", () => {
+    const text = formatRateDateRange("2025-03-10", "2025-03-24", "ar");
+    expect(text).not.toMatch(BIDI_MARKS);
+    expect(text).not.toMatch(ARABIC_INDIC);
+    expect(text).toContain("10–24");
+  });
+
+  it("throws for a start after the end, an invalid date or an unknown language", () => {
+    expect(() => formatRateDateRange("2025-03-24", "2025-03-10", "en")).toThrow(RangeError);
+    expect(() => formatRateDateRange("2025-02-30", "2025-03-10", "en")).toThrow(RangeError);
+    expect(() => formatRateDateRange("2025-03-10", "2025-03-24", "xx" as "en")).toThrow(RangeError);
   });
 });

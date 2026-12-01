@@ -477,14 +477,14 @@ test.describe("History Chart crosshair (fixture data)", () => {
   for (const [lang, note, first, oct, home] of [
     [
       "en",
-      "Keyboard shortcuts: ← → previous or next day · Page Up / Page Down one month back or forward · Home / End first or last day · Esc hide the label",
+      "Keyboard shortcuts: ← → previous or next day · Page Up / Page Down one month back or forward · Home / End first or last day · [ / ] previous or next Event · Enter open the Event · Esc hide the label",
       "27 Nov 2026, 34.7140 lira per USD, up 2.1%, source TCMB EVDS",
       /^27 Oct 2026, \d+\.\d{4} lira per USD, (up \d+\.\d%|down \d+\.\d%|unchanged), source TCMB EVDS$/,
       "27 Nov 2025, 29.2240 lira per USD, unchanged, source TCMB EVDS",
     ],
     [
       "tr",
-      "Klavye kısayolları: ← → önceki veya sonraki gün · Page Up / Page Down bir ay geri veya ileri · Home / End ilk veya son gün · Esc etiketi gizle",
+      "Klavye kısayolları: ← → önceki veya sonraki gün · Page Up / Page Down bir ay geri veya ileri · Home / End ilk veya son gün · [ / ] önceki veya sonraki olay · Enter olayı aç · Esc etiketi gizle",
       "27 Kasım 2026, USD başına 34,7140 lira, %2,1 yükseliş, kaynak TCMB EVDS",
       /^27 Ekim 2026, USD başına \d+,\d{4} lira, (%\d+,\d yükseliş|%\d+,\d düşüş|değişmedi), kaynak TCMB EVDS$/,
       "27 Kasım 2025, USD başına 29,2240 lira, değişmedi, kaynak TCMB EVDS",

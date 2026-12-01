@@ -1,4 +1,4 @@
-# Synthetic Events (e2e fixture, Story 2.6)
+# Synthetic Events (e2e fixture, Stories 2.6–2.8)
 
 **Fake Events, never real content.** These Events exist only so the e2e fixture build
 (`LL_EVENTS_DIR=tests/fixtures/site-events/events`, see playwright.config.ts `FIXTURE_ENV`) can build and
@@ -14,3 +14,6 @@ synthetic USD/TRY history publishes.
 | `2023-06-fixture-rate-decision` | normal, `scope: lira-wide`, TR + EN; sources listed official, data, news, official (shown official, official, news, data); inline citations |
 | `2024-08-fixture-unclear-move`  | `causeUnclear: true`, `scope: lira-wide`, TR + EN: the body is not shown                |
 | `2022-03-fixture-euro-move`     | `scope: pairs` with `EUR/TRY`, TR only: `/en/` is a fallback page                        |
+| `2025-03-fixture-rate-decision` | `type: tcmb-decision`, `scope: pairs` with `USD/TRY`, TR + EN, 2025-03-10: with the next two, a marker cluster on USD/TRY 5Y (Story 2.8) |
+| `2025-03-fixture-cpi-release`   | `type: cpi-release`, `scope: pairs` with `USD/TRY`, TR + EN, 2025-03-17 (cluster member)  |
+| `2025-03-fixture-other`         | `type: other`, `scope: pairs` with `USD/TRY`, TR + EN, 2025-03-24 (cluster member)        |

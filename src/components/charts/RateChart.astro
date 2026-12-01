@@ -18,6 +18,8 @@
 // element and no marker layer) the section inlines them as JSON and holds the marker layer, a
 // dir="ltr" sibling of the role="img" plot (links inside role="img" would be hidden from assistive
 // technology) laid over it. `currentEvent` (an Event page) marks that Event's marker as the current page.
+// Story 2.8: the marker layer also holds the clusters (markers closer than 44px) and their lists; the
+// keyboard shortcuts note lists `[` / `]` (previous or next Event) and Enter (open the Event).
 import type { Locale } from "../../../site.config";
 import { t, type MessageKey } from "../../i18n/t";
 import { getFixedText } from "../../lib/content/fixed";

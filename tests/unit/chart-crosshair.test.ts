@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  EVENT_STEP_KEYS,
   STEP_KEYS,
   crosshairAnnouncement,
+  crosshairEventLines,
   crosshairLabel,
+  isEventStepKey,
+  isStepKey,
   nearestIndex,
   stepIndex,
 } from "../../src/components/charts/crosshair";
@@ -199,5 +203,58 @@ describe("crosshairAnnouncement and crosshairLabel", () => {
 
   it("throws for an index without a record", () => {
     expect(() => crosshairAnnouncement(series, 9, "en")).toThrow(RangeError);
+  });
+});
+
+// Story 2.8: the Event step keys and the Event in the label and the live phrase.
+describe("Event steps and Event text", () => {
+  const series = [usd("2026-11-24", 34.0), usd("2026-11-25", 34.5)];
+  const a = { title: "Fixture: a rate decision" };
+  const b = { title: "Test verisi: Bir açıklama", titleLang: "tr" };
+
+  it("[ and ] are Event step keys, not ordinary step keys", () => {
+    expect(EVENT_STEP_KEYS).toEqual(["[", "]"]);
+    expect(isEventStepKey("[")).toBe(true);
+    expect(isEventStepKey("]")).toBe(true);
+    expect(isEventStepKey("ArrowLeft")).toBe(false);
+    expect(isStepKey("[")).toBe(false);
+  });
+
+  it("label lines: one per Event, the fallback title with its language", () => {
+    expect(crosshairEventLines([a, b], "en")).toEqual([
+      { text: "Event: Fixture: a rate decision" },
+      { text: "Event: Test verisi: Bir açıklama", lang: "tr" },
+    ]);
+    expect(crosshairEventLines([b], "tr")).toEqual([{ text: "Olay: Test verisi: Bir açıklama" }]);
+    expect(crosshairEventLines([], "en")).toEqual([]);
+  });
+
+  it("announcement: date, rate, change, Event(s), source (EN, TR)", () => {
+    expect(crosshairAnnouncement(series, 1, "en", null, [a])).toBe(
+      "25 Nov 2026, 34.5000 lira per USD, up 1.5%, Event: Fixture: a rate decision, source TCMB EVDS",
+    );
+    expect(crosshairAnnouncement(series, 1, "tr", null, [a, b])).toBe(
+      "25 Kasım 2026, USD başına 34,5000 lira, %1,5 yükseliş, Olay: Fixture: a rate decision; Test verisi: Bir açıklama, kaynak TCMB EVDS",
+    );
+  });
+
+  it("announcement without a change, with an Event; unchanged with no Event", () => {
+    expect(crosshairAnnouncement(series, 0, "en", null, [a])).toBe(
+      "24 Nov 2026, 34.0000 lira per USD, Event: Fixture: a rate decision, source TCMB EVDS",
+    );
+    expect(crosshairAnnouncement(series, 0, "tr", null, [b])).toBe(
+      "24 Kasım 2026, USD başına 34,0000 lira, Olay: Test verisi: Bir açıklama, kaynak TCMB EVDS",
+    );
+    expect(crosshairAnnouncement(series, 1, "en", null, [])).toBe("25 Nov 2026, 34.5000 lira per USD, up 1.5%, source TCMB EVDS");
+  });
+
+  it("the derived line still follows the Event", () => {
+    const peg = "Calculated from USD/TRY and the official USD peg.";
+    const jod: Rate[] = [
+      { pair: "JOD/TRY", date: "2026-11-26", value: 48, source: "TCMB_EVDS", method: "derived", inputs: ["TCMB_EVDS:USD/TRY", "peg:JOD"] },
+    ];
+    expect(crosshairAnnouncement(jod, 0, "en", peg, [a])).toBe(
+      `26 Nov 2026, 48.0000 lira per JOD, Event: Fixture: a rate decision, source TCMB EVDS. ${peg}`,
+    );
   });
 });

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { drawableEvents, eventsByRow, eventsInWindow, markerRecord } from "../../src/components/charts/events";
+import {
+  clusterMarkers,
+  drawableEvents,
+  eventsByRow,
+  eventsInWindow,
+  eventsOnDay,
+  markerDays,
+  markerIndex,
+  markerRecord,
+  stepEventDay,
+} from "../../src/components/charts/events";
 
 // Story 2.7: the History Chart's pure Event helpers.
 
@@ -51,5 +61,98 @@ describe("eventsByRow", () => {
     const rows = ["2023-06-23", "2023-06-30"];
     const events = [e("2023-07-02"), e("2023-07-05"), e("2023-07-06")];
     expect(eventsByRow(rows, events, "2023-06-19", "2023-07-05")).toEqual([[], [e("2023-07-02"), e("2023-07-05")]]);
+  });
+});
+
+// Story 2.8: marker clusters and Event keyboard steps.
+
+const ev = (id: string, rateDate: string) => ({ id, rateDate });
+const pt = (x: number, y: number, id: string, rateDate = "2025-03-10") => ({ x, y, event: ev(id, rateDate) });
+const ids = (groups: ReturnType<typeof clusterMarkers<{ id: string; rateDate: string }>>) => groups.map((g) => g.members.map((m) => m.event.id));
+
+describe("clusterMarkers", () => {
+  it("does not merge at exactly 44px; merges at 43.9px", () => {
+    expect(ids(clusterMarkers([pt(0, 0, "a"), pt(44, 0, "b")]))).toEqual([["a"], ["b"]]);
+    expect(ids(clusterMarkers([pt(0, 0, "a"), pt(43.9, 0, "b")]))).toEqual([["a", "b"]]);
+    // Euclidean: 30 across and 32 down is 43.9px apart.
+    expect(ids(clusterMarkers([pt(0, 0, "a"), pt(30, 32, "b")]))).toEqual([["a", "b"]]);
+    expect(ids(clusterMarkers([pt(0, 0, "a"), pt(30, 33, "b")]))).toEqual([["a"], ["b"]]);
+  });
+
+  it("chains: three points 30px apart merge although the ends are 60px apart", () => {
+    const groups = clusterMarkers([pt(60, 0, "c", "2025-03-24"), pt(0, 0, "a", "2025-03-10"), pt(30, 0, "b", "2025-03-17")]);
+    expect(ids(groups)).toEqual([["a", "b", "c"]]);
+    expect(groups[0]!.x).toBe(30);
+    expect(groups[0]!.y).toBe(0);
+  });
+
+  it("the same Events merge at a narrower width (recomputed per draw)", () => {
+    const at = (pxPerDay: number) => [pt(0, 10, "a", "2025-03-10"), pt(7 * pxPerDay, 12, "b", "2025-03-17"), pt(14 * pxPerDay, 14, "c", "2025-03-24")];
+    expect(ids(clusterMarkers(at(8)))).toEqual([["a"], ["b"], ["c"]]); // 56px apart
+    expect(ids(clusterMarkers(at(2)))).toEqual([["a", "b", "c"]]); // 14px apart
+  });
+
+  it("orders groups by smallest x, members by rateDate then id; centre is the mean", () => {
+    const groups = clusterMarkers([
+      pt(200, 0, "z"),
+      pt(10, 20, "y", "2025-03-11"),
+      pt(0, 0, "x", "2025-03-11"),
+      pt(5, 10, "w", "2025-03-12"),
+    ]);
+    expect(ids(groups)).toEqual([["x", "y", "w"], ["z"]]);
+    expect(groups[0]!.x).toBe(5);
+    expect(groups[0]!.y).toBe(10);
+    expect(clusterMarkers([])).toEqual([]);
+  });
+
+  it("takes a minimum distance", () => {
+    expect(ids(clusterMarkers([pt(0, 0, "a"), pt(10, 0, "b")], 10))).toEqual([["a"], ["b"]]);
+  });
+});
+
+describe("marker days and stepping", () => {
+  const records = [{ date: "2023-06-20" }, { date: "2023-06-21" }, { date: "2023-06-23" }, { date: "2023-06-26" }, { date: "2023-06-27" }];
+
+  it("markerIndex agrees with markerRecord", () => {
+    for (const date of ["2023-06-19", "2023-06-20", "2023-06-22", "2023-06-24", "2023-07-01"]) {
+      const i = markerIndex(records, date);
+      expect(i < 0 ? null : records[i]).toBe(markerRecord(records, date));
+    }
+  });
+
+  it("marker days are the records markers sit on, unique and ascending", () => {
+    const events = [ev("c", "2023-06-26"), ev("a", "2023-06-21"), ev("b", "2023-06-22"), ev("x", "2023-06-19")];
+    expect(markerDays(records, events)).toEqual([1, 3]);
+    expect(markerDays(records, [])).toEqual([]);
+    expect(eventsOnDay(records, events, 1)).toEqual([ev("a", "2023-06-21"), ev("b", "2023-06-22")]);
+    expect(eventsOnDay(records, events, 2)).toEqual([]);
+  });
+
+  it("] goes to the next marker day, [ to the previous", () => {
+    const days = [1, 3, 6];
+    expect(stepEventDay(days, 0, "]")).toBe(1);
+    expect(stepEventDay(days, 1, "]")).toBe(3);
+    expect(stepEventDay(days, 4, "]")).toBe(6);
+    expect(stepEventDay(days, 4, "[")).toBe(3);
+    expect(stepEventDay(days, 3, "[")).toBe(1);
+    expect(stepEventDay(days, 9, "[")).toBe(6);
+  });
+
+  it("stays at the first / last marker day (and beyond them)", () => {
+    const days = [1, 3, 6];
+    expect(stepEventDay(days, 6, "]")).toBe(6);
+    expect(stepEventDay(days, 1, "[")).toBe(1);
+    expect(stepEventDay(days, 8, "]")).toBe(8);
+    expect(stepEventDay(days, 0, "[")).toBe(0);
+  });
+
+  it("with no crosshair: ] to the first marker day, [ to the last", () => {
+    expect(stepEventDay([1, 3, 6], null, "]")).toBe(1);
+    expect(stepEventDay([1, 3, 6], null, "[")).toBe(6);
+  });
+
+  it("no marker days: nothing happens", () => {
+    expect(stepEventDay([], null, "]")).toBeNull();
+    expect(stepEventDay([], 2, "[")).toBeNull();
   });
 });

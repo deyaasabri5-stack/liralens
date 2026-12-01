@@ -14,7 +14,8 @@ const UNCLEAR = "2024-08-fixture-unclear-move";
 const EURO = "2022-03-fixture-euro-move";
 
 const chart = (page: Page) => page.locator("[data-rate-chart]");
-const markers = (page: Page) => page.locator("[data-chart-markers] a");
+// Lone markers (Story 2.8: cluster lists in the layer hold links too).
+const markers = (page: Page) => page.locator("[data-chart-markers] a.rate-chart__marker");
 const list = (page: Page) => page.locator("[data-events-in-range]");
 const rows = (page: Page) => list(page).locator("li");
 const empty = (page: Page) => list(page).locator("[data-events-empty]");
@@ -51,6 +52,7 @@ const CASES = [
     normalDate: "22 Jun 2023",
     withThree: /, with 3 Event Markers\.$/,
     withTwo: /, with 2 Event Markers\.$/,
+    withFive: /, with 5 Event Markers\.$/,
     marker: "Event Marker",
     eventCol: "Event",
     eventCell: "Event: Fixture: the central bank raises its policy rate",
@@ -67,6 +69,7 @@ const CASES = [
     normalDate: "22 Haziran 2023",
     withThree: /, 3 olay işaretiyle\.$/,
     withTwo: /, 2 olay işaretiyle\.$/,
+    withFive: /, 5 olay işaretiyle\.$/,
     marker: "olay işaret",
     eventCol: "Olay",
     eventCell: "Olay: Test verisi: Merkez bankası politika faizini artırdı",
@@ -147,14 +150,21 @@ test.describe("Event Markers (fixture Events)", () => {
     });
 
     test(`/${c.lang}/currency/usd/ and gbp/ All: lira-wide Events only, the EUR Event absent`, async ({ page }) => {
-      for (const code of ["usd", "gbp"]) {
+      // Story 2.8: USD/TRY also has the three USD-only fixture Events of March 2025, clustered.
+      for (const [code, rowCount, withN] of [
+        ["usd", 5, c.withFive],
+        ["gbp", 2, c.withTwo],
+      ] as const) {
         await openChart(page, `/${c.lang}/currency/${code}/`);
         await setRange(page, "All");
-        await expect(markers(page)).toHaveCount(2);
+        // Every Event once in the layer, as a lone marker or a cluster item.
+        await expect(page.locator("[data-chart-markers] a[data-event-id]")).toHaveCount(rowCount);
+        // GBP has only the two lone markers (far apart at the default viewport): none clustered.
+        if (code === "gbp") await expect(markers(page)).toHaveCount(2);
         await expect(page.getByRole("link", { name: c.euroName })).toHaveCount(0);
-        await expect(rows(page)).toHaveCount(2);
+        await expect(rows(page)).toHaveCount(rowCount);
         await expect(list(page).locator(`a[href="/${c.lang}/events/${EURO}/"]`)).toHaveCount(0);
-        await expect(summary(page)).toHaveText(c.withTwo);
+        await expect(summary(page)).toHaveText(withN);
       }
     });
 
@@ -179,12 +189,14 @@ test.describe("Event Markers (fixture Events)", () => {
   test("markers are redrawn on resize and stay on the plot", async ({ page }) => {
     await openChart(page, "/en/currency/eur/");
     await setRange(page, "All");
-    const before = (await markers(page).first().boundingBox())!;
+    // Story 2.8: at 400px the markers may merge into a cluster, so follow the first marker or cluster.
+    const first = page.locator("[data-chart-markers] > :is(a, button)").first();
+    const before = (await first.boundingBox())!;
     await page.setViewportSize({ width: 400, height: 800 });
     // Redrawn for the new width: the marker moved and its centre is still inside the plot.
     await expect
       .poll(async () => {
-        const box = await markers(page).first().boundingBox();
+        const box = await first.boundingBox();
         const plotBox = await page.locator("[data-chart-plot]").boundingBox();
         if (!box || !plotBox) return "not drawn";
         const cx = box.x + box.width / 2;
