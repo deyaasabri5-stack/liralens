@@ -23,6 +23,9 @@ import { PUBLISH_CUTOFF, STALE_AFTER_MISSED_DAYS } from "./analytics/freshness";
 import { LARGE_MOVE_PERCENTILE, MIN_CHANGES } from "./analytics/largeMoves";
 import { CURRENCIES, launchCurrencies, type Currency } from "./currencies";
 import { FIRST_DATE, VALUE_DECIMALS } from "./data/constants";
+import { assertNoBraces, replacePlaceholders } from "./fill-placeholders";
+
+export { escapeHtml } from "./fill-placeholders";
 
 /** The two table markers, each a paragraph of its own in the prose. */
 export const TABLE_MARKERS = ["pegTable", "ecbTable"] as const;
@@ -65,16 +68,6 @@ export function calculationVars(lang: Locale, texts: CalculationTexts): Record<C
   };
 }
 
-const ESCAPES: Readonly<Record<string, string>> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-
-/** `text` safe to put into HTML text or a quoted attribute. */
-export function escapeHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (c) => ESCAPES[c] as string);
-}
-
-/** One `{name}` placeholder. */
-const PLACEHOLDER = /\{([A-Za-z][A-Za-z0-9]*)\}/g;
-
 /** A piece of the section: prose HTML, or the place of one table. */
 export type CalculationSegment = { readonly kind: "html"; readonly html: string } | { readonly kind: "table"; readonly table: TableMarker };
 
@@ -86,11 +79,7 @@ export type CalculationSegment = { readonly kind: "html"; readonly html: string 
  * left over.
  */
 export function calculationSegments(html: string, vars: Readonly<Record<string, string>>, name: string): CalculationSegment[] {
-  const filled = html.replace(PLACEHOLDER, (m, key: string) => {
-    if ((TABLE_MARKERS as readonly string[]).includes(key)) return m;
-    if (!Object.hasOwn(vars, key)) throw new Error(`${name}: unknown placeholder {${key}}`);
-    return escapeHtml(vars[key] as string);
-  });
+  const filled = replacePlaceholders(html, vars, name, TABLE_MARKERS);
   for (const marker of TABLE_MARKERS) {
     const own = filled.split(`<p>{${marker}}</p>`).length - 1;
     if (own === 0) throw new Error(`${name}: the table marker {${marker}} is missing (it must be a paragraph of its own)`);
@@ -106,12 +95,7 @@ export function calculationSegments(html: string, vars: Readonly<Record<string, 
     rest = rest.slice(m.index + m[0].length);
   }
   if (rest.trim() !== "") segments.push({ kind: "html", html: rest });
-  for (const s of segments) {
-    if (s.kind === "html" && /[{}]/.test(s.html)) {
-      const left = /\{[^}]*\}?|\}/.exec(s.html)?.[0] ?? "{";
-      throw new Error(`${name}: "${left}" is left over after filling the placeholders`);
-    }
-  }
+  for (const s of segments) if (s.kind === "html") assertNoBraces(s.html, name);
   return segments;
 }
 

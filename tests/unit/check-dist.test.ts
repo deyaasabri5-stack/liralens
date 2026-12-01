@@ -36,6 +36,8 @@ import {
   sourcesPageErrors,
   calculationsErrors,
   CALCULATION_ROWS,
+  policySectionErrors,
+  SOURCES_SECTION_ORDER,
   titleErrors,
   titleOf,
   unknownSourceErrors,
@@ -724,6 +726,50 @@ describe("Data Sources (Story 3.4)", () => {
     });
     expect(checkDist(dist, { dataDir: join(dist, "data"), enabled: ["en"] }).failures).toEqual([
       { file: "en/sources/index.html", errors: ["the Sources & Method page has no #calculations section"] },
+    ]);
+  });
+
+  const POLICY = (id: string, prose = '<div class="fixed-text" lang="en" dir="ltr"><p>Text</p></div>') =>
+    `<section id="${id}" class="trust-section"><h2 id="${id}-heading">H</h2><div class="sources-prose">${prose}</div></section>`;
+
+  it("policySectionErrors (Story 3.6): optional sections, but each with prose, in the fixed order", () => {
+    expect(SOURCES_SECTION_ORDER).toEqual(["data-sources", "calculations", "editorial-rules", "corrections"]);
+    // Absent today: passes.
+    expect(policySectionErrors(SOURCES_PAGE(SOURCE_IDS))).toEqual([]);
+    expect(policySectionErrors(SOURCES_PAGE(SOURCE_IDS, true, CALCULATIONS() + POLICY("editorial-rules") + POLICY("corrections")))).toEqual([]);
+    expect(policySectionErrors(SOURCES_PAGE(SOURCE_IDS, true, CALCULATIONS() + POLICY("corrections")))).toEqual([]);
+    // Notice before the prose still passes; an empty or missing .fixed-text fails.
+    expect(
+      policySectionErrors(SOURCES_PAGE(SOURCE_IDS, true, CALCULATIONS() + POLICY("editorial-rules", '<div role="status" data-translation-notice><p>n</p></div><div class="fixed-text" lang="tr"><p>T</p></div>'))),
+    ).toEqual([]);
+    expect(policySectionErrors(SOURCES_PAGE(SOURCE_IDS, true, CALCULATIONS() + POLICY("editorial-rules", '<div class="fixed-text" lang="en"></div>')))).toEqual([
+      "the Sources & Method #editorial-rules section has no .fixed-text prose",
+    ]);
+    expect(policySectionErrors(SOURCES_PAGE(SOURCE_IDS, true, CALCULATIONS() + POLICY("corrections", "<p>loose</p>")))).toEqual([
+      "the Sources & Method #corrections section has no .fixed-text prose",
+    ]);
+    // Out of order.
+    expect(policySectionErrors(SOURCES_PAGE(SOURCE_IDS, true, CALCULATIONS() + POLICY("corrections") + POLICY("editorial-rules")))).toEqual([
+      "the Sources & Method sections are in the order #data-sources, #calculations, #corrections, #editorial-rules; expected #data-sources, #calculations, #editorial-rules, #corrections",
+    ]);
+    expect(policySectionErrors(SOURCES_PAGE(SOURCE_IDS, true, POLICY("editorial-rules") + CALCULATIONS()))).toEqual([
+      "the Sources & Method sections are in the order #data-sources, #editorial-rules, #calculations; expected #data-sources, #calculations, #editorial-rules",
+    ]);
+  });
+
+  it("checkDist: fails when a built Sources & Method page has an empty #corrections section", () => {
+    const dist = tree({
+      "a.js": "",
+      "x.png": "",
+      "sitemap-index.xml": `<sitemapindex></sitemapindex>`,
+      "data/calendar/target.json": JSON.stringify([{ source: "ECB" }]),
+      "en/sources/index.html": SOURCES_PAGE(SOURCE_IDS, true, CALCULATIONS() + `<section id="corrections"><h2>C</h2></section>`).replace(
+        "<title>x</title>",
+        "<title>S</title><meta name=\"robots\" content=\"noindex\">",
+      ),
+    });
+    expect(checkDist(dist, { dataDir: join(dist, "data"), enabled: ["en"] }).failures).toEqual([
+      { file: "en/sources/index.html", errors: ["the Sources & Method #corrections section has no .fixed-text prose"] },
     ]);
   });
 });

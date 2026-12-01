@@ -5,8 +5,11 @@
 // with the Translation notice and its `lang` when it falls back; absent while nothing is publishable)
 // and one Card per src/lib/sources.ts SOURCES entry. Card facts (use, attribution, license, terms link
 // and the date the terms were checked) come only from the registry, never retyped, and are always in
-// the page language. Later stories add #calculations, #editorial-rules and #corrections; nothing
-// unbuilt is mentioned. Built for a language only when the page resolves for it through the review
+// the page language. Then #calculations (Story 3.5), and #editorial-rules and #corrections (Story 3.6):
+// each of these two renders (h2 + its fixed text, sources-editorial / sources-corrections, with its
+// placeholders filled in the language it is shown in) only while its prose resolves through the gate
+// and the fallback; with nothing publishable the whole section is absent. Nothing unbuilt is
+// mentioned. Built for a language only when the page resolves for it through the review
 // gate and the fallback (en↔tr), like About. The title is "Sources & Method · Lira Lens".
 import type { GetStaticPaths } from "astro";
 import Base from "../../layouts/Base.astro";
@@ -20,6 +23,7 @@ import { calculationSegments, calculationVars, ecbRows, pegRows, type Calculatio
 import { getFixedText, getFixedTextExact, type ResolvedFixedText } from "../../lib/content/fixed";
 import { plainText } from "../../lib/converter-view";
 import { getPage, pageNatives, type ResolvedPage } from "../../lib/content/pages";
+import { editorialHtml } from "../../lib/editorial-view";
 import { sourcesPath } from "../../lib/routes";
 import { SOURCES, localizedSourceText } from "../../lib/sources";
 import type { Locale } from "../../../site.config";
@@ -38,7 +42,14 @@ export const getStaticPaths = (async () => {
       if (calculations !== null && pegCaption === null) {
         throw new Error(`Sources: the calculations prose is shown in ${calculations.shownLang}, but derived-peg has no publishable ${calculations.shownLang} text`);
       }
-      return [{ params: { lang }, props: { lang, page, natives, prose, calculations, pegCaptionHtml: pegCaption?.html ?? null } }];
+      const editorial = await getFixedText("sources-editorial", lang);
+      const corrections = await getFixedText("sources-corrections", lang);
+      return [
+        {
+          params: { lang },
+          props: { lang, page, natives, prose, calculations, pegCaptionHtml: pegCaption?.html ?? null, editorial, corrections },
+        },
+      ];
     }),
   );
   return paths.flat();
@@ -54,9 +65,13 @@ interface Props {
   calculations: ResolvedFixedText | null;
   /** The `derived-peg` caption's HTML in the calculations prose's language (`null` with no prose). */
   pegCaptionHtml: string | null;
+  /** The "Editorial rules" prose, or `null` while no language of it is publishable (no section). */
+  editorial: ResolvedFixedText | null;
+  /** The "Corrections" prose, or `null` while no language of it is publishable (no section). */
+  corrections: ResolvedFixedText | null;
 }
 
-const { lang, page, natives, prose, calculations, pegCaptionHtml } = Astro.props;
+const { lang, page, natives, prose, calculations, pegCaptionHtml, editorial, corrections } = Astro.props;
 const shownLang = page.fallback && isEnabledLocale(page.shownLang) ? page.shownLang : undefined;
 if (page.fallback && shownLang === undefined) {
   throw new Error(`Sources: /${lang}/ falls back to ${page.shownLang}, which is not an enabled language`);
@@ -91,6 +106,18 @@ const segments: CalculationSegment[] =
         `src/content/fixed/sources-calculations/${calcLang}.md`,
       );
 const pegs = pegRows(lang);
+
+// #editorial-rules and #corrections: present only with publishable prose, placeholders filled.
+const policySections = (
+  [
+    { id: "editorial-rules", fixedId: "sources-editorial", headingKey: "Sources.editorialRules", text: editorial },
+    { id: "corrections", fixedId: "sources-corrections", headingKey: "Sources.corrections", text: corrections },
+  ] as const
+).flatMap((s) =>
+  s.text === null
+    ? []
+    : [{ ...s, text: s.text, html: editorialHtml(s.fixedId, s.text.value.html, assertEnabledLocale(s.text.shownLang)) }],
+);
 const ecb = ecbRows(lang);
 ---
 
@@ -211,5 +238,15 @@ const ecb = ecbRows(lang);
         )
       }
     </section>
+    {
+      policySections.map((s) => (
+        <section id={s.id} class="trust-section" aria-labelledby={`${s.id}-heading`} data-policy-section={s.id}>
+          <h2 id={`${s.id}-heading`}>{t(lang, s.headingKey)}</h2>
+          <div class="sources-prose">
+            <FixedText lang={lang} pagePath={sourcesPath(lang)} text={s.text} html={s.html} />
+          </div>
+        </section>
+      ))
+    }
   </article>
 </Base>

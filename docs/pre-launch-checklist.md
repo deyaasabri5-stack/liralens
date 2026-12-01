@@ -113,6 +113,29 @@ The gate only sees that a value is no longer a marked placeholder; it cannot tel
   and ECB-backup tables in `src/i18n/tr.json` (`Sources.calculations`, `Sources.peg*`,
   `Sources.ecb*`; agent translations, not gated by review flags), in particular `Sources.pegValue`
   ("1 ABD doları karşılığı", the column of units per US dollar).
+- **Sources & Method: editorial rules prose.** Fact-check and language-review
+  `src/content/fixed/sources-editorial/{tr,en}.md` (TR is an agent translation) against what the code
+  and the process do: the review gate (`factChecked`/`languageReviewed` per language file), the
+  sources rules (`src/lib/content/editorial-lint.ts`, `checkSources` in `event-checks.ts`,
+  `docs/editorial-checklist.md`), `causeUnclear` and the `{causeUnclear}` placeholder (the `Events.causeUnclear` label),
+  and the seven-day routine (`docs/marker-routine.md`). Keep it free of digits: `{markerTargetDays}`
+  comes from `MARKER_TARGET_DAYS` in `src/lib/data/constants.ts`, `{noExplanation}` from the
+  `Chart.noExplanation` label and `{causeUnclear}` from `Events.causeUnclear` (`src/lib/editorial-view.ts`). Language-review the TR terms chosen for
+  Fact-Checked ("Doğruluğu Kontrol Edilmiş") and Language-Reviewed ("Dili Gözden Geçirilmiş"), and
+  "site sahibi" for the builder. Make glossary capitalisation consistent in TR across both texts (today
+  olay işareti / büyük hareket / kur tarihi are lowercase while Veri Kaynağı / Doğruluğu Kontrol
+  Edilmiş are capitalised). It is optional: until it is reviewed, the `#editorial-rules` section
+  is absent.
+- **Sources & Method: corrections prose.** Fact-check and language-review
+  `src/content/fixed/sources-corrections/{tr,en}.md` (TR is an agent translation): report by e-mail to
+  the footer address, checked against the official source, a corrected text keeps its address and says
+  what changed and when, and its facts, sources and each language's wording are checked again; Rate data is fixed from the Data Source, never
+  by hand (`pipeline/README.md`). Stories 3.7 and 3.8 must first update it to name the "Report an
+  error" link and the dated correction note. It is optional: until it is reviewed, the `#corrections`
+  section is absent.
+- **Sources & Method: editorial and corrections labels.** Language-review `Sources.editorialRules`
+  ("Yayın ilkeleri") and `Sources.corrections` ("Düzeltmeler") in `src/i18n/tr.json` (agent
+  translations, not gated by review flags).
 - **Sources & Method: registry texts.** The TR `usedFor`, `attribution` and `license` texts in
   `src/lib/sources.ts` are agent translations: have a Turkish speaker review them (they are shown on
   the Cards with no review flag). Check the EN texts against the source terms too.

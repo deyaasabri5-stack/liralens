@@ -8,7 +8,9 @@ import { SOURCES } from "../../src/lib/sources";
 // TR and EN published natively). The Data Sources prose (src/content/fixed/sources-data) is not
 // reviewed yet, so the section shows the Cards only. Story 3.5 adds #calculations: its prose
 // (src/content/fixed/sources-calculations) is not reviewed yet either, so it shows the peg and
-// ECB-backup tables only. In the real build the drafts are unpublished.
+// ECB-backup tables only. Story 3.6 adds #editorial-rules and #corrections, which render only with
+// reviewed prose (src/content/fixed/sources-editorial, sources-corrections): not reviewed yet, so both
+// are absent. In the real build the drafts are unpublished.
 
 const PEGGED = launchCurrencies().filter((c) => c.peg !== null);
 
@@ -83,7 +85,7 @@ for (const c of CASES) {
       expect(hreflang).toEqual([`tr ${SITE}/tr/sources/`, `en ${SITE}/en/sources/`, `x-default ${SITE}/`]);
     });
 
-    test("headings: h1, h2 #data-sources with one h3 per Data Source, then h2 #calculations", async ({ page }) => {
+    test("headings: h1, h2 #data-sources with one h3 per Data Source, then h2 #calculations; no unreviewed sections", async ({ page }) => {
       await page.goto(fx(path));
       const headings = await page
         .locator("main :is(h1, h2, h3, h4)")
@@ -95,6 +97,10 @@ for (const c of CASES) {
       ]);
       await expect(page.locator("section#data-sources > h2")).toHaveText(c.h2);
       await expect(page.locator("#outlook-method")).toHaveCount(0);
+      // Editorial rules and corrections are not reviewed yet: absent, no empty h2, no placeholder text.
+      await expect(page.locator("#editorial-rules")).toHaveCount(0);
+      await expect(page.locator("#corrections")).toHaveCount(0);
+      await expect(page.locator("main")).not.toContainText(/coming soon|yakında/i);
       // The prose is not reviewed yet: Cards only, no empty block.
       await expect(page.locator("[data-sources-prose]")).toHaveCount(0);
     });

@@ -203,5 +203,7 @@
   "Sources.ecbDerived": "ECB kurlarından avro üzerinden hesaplanır",
   "Sources.ecbDerivedPeg": "ECB'ye dayalı USD/TRY kuru ve sabit kurdan hesaplanır",
   "Sources.ecbNone": "Yedek yok: güncelliğini yitirir",
+  "Sources.editorialRules": "Yayın ilkeleri",
+  "Sources.corrections": "Düzeltmeler",
   "Seo.sourcesDescription": "Lira Lens'teki rakamların nereden geldiği: her Veri Kaynağı, ne için kullanıldığı, nasıl kaynak gösterildiği ve lisansı."
 }

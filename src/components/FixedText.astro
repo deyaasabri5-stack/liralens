@@ -12,10 +12,12 @@ interface Props {
   /** The page's own path (`Astro.url.pathname`), for the notice's link. */
   pagePath: string;
   text: ResolvedFixedText;
+  /** The body to show instead of `text.value.html`, e.g. after filling its placeholders. */
+  html?: string;
 }
 
-const { lang, pagePath, text } = Astro.props;
+const { lang, pagePath, text, html = text.value.html } = Astro.props;
 ---
 
 {text.fallback && <TranslationNotice lang={lang} shownLang={assertEnabledLocale(text.shownLang)} pagePath={pagePath} />}
-<div class="fixed-text" lang={text.shownLang} dir={dirOf(text.shownLang)} set:html={text.value.html} />
+<div class="fixed-text" lang={text.shownLang} dir={dirOf(text.shownLang)} set:html={html} />

@@ -15,3 +15,10 @@ export const FIRST_DATE = "2005-01-01";
 
 /** Decimal places a stored Rate value keeps (values are rounded to this when fetched). */
 export const VALUE_DECIMALS = 6;
+
+/**
+ * Calendar days after the Rate Date by which a Fact-Checked Event Marker is due for each new TCMB
+ * rate decision, TÜİK CPI release and Large Move (FR-12a, docs/marker-routine.md). The pipeline's
+ * marker alerts use it as `TARGET_DAYS`; the Sources & Method editorial rules quote it.
+ */
+export const MARKER_TARGET_DAYS = 7;

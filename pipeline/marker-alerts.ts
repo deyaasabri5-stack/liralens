@@ -10,6 +10,7 @@
  */
 import { explainingEvent, type LargeMove, type MatchableEvent } from "../src/lib/analytics/largeMoves.ts";
 import { formatPercent } from "../src/i18n/format.ts";
+import { MARKER_TARGET_DAYS } from "../src/lib/data/constants.ts";
 import { MARKER_ISSUE_LABEL } from "./config.ts";
 
 /** An open issue as the overdue check (Story 2.16) reads it. */
@@ -38,8 +39,11 @@ const TIMEOUT_MS = 15_000;
 const PER_PAGE = 100;
 /** A safety stop for pagination (1 000 issues), so a slow GitHub cannot outlast the refresh job. */
 const MAX_PAGES = 10;
-/** Calendar days after the Rate Date by which the Event is due (FR-12a). */
-export const TARGET_DAYS = 7;
+/**
+ * Calendar days after the Rate Date by which the Event is due (FR-12a). Defined in
+ * src/lib/data/constants.ts (shared with the Sources & Method editorial rules).
+ */
+export const TARGET_DAYS = MARKER_TARGET_DAYS;
 
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 

@@ -203,5 +203,7 @@
   "Sources.ecbDerived": "Calculated from ECB rates through the euro",
   "Sources.ecbDerivedPeg": "Calculated from the ECB-based USD/TRY and the peg",
   "Sources.ecbNone": "No backup: goes out of date",
+  "Sources.editorialRules": "Editorial rules",
+  "Sources.corrections": "Corrections",
   "Seo.sourcesDescription": "Where the numbers on Lira Lens come from: each Data Source, what it is used for, how it is credited and its license."
 }

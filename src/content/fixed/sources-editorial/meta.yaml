@@ -1,0 +1,9 @@
+# Reviewed fixed text (Story 3.6): the prose of the Sources & Method "Editorial rules" section
+# (#editorial-rules): how Event Summaries are written and checked. Optional (required: false): while no
+# language is publishable, the section is absent. Each {lang}.md publishes only when factChecked and
+# languageReviewed are both true.
+#
+# The Markdown holds no digits: {markerTargetDays} is filled at build time from MARKER_TARGET_DAYS
+# (src/lib/data/constants.ts) and {noExplanation} with the Chart.noExplanation label
+# (src/lib/editorial-view.ts lists them). An unknown placeholder fails the build.
+required: false

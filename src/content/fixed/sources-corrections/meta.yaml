@@ -1,0 +1,9 @@
+# Reviewed fixed text (Story 3.6): the prose of the Sources & Method "Corrections" section
+# (#corrections): how errors are reported and corrected. Optional (required: false): while no language
+# is publishable, the section is absent. Each {lang}.md publishes only when factChecked and
+# languageReviewed are both true.
+#
+# The Markdown holds no digits; it may use the placeholders listed in src/lib/editorial-view.ts. An
+# unknown placeholder fails the build. Stories 3.7 and 3.8 update this wording once the "Report an
+# error" link and the dated correction notes exist (_bmad-output/implementation-artifacts/deferred-work.md).
+required: false

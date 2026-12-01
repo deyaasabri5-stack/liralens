@@ -2,9 +2,11 @@ import { readFileSync } from "node:fs";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { footerErrors } from "../../scripts/check-dist.mjs";
-import { formatRateDate } from "../../src/i18n/format";
+import { formatRateDate, formatWholeNumber } from "../../src/i18n/format";
 import { CALCULATION_PLACEHOLDERS, calculationVars, ecbRows, escapeHtml, pegRows } from "../../src/lib/calculations-view";
 import { launchCurrencies } from "../../src/lib/currencies";
+import { MARKER_TARGET_DAYS } from "../../src/lib/data/constants";
+import { t } from "../../src/i18n/t";
 import { SOURCES } from "../../src/lib/sources";
 
 // Story 3.4: src/pages/[lang]/sources.astro rendered with astro:content mocked. Default state = the
@@ -15,14 +17,29 @@ import { SOURCES } from "../../src/lib/sources";
 type Flags = { factChecked: boolean; languageReviewed: boolean };
 const OK: Flags = { factChecked: true, languageReviewed: true };
 const UNREVIEWED: Flags = { factChecked: true, languageReviewed: false };
-const state = { proseTr: false, proseEn: false, pageEn: true, calcTr: false, calcEn: false };
+const state = {
+  proseTr: false,
+  proseEn: false,
+  pageEn: true,
+  calcTr: false,
+  calcEn: false,
+  editorialTr: false,
+  editorialEn: false,
+  correctionsTr: false,
+  correctionsEn: false,
+};
+
+/** The real sources-calculations draft body rendered (see `fixedHtml`). */
+function calcHtml(lang: "tr" | "en"): string {
+  return fixedHtml("sources-calculations", lang);
+}
 
 /**
- * The real sources-calculations draft body rendered the way Markdown renders it here: `### ` lines
- * become h3, every other block a paragraph (the drafts hold nothing else).
+ * A real fixed-text draft body rendered the way Markdown renders it here: `### ` lines become h3,
+ * every other block a paragraph (the drafts hold nothing else).
  */
-function calcHtml(lang: "tr" | "en"): string {
-  const file = readFileSync(new URL(`../../src/content/fixed/sources-calculations/${lang}.md`, import.meta.url), "utf8");
+function fixedHtml(id: string, lang: "tr" | "en"): string {
+  const file = readFileSync(new URL(`../../src/content/fixed/${id}/${lang}.md`, import.meta.url), "utf8");
   const body = file.split(/^---$/m).slice(2).join("---").trim();
   return body
     .split(/\n\s*\n/)
@@ -39,6 +56,10 @@ vi.mock("astro:content", () => ({
         { id: "sources-data/en", data: state.proseEn ? OK : UNREVIEWED, rendered: { html: "<p>Sources prose</p>" } },
         { id: "sources-calculations/tr", data: state.calcTr ? OK : UNREVIEWED, rendered: { html: calcHtml("tr") } },
         { id: "sources-calculations/en", data: state.calcEn ? OK : UNREVIEWED, rendered: { html: calcHtml("en") } },
+        { id: "sources-editorial/tr", data: state.editorialTr ? OK : UNREVIEWED, rendered: { html: fixedHtml("sources-editorial", "tr") } },
+        { id: "sources-editorial/en", data: state.editorialEn ? OK : UNREVIEWED, rendered: { html: fixedHtml("sources-editorial", "en") } },
+        { id: "sources-corrections/tr", data: state.correctionsTr ? OK : UNREVIEWED, rendered: { html: fixedHtml("sources-corrections", "tr") } },
+        { id: "sources-corrections/en", data: state.correctionsEn ? OK : UNREVIEWED, rendered: { html: fixedHtml("sources-corrections", "en") } },
         { id: "derived-peg/tr", data: OK, rendered: { html: "<p>USD/TRY kuru ve resmî USD sabit kurundan hesaplanmıştır.</p>" } },
         { id: "derived-peg/en", data: OK, rendered: { html: "<p>Calculated from USD/TRY and the official USD peg.</p>" } },
       ];
@@ -48,6 +69,8 @@ vi.mock("astro:content", () => ({
         { id: "disclaimer", data: { required: true, requiresLegal: false, legalReviewed: false } },
         { id: "sources-data", data: { required: false, requiresLegal: false, legalReviewed: false } },
         { id: "sources-calculations", data: { required: false, requiresLegal: false, legalReviewed: false } },
+        { id: "sources-editorial", data: { required: false, requiresLegal: false, legalReviewed: false } },
+        { id: "sources-corrections", data: { required: false, requiresLegal: false, legalReviewed: false } },
         { id: "derived-peg", data: { required: true, requiresLegal: false, legalReviewed: false } },
       ];
     }
@@ -240,7 +263,13 @@ describe("Sources & Method page, intro published in TR only", () => {
 });
 
 describe("Sources & Method texts (voice and review state)", () => {
-  for (const dir of ["src/content/pages/sources", "tests/fixtures/site-pages/sources", "src/content/fixed/sources-data"]) {
+  for (const dir of [
+    "src/content/pages/sources",
+    "tests/fixtures/site-pages/sources",
+    "src/content/fixed/sources-data",
+    "src/content/fixed/sources-editorial",
+    "src/content/fixed/sources-corrections",
+  ]) {
     for (const lang of ["tr", "en"]) {
       it(`${dir}/${lang}.md has no exclamation mark and the real draft is unreviewed`, () => {
         const file = readFileSync(new URL(`../../${dir}/${lang}.md`, import.meta.url), "utf8");
@@ -366,6 +395,92 @@ describe("Sources & Method page, #calculations (Story 3.5)", () => {
       expect(calc).toContain(`<caption id="peg-table-caption">Pegged currencies</caption>`);
       expect(calc).toContain("<h2 id=\"calculations-heading\">How the numbers are calculated</h2>");
       expect(rows(calc, "data-ecb-row")[0]![1][1]).toBe(ecbRows("en")[0]!.text);
+      // Only this section fell back.
+      expect(html.match(/data-translation-notice/g)).toHaveLength(1);
+    });
+  });
+});
+
+/** The HTML of the section with `id`, or `null` when the page has none. */
+function sectionById(html: string, id: string): string | null {
+  const start = html.indexOf(`<section id="${id}"`);
+  if (start < 0) return null;
+  return html.slice(start, html.indexOf("</section>", start) + "</section>".length);
+}
+
+const ALL_POLICY = { editorialTr: true, editorialEn: true, correctionsTr: true, correctionsEn: true };
+
+describe("Sources & Method page, #editorial-rules and #corrections (Story 3.6)", () => {
+  it("fixture state (prose unpublished): both sections absent, no empty h2", async () => {
+    for (const lang of ["tr", "en"] as const) {
+      const paths = await getStaticPaths();
+      const props = paths.find((p) => p.params.lang === lang)!.props;
+      expect(props.editorial).toBeNull();
+      expect(props.corrections).toBeNull();
+      const html = await render(lang);
+      expect(sectionById(html, "editorial-rules")).toBeNull();
+      expect(sectionById(html, "corrections")).toBeNull();
+      expect(html).not.toContain("editorial-rules-heading");
+      expect(html).not.toContain("corrections-heading");
+    }
+  });
+
+  it("published (TR and EN): both sections after #calculations, in order, placeholders filled with the formatted constants", async () => {
+    await withState(ALL_POLICY, async () => {
+      for (const [lang, editorialH2, correctionsH2] of [
+        ["tr", "Yayın ilkeleri", "Düzeltmeler"],
+        ["en", "Editorial rules", "Corrections"],
+      ] as const) {
+        const html = await render(lang);
+        expect([...html.matchAll(/<h2 id="([^"]+)"/g)].map((m) => m[1])).toEqual([
+          "data-sources-heading",
+          "calculations-heading",
+          "editorial-rules-heading",
+          "corrections-heading",
+        ]);
+        const editorial = sectionById(html, "editorial-rules")!;
+        const corrections = sectionById(html, "corrections")!;
+        expect(editorial).toContain(`<h2 id="editorial-rules-heading">${editorialH2}</h2>`);
+        expect(corrections).toContain(`<h2 id="corrections-heading">${correctionsH2}</h2>`);
+        for (const sec of [editorial, corrections]) {
+          expect(sec).toContain(`<div class="fixed-text" lang="${lang}" dir="ltr">`);
+          expect(sec).not.toContain("data-translation-notice");
+          expect(sec).not.toMatch(/[{}]/);
+        }
+        const days = formatWholeNumber(MARKER_TARGET_DAYS, lang);
+        expect(editorial).toContain(lang === "en" ? `within ${days} calendar days` : `${days} takvim günü içinde`);
+        expect(unescape(editorial)).toContain(t(lang, "Chart.noExplanation"));
+        expect(unescape(editorial)).toContain(`"${t(lang, "Events.causeUnclear")}"`);
+        expect(html).not.toMatch(/coming soon|yakında/i);
+        expect(html).not.toContain('id="outlook-method"');
+      }
+      // Fact-Checked and Language-Reviewed are defined on first use, in the editorial rules.
+      const en = sectionById(await render("en"), "editorial-rules")!;
+      expect(en).toContain("A text is Fact-Checked when");
+      expect(en).toContain("A language version is Language-Reviewed once");
+    });
+  });
+
+  it("only one published: only that section renders", async () => {
+    await withState({ correctionsTr: true, correctionsEn: true }, async () => {
+      const html = await render("en");
+      expect(sectionById(html, "editorial-rules")).toBeNull();
+      expect(sectionById(html, "corrections")).toContain("Anyone can report an error.");
+    });
+  });
+
+  it("EN unreviewed: /en/ shows the TR prose in lang=tr with the notice, TR numbers; h2 and other sections in EN", async () => {
+    await withState({ editorialTr: true, correctionsTr: true, correctionsEn: true }, async () => {
+      const html = await render("en");
+      const editorial = sectionById(html, "editorial-rules")!;
+      expect(editorial).toContain(`<h2 id="editorial-rules-heading">Editorial rules</h2>`);
+      expect(editorial).toContain("data-translation-notice");
+      expect(editorial).toContain(`<div class="fixed-text" lang="tr" dir="ltr">`);
+      expect(editorial).toContain(`${formatWholeNumber(MARKER_TARGET_DAYS, "tr")} takvim günü içinde`);
+      expect(unescape(editorial)).toContain(t("tr", "Chart.noExplanation"));
+      const corrections = sectionById(html, "corrections")!;
+      expect(corrections).not.toContain("data-translation-notice");
+      expect(corrections).toContain(`<div class="fixed-text" lang="en" dir="ltr">`);
       // Only this section fell back.
       expect(html.match(/data-translation-notice/g)).toHaveLength(1);
     });

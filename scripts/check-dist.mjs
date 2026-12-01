@@ -301,6 +301,37 @@ export function calculationsErrors(html, rows = CALCULATION_ROWS) {
   return errors;
 }
 
+/** The Sources & Method h2 sections, in their fixed order (Story 3.6 D2). */
+export const SOURCES_SECTION_ORDER = ["data-sources", "calculations", "editorial-rules", "corrections"];
+
+/** The sections that render only with their reviewed prose (Story 3.6). */
+const POLICY_SECTIONS = ["editorial-rules", "corrections"];
+
+/**
+ * The problems of one built Sources & Method page's "Editorial rules" and "Corrections" sections
+ * (Story 3.6): each is optional, but when present it must hold a `.fixed-text` block with content
+ * (at least one element: the rendered Markdown), and the sections present must follow
+ * SOURCES_SECTION_ORDER.
+ * @param {string} html
+ * @returns {string[]}
+ */
+export function policySectionErrors(html) {
+  const all = [...descendants(parseHtml(html))];
+  const errors = [];
+  for (const id of POLICY_SECTIONS) {
+    const section = all.find((n) => n.tag === "section" && n.attrs.id === id);
+    if (!section) continue;
+    const prose = [...descendants(section)].filter((n) => (n.attrs.class ?? "").split(/\s+/).includes("fixed-text"));
+    if (!prose.some((n) => n.children.length > 0)) errors.push(`the Sources & Method #${id} section has no .fixed-text prose`);
+  }
+  const found = all.map((n) => n.attrs.id).filter((id) => SOURCES_SECTION_ORDER.includes(id));
+  const expected = SOURCES_SECTION_ORDER.filter((id) => found.includes(id));
+  if (found.join(" ") !== expected.join(" ")) {
+    errors.push(`the Sources & Method sections are in the order ${found.map((id) => `#${id}`).join(", ")}; expected ${expected.map((id) => `#${id}`).join(", ")}`);
+  }
+  return errors;
+}
+
 /** Decodes the few HTML entities Astro writes inside attribute values and titles. */
 export function decodeEntities(text) {
   return text
@@ -679,7 +710,9 @@ export function checkDist(
   for (const lang of enabled) {
     const file = `${lang}/sources/index.html`;
     const page = pages.find((p) => p.file === file);
-    if (page) add(file, [...sourcesPageErrors(page.html, requiredCards), ...calculationsErrors(page.html)]);
+    if (page) {
+      add(file, [...sourcesPageErrors(page.html, requiredCards), ...calculationsErrors(page.html), ...policySectionErrors(page.html)]);
+    }
   }
 
   const sitemaps = filesWith(distDir, ".xml").filter((f) => /^sitemap-(?!index)[^/]*\.xml$/.test(f));
@@ -733,5 +766,5 @@ if (isMain) {
     for (const { file, errors } of failures) for (const error of errors) console.error(`  ${file}: ${error}`);
     process.exit(1);
   }
-  console.log(`check-dist: all ${files} built pages pass (Disclaimer, footer, links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources, calculations)`);
+  console.log(`check-dist: all ${files} built pages pass (Disclaimer, footer, links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources, calculations, editorial rules and corrections)`);
 }
