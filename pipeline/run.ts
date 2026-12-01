@@ -31,6 +31,11 @@
  *    issue (deduplicated by title, at most `MAX_MARKER_ISSUES_PER_RUN` per run). Off while the
  *    cut-off is `null`; skipped without `GITHUB_TOKEN` and `GITHUB_REPOSITORY`. A GitHub failure is
  *    logged and never changes the exit code.
+ * 9. Overdue marker-owed issues (Story 2.16), once per run on every path after the lock is taken
+ *    (written, unchanged, nothing new, rejected, failed), independent of `MARKER_ALERTS_FROM`: each
+ *    open `marker-owed` issue more than 7 days past its Rate Date gets the `overdue` label and one
+ *    comment (`markOverdueIssues`, at most `MAX_MARKER_ISSUES_PER_RUN`). Skipped (one log line)
+ *    without a GitHub client. A GitHub failure is logged and never changes the exit code.
  *
  * The key is read from `EVDS_KEY` (shell or `lira-lens/.env`), sent only in the HTTP header `key`
  * and never logged; `GITHUB_TOKEN` likewise goes only in the GitHub `Authorization` header. Plain, erasable TypeScript only: Node runs this file with type stripping.
@@ -50,6 +55,7 @@ import { readPublishedEvents } from "./events.ts";
 import { istanbulToday } from "./evds.ts";
 import { fetchEvdsSeries, roundValue } from "./fetch-evds.ts";
 import { githubClient, openMarkerOwedIssues, type GitHubClient } from "./marker-alerts.ts";
+import { markOverdueIssues } from "./marker-overdue.ts";
 import { loadReviewedMoves } from "./reviewed-moves.ts";
 import { formatError, validateSeries, type ValidationError } from "./validate.ts";
 import { acquireLock, canonicalRate, isUnchanged, leftoverStaging, serialize, writeDataAtomic } from "./write.ts";
@@ -63,7 +69,7 @@ export interface PipelineDeps {
   error: (line: string) => void;
   /** Reviewed (pair, date) keys allowed past the 20% rule; defaults to `pipeline/reviewed-moves.json`. */
   reviewedMoves?: ReadonlySet<string>;
-  /** The GitHub client for marker-owed issues; `null` or absent skips the alerts (logged). */
+  /** The GitHub client for marker-owed issues and the overdue check; `null` or absent skips both (logged). */
   github?: GitHubClient | null;
   /** The Events directory; defaults to `src/content/events`. */
   eventsDir?: string;
@@ -290,7 +296,18 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
     error(`pipeline: failed: ${e instanceof Error ? e.message : String(e)}. data/ is unchanged.`);
     return 1;
   } finally {
+    // 9. Time-based, so it runs on every path once the lock is ours (never alongside another run).
+    if (release !== null) await overdueCheck(deps, log);
     release?.();
+  }
+}
+
+/** Step 9: the overdue check. Never throws: anything unexpected is logged and the exit code stays as it was. */
+async function overdueCheck(deps: PipelineDeps, log: (s: string) => void): Promise<void> {
+  try {
+    await markOverdueIssues(deps.github ?? null, { now: deps.now(), log, max: MAX_MARKER_ISSUES_PER_RUN });
+  } catch (e) {
+    log(`pipeline: overdue check failed (the refresh is unaffected): ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 

@@ -68,6 +68,12 @@ agent that wrote the text.
   per period (2005–2017, 2018–2021, 2022–today) the published Events, Large Moves and explained moves.
   Only published Events count.
 
+## After launch
+
+New Events for TCMB rate decisions, TÜİK CPI releases and Large Moves follow the seven-day routine in
+[`docs/marker-routine.md`](marker-routine.md): one `marker-owed` issue per owed marker, published
+within 7 days of its Rate Date.
+
 ## Per-Event checklist
 
 Copy this list for each Event and tick it before setting any flag to true.

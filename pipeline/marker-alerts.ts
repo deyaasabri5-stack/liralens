@@ -12,11 +12,25 @@ import { explainingEvent, type LargeMove, type MatchableEvent } from "../src/lib
 import { formatPercent } from "../src/i18n/format.ts";
 import { MARKER_ISSUE_LABEL } from "./config.ts";
 
-/** The two GitHub calls the alerts make. */
+/** An open issue as the overdue check (Story 2.16) reads it. */
+export interface OpenIssue {
+  readonly number: number;
+  readonly title: string;
+  /** Label names. */
+  readonly labels: readonly string[];
+  /** GitHub's `created_at` (ISO 8601, UTC). */
+  readonly createdAt: string;
+}
+
+/** The GitHub calls the marker-owed alerts (Story 2.5) and the overdue check (Story 2.16) make. */
 export interface GitHubClient {
   /** Titles of every issue (open and closed) with `label`, across all pages. */
   listIssueTitles(label: string): Promise<string[]>;
   createIssue(issue: { title: string; body: string; labels: string[] }): Promise<void>;
+  /** Every open issue (pull requests skipped) with `label`, across all pages. */
+  listOpenIssues(label: string): Promise<OpenIssue[]>;
+  addLabels(number: number, labels: string[]): Promise<void>;
+  createComment(number: number, body: string): Promise<void>;
 }
 
 export const GITHUB_API = "https://api.github.com";
@@ -59,25 +73,53 @@ export function githubClient(opts: { fetch: typeof fetch; token: string | undefi
     if (!res.ok) throw new Error(`GitHub ${method} ${path}: HTTP ${res.status}`);
     return res;
   };
+  /** Every item of a paginated issue list (`query` without `page`), at most `MAX_PAGES` pages. */
+  const listAll = async (label: string, state: "all" | "open"): Promise<unknown[]> => {
+    const all: unknown[] = [];
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const path = `/repos/${repo}/issues?state=${state}&labels=${encodeURIComponent(label)}&per_page=${PER_PAGE}&page=${page}`;
+      const res = await call("GET", path);
+      const items: unknown = await res.json();
+      if (!Array.isArray(items)) throw new Error(`GitHub GET ${path}: unexpected body`);
+      all.push(...items);
+      const hasNext = /<[^>]*>;\s*rel="next"/.test(res.headers.get("link") ?? "");
+      if (!hasNext || items.length === 0) return all;
+    }
+    throw new Error(`GitHub issue list for label ${label} has more than ${MAX_PAGES} pages`);
+  };
   return {
     async listIssueTitles(label) {
       const titles: string[] = [];
-      for (let page = 1; page <= MAX_PAGES; page++) {
-        const path = `/repos/${repo}/issues?state=all&labels=${encodeURIComponent(label)}&per_page=${PER_PAGE}&page=${page}`;
-        const res = await call("GET", path);
-        const items: unknown = await res.json();
-        if (!Array.isArray(items)) throw new Error(`GitHub GET ${path}: unexpected body`);
-        for (const item of items) {
-          const title = (item as { title?: unknown } | null)?.title;
-          if (typeof title === "string") titles.push(title);
-        }
-        const hasNext = /<[^>]*>;\s*rel="next"/.test(res.headers.get("link") ?? "");
-        if (!hasNext || items.length === 0) return titles;
+      for (const item of await listAll(label, "all")) {
+        const title = (item as { title?: unknown } | null)?.title;
+        if (typeof title === "string") titles.push(title);
       }
-      throw new Error(`GitHub issue list for label ${label} has more than ${MAX_PAGES} pages`);
+      return titles;
     },
     async createIssue(issue) {
       await call("POST", `/repos/${repo}/issues`, issue);
+    },
+    async listOpenIssues(label) {
+      const issues: OpenIssue[] = [];
+      for (const raw of await listAll(label, "open")) {
+        const item = raw as { number?: unknown; title?: unknown; labels?: unknown; created_at?: unknown; pull_request?: unknown } | null;
+        // The issues API also returns pull requests; they carry a `pull_request` key.
+        if (item === null || typeof item !== "object" || item.pull_request !== undefined) continue;
+        if (typeof item.number !== "number" || typeof item.title !== "string" || typeof item.created_at !== "string") continue;
+        const labels = Array.isArray(item.labels)
+          ? item.labels
+              .map((l: unknown) => (typeof l === "string" ? l : (l as { name?: unknown } | null)?.name))
+              .filter((n): n is string => typeof n === "string")
+          : [];
+        issues.push({ number: item.number, title: item.title, labels, createdAt: item.created_at });
+      }
+      return issues;
+    },
+    async addLabels(number, labels) {
+      await call("POST", `/repos/${repo}/issues/${number}/labels`, { labels });
+    },
+    async createComment(number, body) {
+      await call("POST", `/repos/${repo}/issues/${number}/comments`, { body });
     },
   };
 }
@@ -94,6 +136,20 @@ export function addDays(date: string, days: number): string {
   return new Date(ms).toISOString().slice(0, 10);
 }
 
+/** The routine every marker-owed issue links to (Story 2.16). */
+export const MARKER_ROUTINE_DOC = "docs/marker-routine.md";
+
+/**
+ * The one checklist for an owed marker (Story 2.16): used by `issueBody` and copied verbatim into
+ * `.github/ISSUE_TEMPLATE/marker-owed.md` (a unit test keeps the two equal).
+ */
+export const MARKER_CHECKLIST: readonly string[] = [
+  "- [ ] Draft the Event with Claude in TR and EN in `src/content/events/{id}/` (`meta.yaml`, `tr.md`, `en.md`) with `rateDate` set to this issue's Rate Date and the right `scope` (`lira-wide`, or `pairs` listing the pairs concerned). If the cause is unclear, set `causeUnclear: true` and list the sources; never guess a cause.",
+  "- [ ] Fact-check every fact against its source, then set `factChecked: true`.",
+  "- [ ] Do a separate language review of each language file, then set `languageReviewed: true` in that file.",
+  "- [ ] Open a PR whose description says `Closes #<this issue>`, let CI run, check the marker on the PR preview, and merge by the target date.",
+];
+
 /** The English issue body: target date, pair, change and the editorial checklist. */
 export function issueBody(move: LargeMove): string {
   const target = addDays(move.date, TARGET_DAYS);
@@ -107,11 +163,9 @@ export function issueBody(move: LargeMove): string {
     "",
     "## Checklist",
     "",
-    `- [ ] Write the Event in \`src/content/events/{id}/\` with \`rateDate: "${move.date}"\` and either \`scope: lira-wide\` or \`scope: pairs\` listing ${move.pair}. If the cause is unclear, write it with \`causeUnclear: true\` and its sources; never guess a cause.`,
-    "- [ ] Fact-check it and set `factChecked: true`.",
-    "- [ ] Language-review it and set `languageReviewed: true`.",
+    ...MARKER_CHECKLIST,
     "",
-    "Close this issue once the Event is published.",
+    `The routine is in \`${MARKER_ROUTINE_DOC}\`. One Event PR may close several issues.`,
     "",
   ].join("\n");
 }

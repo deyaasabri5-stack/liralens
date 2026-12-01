@@ -145,7 +145,7 @@ after `MARKER_ALERTS_FROM` (`config.ts`) that no published Event explains gets o
 titled `Marker owed: USD/TRY 2026-11-27` with the label `marker-owed` (GitHub creates the label on
 first use). The body gives the pair, the change, the target date (Rate Date + 7 calendar days) and
 a checklist: write the Event (or a `causeUnclear: true` Event with sources), fact-check,
-language-review. Close the issue once the Event is published.
+language-review, then a PR with `Closes #<issue>` merged by the target date.
 
 - **Dedup** is by exact title against every issue (open and closed) with the label, so a closed
   issue is never reopened or duplicated. At most `MAX_MARKER_ISSUES_PER_RUN` (20) new issues per run;
@@ -159,7 +159,25 @@ at most 10 pages, so a hanging GitHub cannot outlast the refresh job.
   `GITHUB_REPOSITORY`. The token goes only in the `Authorization` header and is never logged.
 - **A GitHub failure never fails the refresh:** it is logged and the exit code is unchanged.
 
-Overdue labels (Story 2.16) and TCMB/TÜİK calendar alerts (Story 4.7) are not part of this step.
+The checklist is `MARKER_CHECKLIST` (`marker-alerts.ts`), the same list as the **Marker owed** issue
+template (`.github/ISSUE_TEMPLATE/marker-owed.md`); the routine around it is in
+[`docs/marker-routine.md`](../docs/marker-routine.md).
+
+### Overdue marker-owed issues
+
+On every run that takes the lock (written, unchanged, nothing new, rejected or failed), the pipeline
+also checks the **open** `marker-owed` issues (`marker-overdue.ts`), whether opened by the pipeline or
+by hand from the template. The Rate Date of an issue is the last `YYYY-MM-DD` in its title, or the
+UTC date it was created when the title has none. An issue is overdue when today (Istanbul) is after
+its target date (Rate Date + 7 calendar days; the target day itself is still on time). Each overdue
+issue gets the label `overdue` first, then one comment with its target date and a link to the
+routine. The label is the dedup key: a labelled issue is skipped, and a failed comment is logged and
+never retried. At most `MAX_MARKER_ISSUES_PER_RUN` (20) issues per run; the first failure stops the
+run and the rest are handled on the next one. The check ignores `MARKER_ALERTS_FROM` (it only touches
+issues that already exist), is skipped with one log line without a GitHub client, and never changes
+the exit code.
+
+TCMB/TÜİK calendar alerts (Story 4.7) are not part of these steps.
 
 ### Interrupted write
 

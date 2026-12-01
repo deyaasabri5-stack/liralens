@@ -336,6 +336,9 @@ describe("runPipeline: Large Moves and marker-owed alerts (Story 2.5)", () => {
       async createIssue({ title }) {
         created.push(title);
       },
+      listOpenIssues: async () => [],
+      addLabels: async () => {},
+      createComment: async () => {},
     };
     return { client, created, lists: () => lists };
   }
@@ -442,7 +445,7 @@ describe("runPipeline: Large Moves and marker-owed alerts (Story 2.5)", () => {
     expect(out.filter((l) => l.includes("marker-owed alerts are off"))).toHaveLength(1);
     out = [];
     expect(await runPipeline(ENV, withAlerts(dataDir(), longUsd().fetch, null))).toBe(0);
-    expect(out.filter((l) => l.includes("GITHUB_TOKEN or GITHUB_REPOSITORY is not set"))).toHaveLength(1);
+    expect(out.filter((l) => l.includes("marker-owed alerts skipped: GITHUB_TOKEN or GITHUB_REPOSITORY is not set"))).toHaveLength(1);
   });
 
   it("never logs GITHUB_TOKEN", async () => {
@@ -452,8 +455,96 @@ describe("runPipeline: Large Moves and marker-owed alerts (Story 2.5)", () => {
         throw new Error(`bad credentials ${token}`);
       },
       async createIssue() {},
+      listOpenIssues: async () => [],
+      addLabels: async () => {},
+      createComment: async () => {},
     };
     expect(await runPipeline({ ...ENV, GITHUB_TOKEN: token }, withAlerts(dataDir(), longUsd().fetch, leaky))).toBe(0);
     expect(out.join("\n")).not.toContain(token);
+  });
+});
+
+describe("runPipeline: overdue marker-owed issues (Story 2.16)", () => {
+  // NOW is 2026-11-27 in Istanbul: Rate Date 2026-11-19 is 8 days back (overdue), 2026-11-20 is 7 (on time).
+  const issues = [
+    { number: 1, title: "Marker owed: TCMB rate decision 2026-11-19", labels: ["marker-owed"], createdAt: "2026-11-19T12:00:00Z" },
+    { number: 2, title: "Marker owed: USD/TRY 2026-11-20", labels: ["marker-owed"], createdAt: "2026-11-20T15:00:00Z" },
+  ];
+
+  /** An in-memory GitHub with two open issues; every overdue call recorded; `fail` makes the list throw. */
+  function overdueGitHub(fail = false) {
+    const calls: string[] = [];
+    const client: GitHubClient = {
+      listIssueTitles: async () => [],
+      createIssue: async () => {},
+      async listOpenIssues(label) {
+        calls.push(`list ${label}`);
+        if (fail) throw new Error("GitHub GET /repos/o/r/issues: HTTP 502");
+        return issues;
+      },
+      async addLabels(n, labels) {
+        calls.push(`label #${n} ${labels.join(",")}`);
+      },
+      async createComment(n) {
+        calls.push(`comment #${n}`);
+      },
+    };
+    return { client, calls };
+  }
+
+  it("runs once after a written run (alerts off) without changing the exit code", async () => {
+    const gh = overdueGitHub();
+    expect(await runPipeline(ENV, { ...deps(dataDir(), fixtureFetch().fetch), github: gh.client })).toBe(0);
+    expect(out.join("\n")).toMatch(/wrote 16 files/);
+    expect(gh.calls).toEqual(["list marker-owed", "label #1 overdue", "comment #1"]);
+  });
+
+  it("runs once after a rejected run, which still exits 1", async () => {
+    const dir = dataDir();
+    const gh = overdueGitHub();
+    const jump = fixtureFetch(editSeries("GBP", (field) => [
+      { Tarih: "26-11-2026", [field]: "50" },
+      { Tarih: "27-11-2026", [field]: "61" },
+    ]));
+    expect(await runPipeline(ENV, { ...deps(dir, jump.fetch), github: gh.client })).toBe(1);
+    expect(readdirSync(dir)).toEqual(["calendar"]);
+    expect(gh.calls).toEqual(["list marker-owed", "label #1 overdue", "comment #1"]);
+  });
+
+  it("runs after an unchanged run and when nothing new is available", async () => {
+    const dir = dataDir();
+    expect(await runPipeline(ENV, deps(dir, fixtureFetch().fetch))).toBe(0);
+    const gh = overdueGitHub();
+    expect(await runPipeline(ENV, { ...deps(dir, fixtureFetch().fetch), github: gh.client })).toBe(0);
+    expect(out.join("\n")).toMatch(/no new data/);
+    expect(gh.calls.filter((c) => c.startsWith("list"))).toHaveLength(1);
+    const down = (async () => new Response("down", { status: 503 })) as typeof fetch;
+    const gh2 = overdueGitHub();
+    expect(await runPipeline(ENV, { ...deps(dataDir(), down), github: gh2.client })).toBe(0);
+    expect(out.join("\n")).toMatch(/no complete stored data to fall back on/);
+    expect(gh2.calls).toEqual(["list marker-owed", "label #1 overdue", "comment #1"]);
+  });
+
+  it("a GitHub failure is logged and the exit code is unchanged (0 and 1)", async () => {
+    expect(await runPipeline(ENV, { ...deps(dataDir(), fixtureFetch().fetch), github: overdueGitHub(true).client })).toBe(0);
+    expect(out.join("\n")).toMatch(/overdue check failed \(the refresh is unaffected\): .*HTTP 502/);
+    const jump = fixtureFetch(editSeries("GBP", (field) => [
+      { Tarih: "26-11-2026", [field]: "50" },
+      { Tarih: "27-11-2026", [field]: "61" },
+    ]));
+    expect(await runPipeline(ENV, { ...deps(dataDir(), jump.fetch), github: overdueGitHub(true).client })).toBe(1);
+  });
+
+  it("no client: skipped with one log line", async () => {
+    expect(await runPipeline(ENV, deps(dataDir(), fixtureFetch().fetch))).toBe(0);
+    expect(out.filter((l) => l.includes("overdue check skipped"))).toHaveLength(1);
+  });
+
+  it("does not run when another run holds the lock", async () => {
+    const dir = dataDir();
+    writeFileSync(join(dir, ".pipeline.lock"), "");
+    const gh = overdueGitHub();
+    expect(await runPipeline(ENV, { ...deps(dir, fixtureFetch().fetch), github: gh.client })).toBe(1);
+    expect(gh.calls).toEqual([]);
   });
 });

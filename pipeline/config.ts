@@ -31,5 +31,14 @@ export const MARKER_ALERTS_FROM: string | null = null;
 /** The label of every marker-owed issue; dedup is by exact title among issues with this label. */
 export const MARKER_ISSUE_LABEL = "marker-owed";
 
-/** At most this many new marker-owed issues per run; the rest are logged and opened on a later run. */
+/**
+ * Per run, at most this many new marker-owed issues are opened (Story 2.5) and at most this many
+ * overdue issues are labelled and commented on (Story 2.16); the rest are logged and handled on a later run.
+ */
 export const MAX_MARKER_ISSUES_PER_RUN = 20;
+
+/**
+ * The label added once to an open marker-owed issue past its target date (Story 2.16). Added before
+ * the overdue comment: an issue carrying it is never labelled or commented on again.
+ */
+export const MARKER_OVERDUE_LABEL = "overdue";

@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { MARKER_ALERTS_FROM } from "../../pipeline/config";
 import { IsoDate } from "../../src/lib/data/schemas";
 import {
   GITHUB_API,
+  MARKER_CHECKLIST,
   addDays,
   githubClient,
   issueBody,
@@ -29,6 +32,9 @@ function fakeClient(existing: string[] = [], fail: { list?: boolean; create?: (t
       if (fail.create?.(issue.title)) throw new Error("GitHub POST /repos/o/r/issues: HTTP 403");
       created.push(issue);
     },
+    listOpenIssues: async () => [],
+    addLabels: async () => {},
+    createComment: async () => {},
   };
   return { client, created, listCalls };
 }
@@ -62,14 +68,66 @@ describe("issueTitle and issueBody", () => {
     expect(body).toContain("2026-12-04");
     expect(body).toContain("Rate Date + 7 calendar days");
     expect(body).toContain("−3.5%"); // formatPercent(−3.4567, "en")
-    expect(body).toMatch(/- \[ \] Write the Event[^\n]*rateDate: "2026-11-27"[^\n]*causeUnclear: true/);
-    expect(body).toMatch(/- \[ \] Fact-check/);
-    expect(body).toMatch(/- \[ \] Language-review/);
+    expect(body).toContain(`## Checklist\n\n${MARKER_CHECKLIST.join("\n")}\n`);
+    expect(body).toContain("docs/marker-routine.md");
+  });
+
+  it("the checklist has the four steps of the routine, each an unticked Markdown task", () => {
+    expect(MARKER_CHECKLIST).toHaveLength(4);
+    for (const line of MARKER_CHECKLIST) expect(line).toMatch(/^- \[ \] \S/);
+    const [draft, facts, language, pr] = MARKER_CHECKLIST;
+    expect(draft).toMatch(/Claude in TR and EN in `src\/content\/events\/\{id\}\/`.*`rateDate`.*Rate Date.*`scope`.*`causeUnclear: true`.*never guess/);
+    expect(facts).toMatch(/Fact-check every fact against its source, then set `factChecked: true`/);
+    expect(language).toMatch(/separate language review of each language file, then set `languageReviewed: true`/);
+    expect(pr).toMatch(/`Closes #<this issue>`.*CI.*PR preview.*target date/);
   });
 
   it("adds calendar days across months and years", () => {
     expect(addDays("2026-12-28", 7)).toBe("2027-01-04");
     expect(addDays("2028-02-25", 7)).toBe("2028-03-03");
+  });
+});
+
+describe(".github/ISSUE_TEMPLATE/marker-owed.md", () => {
+  const template = readFileSync(fileURLToPath(new URL("../../.github/ISSUE_TEMPLATE/marker-owed.md", import.meta.url)), "utf8");
+  const front = template.match(/^---\n([\s\S]*?)\n---\n/)?.[1] ?? "";
+
+  it("has name, about, the title prefix and the marker-owed label", () => {
+    expect(front).toMatch(/^name: \S/m);
+    expect(front).toMatch(/^about: \S/m);
+    expect(front).toMatch(/^title: "Marker owed: "$/m);
+    expect(front).toMatch(/^labels: marker-owed$/m);
+  });
+
+  it("contains every MARKER_CHECKLIST line verbatim, and no other task", () => {
+    const lines = template.split("\n");
+    for (const line of MARKER_CHECKLIST) expect(lines).toContain(line);
+    expect(lines.filter((l) => l.startsWith("- [ ]"))).toEqual([...MARKER_CHECKLIST]);
+  });
+
+  it("asks for the Event, the Rate Date and the target date, and documents the title convention", () => {
+    expect(template).toMatch(/\*\*Event:\*\*.*TCMB rate decision.*TÜİK CPI release/);
+    expect(template).toContain("**Rate Date:**");
+    expect(template).toContain("**Target date:**");
+    expect(template).toContain("Marker owed: {what} {YYYY-MM-DD}");
+    expect(template).toContain("docs/marker-routine.md");
+  });
+});
+
+describe("docs/marker-routine.md", () => {
+  const read = (p: string) => readFileSync(fileURLToPath(new URL(`../../${p}`, import.meta.url)), "utf8");
+
+  it("gives the 7-day target, the four steps, CI and the overdue label, and is linked from the docs", () => {
+    const doc = read("docs/marker-routine.md");
+    expect(doc).toMatch(/Rate Date plus 7 calendar days/);
+    for (const step of ["Draft the Event with Claude", "Fact-check every fact", "separate language review", "`Closes #<issue>`"]) {
+      expect(doc).toContain(step);
+    }
+    expect(doc).toContain("npm run lint");
+    expect(doc).toContain("`overdue`");
+    expect(doc).toContain("Marker owed: {what} {YYYY-MM-DD}");
+    expect(read("docs/editorial-checklist.md")).toContain("marker-routine.md");
+    expect(read("pipeline/README.md")).toContain("docs/marker-routine.md");
   });
 });
 
