@@ -2638,8 +2638,17 @@ body {
   list-style: none;
 }
 
-.upcoming-list > li + li {
-  margin-block-start: var(--space-4);
+/* The gap skips rows the client hid (Story 4.4), so the first shown row never gets a stray margin. */
+.upcoming-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.upcoming-list[hidden],
+.upcoming-list > [hidden],
+.ahead-empty[hidden] {
+  display: none;
 }
 
 .upcoming-row {

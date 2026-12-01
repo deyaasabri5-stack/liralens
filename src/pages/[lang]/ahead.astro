@@ -5,12 +5,16 @@
 // (USD/TRY at range All with the type highlighted, honoured from Story 4.5) and the note's sources,
 // official first. Rows come from src/lib/upcoming-view.ts: entries dated today (Istanbul, build
 // clock) or later, date ascending, a rate decision before a CPI release on the same day; an entry
-// whose notes are all unreviewed gets no row. Each row is `li#upcoming-{id}[data-date]` (Story 4.4
-// hides passed rows on the client; no client JS yet). Its sources get page-unique ids
+// whose notes are all unreviewed gets no row. Each row is `li#upcoming-{id}[data-date]`. Its sources get page-unique ids
 // `upcoming-{id}-src-{srcId}` and the body's `#src-{srcId}` citations point to them.
 // D1: built only while `aheadPageExists()` holds (at least one row, or no future entry at all, which
 // shows the empty state with the official calendars); the same answer for every language, so the
 // nav "Ahead" tab (src/lib/nav.ts) is shown exactly when this page exists. No ad slot.
+// Story 4.4 (FR-13): the build list is filtered by the build clock, so the browser re-filters once on
+// load (src/lib/ahead-controller.ts): rows dated before today (Istanbul) get `hidden`, and when none is
+// left the list is hidden and the empty state, rendered here with `hidden` after the list, is shown.
+// Without JS the build-time list stays. With no future entry the empty state is visible at build and
+// the script does nothing.
 import type { GetStaticPaths } from "astro";
 import Base from "../../layouts/Base.astro";
 import Icon from "../../components/Icon.astro";
@@ -64,22 +68,7 @@ const calendars = UPCOMING_EVENT_TYPES.map((type) => ({ type, url: CALENDARS[typ
 <Base lang={lang} pageTitle={t(lang, "Ahead.title")} description={t(lang, "Seo.aheadDescription")}>
   <h1>{t(lang, "Ahead.title")}</h1>
   {
-    page.noFutureEntries ? (
-      <div class="ahead-empty" data-ahead-empty>
-        <p class="ahead-empty__text">{t(lang, "Ahead.empty")}</p>
-        <ul class="ahead-empty__links" role="list">
-          {calendars.map((c) => (
-            <li>
-              <a class="external-link" href={c.url} target="_blank" rel="noopener" data-calendar-link={c.type}>
-                <span>{t(lang, c.labelKey)}</span>
-                <Icon name="external" class="external-link__icon" />
-                <span class="visually-hidden"> ({t(lang, "Ahead.opensNewTab")})</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    ) : (
+    !page.noFutureEntries && (
       <ul class="upcoming-list" role="list" data-upcoming-list>
         {rows.map((row) => (
           <li class="upcoming-row" id={row.rowId} data-date={row.date} data-type={row.type} data-upcoming-row>
@@ -129,4 +118,24 @@ const calendars = UPCOMING_EVENT_TYPES.map((type) => ({ type, url: CALENDARS[typ
       </ul>
     )
   }
+  <div class="ahead-empty" data-ahead-empty hidden={!page.noFutureEntries}>
+    <p class="ahead-empty__text">{t(lang, "Ahead.empty")}</p>
+    <ul class="ahead-empty__links" role="list">
+      {calendars.map((c) => (
+        <li>
+          <a class="external-link" href={c.url} target="_blank" rel="noopener" data-calendar-link={c.type}>
+            <span>{t(lang, c.labelKey)}</span>
+            <Icon name="external" class="external-link__icon" />
+            <span class="visually-hidden"> ({t(lang, "Ahead.opensNewTab")})</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
 </Base>
+
+<script>
+  import { setUpAheadFilter } from "../../lib/ahead-controller";
+
+  setUpAheadFilter(document);
+</script>

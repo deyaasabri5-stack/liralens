@@ -6,7 +6,9 @@ import AxeBuilder from "@axe-core/playwright";
 // Mon 30 Nov 2026. The past entry (19 Nov) and the all-draft entry (18 Mar 2027) have no row; the
 // 21 Jan 2027 rate decision is published in TR only and the 3 Feb 2027 CPI release in EN only, so
 // each falls back on the other language's page. The real build's notes are drafts (D1): no page and
-// no Ahead tab. The empty state is covered by tests/unit/ahead-render.test.ts.
+// no Ahead tab. The build-time empty state is covered by tests/unit/ahead-render.test.ts.
+// Story 4.4: the page re-filters once on load with the browser clock, so these tests fix it
+// (page.clock): the Story 4.3 checks run at the build clock, when every row is shown.
 
 /** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */
 const FIXTURE_ORIGIN = "http://localhost:4323";
@@ -16,6 +18,10 @@ const SITE = "https://lira-lens.workers.dev";
 
 const TCMB_CALENDAR = "https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular/takvim";
 const TUIK_CALENDAR = "https://www.tuik.gov.tr/Kurumsal/Veri_Takvimi";
+
+/** A moment in Europe/Istanbul (UTC+3 all year). */
+const ist = (local: string) => new Date(`${local}+03:00`);
+const BUILD_CLOCK = ist("2026-11-30T09:00:00");
 
 const ROW_IDS = [
   "cpi-release-2026-12-03",
@@ -71,6 +77,10 @@ for (const c of CASES) {
   test.describe(`/${c.lang}/ahead/ (fixture build)`, () => {
     const path = `/${c.lang}/ahead/`;
     const row = (page: Page, id: string) => page.locator(`#upcoming-${id}`);
+
+    test.beforeEach(async ({ page }) => {
+      await page.clock.setFixedTime(BUILD_CLOCK);
+    });
 
     test("one h1, the title, landmarks, canonical and hreflang, sitemap, Disclaimer last", async ({ page, request }) => {
       await page.goto(fx(path));
@@ -234,6 +244,105 @@ for (const c of CASES) {
       await page.setViewportSize({ width: 320, height: 640 });
       await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
       await noSidewaysScroll(page);
+    });
+  });
+}
+
+for (const c of CASES) {
+  test.describe(`/${c.lang}/ahead/ client filter (Story 4.4)`, () => {
+    const path = `/${c.lang}/ahead/`;
+    const rows = (page: Page) => page.locator("[data-upcoming-list] > li[data-upcoming-row]");
+    const empty = (page: Page) => page.locator("[data-ahead-empty]");
+
+    async function openAt(page: Page, now: Date) {
+      await page.clock.setFixedTime(now);
+      await page.goto(fx(path));
+      await page.waitForLoadState("load");
+    }
+
+    async function visibleRowIds(page: Page): Promise<string[]> {
+      return rows(page).evaluateAll((els) => els.filter((el) => !(el as HTMLElement).hidden && el.getClientRects().length > 0).map((el) => el.id));
+    }
+
+    test("late on the first event's day: all 5 rows visible, empty state hidden", async ({ page }) => {
+      await openAt(page, ist("2026-12-03T23:59:00"));
+      expect(await visibleRowIds(page)).toEqual(ROW_IDS.map((id) => `upcoming-${id}`));
+      await expect(empty(page)).toBeHidden();
+      await expect(page.locator("[data-upcoming-list]")).toBeVisible();
+    });
+
+    test("00:30 Istanbul on 11 Dec (still 10 Dec in UTC): the December rows hidden, the 2027 rows shown", async ({ page }) => {
+      await openAt(page, new Date("2026-12-10T21:30:00Z"));
+      expect(await visibleRowIds(page)).toEqual(["upcoming-tcmb-decision-2027-01-21", "upcoming-cpi-release-2027-02-03"]);
+      for (const id of ROW_IDS.slice(0, 3)) await expect(page.locator(`#upcoming-${id}`)).toBeHidden();
+      await expect(empty(page)).toBeHidden();
+      // The first shown row has no stray top margin left by the hidden rows.
+      const gap = await page.evaluate(() => {
+        const list = document.querySelector("[data-upcoming-list]")!.getBoundingClientRect();
+        const first = document.querySelector("#upcoming-tcmb-decision-2027-01-21")!.getBoundingClientRect();
+        return first.top - list.top;
+      });
+      expect(gap).toBe(0);
+    });
+
+    test("after every date: no row, the empty state with both official calendars", async ({ page }) => {
+      await openAt(page, ist("2027-02-04T00:01:00"));
+      expect(await visibleRowIds(page)).toEqual([]);
+      await expect(page.locator("[data-upcoming-list]")).toBeHidden();
+      await expect(empty(page)).toBeVisible();
+      await expect(empty(page).locator(".ahead-empty__text")).toBeVisible();
+      const tcmb = empty(page).locator('[data-calendar-link="tcmb-decision"]');
+      const tuik = empty(page).locator('[data-calendar-link="cpi-release"]');
+      await expect(tcmb).toBeVisible();
+      await expect(tcmb).toHaveAttribute("href", TCMB_CALENDAR);
+      await expect(tuik).toBeVisible();
+      await expect(tuik).toHaveAttribute("href", TUIK_CALENDAR);
+      for (const link of [tcmb, tuik]) {
+        await expect(link).toHaveAttribute("target", "_blank");
+        await expect(link).toHaveAttribute("rel", "noopener");
+      }
+      await expect(tuik).toHaveAccessibleName(`${c.sourceTuik} (${c.newTab})`);
+      await expect(page.locator("h1")).toHaveText(c.h1);
+    });
+
+    for (const scheme of ["light", "dark"] as const) {
+      test(`empty state: no WCAG 2.1 A/AA violations in ${scheme} mode`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        await openAt(page, ist("2027-02-04T00:01:00"));
+        await expect(empty(page)).toBeVisible();
+        await expectNoAxeViolations(page);
+      });
+    }
+
+    test("empty state: calendar links are at least 44×44px; no sideways scroll at 320px, 400% zoom and 200% text", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openAt(page, ist("2027-02-04T00:01:00"));
+      const links = empty(page).locator("a");
+      await expect(links).toHaveCount(2);
+      for (let i = 0; i < 2; i++) {
+        const box = (await links.nth(i).boundingBox())!;
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(box.width).toBeGreaterThanOrEqual(44);
+      }
+      await noSidewaysScroll(page);
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await noSidewaysScroll(page);
+      // 400% zoom of a 1280×1024 screen.
+      await page.setViewportSize({ width: 320, height: 256 });
+      await openAt(page, ist("2027-02-04T00:01:00"));
+      await expect(empty(page)).toBeVisible();
+      await noSidewaysScroll(page);
+    });
+  });
+
+  test.describe(`/${c.lang}/ahead/ without JavaScript (Story 4.4)`, () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("the build-time list stays: all 5 rows visible, the empty state hidden by markup", async ({ page }) => {
+      await page.goto(fx(`/${c.lang}/ahead/`));
+      for (const id of ROW_IDS) await expect(page.locator(`#upcoming-${id}`)).toBeVisible();
+      await expect(page.locator("[data-ahead-empty]")).toHaveAttribute("hidden", "");
+      await expect(page.locator("[data-ahead-empty]")).toBeHidden();
     });
   });
 }

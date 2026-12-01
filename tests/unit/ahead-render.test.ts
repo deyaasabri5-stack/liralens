@@ -8,7 +8,8 @@ import { CALENDARS } from "../../src/lib/calendars";
 // Story 4.3: src/pages/[lang]/ahead.astro rendered with astro:content mocked and a temporary calendar
 // (LL_DATA_DIR): the D1 gate (no page and no nav tab while every future note is a draft) and the
 // empty state (no future entry: the sentence and both official calendars). The rows themselves are
-// checked on the fixture build (tests/e2e/ahead.spec.ts).
+// checked on the fixture build (tests/e2e/ahead.spec.ts). Story 4.4: the rows branch also carries the
+// empty state, hidden, for the client filter to reveal.
 
 type Flags = { factChecked: boolean; languageReviewed: boolean };
 const OK: Flags = { factChecked: true, languageReviewed: true };
@@ -113,5 +114,29 @@ describe("What's Ahead empty state", () => {
     const html = await container.renderToString(Ahead, { props: tr.props, params: { lang: "tr" }, request: new Request("http://localhost/tr/ahead/") });
     expect(html).toContain("Sonraki tarihler henüz duyurulmadı");
     expect(html).toContain("Kaynak: TCMB takvimi");
+  });
+
+  it("the build-time empty state is visible (not hidden)", async () => {
+    writeCalendar([]);
+    const en = (await getStaticPaths()).find((p) => p.params.lang === "en")!;
+    const html = await container.renderToString(Ahead, { props: en.props, params: { lang: "en" }, request: new Request("http://localhost/en/ahead/") });
+    expect(html).toMatch(/<div class="ahead-empty" data-ahead-empty>/);
+    expect(html).not.toContain("data-upcoming-list");
+  });
+});
+
+describe("What's Ahead rows branch (Story 4.4)", () => {
+  it("also renders the empty state, hidden, after the list, for the client filter to reveal", async () => {
+    writeCalendar([ENTRY]);
+    store.noteFlags = OK;
+    const en = (await getStaticPaths()).find((p) => p.params.lang === "en")!;
+    const html = await container.renderToString(Ahead, { props: en.props, params: { lang: "en" }, request: new Request("http://localhost/en/ahead/") });
+    expect(html).toContain("data-upcoming-row");
+    expect(html).toMatch(/<div class="ahead-empty" data-ahead-empty hidden>/);
+    expect(html.indexOf("data-upcoming-list")).toBeLessThan(html.indexOf("data-ahead-empty"));
+    expect(html).toContain("The next dates haven&#39;t been announced yet");
+    for (const [type, c] of Object.entries(CALENDARS)) {
+      expect(html).toContain(`href="${c.calendarUrl}" target="_blank" rel="noopener" data-calendar-link="${type}"`);
+    }
   });
 });
