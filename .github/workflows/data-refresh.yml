@@ -1,0 +1,113 @@
+# Daily data refresh (Story 1.19, AD-12). On TCMB working days (Mon–Fri, Istanbul time) it runs the
+# pipeline on `main`, commits `data/` only when it changed, pushes, then calls deploy.yml with the
+# pushed SHA: a push made with GITHUB_TOKEN does not trigger deploy.yml's own `push` event.
+# The final `freshness` job fails the run (GitHub emails the builder) when any direct EVDS pair has
+# missed 2 or more EVDS publishing days, even if the ECB backup filled them.
+#
+# The schedule is Europe/Istanbul. Türkiye is UTC+3 all year, so if the `timezone` key misbehaves the
+# UTC fallback is "7 13", "7 14" and "37 15". Run by hand: Actions → Data refresh → Run workflow
+# (this also re-enables a schedule GitHub disabled after 60 days without repository activity).
+name: Data refresh
+
+on:
+  schedule:
+    # 16:07 and 17:07 Istanbul, after TCMB's afternoon publication; 18:37 as the late retry.
+    - cron: "7 16 * * 1-5"
+      timezone: "Europe/Istanbul"
+    - cron: "7 17 * * 1-5"
+      timezone: "Europe/Istanbul"
+    - cron: "37 18 * * 1-5"
+      timezone: "Europe/Istanbul"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One refresh at a time; a running refresh is never cancelled.
+concurrency:
+  group: data-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
+      sha: ${{ steps.commit.outputs.sha }}
+    steps:
+      # Always main, never the branch a dispatch was started from.
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      # A non-zero exit (validation failure, unverified series, missing key) stops the job here:
+      # nothing is committed or deployed, and the pipeline's `PAIR DATE: reason` lines are the log.
+      - name: Run the pipeline
+        env:
+          EVDS_KEY: ${{ secrets.EVDS_KEY }}
+        run: npm run pipeline
+
+      - name: Commit and push data/ if it changed
+        id: commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data/
+          if git diff --cached --quiet -- data/; then
+            echo "data/ unchanged: nothing to commit or deploy"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -q -m "data: rates refresh $(TZ=Europe/Istanbul date +%F)"
+          git pull --rebase origin main
+          if ! git push origin HEAD:main; then
+            echo "::warning::push to main rejected; rebasing once more and retrying"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    needs: refresh
+    if: needs.refresh.outputs.changed == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: ${{ needs.refresh.outputs.sha }}
+    # Only the Cloudflare secrets; EVDS_KEY stays out of the deploy run.
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+  # Runs after a skipped deploy (no change) and after a failed refresh too; checks main, which is
+  # what the next deploy ships.
+  freshness:
+    needs: [refresh, deploy]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run check:freshness

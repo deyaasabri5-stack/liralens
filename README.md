@@ -30,6 +30,8 @@ npx playwright install chromium   # once, for the e2e tests
 | `npm run test:e2e` | Playwright + axe (WCAG 2.1 A/AA) against the built `dist/`          |
 | `npm run deploy`   | `wrangler deploy`: emergency manual path only; deploys normally run in GitHub Actions |
 | `npm run probe:evds` | One-off live EVDS3 probe; see `pipeline/README.md`                |
+| `npm run pipeline` | Fetches EVDS (and the ECB backup) and writes `data/`; needs `EVDS_KEY`. Runs daily in GitHub Actions |
+| `npm run check:freshness` | Reads `data/` only: exit 1 when any direct EVDS pair has missed 2+ EVDS publishing days |
 
 The full local gate, the same order CI runs:
 
@@ -80,8 +82,14 @@ Before deploying, the workflow checks that the commit is on `main`
 ("only reviewed commits on main can be deployed"). This guard prevents mistakes, not a malicious
 collaborator: a dispatch from another branch runs that branch's copy of `deploy.yml`, and workflows
 on same-repo PRs can read the repo secrets. Anyone with write access can use the Cloudflare secrets,
-so keep write access to the builder only, and enable branch protection on `main` (require the `ci`
-check, no direct pushes).
+so keep write access to the builder only, and protect `main` with a **repository ruleset**
+(Settings → Rules → Rulesets → New branch ruleset, target `main`): require a pull request and the `ci`
+check, and add **GitHub Actions** to the bypass list. The bypass is required: the daily data refresh
+pushes its `data/` commits straight to `main` as `github-actions[bot]`, and a rule without it rejects
+that push (the refresh run then fails). Do not use a PAT or deploy key instead. Note that the
+bypass applies to **every** workflow whose `GITHUB_TOKEN` has `contents: write`, not only the
+refresh: keep `contents: write` limited to the data refresh's `refresh` job (all other workflows and
+jobs read contents only).
 
 ### Secrets
 
@@ -91,11 +99,60 @@ Set in GitHub → the repo → Settings → Secrets and variables → Actions �
 | ----------------------- | ----- |
 | `CLOUDFLARE_API_TOKEN`  | Cloudflare dashboard → My Profile → API Tokens → Create Token → "Edit Cloudflare Workers" template. Permission **Workers Scripts: Edit**; under Account Resources choose **this account only**; no zone access is needed. |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare dashboard → Workers & Pages → the Account ID in the right sidebar, or `npx wrangler whoami`. |
-| `EVDS_KEY`              | Reserved for the daily data refresh (Story 1.19); unused for now. |
+| `EVDS_KEY`              | Your TCMB EVDS API key (from your EVDS account profile). Used only by the `npm run pipeline` step of the daily data refresh. |
 
-These are the only secrets. They are passed only to the wrangler steps and never to fork PRs.
-A workflow that calls Deploy (`workflow_call`) must pass both Cloudflare secrets
-(`secrets: inherit` does).
+These are the only secrets, and none reaches fork PRs. The Cloudflare secrets are passed only to
+the wrangler steps, `EVDS_KEY` only to the pipeline step. A workflow that calls Deploy
+(`workflow_call`) must pass both Cloudflare secrets; the data refresh passes exactly those two
+(not `secrets: inherit`), so `EVDS_KEY` never reaches the deploy run.
+
+### Daily data refresh
+
+`.github/workflows/data-refresh.yml` brings new TCMB rates to the site without anyone running the
+pipeline by hand. It runs Monday to Friday at **16:07, 17:07 and 18:37 Istanbul time** (the last
+one is a late retry; Türkiye is UTC+3 all year). Runs never overlap and a running one is never
+cancelled. Each run has three jobs:
+
+1. **refresh**: checks out `main` (always `main`, even when started from another branch), runs
+   `npm run pipeline` with `EVDS_KEY`, and commits `data/` only if it changed, as
+   `github-actions[bot]` with the message `data: rates refresh <date>`. It then pulls `main` with
+   rebase and pushes; a rejected push is rebased and retried once. No change means no commit and no
+   deploy. If the pipeline fails (a validation error, an unverified series, a missing key), nothing
+   is committed or deployed and the log shows the `PAIR DATE: reason` lines.
+2. **deploy**: only when data was pushed, calls `deploy.yml` with the pushed SHA (full gate, then
+   `wrangler deploy`). This call is needed: a push made with the built-in `GITHUB_TOKEN` does not
+   trigger `deploy.yml`'s own push event.
+3. **freshness**: `npm run check:freshness` on `main`. It runs even when nothing changed or the
+   refresh failed (only a cancelled run skips it) and fails when any Launch Currency with its own
+   EVDS series has missed **2 or more EVDS publishing days** (weekends and Turkish holidays do not
+   count; today counts only after 16:30). ECB backup rates do not count as fresh here, so you learn
+   TCMB is late even while the site shows ECB rates.
+
+**Failure emails.** For scheduled runs, GitHub emails the user who last changed the cron schedule in
+`data-refresh.yml` or who last re-enabled the workflow. Make sure that is you: make (or merge) the
+last change to the schedule yourself, and re-enable the workflow yourself if it was ever disabled. Open Actions → **Data refresh** → the run and look at which job failed:
+
+- `refresh` failed: the pipeline refused or rejected data (read its `PAIR DATE: reason` lines), or
+  the push to `main` was refused twice (check the ruleset bypass above), or the rebase hit a
+  conflict because a `data/` change was merged to `main` meanwhile (just re-run the workflow). The
+  site keeps its last good data.
+- `deploy` failed: the data commit is on `main` but not live; see the Deploy run, fix, and re-run.
+- `freshness` failed: the log names each stale pair, its latest EVDS date and the missed-day count.
+  Usually EVDS has not published yet or is down; one late day never fails, two do. If it keeps
+  failing for days, check EVDS and the `EVDS_KEY` secret. The same stale state fails each of the
+  three daily runs, so expect up to 3 emails a day until EVDS catches up.
+
+Until the live EVDS probe marks every series verified, the pipeline refuses to run, so every
+scheduled run fails at `refresh` (and `freshness`, since `data/meta.json` does not exist yet).
+
+**Run it by hand:** Actions → **Data refresh** → **Run workflow** (any branch; it always refreshes
+`main`). GitHub disables scheduled workflows in a public repository after 60 days without repository
+activity. If that happened (a banner on the workflow page says so), re-enable it from the same page:
+click **Enable workflow** if shown, then run it once with **Run workflow** (`workflow_dispatch`);
+the schedule then runs again from the next working day.
+
+Locally, `npm run pipeline` (with `EVDS_KEY` in `.env`) and `npm run check:freshness` do the same
+work; commit `data/` through a PR as usual.
 
 ### PR previews
 

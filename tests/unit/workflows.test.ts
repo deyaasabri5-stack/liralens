@@ -1,11 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-// Story 1.18: the deploy and PR-preview workflows, parsed and checked rule by rule.
+// Story 1.18: the deploy and PR-preview workflows; Story 1.19: the daily data refresh.
+// Parsed and checked rule by rule; workflow bash is executed against temp git repos.
 
 type Step = {
   name?: string;
@@ -23,7 +24,10 @@ type Job = {
   if?: string;
   permissions?: Record<string, string>;
   concurrency?: { group: string; "cancel-in-progress": boolean | string };
+  outputs?: Record<string, string>;
   uses?: string;
+  with?: Record<string, unknown>;
+  secrets?: Record<string, string> | string;
   steps?: Step[];
 };
 type Workflow = {
@@ -42,10 +46,13 @@ const ciText = read("ci.yml");
 const deployText = read("deploy.yml");
 const ci = parse(ciText) as Workflow;
 const deploy = parse(deployText) as Workflow;
+const refreshWf = parse(read("data-refresh.yml")) as Workflow;
 const stepsOf = (job: Job) => job.steps ?? [];
 const ciJob = { ...ci.jobs.ci!, steps: stepsOf(ci.jobs.ci!) };
 const previewJob = { ...ci.jobs.preview!, steps: stepsOf(ci.jobs.preview!) };
 const deployJob = { ...deploy.jobs.deploy!, steps: stepsOf(deploy.jobs.deploy!) };
+const refreshJob = { ...refreshWf.jobs.refresh!, steps: stepsOf(refreshWf.jobs.refresh!) };
+const freshnessJob = { ...refreshWf.jobs.freshness!, steps: stepsOf(refreshWf.jobs.freshness!) };
 
 const hasCommand = (cmd: string) => spawnSync(cmd, ["--version"]).status === 0;
 const canRunShell = hasCommand("git") && hasCommand("bash");
@@ -308,6 +315,253 @@ describe("ci.yml preview job", () => {
   });
 });
 
+describe("data-refresh.yml triggers and limits", () => {
+  it("runs Mon–Fri at 16:07, 17:07 and 18:37 Europe/Istanbul, and on dispatch without inputs", () => {
+    expect(Object.keys(refreshWf.on).sort()).toEqual(["schedule", "workflow_dispatch"]);
+    expect(refreshWf.on.schedule).toEqual([
+      { cron: "7 16 * * 1-5", timezone: "Europe/Istanbul" },
+      { cron: "7 17 * * 1-5", timezone: "Europe/Istanbul" },
+      { cron: "37 18 * * 1-5", timezone: "Europe/Istanbul" },
+    ]);
+    expect(refreshWf.on.workflow_dispatch ?? null).toBeNull();
+  });
+
+  it("queues refreshes in one group and never cancels a running one", () => {
+    expect(refreshWf.concurrency).toEqual({ group: "data-refresh", "cancel-in-progress": false });
+  });
+
+  it("reads contents only, except the refresh job, which may write", () => {
+    expect(refreshWf.permissions).toEqual({ contents: "read" });
+    expect(refreshJob.permissions).toEqual({ contents: "write" });
+    expect(refreshWf.jobs.deploy!.permissions).toEqual({ contents: "read" });
+    for (const [name, job] of Object.entries(refreshWf.jobs)) {
+      if (name !== "refresh") expect(JSON.stringify(job.permissions ?? {})).not.toMatch(/write/);
+    }
+  });
+
+  it("has the jobs refresh → deploy → freshness", () => {
+    expect(Object.keys(refreshWf.jobs)).toEqual(["refresh", "deploy", "freshness"]);
+  });
+
+  it("never skips CI, uses no PAT or deploy key and never inherits secrets", () => {
+    const text = read("data-refresh.yml");
+    expect(text).not.toMatch(/skip ci|ci skip/i);
+    expect(text).not.toMatch(/inherit/);
+    expect(text).not.toMatch(/ssh-key|token:/);
+  });
+});
+
+describe("data-refresh.yml refresh job", () => {
+  it("runs on ubuntu-latest with a timeout", () => {
+    expect(refreshJob["runs-on"]).toBe("ubuntu-latest");
+    expect(refreshJob["timeout-minutes"]).toBeGreaterThan(0);
+  });
+
+  it("checks out main (never the dispatching ref) with full history, then node, npm ci, pipeline, commit", () => {
+    const steps = refreshJob.steps;
+    expect(steps).toHaveLength(5);
+    expect(steps[0]!.uses).toBe("actions/checkout@v4");
+    expect(steps[0]!.with).toEqual({ ref: "main", "fetch-depth": 0 });
+    expect(steps[1]!.uses).toBe("actions/setup-node@v4");
+    expect(steps[1]!.with).toEqual({ "node-version-file": ".nvmrc", cache: "npm" });
+    expect(steps[2]!.run).toBe("npm ci");
+    expect(steps[3]!.run).toBe("npm run pipeline");
+    expect(steps[4]!.id).toBe("commit");
+  });
+
+  it("gives EVDS_KEY to the pipeline step only, as its only secret", () => {
+    expect(refreshJob.steps[3]!.env).toEqual({ EVDS_KEY: "${{ secrets.EVDS_KEY }}" });
+    refreshJob.steps.forEach((s, i) => {
+      if (i !== 3) expect(JSON.stringify(s)).not.toMatch(/EVDS_KEY|secrets\./);
+    });
+    expect(JSON.stringify(refreshJob)).not.toMatch(/secrets\.CLOUDFLARE/);
+  });
+
+  it("exposes `changed` and `sha` from the commit step", () => {
+    expect(refreshJob.outputs).toEqual({
+      changed: "${{ steps.commit.outputs.changed }}",
+      sha: "${{ steps.commit.outputs.sha }}",
+    });
+  });
+
+  it("commits as the Actions bot, data/ only, and pushes to main with one retry", () => {
+    const run = refreshJob.steps[4]!.run!;
+    expect(run).toContain('git config user.name "github-actions[bot]"');
+    expect(run).toContain('git config user.email "41898282+github-actions[bot]@users.noreply.github.com"');
+    expect(run).toContain("git add -- data/");
+    expect(run).toContain("git diff --cached --quiet -- data/");
+    expect(run).toContain("data: rates refresh $(TZ=Europe/Istanbul date +%F)");
+    expect(run.match(/git pull --rebase origin main/g)).toHaveLength(2);
+    expect(run.match(/git push origin HEAD:main/g)).toHaveLength(2);
+    expect(run).not.toMatch(/--force|-f\b/);
+  });
+});
+
+describe("data-refresh.yml deploy and freshness jobs", () => {
+  it("calls deploy.yml with the pushed SHA, only when data changed, passing just the Cloudflare secrets", () => {
+    const job = refreshWf.jobs.deploy!;
+    expect(job.needs).toBe("refresh");
+    expect(job.if).toBe("needs.refresh.outputs.changed == 'true'");
+    expect(job.uses).toBe("./.github/workflows/deploy.yml");
+    expect(job.with).toEqual({ ref: "${{ needs.refresh.outputs.sha }}" });
+    expect(job.secrets).toEqual({
+      CLOUDFLARE_API_TOKEN: "${{ secrets.CLOUDFLARE_API_TOKEN }}",
+      CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}",
+    });
+  });
+
+  it("runs the freshness check last, unless cancelled, on main and without secrets", () => {
+    expect(freshnessJob.needs).toEqual(["refresh", "deploy"]);
+    expect(freshnessJob.if).toBe("${{ !cancelled() }}");
+    expect(freshnessJob["timeout-minutes"]).toBeGreaterThan(0);
+    expect(freshnessJob.steps[0]!.uses).toBe("actions/checkout@v4");
+    expect(freshnessJob.steps[0]!.with).toEqual({ ref: "main" });
+    expect(freshnessJob.steps[1]!.with).toEqual({ "node-version-file": ".nvmrc", cache: "npm" });
+    expect(freshnessJob.steps.slice(2).map((s) => s.run)).toEqual(["npm ci", "npm run check:freshness"]);
+    expect(JSON.stringify(freshnessJob)).not.toMatch(/secrets\./);
+  });
+
+  it("has a check:freshness npm script", () => {
+    const pkg = JSON.parse(readFileSync(new URL("package.json", root), "utf8")) as { scripts: Record<string, string> };
+    expect(pkg.scripts["check:freshness"]).toBe("node pipeline/check-freshness.ts");
+  });
+});
+
+describe.skipIf(!canRunShell)("data-refresh.yml commit script", () => {
+  const commitRun = refreshJob.steps[4]!.run!;
+  // Isolated from the machine's git config (signing, hooks, default branch).
+  const gitEnv = { GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
+  const T = "git -c user.name=t -c user.email=t@t";
+
+  /** A bare `remote.git` with one commit on main (data/old.json, notes.txt), a `seed` clone and a `work` clone. */
+  function setup() {
+    const dir = mkdtempSync(join(tmpdir(), "ll-refresh-"));
+    const ok = (cwd: string, script: string) => {
+      const r = sh(cwd, script, gitEnv);
+      expect(r.status, r.stdout + r.stderr).toBe(0);
+      return r.stdout.trim();
+    };
+    ok(dir, "git init -q --bare -b main remote.git && git clone -q remote.git seed 2>/dev/null");
+    const seed = join(dir, "seed");
+    mkdirSync(join(seed, "data"));
+    writeFileSync(join(seed, "data", "old.json"), "{}\n");
+    writeFileSync(join(seed, "notes.txt"), "v1\n");
+    ok(seed, `git checkout -q -b main && git add -A && ${T} commit -q -m init && git push -q origin main`);
+    ok(dir, "git clone -q remote.git work");
+    const work = join(dir, "work");
+    const remoteMain = () => ok(dir, "git --git-dir=remote.git rev-parse main");
+    const exec = () => {
+      const gh = join(dir, "github-output");
+      writeFileSync(gh, "");
+      const r = sh(work, commitRun, { ...gitEnv, GITHUB_OUTPUT: gh });
+      const output = Object.fromEntries(
+        readFileSync(gh, "utf8")
+          .split("\n")
+          .filter(Boolean)
+          .map((l) => l.split("=") as [string, string]),
+      );
+      return { ...r, output, log: r.stdout + r.stderr };
+    };
+    const hook = (body: string) => {
+      const path = join(dir, "remote.git", "hooks", "pre-receive");
+      writeFileSync(path, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+    };
+    /**
+     * Changes data/ in the work clone, plus an untracked file outside data/ that must not be committed.
+     * (The pipeline writes only data/, so no tracked file outside it is ever modified in CI.)
+     */
+    const changeData = () => {
+      writeFileSync(join(work, "data", "old.json"), '{"v":2}\n');
+      mkdirSync(join(work, "data", "rates"));
+      writeFileSync(join(work, "data", "rates", "USD.json"), "[]\n");
+      writeFileSync(join(work, "stray.txt"), "untracked\n");
+    };
+    return { dir, seed, work, ok, remoteMain, exec, hook, changeData };
+  }
+
+  it("reports no change and commits nothing when data/ is unchanged", () => {
+    const t = setup();
+    try {
+      const before = t.remoteMain();
+      writeFileSync(join(t.work, "notes.txt"), "outside data only\n");
+      const r = t.exec();
+      expect(r.status, r.log).toBe(0);
+      expect(r.output).toEqual({ changed: "false" });
+      expect(t.remoteMain()).toBe(before);
+      expect(t.ok(t.work, "git rev-parse HEAD")).toBe(before);
+    } finally {
+      rmSync(t.dir, { recursive: true, force: true });
+    }
+  });
+
+  it("commits only data/ as the bot, pushes, and outputs the pushed SHA", () => {
+    const t = setup();
+    try {
+      const before = t.remoteMain();
+      t.changeData();
+      const r = t.exec();
+      expect(r.status, r.log).toBe(0);
+      expect(r.output.changed).toBe("true");
+      expect(r.output.sha).toBe(t.remoteMain());
+      expect(t.ok(t.dir, `git --git-dir=remote.git rev-parse ${r.output.sha}~1`)).toBe(before);
+      const files = t.ok(t.dir, `git --git-dir=remote.git show --name-only --format= ${r.output.sha}`).split("\n");
+      expect(files.sort()).toEqual(["data/old.json", "data/rates/USD.json"]);
+      const meta = t.ok(t.dir, `git --git-dir=remote.git log -1 --format=%an%n%ae%n%s ${r.output.sha}`).split("\n");
+      expect(meta[0]).toBe("github-actions[bot]");
+      expect(meta[1]).toBe("41898282+github-actions[bot]@users.noreply.github.com");
+      expect(meta[2]).toMatch(/^data: rates refresh \d{4}-\d{2}-\d{2}$/);
+    } finally {
+      rmSync(t.dir, { recursive: true, force: true });
+    }
+  });
+
+  it("rebases onto a main that moved meanwhile, then pushes", () => {
+    const t = setup();
+    try {
+      writeFileSync(join(t.seed, "notes.txt"), "v2 from a merge\n");
+      t.ok(t.seed, `${T} commit -q -am merge && git push -q origin main`);
+      const moved = t.remoteMain();
+      writeFileSync(join(t.work, "data", "old.json"), '{"v":2}\n');
+      const r = t.exec();
+      expect(r.status, r.log).toBe(0);
+      expect(r.output.sha).toBe(t.remoteMain());
+      expect(t.ok(t.dir, `git --git-dir=remote.git rev-parse ${r.output.sha}~1`)).toBe(moved);
+    } finally {
+      rmSync(t.dir, { recursive: true, force: true });
+    }
+  });
+
+  it("retries once after a rejected push", () => {
+    const t = setup();
+    try {
+      t.hook('if [ ! -f rejected-once ]; then touch rejected-once; echo "refused once" >&2; exit 1; fi');
+      t.changeData();
+      const r = t.exec();
+      expect(r.status, r.log).toBe(0);
+      expect(r.log).toMatch(/push to main rejected; rebasing once more and retrying/);
+      expect(r.output.changed).toBe("true");
+      expect(r.output.sha).toBe(t.remoteMain());
+    } finally {
+      rmSync(t.dir, { recursive: true, force: true });
+    }
+  });
+
+  it("fails the step when the push is rejected twice", () => {
+    const t = setup();
+    try {
+      const before = t.remoteMain();
+      t.hook('echo "refused" >&2; exit 1');
+      t.changeData();
+      const r = t.exec();
+      expect(r.status).not.toBe(0);
+      expect(r.output).toEqual({});
+      expect(t.remoteMain()).toBe(before);
+    } finally {
+      rmSync(t.dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("all workflows: secrets and injection", () => {
   it("name only allow-listed secrets", () => {
     for (const { text } of allWorkflows) {
@@ -316,18 +570,29 @@ describe("all workflows: secrets and injection", () => {
     }
   });
 
-  it("use secrets only as step env of wrangler steps", () => {
+  it("use secrets only in step env of wrangler (Cloudflare) or `npm run pipeline` (EVDS_KEY) steps, or a reusable-workflow job's `secrets:`", () => {
+    const secretNames = (v: unknown) => [...JSON.stringify(v).matchAll(/secrets\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
     for (const { wf } of allWorkflows) {
       for (const job of Object.values(wf.jobs)) {
         for (const step of job.steps ?? []) {
           const { env, ...rest } = step;
           expect(JSON.stringify(rest)).not.toMatch(/secrets\./);
-          if (env && JSON.stringify(env).includes("secrets.")) expect(step.run).toMatch(/^npx wrangler /);
+          const names = secretNames(env ?? {});
+          if (names.length === 0) continue;
+          if (step.run?.trim() === "npm run pipeline") {
+            expect(names).toEqual(["EVDS_KEY"]);
+          } else {
+            expect(step.run).toMatch(/^npx wrangler /);
+            for (const name of names) expect(["CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"]).toContain(name);
+          }
         }
-        const { steps: _steps, ...jobRest } = job;
-        // A reusable-workflow job (`uses:`) may pass secrets through its own `secrets:` key.
-        if (jobRest.uses) continue;
+        const { steps: _steps, secrets, ...jobRest } = job;
         expect(JSON.stringify(jobRest)).not.toMatch(/secrets\./);
+        // Only a reusable-workflow job (`uses:`) may pass secrets, through its own `secrets:` map.
+        if (secrets !== undefined) {
+          expect(job.uses).toBeTruthy();
+          expect(secrets).not.toBe("inherit");
+        }
       }
       expect(JSON.stringify({ ...wf, jobs: undefined })).not.toMatch(/secrets\./);
     }
