@@ -180,3 +180,6 @@ export function assertVerifiedSeries(code: string): EvdsSeries {
 
 /** The Converter's pair when the visitor has none remembered (Story 1.14): 1 USD in TRY. */
 export const DEFAULT_CONVERTER_PAIR = { from: "USD", to: "TRY" } as const;
+
+/** The currency of Home's Rate header (Story 1.17): USD/TRY, whatever pair the Converter shows. */
+export const HOME_RATE_CODE = "USD";

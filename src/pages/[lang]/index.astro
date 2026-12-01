@@ -1,14 +1,23 @@
 ---
+// Home, "The lira today" (Story 1.17, FR-36, UX-DR47): the h1, the Stale banner, the USD/TRY Rate
+// header (one link to the USD page), the Converter, then teaser cards and Outlook/Learn links. Each
+// part renders only when it has content: with no USD/TRY Rate there is no Rate header (the
+// Converter's "no rate yet" text covers it), and with no teasers or section links there is no
+// wrapper or heading for them. Budgets: scripts/check-budgets.ts.
 import type { GetStaticPaths } from "astro";
 import Base from "../../layouts/Base.astro";
 import Converter from "../../components/Converter.astro";
+import HomeTeaser from "../../components/HomeTeaser.astro";
 import InlineSlice from "../../components/InlineSlice.astro";
+import RateHeader from "../../components/RateHeader.astro";
 import StaleBanner from "../../components/StaleBanner.astro";
 import { enabledLocales } from "../../i18n/locales";
 import { t } from "../../i18n/t";
-import { DEFAULT_CONVERTER_PAIR, supportedCurrencies } from "../../lib/currencies";
+import { DEFAULT_CONVERTER_PAIR, HOME_RATE_CODE, supportedCurrencies } from "../../lib/currencies";
 import { loadSiteData } from "../../lib/data/load";
 import { inlineSlice } from "../../lib/data/slice";
+import { homeTeasers } from "../../lib/home";
+import { currencyPath, homeSectionLinks } from "../../lib/routes";
 import type { Locale } from "../../../site.config";
 
 export const getStaticPaths = (() =>
@@ -19,17 +28,54 @@ interface Props {
 }
 
 const { lang } = Astro.props;
+const data = loadSiteData();
 // The page's one inline slice: the latest Rate for TRY and every Launch Currency (Story 1.14) plus
 // the meta and calendars the Stale banner re-judges with (Story 1.16).
-const slice = inlineSlice(loadSiteData(), supportedCurrencies().map((c) => c.code));
-// The Stale banner follows the Converter's pair; at build that is the default pair's non-TRY sides.
+const slice = inlineSlice(data, supportedCurrencies().map((c) => c.code));
+// The Rate header's pair, shown only when it has a Rate.
+const headerPair = `${HOME_RATE_CODE}/TRY`;
+const header = Object.hasOwn(data.latest, headerPair) ? data.latest[headerPair] : undefined;
+// The Stale banner judges the Rate header's pair plus the Converter's pair (at build, the default
+// pair's non-TRY sides); in the browser it follows the Converter.
 const defaultPairs = [DEFAULT_CONVERTER_PAIR.from, DEFAULT_CONVERTER_PAIR.to].filter((c) => c !== "TRY").map((c) => `${c}/TRY`);
+const teasers = homeTeasers(lang);
+const sectionLinks = homeSectionLinks(lang);
 ---
 
-<Base lang={lang} pageTitle={t(lang, "Nav.home")} description={t(lang, "Seo.homeDescription")}>
-  <h1>{t(lang, "Site.name")}</h1>
-  <p>{t(lang, "Placeholder.comingSoon")}</p>
-  <StaleBanner lang={lang} slice={slice} pairs={defaultPairs} follow="converter" />
-  <Converter lang={lang} slice={slice} />
+<Base lang={lang} pageTitle={t(lang, "Home.title")} description={t(lang, "Seo.homeDescription")}>
+  <div class="home">
+    <h1 class="home__title">{t(lang, "Home.title")}</h1>
+    <StaleBanner
+      lang={lang}
+      slice={slice}
+      pairs={defaultPairs}
+      fixedPairs={header ? [headerPair] : []}
+      follow="converter"
+    />
+    {header && <RateHeader lang={lang} latest={header.latest} previous={header.previous} href={currencyPath(lang, HOME_RATE_CODE)} />}
+    <Converter lang={lang} slice={slice} />
+    {
+      teasers.length > 0 && (
+        <div class="home-teasers" data-home-teasers>
+          {teasers.map((teaser) => (
+            <HomeTeaser lang={lang} teaser={teaser} />
+          ))}
+        </div>
+      )
+    }
+    {
+      sectionLinks.length > 0 && (
+        <ul class="home-links" data-home-links>
+          {sectionLinks.map((link) => (
+            <li>
+              <a class="home-links__link" href={link.href}>
+                {t(lang, link.labelKey)}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
   <InlineSlice slice={slice} />
 </Base>

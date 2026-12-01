@@ -9,7 +9,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro check && astro build && node scripts/check-dist.mjs",
+    "build": "astro check && astro build && node scripts/check-dist.mjs && node scripts/check-budgets.ts",
     "preview": "astro preview",
     "check": "astro check",
     "lint": "node scripts/lint.mjs && stylelint \"src/**/*.{css,astro}\" && node scripts/check-contrast.mjs",

@@ -26,9 +26,9 @@ describe("i18n key parity", () => {
   });
 
   it("fails naming the key when tr.json lacks one", () => {
-    const { ["Placeholder.comingSoon"]: _dropped, ...broken } = tr;
-    expect(keyParityErrors(en, { tr: broken })).toEqual(['tr.json is missing key "Placeholder.comingSoon"']);
-    expect(() => assertKeyParity(en, { tr: broken })).toThrow(/tr\.json is missing key "Placeholder\.comingSoon"/);
+    const { ["Home.title"]: _dropped, ...broken } = tr;
+    expect(keyParityErrors(en, { tr: broken })).toEqual(['tr.json is missing key "Home.title"']);
+    expect(() => assertKeyParity(en, { tr: broken })).toThrow(/tr\.json is missing key "Home\.title"/);
   });
 
   it("fails naming an extra key en.json lacks", () => {

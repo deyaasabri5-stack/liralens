@@ -8,7 +8,10 @@
 // renders; reviewed captions are passed as plain text and only ever set with textContent. After every pair
 // change (and once at the end of init, when data-ready is set) the root's data-from/data-to are updated and an
 // "ll:converter-pair" event bubbles from it, so the
-// Stale banner (Story 1.16) can re-judge the pair shown. View logic: src/lib/converter-view.ts.
+// Stale banner (Story 1.16) can re-judge the pair shown. The section is built aria-busy="true"; the script
+// removes it when it sets data-ready (Story 1.17). While busy, and only when scripting is enabled, CSS
+// covers the result line and caption with static skeleton shapes, so a remembered pair never flashes the
+// default result; without JS the build-time values stay readable. View logic: src/lib/converter-view.ts.
 import type { Locale } from "../../site.config";
 import { currencyName } from "../i18n/currency-name";
 import { t } from "../i18n/t";
@@ -55,6 +58,7 @@ const sides = [
 <section
   class="converter"
   aria-labelledby="converter-title"
+  aria-busy="true"
   data-converter
   data-lang={lang}
   data-from={state.from}
@@ -143,12 +147,22 @@ const sides = [
   const ANNOUNCE_DELAY_MS = 500;
   const SIDES: readonly Side[] = ["top", "bottom"];
 
+  /** Init done: the root is ready and no longer busy (the skeleton goes). */
+  function markReady(root: HTMLElement): void {
+    root.dataset.ready = "true";
+    root.removeAttribute("aria-busy");
+  }
+
+  /** No working Converter: mark it ready and still publish the build-time pair so the Stale banner can judge it. */
+  function publishBuildPair(root: HTMLElement): void {
+    markReady(root);
+    root.dispatchEvent(new CustomEvent(CONVERTER_PAIR_EVENT, { bubbles: true }));
+  }
+
   function setUp(root: HTMLElement): void {
     const address = root.dataset.lang ?? "";
     if (!isEnabledLocale(address)) {
-      // No working Converter: still publish the build-time pair so the Stale banner can judge it.
-      root.dataset.ready = "true";
-      root.dispatchEvent(new CustomEvent(CONVERTER_PAIR_EVENT, { bubbles: true }));
+      publishBuildPair(root);
       return;
     }
     const lang: Locale = address;
@@ -318,9 +332,20 @@ const sides = [
       renderOutput(false);
     }
     // Init done: mark the root ready and publish the pair shown (the Stale banner waits for this).
-    root.dataset.ready = "true";
+    markReady(root);
     announcePair();
   }
 
-  for (const root of document.querySelectorAll<HTMLElement>("[data-converter]")) setUp(root);
+  for (const root of document.querySelectorAll<HTMLElement>("[data-converter]")) {
+    try {
+      setUp(root);
+    } catch (err) {
+      // A failed set-up never blocks the other roots or the Stale banner: the build-time values stay.
+      console.error("Converter: set-up failed", err);
+      if (root.dataset.ready !== "true") publishBuildPair(root);
+    } finally {
+      // Never leave the skeleton over the build-time values.
+      root.removeAttribute("aria-busy");
+    }
+  }
 </script>

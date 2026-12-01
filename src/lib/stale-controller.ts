@@ -2,8 +2,9 @@
  * The Stale banner's browser re-judge (Story 1.16, AD-10). On load it judges the displayed pairs
  * with the page's inline slice (meta + both holiday calendars) and the current time, using the
  * same `staleBannerDate()` as the build, then shows, updates or hides the banner. On Home
- * (`data-follow="converter"`) the displayed pair is the Converter's current pair: judged once the
- * Converter is ready (`data-ready`, after it restored the remembered pair) and re-judged on every
+ * (`data-follow="converter"`) the displayed pairs are the Converter's current pair plus any fixed
+ * pairs (`data-fixed-pairs`: Home's USD/TRY Rate header, Story 1.17): judged once the Converter is
+ * ready (`data-ready`, after it restored the remembered pair) and re-judged on every
  * `ll:converter-pair` event. A page restored from the back/forward cache is judged again.
  * If the judge cannot run (no meta, no calendars) or throws (e.g. a year
  * with no calendar entry), the build-time state stays.
@@ -43,8 +44,10 @@ function setUp(doc: Document, root: HTMLElement, now: () => Date): void {
   const follow = root.dataset.follow === "converter";
   const converter = follow ? doc.querySelector<HTMLElement>("[data-converter]") : null;
 
+  const listed = (value: string | undefined): string[] => (value ?? "").split(" ").filter((p) => p !== "");
+  const fixedPairs = listed(root.dataset.fixedPairs);
   const displayedPairs = (): string[] =>
-    converter ? converterPairs(converter) : (root.dataset.pairs ?? "").split(" ").filter((p) => p !== "");
+    [...new Set([...fixedPairs, ...(converter ? converterPairs(converter) : listed(root.dataset.pairs))])];
 
   function render(date: string | null): void {
     const banner = root.querySelector<HTMLElement>(":scope > .stale-banner");

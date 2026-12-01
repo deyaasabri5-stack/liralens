@@ -28,7 +28,14 @@ beforeAll(async () => {
   container = await AstroContainer.create();
 });
 
-const render = (props: { lang: "tr" | "en"; slice: InlineSlice; pairs: string[]; follow?: "converter"; now: Date }) =>
+const render = (props: {
+  lang: "tr" | "en";
+  slice: InlineSlice;
+  pairs: string[];
+  follow?: "converter";
+  fixedPairs?: string[];
+  now: Date;
+}) =>
   container.renderToString(StaleBanner, { props, request: new Request(`http://localhost/${props.lang}/`) });
 
 /** The opening tag of the banner container. */
@@ -59,6 +66,22 @@ describe("StaleBanner.astro", () => {
     const html = await render({ lang: "en", slice: homeSlice, pairs: ["USD/TRY"], follow: "converter", now: WEDNESDAY_LATE });
     expect(containerTag(html)).toContain('role="status"');
     expect(live(html)).toContain('class="stale-banner"');
+  });
+
+  it("Home (Story 1.17): fixed pairs are judged with the Converter's pair and carried for the browser", async () => {
+    // Mon 30 Nov 17:00: USD/TRY (27 Nov) is fresh, SAR/TRY (26 Nov) is stale.
+    const at = ist("2026-11-30T17:00:00");
+    const fresh = await render({ lang: "en", slice: homeSlice, pairs: ["USD/TRY"], fixedPairs: ["USD/TRY"], follow: "converter", now: at });
+    expect(containerTag(fresh)).toContain('data-fixed-pairs="USD/TRY"');
+    expect(live(fresh)).not.toContain('class="stale-banner"');
+    const stale = await render({ lang: "en", slice: homeSlice, pairs: ["USD/TRY"], fixedPairs: ["SAR/TRY"], follow: "converter", now: at });
+    expect(text(live(stale))).toBe("Rates may be out of date. Latest official rate: 26 Nov 2026.");
+    // Without a fixed pair (no USD/TRY Rate) there is no attribute; without follow, fixed pairs are ignored.
+    const none = await render({ lang: "en", slice: realSlice, pairs: ["USD/TRY"], fixedPairs: [], follow: "converter", now: at });
+    expect(containerTag(none)).not.toContain("data-fixed-pairs");
+    const ignored = await render({ lang: "en", slice: homeSlice, pairs: ["USD/TRY"], fixedPairs: ["SAR/TRY"], now: at });
+    expect(containerTag(ignored)).not.toContain("data-fixed-pairs");
+    expect(live(ignored)).not.toContain('class="stale-banner"');
   });
 
   it("stale at build (TR): Turkish text and date", async () => {

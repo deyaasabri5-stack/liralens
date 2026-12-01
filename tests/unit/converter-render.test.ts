@@ -60,6 +60,8 @@ describe("Converter.astro, default state (fixture data)", () => {
     const html = await render("en", fixtureSlice);
     expect(html).toMatch(/<h2 id="converter-title"[^>]*>Converter<\/h2>/);
     expect(html).toMatch(/<section[^>]*aria-labelledby="converter-title"/);
+    // Built busy (Story 1.17): the script clears it when ready; the build-time result is still in the HTML.
+    expect(tagWith(html, "data-converter")).toContain('aria-busy="true"');
     expect(html).toMatch(/<label[^>]*for="converter-top"[^>]*>\s*Amount in USD\s*<\/label>/);
     expect(html).toMatch(/<label[^>]*for="converter-bottom"[^>]*>\s*Amount in TRY\s*<\/label>/);
     const top = tagWith(html, 'id="converter-top"');

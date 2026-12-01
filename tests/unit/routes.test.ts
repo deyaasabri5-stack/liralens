@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { CURRENCIES } from "../../src/lib/currencies";
-import { alternatePath, currenciesPath, currencyPath, currencyPathPrefix, homePath, pathLocale } from "../../src/lib/routes";
+import {
+  alternatePath,
+  currenciesPath,
+  currencyPath,
+  currencyPathPrefix,
+  homePath,
+  homeSectionLinks,
+  pathLocale,
+} from "../../src/lib/routes";
+import { homeTeasers } from "../../src/lib/home";
 import type { Locale } from "../../site.config";
 
 describe("routes", () => {
@@ -96,5 +105,18 @@ describe("pathLocale", () => {
     expect(pathLocale("/ar/")).toBeNull();
     expect(pathLocale("/tr/?x=1")).toBe("tr");
     expect(pathLocale("/en/#top")).toBe("en");
+  });
+});
+
+describe("Home helpers (Story 1.17)", () => {
+  it("homeSectionLinks lists only generated sections: none until the Outlook and Learn pages exist", () => {
+    expect(homeSectionLinks("tr")).toEqual([]);
+    expect(homeSectionLinks("en")).toEqual([]);
+    expect(() => homeSectionLinks("ar" as Locale)).toThrow();
+  });
+
+  it("homeTeasers is empty until Epics 2 and 4 supply events", () => {
+    expect(homeTeasers("tr")).toEqual([]);
+    expect(homeTeasers("en")).toEqual([]);
   });
 });

@@ -87,7 +87,7 @@ export function parseHtml(html) {
 }
 
 /** Every element under `node` (depth first, document order). */
-function* descendants(node) {
+export function* descendants(node) {
   for (const child of node.children) {
     yield child;
     yield* descendants(child);
@@ -120,7 +120,7 @@ export function disclaimerErrors(html) {
 }
 
 /** Decodes the few HTML entities Astro writes inside attribute values and titles. */
-function decodeEntities(text) {
+export function decodeEntities(text) {
   return text
     .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
     .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))

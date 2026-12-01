@@ -1,6 +1,8 @@
 {
   "Site.name": "Lira Lens",
-  "Placeholder.comingSoon": "Lira Lens will soon be here to show official lira rates, each with its source and date.",
+  "Home.title": "The lira today",
+  "Home.latestEvent": "Latest event",
+  "Home.comingUp": "Coming up",
   "NotFound.title": "Page not found",
   "NotFound.body": "This page doesn't exist or was removed.",
   "Shell.skipToContent": "Skip to content",

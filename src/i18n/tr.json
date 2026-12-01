@@ -1,6 +1,8 @@
 {
   "Site.name": "Lira Lens",
-  "Placeholder.comingSoon": "Lira Lens, resmî kurları kaynağı ve tarihiyle göstermek için yakında burada olacak.",
+  "Home.title": "Liranın bugünü",
+  "Home.latestEvent": "Son olay",
+  "Home.comingUp": "Sıradaki olay",
   "NotFound.title": "Sayfa bulunamadı",
   "NotFound.body": "Bu sayfa yok ya da kaldırıldı.",
   "Shell.skipToContent": "İçeriğe geç",

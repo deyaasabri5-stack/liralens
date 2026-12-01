@@ -6,12 +6,8 @@ import type { Locale } from "../../site.config";
 
 describe("t()", () => {
   it("returns the label in each language", () => {
-    expect(t("en", "Placeholder.comingSoon")).toBe(
-      "Lira Lens will soon be here to show official lira rates, each with its source and date.",
-    );
-    expect(t("tr", "Placeholder.comingSoon")).toBe(
-      "Lira Lens, resmî kurları kaynağı ve tarihiyle göstermek için yakında burada olacak.",
-    );
+    expect(t("en", "Home.title")).toBe("The lira today");
+    expect(t("tr", "Home.title")).toBe("Liranın bugünü");
   });
 
   it("throws on a missing key and never returns the raw key", () => {

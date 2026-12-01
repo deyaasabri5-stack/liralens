@@ -1,5 +1,6 @@
 ---
-// Inline SVG icons for the page shell (Story 1.9), the Converter's error mark (Story 1.14) and the Stale banner's warning mark (Story 1.16). Decorative only: the visible label next to the
+// Inline SVG icons for the page shell (Story 1.9), the Converter's error mark (Story 1.14), the Stale banner's warning mark (Story 1.16) and
+// the trailing chevron of Home's link cards (Story 1.17; it points to the inline end, so CSS mirrors it in RTL). Decorative only: the visible label next to the
 // icon carries the name, so every icon is aria-hidden and drawn in currentColor.
 import type { IconName } from "../lib/nav";
 
@@ -19,9 +20,10 @@ const PATHS: Record<IconName, string> = {
   close: "M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z",
   error: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z",
   warning: "M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z",
+  chevron: "M8.59 16.59 13.17 12 8.59 7.41 10 6l6 6-6 6z",
 };
 ---
 
-<svg class:list={["icon", className]} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+<svg class:list={["icon", `icon--${name}`, className]} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
   <path d={PATHS[name]} fill="currentColor"></path>
 </svg>

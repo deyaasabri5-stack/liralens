@@ -40,7 +40,7 @@ const PAGES: Record<string, Expected> = {
     ogLocaleAlternates: ["en_GB"],
   },
   "/tr/": {
-    title: "Ana sayfa · Lira Lens",
+    title: "Liranın bugünü · Lira Lens",
     description: "Türk lirasının bugünkü değeri: resmî kurlar, her biri kaynağı ve tarihiyle.",
     lang: "tr",
     canonical: `${SITE}/tr/`,
@@ -49,7 +49,7 @@ const PAGES: Record<string, Expected> = {
     ogLocaleAlternates: ["en_GB"],
   },
   "/en/": {
-    title: "Home · Lira Lens",
+    title: "The lira today · Lira Lens",
     description: "What the Turkish lira is worth today: official rates, each with its source and date.",
     lang: "en",
     canonical: `${SITE}/en/`,

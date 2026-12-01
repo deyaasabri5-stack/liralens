@@ -773,6 +773,171 @@ body {
   pointer-events: none;
 }
 
+/* The Converter's skeleton (Story 1.17): while its script loads (aria-busy), static shapes cover the
+   build-time result line and caption, so a remembered pair never flashes the default result. Only when
+   scripting is enabled: without JS the build-time values stay readable. Neutral fill, no animation; the
+   text keeps its place underneath, so nothing shifts when the shapes go. */
+.converter__result {
+  min-block-size: calc(var(--type-title-1-size) * var(--type-title-1-line-height));
+}
+
+@media (scripting: enabled) {
+  .converter[aria-busy="true"] .converter__result,
+  .converter[aria-busy="true"] .converter__caption {
+    position: relative;
+  }
+
+  .converter[aria-busy="true"] .converter__result::after,
+  .converter[aria-busy="true"] .converter__caption::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-border);
+    /* If the script never runs (failed chunk, CSP), the shapes expire after 3s: a zero-duration step to
+       hidden, no motion. !important so the reduced-motion reset below does not cancel this expiry. */
+    animation: converter-skeleton-expire 0s 3s forwards !important;
+  }
+}
+
+@keyframes converter-skeleton-expire {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* ---------- Home, "The lira today" (Story 1.17) ---------- */
+
+/* One column, each part --space-5 from the next. The Stale banner's container takes no space while it
+   is empty, so the banner carries that gap itself. Placed after the component rules so it wins. */
+.home > * {
+  margin-block: 0;
+}
+
+.home > * + :not(.stale) {
+  margin-block-start: var(--space-5);
+}
+
+.home > .stale > .stale-banner {
+  margin-block: var(--space-5) 0;
+}
+
+.home__title {
+  font-size: var(--type-title-1-size);
+  font-weight: var(--type-title-1-weight);
+  line-height: var(--type-title-1-line-height);
+}
+
+/* The trailing chevron of a link card points to the inline end: mirrored in right-to-left pages. */
+[dir="rtl"] .icon--chevron,
+.icon--chevron:dir(rtl) {
+  transform: scaleX(-1);
+}
+
+.rate-header__chevron,
+.home-teaser__chevron {
+  flex: none;
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  color: var(--color-text-secondary);
+}
+
+/* Home's Rate header: the whole header is one link to the USD page. */
+.rate-header__link {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--space-3);
+  min-block-size: var(--target-min);
+  border-radius: var(--radius-sm);
+  color: inherit;
+  text-decoration-line: none;
+}
+
+.rate-header__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-inline-size: 0;
+}
+
+.rate-header__body > * {
+  margin-block: 0;
+}
+
+.rate-header__link:hover .rate-header__pair {
+  text-decoration-line: underline;
+}
+
+/* Teaser cards: flat Cards, each one link. */
+.home-teasers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.home-teaser {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--target-min);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  text-decoration-line: none;
+}
+
+.home-teaser--latest {
+  border-inline-start: 3px solid var(--color-event);
+}
+
+.home-teaser:hover .home-teaser__title {
+  text-decoration-line: underline;
+}
+
+.home-teaser__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.home-teaser__label,
+.home-teaser__caption {
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-line-height);
+}
+
+.home-teaser__title {
+  font-size: var(--type-title-2-size);
+  font-weight: var(--type-title-2-weight);
+  line-height: var(--type-title-2-line-height);
+}
+
+/* Outlook and Learn links. */
+.home-links {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.home-links__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+}
+
 /* ---------- Currency picker (Story 1.15): a sheet on phones, a dropdown under the chip from 768px ---------- */
 
 .picker {

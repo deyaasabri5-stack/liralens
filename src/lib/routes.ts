@@ -5,6 +5,7 @@
  * disabled locale or an unknown currency code.
  */
 import type { Locale } from "../../site.config";
+import type { MessageKey } from "../i18n/t";
 import { assertEnabledLocale, isEnabledLocale } from "../i18n/locales";
 import { byCode } from "./currencies";
 
@@ -59,4 +60,21 @@ export function alternatePath(path: string, lang: Locale): string {
   const current = pathLocale(path);
   if (current === null) return homePath(target);
   return `/${target}/${path.slice(current.length + 2)}`;
+}
+
+/** A link from Home to a whole section (Story 1.17): the Outlook (Epic 5) or Learn (Epic 6). */
+export interface HomeSectionLink {
+  readonly id: string;
+  /** i18n key of the visible label. */
+  readonly labelKey: MessageKey;
+  readonly href: string;
+}
+
+/**
+ * The section links Home shows for `lang`: only sections whose pages are generated, so never a dead
+ * link. Empty until the Outlook (Epic 5) and Learn (Epic 6) pages exist.
+ */
+export function homeSectionLinks(lang: Locale): HomeSectionLink[] {
+  assertEnabledLocale(lang);
+  return [];
 }

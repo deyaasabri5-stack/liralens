@@ -3,11 +3,6 @@ import AxeBuilder from "@axe-core/playwright";
 import { siteConfig } from "../../site.config";
 import { dirOf, enabledLocales } from "../../src/i18n/locales";
 
-const TR_SENTENCE =
-  "Lira Lens, resmî kurları kaynağı ve tarihiyle göstermek için yakında burada olacak.";
-const EN_SENTENCE =
-  "Lira Lens will soon be here to show official lira rates, each with its source and date.";
-
 async function expectNoAxeViolations(page: Page) {
   const results = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
@@ -17,13 +12,13 @@ async function expectNoAxeViolations(page: Page) {
   ).toEqual([]);
 }
 
-/** The exact visible placeholder sentence per language. Enabling a locale requires adding its line here. */
-const SENTENCES: Record<string, string> = { tr: TR_SENTENCE, en: EN_SENTENCE };
+/** The Home h1 per language (Story 1.17). Enabling a locale requires adding its line here. */
+const HOME_H1: Record<string, string> = { tr: "Liranın bugünü", en: "The lira today" };
 const NOT_FOUND: Record<string, string> = {
   tr: "Bu sayfa yok ya da kaldırıldı.",
   en: "This page doesn't exist or was removed.",
 };
-const HOME_TITLES: Record<string, string> = { tr: "Ana sayfa · Lira Lens", en: "Home · Lira Lens" };
+const HOME_TITLES: Record<string, string> = { tr: "Liranın bugünü · Lira Lens", en: "The lira today · Lira Lens" };
 const NATIVE_NAMES: Record<string, string> = { tr: "Türkçe", en: "English" };
 
 /** `table[lang]`, failing loudly when an enabled locale has no expected value yet. */
@@ -38,14 +33,15 @@ const pages = enabledLocales().map(({ code, dir }) => ({ path: `/${code}/`, lang
 
 for (const { path, lang, dir } of pages) {
   test.describe(path, () => {
-    test("renders the placeholder in the right language", async ({ page }) => {
+    test("renders Home in the right language", async ({ page }) => {
       const response = await page.goto(path);
       expect(response?.status()).toBe(200);
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await expect(page.locator("html")).toHaveAttribute("dir", dir);
       await expect(page).toHaveTitle(expected(HOME_TITLES, lang));
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lira Lens");
-      await expect(page.locator("main > p")).toHaveText(expected(SENTENCES, lang));
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(expected(HOME_H1, lang));
+      // The Story 1.1 placeholder sentence is gone.
+      await expect(page.locator("main")).not.toContainText(/yakında burada olacak|will soon be here/);
     });
 
     test("has no WCAG 2.1 A/AA violations", async ({ page }) => {

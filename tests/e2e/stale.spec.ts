@@ -63,9 +63,14 @@ test.describe("Stale banner (fixture data)", () => {
     });
   }
 
-  test("the banner sits at the top of the content: above the Converter on Home, above the Rate header", async ({ page }) => {
+  test("the banner sits at the top of the content: above the Rate header and Converter on Home, above the Rate header", async ({ page }) => {
     await openAt(page, WEDNESDAY_LATE, "/en/");
-    const [b, c] = await Promise.all([banner(page).boundingBox(), page.locator("[data-converter]").boundingBox()]);
+    const [b, r, c] = await Promise.all([
+      banner(page).boundingBox(),
+      page.locator(".rate-header").boundingBox(),
+      page.locator("[data-converter]").boundingBox(),
+    ]);
+    expect(b!.y + b!.height).toBeLessThanOrEqual(r!.y);
     expect(b!.y + b!.height).toBeLessThanOrEqual(c!.y);
     await openAt(page, WEDNESDAY_LATE, "/en/currency/usd/");
     const [b2, h] = await Promise.all([banner(page).boundingBox(), page.locator(".rate-header").boundingBox()]);
@@ -127,7 +132,8 @@ test.describe("Stale banner (fixture data)", () => {
   });
 
   test("Home never warns for the build-default pair when a remembered pair replaces it", async ({ page }) => {
-    // Wed 17:00: USD/TRY (the build default) is stale; the remembered KZT/TRY has no Rate, so no banner.
+    // Mon 30 Nov 17:00: USD/TRY (the build default and the Rate header) is fresh. The remembered
+    // KZT/TRY has no Rate, so no banner ever appears, not even for a moment.
     await page.addInitScript(() => {
       localStorage.setItem("ll.lastPair", "KZT/TRY");
       (window as unknown as { staleSeen: boolean }).staleSeen = false;
@@ -137,11 +143,22 @@ test.describe("Stale banner (fixture data)", () => {
         }
       }).observe(document, { childList: true, subtree: true });
     });
-    await openAt(page, WEDNESDAY_LATE, "/en/");
+    await openAt(page, ist("2026-11-30T17:00:00"), "/en/");
     await expect(page.locator("[data-converter]")).toHaveAttribute("data-ready", "true");
     await expect(page.locator("[data-no-rate]")).toBeVisible();
     await expect(banner(page)).toHaveCount(0);
     expect(await page.evaluate(() => (window as unknown as { staleSeen: boolean }).staleSeen)).toBe(false);
+  });
+
+  test("Home judges the USD/TRY Rate header too: stale USD/TRY warns whatever pair the Converter shows (Story 1.17)", async ({
+    page,
+  }) => {
+    // Wed 17:00: USD/TRY (27 Nov) is stale; the remembered KZT/TRY has no Rate.
+    await page.addInitScript(() => localStorage.setItem("ll.lastPair", "KZT/TRY"));
+    await openAt(page, WEDNESDAY_LATE, "/en/");
+    await expect(page.locator("[data-converter]")).toHaveAttribute("data-ready", "true");
+    await expect(page.locator("[data-no-rate]")).toBeVisible();
+    await expect(banner(page)).toHaveText(EN_27_NOV);
   });
 
   test("Home: the banner container is always a status region", async ({ page }) => {

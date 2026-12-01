@@ -48,8 +48,8 @@ export default defineConfig({
     },
     {
       // Builds (with the post-build checks) then previews the fixture build. The env sets
-      // astro.config.mjs's outDir and data dir; check-dist gets the out dir explicitly.
-      command: `npx astro build && node scripts/check-dist.mjs ${FIXTURE_ENV.LL_OUT_DIR} && npx astro preview --port ${FIXTURE_PORT} --ignore-lock`,
+      // astro.config.mjs's outDir and data dir; check-dist and check-budgets get the out dir explicitly.
+      command: `npx astro build && node scripts/check-dist.mjs ${FIXTURE_ENV.LL_OUT_DIR} && node scripts/check-budgets.ts ${FIXTURE_ENV.LL_OUT_DIR} && npx astro preview --port ${FIXTURE_PORT} --ignore-lock`,
       url: `http://localhost:${FIXTURE_PORT}/tr/`,
       env: FIXTURE_ENV,
       // Always rebuild: a reused server could be serving a stale fixture build.

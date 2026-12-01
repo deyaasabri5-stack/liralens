@@ -1,0 +1,28 @@
+---
+// A Home teaser card (Story 1.17, UX-DR47): a flat Card that is one link, with a caption label
+// ("Latest event" / "Coming up"), the event title, a "date · source" caption and a trailing chevron.
+// The `latest` variant carries the event accent on its inline-start border; `upcoming` has none.
+// Home renders these only from homeTeasers() (src/lib/home.ts), so there is never an empty card.
+import type { Locale } from "../../site.config";
+import { formatRateDate } from "../i18n/format";
+import { t } from "../i18n/t";
+import type { HomeTeaserData } from "../lib/home";
+import Icon from "./Icon.astro";
+
+interface Props {
+  lang: Locale;
+  teaser: HomeTeaserData;
+}
+
+const { lang, teaser } = Astro.props;
+const label = t(lang, teaser.variant === "latest" ? "Home.latestEvent" : "Home.comingUp");
+---
+
+<a class:list={["home-teaser", `home-teaser--${teaser.variant}`]} href={teaser.href} data-teaser={teaser.variant}>
+  <span class="home-teaser__body">
+    <span class="home-teaser__label">{label}</span>
+    <span class="home-teaser__title">{teaser.title}</span>
+    <span class="home-teaser__caption">{formatRateDate(teaser.date, lang)} · {teaser.sourceLabel}</span>
+  </span>
+  <Icon name="chevron" class="home-teaser__chevron" />
+</a>

@@ -8,9 +8,9 @@
 // - built stale: the banner is visible, with no live role;
 // - built fresh: an empty role="status" container, which the browser fills if it finds the data
 //   stale, so screen readers announce it.
-// `follow="converter"` (Home): the displayed pair is the Converter's current pair, re-judged on
-// every pair change; the container always has role="status" there, so a changed or re-appearing
-// banner is announced. The banner text for each possible date is rendered here (data-texts), so the
+// `follow="converter"` (Home): the displayed pairs are the Converter's current pair, re-judged on
+// every pair change, plus `fixedPairs` (Home's USD/TRY Rate header, Story 1.17), always judged; the
+// container always has role="status" there, so a changed or re-appearing banner is announced. The banner text for each possible date is rendered here (data-texts), so the
 // client script needs no formatter.
 import type { Locale } from "../../site.config";
 import { buildNow } from "../lib/data/load";
@@ -26,13 +26,16 @@ interface Props {
   pairs: readonly string[];
   /** "converter": follow the Converter's current pair in the browser. */
   follow?: "converter";
+  /** With `follow`: pairs shown whatever the Converter shows (Home's Rate header), judged too. */
+  fixedPairs?: readonly string[];
   /** The build-time clock; default `buildNow()` (LL_BUILD_NOW, else now). Tests pass a fixed time. */
   now?: Date;
 }
 
 const { lang, slice, pairs, follow } = Astro.props;
+const fixedPairs = follow === "converter" ? (Astro.props.fixedPairs ?? []) : [];
 const now = Astro.props.now ?? buildNow();
-const date = buildStaleDate(slice, pairs, now);
+const date = buildStaleDate(slice, [...new Set([...fixedPairs, ...pairs])], now);
 const texts = staleBannerTexts(lang, slice);
 ---
 
@@ -42,6 +45,7 @@ const texts = staleBannerTexts(lang, slice);
   data-stale-banner
   data-pairs={pairs.join(" ")}
   data-follow={follow}
+  data-fixed-pairs={fixedPairs.length > 0 ? fixedPairs.join(" ") : undefined}
   data-texts={JSON.stringify(texts)}
 >
   {

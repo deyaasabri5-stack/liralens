@@ -2,6 +2,8 @@
 // The Rate header (Story 1.13): the pair, the latest Rate in rate-hero, the Change badge against
 // the previous Rate, and the caption naming the Data Source and Rate Date. Derived Rates say so:
 // pegged currencies show the reviewed `derived-peg` text, other derived Rates name their inputs.
+// With `href` (Home, Story 1.17) the pair, value, badge and caption form one link to that page, with
+// a trailing chevron; the reviewed peg text (which may hold links) then follows outside the link.
 // Takes Rate records, never bare numbers. View logic: src/lib/rate-view.ts.
 import type { Locale } from "../../site.config";
 import { getFixedText } from "../lib/content/fixed";
@@ -9,6 +11,7 @@ import type { Rate } from "../lib/data/schemas";
 import { derivedCaption, rateCaption, rateValueText } from "../lib/rate-view";
 import ChangeBadge from "./ChangeBadge.astro";
 import FixedText from "./FixedText.astro";
+import Icon from "./Icon.astro";
 
 interface Props {
   lang: Locale;
@@ -16,25 +19,46 @@ interface Props {
   previous: Rate | null;
   /** The element for the pair: `h1` when the header leads the page, else a paragraph. Default `p`. */
   pairAs?: "h1" | "p";
+  /** Makes the header one link to this address (built with src/lib/routes.ts); the pair is then a `p`. */
+  href?: string;
 }
 
-const { lang, latest, previous } = Astro.props;
-const PairTag = Astro.props.pairAs ?? "p";
+const { lang, latest, previous, href } = Astro.props;
+const PairTag = href === undefined ? (Astro.props.pairAs ?? "p") : "p";
 const derived = derivedCaption(lang, latest);
 const pegText = derived?.kind === "peg" ? await getFixedText("derived-peg", lang) : null;
 if (derived?.kind === "peg" && pegText === null) throw new Error('RateHeader: the "derived-peg" fixed text did not resolve');
 ---
 
-<section class="rate-header" data-rate-header data-pair={latest.pair}>
-  <PairTag class="rate-header__pair">{latest.pair}</PairTag>
-  <p class="rate-header__value">{rateValueText(lang, latest)}</p>
-  <ChangeBadge lang={lang} latest={latest} previous={previous} />
-  <p class="rate-header__caption" data-rate-caption>{rateCaption(lang, latest)}</p>
+<section class:list={["rate-header", { "rate-header--link": href !== undefined }]} data-rate-header data-pair={latest.pair}>
   {
-    derived?.kind === "calculated" && (
-      <p class="rate-header__derived" data-derived="calculated">
-        {derived.text}
-      </p>
+    href === undefined ? (
+      <>
+        <PairTag class="rate-header__pair">{latest.pair}</PairTag>
+        <p class="rate-header__value">{rateValueText(lang, latest)}</p>
+        <ChangeBadge lang={lang} latest={latest} previous={previous} />
+        <p class="rate-header__caption" data-rate-caption>{rateCaption(lang, latest)}</p>
+        {derived?.kind === "calculated" && (
+          <p class="rate-header__derived" data-derived="calculated">
+            {derived.text}
+          </p>
+        )}
+      </>
+    ) : (
+      <a class="rate-header__link" href={href} data-rate-link>
+        <div class="rate-header__body">
+          <PairTag class="rate-header__pair">{latest.pair}</PairTag>
+          <p class="rate-header__value">{rateValueText(lang, latest)}</p>
+          <ChangeBadge lang={lang} latest={latest} previous={previous} />
+          <p class="rate-header__caption" data-rate-caption>{rateCaption(lang, latest)}</p>
+          {derived?.kind === "calculated" && (
+            <p class="rate-header__derived" data-derived="calculated">
+              {derived.text}
+            </p>
+          )}
+        </div>
+        <Icon name="chevron" class="rate-header__chevron" />
+      </a>
     )
   }
   {
