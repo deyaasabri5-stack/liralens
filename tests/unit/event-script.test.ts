@@ -1,0 +1,93 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+
+// scripts/check-events.ts end to end (Story 2.4) on the synthetic fixtures in tests/fixtures/events.
+const root = fileURLToPath(new URL("../..", import.meta.url));
+const fixtures = join(root, "tests", "fixtures", "events");
+const run = (events: string, data: string) =>
+  spawnSync(process.execPath, [join(root, "scripts", "check-events.ts")], {
+    cwd: root,
+    env: { ...process.env, EVENTS_DIR: join(fixtures, events), LL_DATA_DIR: join(fixtures, data) },
+    encoding: "utf8",
+  });
+
+/** For each invalid fixture: what follows its id in the expected error (file and rule). */
+const EXPECTED: Record<string, string> = {
+  "Foo_Bar": ': Event id "Foo_Bar" is not kebab-case',
+  "bad-citation": '/en.md: citation (#src-nope): "nope" is not a listed source id',
+  "bad-extra-key": '/meta.yaml: (root): Unrecognized key: "excerpt"',
+  "bad-lang": "/de.md: unexpected file",
+  "bad-pair": "/meta.yaml: pairs.0: Expected CODE/TRY",
+  "bad-scope-pairs": '/meta.yaml: pairs: scope "pairs" needs a non-empty pairs list',
+  "empty-body": "/en.md: empty body",
+  "lint-blockquote": "/en.md: body: editorial lint: quote (Markdown blockquote of 2 or more lines)",
+  "lint-exclamation": '/en.md: body: editorial lint: exclamation mark: "!"',
+  "lint-html-image": "/en.md: body: editorial lint: image (HTML <img)",
+  "lint-hype-en": '/en.md: body: editorial lint: hype word: "soar"',
+  "lint-hype-tr": '/tr.md: body: editorial lint: hype word: "çöktü"',
+  "lint-md-image": "/en.md: body: editorial lint: image (Markdown ![)",
+  "lint-prediction-en": '/en.md: title: editorial lint: prediction: "will rise"',
+  "lint-prediction-tr": '/tr.md: body: editorial lint: prediction: "yükselecek"',
+  "no-meta": "/meta.yaml: missing",
+  "no-text": ": has no {lang}.md text",
+  "rd-holiday": "/meta.yaml: rateDate 2026-10-29 is not a TCMB publishing day (a TCMB holiday)",
+  "rd-not-first": "/meta.yaml: rateDate 2026-11-30 is not the first TCMB publishing day on or after 2026-11-27 (expected 2026-11-27)",
+  "rd-usd-missing": "/meta.yaml: rateDate 2019-03-10 has no TCMB_EVDS USD Rate",
+  "rd-usd-not-first": "/meta.yaml: rateDate 2019-03-11 is not the first TCMB publishing day on or after 2019-03-08 (expected 2019-03-08)",
+  "rd-weekend": "/meta.yaml: rateDate 2026-11-28 is not a TCMB publishing day (a weekend day)",
+  "src-news-first": '/meta.yaml: sources: the first source must be official (it is "news", kind news)',
+  "src-no-news": "/meta.yaml: sources: needs at least one news source",
+  "src-no-official": "/meta.yaml: sources: needs at least one official source",
+};
+
+describe("check-events", () => {
+  it("passes the valid tree with no warnings", () => {
+    const res = run("valid", "data");
+    expect(res.status, res.stderr).toBe(0);
+    expect(res.stderr).not.toMatch(/not verified/);
+  });
+
+  it("fails the invalid tree, naming every Event id", () => {
+    const res = run("invalid", "data");
+    expect(res.status).toBe(1);
+    for (const id of readdirSync(join(fixtures, "invalid"))) expect(res.stderr).toContain(`${id}`);
+    for (const [id, rule] of Object.entries(EXPECTED)) expect(res.stderr).toContain(`${id}${rule}`);
+    expect(Object.keys(EXPECTED).sort()).toEqual(readdirSync(join(fixtures, "invalid")).sort());
+  });
+
+  it("still reports Event errors when a data file is invalid (only the rateDate check is skipped)", () => {
+    const data = mkdtempSync(join(tmpdir(), "check-events-data-"));
+    try {
+      mkdirSync(join(data, "calendar"));
+      writeFileSync(join(data, "calendar", "tcmb.json"), "not json");
+      const res = spawnSync(process.execPath, [join(root, "scripts", "check-events.ts")], {
+        cwd: root,
+        env: { ...process.env, EVENTS_DIR: join(fixtures, "invalid"), LL_DATA_DIR: data },
+        encoding: "utf8",
+      });
+      expect(res.status).toBe(1);
+      expect(res.stderr).toMatch(/tcmb\.json: not valid JSON/);
+      expect(res.stderr).toContain(`lint-hype-en${EXPECTED["lint-hype-en"]}`);
+      expect(res.stderr).not.toMatch(/rd-holiday/);
+    } finally {
+      rmSync(data, { recursive: true, force: true });
+    }
+  });
+
+  it("skips the rateDate check with a warning when USD.json is absent", () => {
+    const res = run("valid", "data-no-usd");
+    expect(res.status, res.stderr).toBe(0);
+    expect(res.stderr).toContain(
+      `check-events: 2019-03-usd-covered: rateDate not verified — ${join(fixtures, "data-no-usd", "rates", "USD.json")} absent (no EVDS history yet)`,
+    );
+  });
+
+  it("passes a missing events directory", () => {
+    const res = run("does-not-exist", "data");
+    expect(res.status, res.stderr).toBe(0);
+  });
+});

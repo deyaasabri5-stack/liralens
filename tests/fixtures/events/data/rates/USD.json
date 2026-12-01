@@ -1,0 +1,37 @@
+[
+  {
+    "pair": "USD/TRY",
+    "date": "2019-03-07",
+    "value": 1,
+    "source": "TCMB_EVDS",
+    "method": "direct"
+  },
+  {
+    "pair": "USD/TRY",
+    "date": "2019-03-08",
+    "value": 1,
+    "source": "TCMB_EVDS",
+    "method": "direct"
+  },
+  {
+    "pair": "USD/TRY",
+    "date": "2019-03-09",
+    "value": 1,
+    "source": "ECB",
+    "method": "direct"
+  },
+  {
+    "pair": "USD/TRY",
+    "date": "2019-03-11",
+    "value": 1,
+    "source": "TCMB_EVDS",
+    "method": "direct"
+  },
+  {
+    "pair": "USD/TRY",
+    "date": "2019-03-12",
+    "value": 1,
+    "source": "TCMB_EVDS",
+    "method": "direct"
+  }
+]

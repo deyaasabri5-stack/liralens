@@ -1,0 +1,27 @@
+# Seed Event (Story 2.4). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until a human fact-checks and reviews them (Story 2.12).
+type: tcmb-decision
+scope: lira-wide
+date: "2023-06-22"
+time: "14:00"
+rateDate: "2023-06-22"
+causeUnclear: false
+sources:
+  - id: tcmb-press-release
+    kind: official
+    title: "Press Release on Interest Rates (2023-22)"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Decisions/ANO2023-22"
+    accessed: "2026-12-01"
+  - id: tcmb-press-release-tr
+    kind: official
+    title: "Faiz Oranlarına İlişkin Basın Duyurusu (2023-22)"
+    outlet: "Türkiye Cumhuriyet Merkez Bankası"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/PPK/PPK+Toplanti+Kararlari/DUY2023-22"
+    accessed: "2026-12-01"
+  - id: the-national
+    kind: news
+    title: "Central Bank of Turkey raises interest rates to 15%, reversing monetary policy"
+    outlet: "The National"
+    url: "https://www.thenationalnews.com/business/economy/2023/06/22/central-bank-of-turkey-raises-interest-rates-to-15-reversing-monetary-policy/"
+    accessed: "2026-12-01"

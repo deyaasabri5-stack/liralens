@@ -3,7 +3,7 @@
  * language's writing direction. All four languages are described here so formatters and `dir`
  * handling can support them, but only `siteConfig.locales.enabled` produces pages or links.
  */
-import { siteConfig, type Locale } from "../../site.config";
+import { siteConfig, type Locale } from "../../site.config.ts";
 
 export type Dir = "ltr" | "rtl";
 
