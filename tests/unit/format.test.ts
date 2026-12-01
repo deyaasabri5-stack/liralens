@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { formatAmount, formatChartTick, formatList, formatPercent, formatRate, formatRateDate, formatRateDateRange } from "../../src/i18n/format";
+import {
+  AMOUNT_DECIMALS,
+  RATE_DECIMALS,
+  formatAmount,
+  formatChartTick,
+  formatExactNumber,
+  formatList,
+  formatPercent,
+  formatRate,
+  formatRateDate,
+  formatRateDateRange,
+  formatTimeOfDay,
+  formatWholeNumber,
+  formatWholePercent,
+} from "../../src/i18n/format";
 import { LOCALES } from "../../src/i18n/locales";
 
 const LANGS = LOCALES.map((l) => l.code);
@@ -221,5 +235,52 @@ describe("formatRateDateRange (Story 2.8)", () => {
     expect(() => formatRateDateRange("2025-03-24", "2025-03-10", "en")).toThrow(RangeError);
     expect(() => formatRateDateRange("2025-02-30", "2025-03-10", "en")).toThrow(RangeError);
     expect(() => formatRateDateRange("2025-03-10", "2025-03-24", "xx" as "en")).toThrow(RangeError);
+  });
+});
+
+describe("Story 3.5 helpers: decimals constants, whole numbers and percents, exact numbers, time of day", () => {
+  it("RATE_DECIMALS and AMOUNT_DECIMALS are the decimals formatRate and formatAmount show", () => {
+    expect([RATE_DECIMALS, AMOUNT_DECIMALS]).toEqual([4, 2]);
+    expect(formatRate(1, "en").split(".")[1]).toHaveLength(RATE_DECIMALS);
+    expect(formatAmount(1, "en").split(".")[1]).toHaveLength(AMOUNT_DECIMALS);
+  });
+
+  it("formatWholePercent: a fraction as a whole percent, placed per locale, never signed", () => {
+    expect(formatWholePercent(0.95, "en")).toBe("95%");
+    expect(formatWholePercent(0.95, "tr")).toBe("%95");
+    expect(formatWholePercent(0.95, "ru")).toBe(`95${NBSP}%`);
+    expect(formatWholePercent(0.9, "ar")).not.toMatch(BIDI_MARKS);
+    expect(formatWholePercent(-0.5, "en")).toBe("50%");
+    // Float noise is allowed (0.07 × 100 = 7.000000000000001); a non-whole percent is not.
+    expect(formatWholePercent(0.07, "en")).toBe("7%");
+    expect(formatWholePercent(0.29, "tr")).toBe("%29");
+    expect(() => formatWholePercent(0.975, "en")).toThrow(RangeError);
+    expect(() => formatWholePercent(0.951, "en")).toThrow(RangeError);
+    expect(() => formatWholePercent(Number.NaN, "en")).toThrow(RangeError);
+  });
+
+  it("formatWholeNumber: grouping per locale; throws for a fraction", () => {
+    expect(formatWholeNumber(20, "en")).toBe("20");
+    expect(formatWholeNumber(1000, "tr")).toBe("1.000");
+    expect(formatWholeNumber(1000, "en")).toBe("1,000");
+    expect(() => formatWholeNumber(1.5, "en")).toThrow(RangeError);
+  });
+
+  it("formatExactNumber: the decimals the value is written with, never rounded", () => {
+    expect(formatExactNumber(0.3845, "en")).toBe("0.3845");
+    expect(formatExactNumber(0.3845, "tr")).toBe("0,3845");
+    expect(formatExactNumber(0.709, "tr")).toBe("0,709");
+    expect(formatExactNumber(0.376, "en")).toBe("0.376");
+    expect(formatExactNumber(3.75, "en")).toBe("3.75");
+    expect(formatExactNumber(2, "en")).toBe("2");
+    expect(() => formatExactNumber(1e-7, "en")).toThrow(RangeError);
+    expect(() => formatExactNumber(Number.NaN, "en")).toThrow(RangeError);
+  });
+
+  it("formatTimeOfDay: HH:MM on the 24-hour clock in every language; throws for an impossible time", () => {
+    for (const lang of LANGS) expect(formatTimeOfDay({ hour: 16, minute: 30 }, lang)).toBe("16:30");
+    expect(formatTimeOfDay({ hour: 9, minute: 5 }, "tr")).toBe("09:05");
+    expect(() => formatTimeOfDay({ hour: 24, minute: 0 }, "en")).toThrow(RangeError);
+    expect(() => formatTimeOfDay({ hour: 1, minute: 60 }, "en")).toThrow(RangeError);
   });
 });

@@ -9,11 +9,10 @@
 export const EVDS_BASE_URL = "https://evds3.tcmb.gov.tr/igmevdsms-dis/";
 
 /**
- * First date the pipeline stores (the post-redenomination lira starts on 2005-01-01). The fetcher
- * asks EVDS from this date and drops any earlier record. Not to be confused with the probe's
- * `HISTORY_FROM` (2005-01-03, the first trading day), which only checks how far EVDS history reaches.
+ * First date the pipeline stores (2005-01-01, the post-redenomination lira). Defined in
+ * src/lib/data/constants.ts, shared with the site's Sources & Method page, and re-exported here.
  */
-export const FIRST_DATE = "2005-01-01";
+export { FIRST_DATE } from "../src/lib/data/constants.ts";
 
 /**
  * ECB data API (SDMX REST) base URL: euro foreign exchange reference rates, free and keyless.

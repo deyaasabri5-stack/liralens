@@ -25,6 +25,9 @@
 //     else data/: rates, calendar, …) is a src/lib/sources.ts id; and each built Sources & Method page
 //     ({lang}/sources/index.html) has the #data-sources section and a [data-source-card] for every
 //     registry id and every `source` value found in the data.
+//   - Calculations (Story 3.5): each built Sources & Method page has the #calculations section, a
+//     [data-peg-row] for every pegged Launch Currency and a [data-ecb-row] for every Launch Currency
+//     (src/lib/currencies.ts).
 // Warnings (printed, never failing; `npm run check:launch` fails on them): contact placeholders in
 // site.config.ts, and a trust page with no built page for an enabled locale.
 // Later stories add more built-page checks here.
@@ -37,6 +40,7 @@ import { gzipSync } from "node:zlib";
 import { siteConfig } from "../site.config.ts";
 import { contactPlaceholderFields, siteContact } from "../src/lib/contact.ts";
 import { TRUST_PAGE_IDS } from "../src/lib/content/page-items.ts";
+import { launchCurrencies } from "../src/lib/currencies.ts";
 import { SOURCE_IDS } from "../src/lib/sources.ts";
 
 const VOID = new Set([
@@ -269,6 +273,31 @@ export function sourcesPageErrors(html, required) {
   for (const id of new Set(required)) {
     if (!cards.has(id)) errors.push(`the Sources & Method page has no [data-source-card="${id}"] Card`);
   }
+  return errors;
+}
+
+/** The registry codes the #calculations tables must show: pegged Launch Currencies, and every Launch Currency. */
+export const CALCULATION_ROWS = {
+  pegged: launchCurrencies().filter((c) => c.peg !== null).map((c) => c.code),
+  launch: launchCurrencies().map((c) => c.code),
+};
+
+/**
+ * The problems of one built Sources & Method page's "How the numbers are calculated" section: no
+ * #calculations, or a missing [data-peg-row] / [data-ecb-row] for a registry code.
+ * @param {string} html
+ * @param {{ pegged: readonly string[], launch: readonly string[] }} [rows]
+ * @returns {string[]}
+ */
+export function calculationsErrors(html, rows = CALCULATION_ROWS) {
+  const all = [...descendants(parseHtml(html))];
+  const errors = [];
+  if (!all.some((n) => n.attrs.id === "calculations")) errors.push("the Sources & Method page has no #calculations section");
+  const attrValues = (name) => new Set(all.filter((n) => Object.hasOwn(n.attrs, name)).map((n) => n.attrs[name]));
+  const pegs = attrValues("data-peg-row");
+  const ecb = attrValues("data-ecb-row");
+  for (const code of rows.pegged) if (!pegs.has(code)) errors.push(`the Sources & Method page has no [data-peg-row="${code}"] peg-table row`);
+  for (const code of rows.launch) if (!ecb.has(code)) errors.push(`the Sources & Method page has no [data-ecb-row="${code}"] ECB-table row`);
   return errors;
 }
 
@@ -650,7 +679,7 @@ export function checkDist(
   for (const lang of enabled) {
     const file = `${lang}/sources/index.html`;
     const page = pages.find((p) => p.file === file);
-    if (page) add(file, sourcesPageErrors(page.html, requiredCards));
+    if (page) add(file, [...sourcesPageErrors(page.html, requiredCards), ...calculationsErrors(page.html)]);
   }
 
   const sitemaps = filesWith(distDir, ".xml").filter((f) => /^sitemap-(?!index)[^/]*\.xml$/.test(f));
@@ -704,5 +733,5 @@ if (isMain) {
     for (const { file, errors } of failures) for (const error of errors) console.error(`  ${file}: ${error}`);
     process.exit(1);
   }
-  console.log(`check-dist: all ${files} built pages pass (Disclaimer, footer, links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources)`);
+  console.log(`check-dist: all ${files} built pages pass (Disclaimer, footer, links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources, calculations)`);
 }

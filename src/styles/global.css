@@ -2518,6 +2518,52 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Sources & Method (Story 3.5): the peg and ECB-backup tables. Each scrolls inside its own container
+   (focusable, labelled by its caption) so the page itself never scrolls sideways at 320px. */
+.table-scroll {
+  max-inline-size: 100%;
+  overflow: auto;
+}
+
+.method-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.method-table caption {
+  padding-block-end: var(--space-2);
+  color: var(--color-text-secondary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+  text-align: start;
+}
+
+.method-table th,
+.method-table td {
+  padding-block: var(--space-2);
+  padding-inline: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.method-table th {
+  font-weight: var(--type-label-weight);
+}
+
+.method-table__nowrap {
+  white-space: nowrap;
+}
+
+@media (forced-colors: active) {
+  .method-table th,
+  .method-table td {
+    border-color: CanvasText;
+  }
+}
+
 /* Privacy (Story 3.2): the processors list and its external policy links. */
 
 .processor-list {

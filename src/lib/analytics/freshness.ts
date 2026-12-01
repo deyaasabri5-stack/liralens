@@ -18,8 +18,10 @@ export type Calendars = Readonly<Record<SourceId, CalendarFile>>;
 
 /** Number of missed publishing days at which a source counts as stale. */
 export const STALE_AFTER_MISSED_DAYS = 2;
-/** Seconds after Istanbul midnight after which today counts as a publishing day: 16:30. */
-const PUBLISH_CUTOFF_SECONDS = (16 * 60 + 30) * 60;
+/** Istanbul time of day after which today counts as a publishing day (16:30). */
+export const PUBLISH_CUTOFF = { hour: 16, minute: 30 } as const;
+/** `PUBLISH_CUTOFF` in seconds after Istanbul midnight. */
+const PUBLISH_CUTOFF_SECONDS = (PUBLISH_CUTOFF.hour * 60 + PUBLISH_CUTOFF.minute) * 60;
 /** The primary Data Source; ECB is only the backup. */
 const PRIMARY_SOURCE: SourceId = "TCMB_EVDS";
 const BACKUP_SOURCE: SourceId = "ECB";

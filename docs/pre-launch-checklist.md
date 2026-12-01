@@ -99,6 +99,20 @@ The gate only sees that a value is no longer a marked placeholder; it cannot tel
   TÜİK's site for release dates and links only, TÜİK data credited "TÜİK via TCMB EVDS"; TCMB
   daily XML file, kurlar pages and non-commercial API tiers never used). It is optional: until it is
   reviewed, the section shows only the source Cards.
+- **Sources & Method: "How the numbers are calculated" prose.** Fact-check and language-review
+  `src/content/fixed/sources-calculations/{tr,en}.md` (TR is an agent translation) against the code:
+  `src/lib/analytics/{derive,change,freshness,largeMoves}.ts`, the ECB backup in `pipeline/run.ts` and
+  `pipeline/README.md`, and `src/lib/currencies.ts` (peg values, `verifiedOn` and `ecbFallback`, shown
+  in the peg and ECB-backup tables). Keep it free of digits: every number is a `{placeholder}` filled from the code
+  constants (`src/lib/calculations-view.ts` lists them), and `{pegTable}`/`{ecbTable}` each stay a
+  paragraph of their own. Check the Turkish sentences still read well with the filled values (e.g.
+  "%95", "16:30"). Language-review the TR Large Move definition sentence specifically ("Bir
+  paritenin … {largeMovePercentile} oranındaki bölümünden daha büyükse büyük hareket sayılır"): it must
+  mean "larger than 95% of the pair's counted daily changes". It is optional: until it is reviewed, the section shows only its two tables.
+- **Sources & Method: calculations labels.** Language-review the new `Sources.*` labels for the peg
+  and ECB-backup tables in `src/i18n/tr.json` (`Sources.calculations`, `Sources.peg*`,
+  `Sources.ecb*`; agent translations, not gated by review flags), in particular `Sources.pegValue`
+  ("1 ABD doları karşılığı", the column of units per US dollar).
 - **Sources & Method: registry texts.** The TR `usedFor`, `attribution` and `license` texts in
   `src/lib/sources.ts` are agent translations: have a Turkish speaker review them (they are shown on
   the Cards with no review flag). Check the EN texts against the source terms too.

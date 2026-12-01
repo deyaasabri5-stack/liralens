@@ -8,11 +8,15 @@
  * Plain, erasable TypeScript only: Node runs pipeline files with built-in type stripping.
  */
 import { assertVerifiedSeries } from "../src/lib/currencies.ts";
+import { VALUE_DECIMALS } from "../src/lib/data/constants.ts";
 import { FIRST_DATE } from "./config.ts";
 import { EvdsHttpError, dataUrl, getEvdsJson, isTruncated, parseSeriesItems } from "./evds.ts";
 
-/** Stored values are rounded to this many decimal places, so float noise never reaches data/. */
-export const VALUE_DECIMALS = 6;
+/**
+ * Stored values are rounded to this many decimal places, so float noise never reaches data/. Defined
+ * in src/lib/data/constants.ts (shared with the Sources & Method page) and re-exported here.
+ */
+export { VALUE_DECIMALS };
 
 /** `value` rounded to `VALUE_DECIMALS` places. */
 export function roundValue(value: number): number {

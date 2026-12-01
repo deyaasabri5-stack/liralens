@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
+  PUBLISH_CUTOFF,
+  STALE_AFTER_MISSED_DAYS,
   type Calendars,
   isStale,
   missedPublishingDates,
@@ -258,5 +260,12 @@ describe("staleBannerDate (Stale banner, Story 1.16)", () => {
 
   it("throws on a calendar gap (the caller keeps its earlier state)", () => {
     expect(() => staleBannerDate([usd], calendars, ist("2029-01-03T17:00:00"))).toThrow(/No TCMB_EVDS holiday calendar entry/);
+  });
+});
+
+describe("freshness constants (Story 3.5: shown on Sources & Method)", () => {
+  it("the publishing cutoff is 16:30 Istanbul and stale means 2 missed days", () => {
+    expect(PUBLISH_CUTOFF).toEqual({ hour: 16, minute: 30 });
+    expect(STALE_AFTER_MISSED_DAYS).toBe(2);
   });
 });

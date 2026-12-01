@@ -14,9 +14,11 @@ import FixedText from "../../components/FixedText.astro";
 import Icon from "../../components/Icon.astro";
 import TranslationNotice from "../../components/TranslationNotice.astro";
 import { formatRateDate } from "../../i18n/format";
-import { dirOf, enabledLocales, isEnabledLocale } from "../../i18n/locales";
+import { assertEnabledLocale, dirOf, enabledLocales, isEnabledLocale } from "../../i18n/locales";
 import { t } from "../../i18n/t";
-import { getFixedText, type ResolvedFixedText } from "../../lib/content/fixed";
+import { calculationSegments, calculationVars, ecbRows, pegRows, type CalculationSegment } from "../../lib/calculations-view";
+import { getFixedText, getFixedTextExact, type ResolvedFixedText } from "../../lib/content/fixed";
+import { plainText } from "../../lib/converter-view";
 import { getPage, pageNatives, type ResolvedPage } from "../../lib/content/pages";
 import { sourcesPath } from "../../lib/routes";
 import { SOURCES, localizedSourceText } from "../../lib/sources";
@@ -30,7 +32,13 @@ export const getStaticPaths = (async () => {
       const page = await getPage("sources", lang);
       if (page === null) return [];
       const prose = await getFixedText("sources-data", lang);
-      return [{ params: { lang }, props: { lang, page, natives, prose } }];
+      const calculations = await getFixedText("sources-calculations", lang);
+      // The peg caption quoted in the prose, in exactly the language the prose is shown in (no fallback).
+      const pegCaption = calculations === null ? null : await getFixedTextExact("derived-peg", calculations.shownLang);
+      if (calculations !== null && pegCaption === null) {
+        throw new Error(`Sources: the calculations prose is shown in ${calculations.shownLang}, but derived-peg has no publishable ${calculations.shownLang} text`);
+      }
+      return [{ params: { lang }, props: { lang, page, natives, prose, calculations, pegCaptionHtml: pegCaption?.html ?? null } }];
     }),
   );
   return paths.flat();
@@ -42,9 +50,13 @@ interface Props {
   natives: readonly Locale[];
   /** The Data Sources prose, or `null` while no language of it is publishable. */
   prose: ResolvedFixedText | null;
+  /** The "How the numbers are calculated" prose, or `null` while no language of it is publishable. */
+  calculations: ResolvedFixedText | null;
+  /** The `derived-peg` caption's HTML in the calculations prose's language (`null` with no prose). */
+  pegCaptionHtml: string | null;
 }
 
-const { lang, page, natives, prose } = Astro.props;
+const { lang, page, natives, prose, calculations, pegCaptionHtml } = Astro.props;
 const shownLang = page.fallback && isEnabledLocale(page.shownLang) ? page.shownLang : undefined;
 if (page.fallback && shownLang === undefined) {
   throw new Error(`Sources: /${lang}/ falls back to ${page.shownLang}, which is not an enabled language`);
@@ -63,6 +75,23 @@ const cards = SOURCES.map((s) => ({
   termsCheckedOn: s.termsCheckedOn,
   termsUrl: s.termsUrl,
 }));
+
+// #calculations: the prose split at its table markers (every placeholder filled in the prose's own
+// language), or the two tables alone. The tables are always in the page language.
+const calcLang = calculations === null ? undefined : assertEnabledLocale(calculations.shownLang);
+const segments: CalculationSegment[] =
+  calculations === null || calcLang === undefined
+    ? [
+        { kind: "table", table: "pegTable" },
+        { kind: "table", table: "ecbTable" },
+      ]
+    : calculationSegments(
+        calculations.value.html,
+        calculationVars(calcLang, { pegCaption: plainText(pegCaptionHtml ?? "") }),
+        `src/content/fixed/sources-calculations/${calcLang}.md`,
+      );
+const pegs = pegRows(lang);
+const ecb = ecbRows(lang);
 ---
 
 <Base
@@ -124,6 +153,63 @@ const cards = SOURCES.map((s) => ({
           ))
         }
       </ul>
+    </section>
+    <section id="calculations" class="trust-section" aria-labelledby="calculations-heading" data-calculations-section>
+      <h2 id="calculations-heading">{t(lang, "Sources.calculations")}</h2>
+      {calculations?.fallback === true && calcLang !== undefined && (
+        <TranslationNotice lang={lang} shownLang={calcLang} pagePath={sourcesPath(lang)} />
+      )}
+      {
+        segments.map((segment) =>
+          segment.kind === "html" ? (
+            <div class="fixed-text sources-prose" lang={calcLang} dir={calcLang === undefined ? undefined : dirOf(calcLang)} data-calculations-prose set:html={segment.html} />
+          ) : segment.table === "pegTable" ? (
+            <div class="table-scroll" tabindex="0" role="region" aria-labelledby="peg-table-caption" data-peg-table>
+              <table class="method-table">
+                <caption id="peg-table-caption">{t(lang, "Sources.pegTableCaption")}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t(lang, "Sources.pegCurrency")}</th>
+                    <th scope="col">{t(lang, "Sources.pegFormula")}</th>
+                    <th scope="col">{t(lang, "Sources.pegValue")}</th>
+                    <th scope="col">{t(lang, "Sources.pegVerifiedOn")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pegs.map((row) => (
+                    <tr data-peg-row={row.code}>
+                      <th scope="row">{row.code}</th>
+                      <td class="method-table__nowrap" dir="ltr">{row.formula}</td>
+                      <td>{row.value}</td>
+                      <td>{row.verifiedOn === null ? row.verifiedText : <time datetime={row.verifiedOn}>{row.verifiedText}</time>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div class="table-scroll" tabindex="0" role="region" aria-labelledby="ecb-table-caption" data-ecb-table>
+              <table class="method-table">
+                <caption id="ecb-table-caption">{t(lang, "Sources.ecbTableCaption")}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t(lang, "Sources.ecbCurrency")}</th>
+                    <th scope="col">{t(lang, "Sources.ecbBackup")}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ecb.map((row) => (
+                    <tr data-ecb-row={row.code} data-ecb-kind={row.kind}>
+                      <th scope="row">{row.code}</th>
+                      <td>{row.text}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ),
+        )
+      }
     </section>
   </article>
 </Base>

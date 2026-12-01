@@ -1,11 +1,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { launchCurrencies } from "../../src/lib/currencies";
 import { SOURCES } from "../../src/lib/sources";
 
 // Story 3.4: the Sources & Method page with its Data Sources section, its footer link and the Rate
 // caption links to it. The page is built only in the fixture build (tests/fixtures/site-pages/sources:
 // TR and EN published natively). The Data Sources prose (src/content/fixed/sources-data) is not
-// reviewed yet, so the section shows the Cards only. In the real build the drafts are unpublished.
+// reviewed yet, so the section shows the Cards only. Story 3.5 adds #calculations: its prose
+// (src/content/fixed/sources-calculations) is not reviewed yet either, so it shows the peg and
+// ECB-backup tables only. In the real build the drafts are unpublished.
+
+const PEGGED = launchCurrencies().filter((c) => c.peg !== null);
 
 /** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */
 const FIXTURE_ORIGIN = "http://localhost:4323";
@@ -19,6 +24,10 @@ const CASES = [
     h1: "Kaynaklar ve Yöntem",
     title: "Kaynaklar ve Yöntem · Lira Lens",
     h2: "Veri Kaynakları",
+    calc: "Rakamlar nasıl hesaplanıyor",
+    pegCaption: "Sabit kura bağlı para birimleri",
+    ecbCaption: "TCMB yayımlamadığında yedek",
+    notConfirmed: "Henüz doğrulanmadı",
     lead: "rakamların nereden geldiğini ve her kaynağın nasıl kullanıldığını listeler",
     footer: ["Kaynaklar ve yöntem", "Hakkımızda ve iletişim", "Gizlilik", "Kullanım koşulları"],
     terms: (label: string) => `${label} kullanım koşulları`,
@@ -29,6 +38,10 @@ const CASES = [
     h1: "Sources & Method",
     title: "Sources & Method · Lira Lens",
     h2: "Data Sources",
+    calc: "How the numbers are calculated",
+    pegCaption: "Pegged currencies",
+    ecbCaption: "Backup when TCMB has not published",
+    notConfirmed: "Not confirmed yet",
     lead: "This page lists where the numbers on Lira Lens come from",
     footer: ["Sources & Method", "About & contact", "Privacy", "Terms of use"],
     terms: (label: string) => `Terms of use of ${label}`,
@@ -70,14 +83,18 @@ for (const c of CASES) {
       expect(hreflang).toEqual([`tr ${SITE}/tr/sources/`, `en ${SITE}/en/sources/`, `x-default ${SITE}/`]);
     });
 
-    test("headings: h1, then the only h2 #data-sources, then one h3 per Data Source", async ({ page }) => {
+    test("headings: h1, h2 #data-sources with one h3 per Data Source, then h2 #calculations", async ({ page }) => {
       await page.goto(fx(path));
       const headings = await page
         .locator("main :is(h1, h2, h3, h4)")
         .evaluateAll((els) => els.map((el) => `${el.tagName.toLowerCase()} ${el.textContent?.trim()}`));
-      expect(headings).toEqual([`h1 ${c.h1}`, `h2 ${c.h2}`, ...SOURCES.map((s) => `h3 ${s.label}`)]);
-      await expect(page.locator("main h2")).toHaveCount(1);
+      expect(headings).toEqual([`h1 ${c.h1}`, `h2 ${c.h2}`, ...SOURCES.map((s) => `h3 ${s.label}`), `h2 ${c.calc}`]);
+      expect(await page.locator("main section:has(> h2)").evaluateAll((els) => els.map((el) => el.id))).toEqual([
+        "data-sources",
+        "calculations",
+      ]);
       await expect(page.locator("section#data-sources > h2")).toHaveText(c.h2);
+      await expect(page.locator("#outlook-method")).toHaveCount(0);
       // The prose is not reviewed yet: Cards only, no empty block.
       await expect(page.locator("[data-sources-prose]")).toHaveCount(0);
     });
@@ -102,6 +119,34 @@ for (const c of CASES) {
         await expect(link.locator("svg.icon--external")).toHaveCount(1);
         await expect(link.locator(".visually-hidden")).toHaveText(` (${c.newTab})`);
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+    });
+
+    test("#calculations: the peg table and the ECB-backup table equal the registry (prose not reviewed yet)", async ({ page }) => {
+      await page.goto(fx(path));
+      const calc = page.locator("section#calculations");
+      await expect(calc.locator("[data-calculations-prose]")).toHaveCount(0);
+      const pegTable = calc.locator("[data-peg-table] table");
+      await expect(pegTable.locator("caption")).toHaveText(c.pegCaption);
+      await expect(pegTable.locator('thead th[scope="col"]')).toHaveCount(4);
+      const pegRows = pegTable.locator("tr[data-peg-row]");
+      expect(await pegRows.evaluateAll((rows) => rows.map((r) => r.getAttribute("data-peg-row")))).toEqual(PEGGED.map((p) => p.code));
+      for (const [i, cur] of PEGGED.entries()) {
+        const row = pegRows.nth(i);
+        await expect(row.locator('th[scope="row"]')).toHaveText(cur.code);
+        if (cur.peg!.verifiedOn === null) await expect(row.locator("td").nth(2)).toHaveText(c.notConfirmed);
+        else await expect(row.locator("td time")).toHaveAttribute("datetime", cur.peg!.verifiedOn);
+      }
+      const ecbTable = calc.locator("[data-ecb-table] table");
+      await expect(ecbTable.locator("caption")).toHaveText(c.ecbCaption);
+      const ecbRows = ecbTable.locator("tr[data-ecb-row]");
+      expect(await ecbRows.evaluateAll((rows) => rows.map((r) => r.getAttribute("data-ecb-row")))).toEqual(
+        launchCurrencies().map((cur) => cur.code),
+      );
+      // Each table scrolls inside its own focusable, labelled container.
+      for (const scroller of [calc.locator("[data-peg-table]"), calc.locator("[data-ecb-table]")]) {
+        await expect(scroller).toHaveAttribute("tabindex", "0");
+        await expect(scroller).toHaveAttribute("role", "region");
       }
     });
 

@@ -3,6 +3,8 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { footerErrors } from "../../scripts/check-dist.mjs";
 import { formatRateDate } from "../../src/i18n/format";
+import { CALCULATION_PLACEHOLDERS, calculationVars, ecbRows, escapeHtml, pegRows } from "../../src/lib/calculations-view";
+import { launchCurrencies } from "../../src/lib/currencies";
 import { SOURCES } from "../../src/lib/sources";
 
 // Story 3.4: src/pages/[lang]/sources.astro rendered with astro:content mocked. Default state = the
@@ -13,7 +15,20 @@ import { SOURCES } from "../../src/lib/sources";
 type Flags = { factChecked: boolean; languageReviewed: boolean };
 const OK: Flags = { factChecked: true, languageReviewed: true };
 const UNREVIEWED: Flags = { factChecked: true, languageReviewed: false };
-const state = { proseTr: false, proseEn: false, pageEn: true };
+const state = { proseTr: false, proseEn: false, pageEn: true, calcTr: false, calcEn: false };
+
+/**
+ * The real sources-calculations draft body rendered the way Markdown renders it here: `### ` lines
+ * become h3, every other block a paragraph (the drafts hold nothing else).
+ */
+function calcHtml(lang: "tr" | "en"): string {
+  const file = readFileSync(new URL(`../../src/content/fixed/sources-calculations/${lang}.md`, import.meta.url), "utf8");
+  const body = file.split(/^---$/m).slice(2).join("---").trim();
+  return body
+    .split(/\n\s*\n/)
+    .map((block) => (block.startsWith("### ") ? `<h3>${block.slice(4)}</h3>` : `<p>${block.replace(/\s*\n\s*/g, " ")}</p>`))
+    .join("\n");
+}
 
 vi.mock("astro:content", () => ({
   getCollection: async (name: string) => {
@@ -22,12 +37,18 @@ vi.mock("astro:content", () => ({
         { id: "disclaimer/tr", data: OK, rendered: { html: "<p>tr disclaimer</p>" } },
         { id: "sources-data/tr", data: state.proseTr ? OK : UNREVIEWED, rendered: { html: "<p>Kaynak metni</p>" } },
         { id: "sources-data/en", data: state.proseEn ? OK : UNREVIEWED, rendered: { html: "<p>Sources prose</p>" } },
+        { id: "sources-calculations/tr", data: state.calcTr ? OK : UNREVIEWED, rendered: { html: calcHtml("tr") } },
+        { id: "sources-calculations/en", data: state.calcEn ? OK : UNREVIEWED, rendered: { html: calcHtml("en") } },
+        { id: "derived-peg/tr", data: OK, rendered: { html: "<p>USD/TRY kuru ve resmî USD sabit kurundan hesaplanmıştır.</p>" } },
+        { id: "derived-peg/en", data: OK, rendered: { html: "<p>Calculated from USD/TRY and the official USD peg.</p>" } },
       ];
     }
     if (name === "fixedMeta") {
       return [
         { id: "disclaimer", data: { required: true, requiresLegal: false, legalReviewed: false } },
         { id: "sources-data", data: { required: false, requiresLegal: false, legalReviewed: false } },
+        { id: "sources-calculations", data: { required: false, requiresLegal: false, legalReviewed: false } },
+        { id: "derived-peg", data: { required: true, requiresLegal: false, legalReviewed: false } },
       ];
     }
     if (name === "pages") {
@@ -122,11 +143,13 @@ describe("Sources & Method page, fixture state (intro TR+EN, prose unpublished)"
     }
   });
 
-  it("has #data-sources as its only h2 and no unbuilt sections", async () => {
+  it("has #data-sources then #calculations as its only h2s, and no unbuilt sections", async () => {
     const html = await render("en");
-    expect([...html.matchAll(/<h2 id="([^"]+)"/g)].map((m) => m[1])).toEqual(["data-sources-heading"]);
+    expect([...html.matchAll(/<h2 id="([^"]+)"/g)].map((m) => m[1])).toEqual(["data-sources-heading", "calculations-heading"]);
     expect(html).toMatch(/<h2 id="data-sources-heading">Data Sources<\/h2>/);
-    for (const id of ["calculations", "editorial-rules", "corrections", "outlook-method"]) expect(html).not.toContain(`id="${id}"`);
+    expect(html).toMatch(/<h2 id="calculations-heading">How the numbers are calculated<\/h2>/);
+    expect(html.indexOf('id="calculations"')).toBeGreaterThan(html.indexOf('id="data-sources"'));
+    for (const id of ["editorial-rules", "corrections", "outlook-method"]) expect(html).not.toContain(`id="${id}"`);
     expect(html).not.toMatch(/coming soon|yakında/i);
   });
 
@@ -238,5 +261,113 @@ describe("Sources & Method texts (voice and review state)", () => {
     expect(en).toMatch(/ECB.*backup.*cross-check/s);
     expect(en).toContain("TÜİK via TCMB EVDS");
     expect(en).toMatch(/never uses the TCMB today\.xml file, the TCMB kurlar web pages or any API tier that allows only non-commercial use/);
+  });
+});
+
+/** The HTML of the #calculations section. */
+function calcSection(html: string): string {
+  const start = html.indexOf(`<section id="calculations"`);
+  expect(start).toBeGreaterThanOrEqual(0);
+  return html.slice(start, html.indexOf("</section>", start) + "</section>".length);
+}
+
+/** The text of each table row's cells, keyed by the row's code, in document order. */
+function rows(html: string, attr: "data-peg-row" | "data-ecb-row"): [string, string[]][] {
+  return [...html.matchAll(new RegExp(`<tr ${attr}="([^"]+)"[^>]*>([\\s\\S]*?)</tr>`, "g"))].map((m) => [
+    m[1]!,
+    [...m[2]!.matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/g)].map((c) => unescape(c[1]!.replace(/<[^>]+>/g, ""))),
+  ]);
+}
+
+const PEGGED = launchCurrencies().filter((c) => c.peg !== null);
+
+describe("Sources & Method page, #calculations (Story 3.5)", () => {
+  it("fixture state (prose unpublished): h2 and the two tables alone, no prose block", async () => {
+    for (const lang of ["tr", "en"] as const) {
+      const paths = await getStaticPaths();
+      expect(paths.find((p) => p.params.lang === lang)!.props.calculations).toBeNull();
+      const calc = calcSection(await render(lang));
+      expect(calc).toContain(`<h2 id="calculations-heading">${lang === "en" ? "How the numbers are calculated" : "Rakamlar nasıl hesaplanıyor"}</h2>`);
+      expect(calc).not.toContain("data-calculations-prose");
+      expect(calc).not.toContain("data-translation-notice");
+      expect(calc.indexOf("data-peg-table")).toBeLessThan(calc.indexOf("data-ecb-table"));
+      expect(calc).not.toMatch(/[{}]/);
+    }
+  });
+
+  it("the peg table equals the registry: caption, header cells, one row per pegged currency", async () => {
+    for (const lang of ["tr", "en"] as const) {
+      const calc = calcSection(await render(lang));
+      const caption = lang === "en" ? "Pegged currencies" : "Sabit kura bağlı para birimleri";
+      expect(calc).toMatch(new RegExp(`<div class="table-scroll" tabindex="0" role="region" aria-labelledby="peg-table-caption" data-peg-table>`));
+      expect(calc).toContain(`<caption id="peg-table-caption">${caption}</caption>`);
+      expect(calc.match(/<th scope="col">/g)!.length).toBe(6);
+      const found = rows(calc, "data-peg-row");
+      expect(found.map(([code]) => code)).toEqual(PEGGED.map((c) => c.code));
+      expect(found).toEqual(pegRows(lang).map((r) => [r.code, [r.code, r.formula, r.value, r.verifiedText]]));
+      for (const r of pegRows(lang)) {
+        if (r.verifiedOn !== null) expect(calc).toContain(`<time datetime="${r.verifiedOn}">${r.verifiedText}</time>`);
+      }
+    }
+    // OMR's peg is not confirmed yet today.
+    const en = rows(calcSection(await render("en")), "data-peg-row");
+    expect(en.find(([code]) => code === "OMR")![1]).toEqual(["OMR", "USD/TRY ÷ 0.3845", "0.3845", "Not confirmed yet"]);
+  });
+
+  it("the ECB table: one row per Launch Currency with its backup", async () => {
+    for (const lang of ["tr", "en"] as const) {
+      const calc = calcSection(await render(lang));
+      expect(calc).toContain(`<caption id="ecb-table-caption">${lang === "en" ? "Backup when TCMB has not published" : "TCMB yayımlamadığında yedek"}</caption>`);
+      const found = rows(calc, "data-ecb-row");
+      expect(found.map(([code]) => code)).toEqual(launchCurrencies().map((c) => c.code));
+      expect(found).toEqual(ecbRows(lang).map((r) => [r.code, [r.code, r.text]]));
+    }
+  });
+
+  it("prose published (TR and EN): every placeholder filled with its formatted constant, tables at the markers", async () => {
+    await withState({ calcTr: true, calcEn: true }, async () => {
+      for (const lang of ["tr", "en"] as const) {
+        const calc = calcSection(await render(lang));
+        expect(calc).not.toContain("data-translation-notice");
+        expect(calc).not.toMatch(/[{}]/);
+        const pegCaption = lang === "en" ? "Calculated from USD/TRY and the official USD peg." : "USD/TRY kuru ve resmî USD sabit kurundan hesaplanmıştır.";
+        const vars = calculationVars(lang, { pegCaption });
+        for (const name of CALCULATION_PLACEHOLDERS) expect(calc, name).toContain(escapeHtml(vars[name]));
+        // Four subsections; the peg table sits in Derived Rates, the ECB table in the out-of-date part.
+        const h3 = [...calc.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m.index!);
+        expect(h3).toHaveLength(4);
+        const peg = calc.indexOf("data-peg-table");
+        const ecb = calc.indexOf("data-ecb-table");
+        expect(peg).toBeGreaterThan(h3[1]!);
+        expect(peg).toBeLessThan(h3[2]!);
+        expect(ecb).toBeGreaterThan(h3[2]!);
+        expect(ecb).toBeLessThan(h3[3]!);
+        // Each prose piece is marked with its language; the tables are outside them.
+        const pieces = [...calc.matchAll(/<div class="fixed-text sources-prose" lang="([a-z]+)" dir="ltr" data-calculations-prose>/g)];
+        expect(pieces.length).toBe(3);
+        expect(pieces.every((m) => m[1] === lang)).toBe(true);
+      }
+      const en = calcSection(await render("en"));
+      for (const text of ["1 Jan 2005", "16:30", "95%", "No explanation recorded yet for this move."]) expect(unescape(en)).toContain(text);
+      expect(calcSection(await render("tr"))).toContain("%95");
+    });
+  });
+
+  it("EN prose unreviewed: TR prose with the notice and lang=tr (TR numbers); tables and labels in EN", async () => {
+    await withState({ calcTr: true }, async () => {
+      const html = await render("en");
+      const calc = calcSection(html);
+      expect(calc).toContain("data-translation-notice");
+      expect(calc).toContain('lang="tr" dir="ltr" data-calculations-prose');
+      expect(calc).not.toContain('lang="en" dir="ltr" data-calculations-prose');
+      expect(calc).toContain("%95");
+      expect(calc).toContain("1 Ocak 2005");
+      expect(calc).toContain("USD/TRY kuru ve resmî USD sabit kurundan hesaplanmıştır.");
+      expect(calc).toContain(`<caption id="peg-table-caption">Pegged currencies</caption>`);
+      expect(calc).toContain("<h2 id=\"calculations-heading\">How the numbers are calculated</h2>");
+      expect(rows(calc, "data-ecb-row")[0]![1][1]).toBe(ecbRows("en")[0]!.text);
+      // Only this section fell back.
+      expect(html.match(/data-translation-notice/g)).toHaveLength(1);
+    });
   });
 });

@@ -34,6 +34,8 @@ import {
   sitemapErrors,
   sitemapLocs,
   sourcesPageErrors,
+  calculationsErrors,
+  CALCULATION_ROWS,
   titleErrors,
   titleOf,
   unknownSourceErrors,
@@ -573,8 +575,17 @@ describe("Data Sources (Story 3.4)", () => {
   const CARDS = (ids: readonly string[]) => ids.map((id) => `<article data-source-card="${id}"><h3>${id}</h3></article>`).join("");
   // The footer of an `en` page while only Sources & Method is built.
   const SOURCES_NAV = FOOTER_NAV.replace("<p>", `<ul><li><a href="/en/sources/" data-footer-link="sources">Sources</a></li></ul><p>`);
-  const SOURCES_PAGE = (ids: readonly string[], section = true) =>
-    page(`${SOURCES_NAV}${DISCLAIMER}`, `<h1>Sources</h1>${section ? `<section id="data-sources"><h2>Data Sources</h2>${CARDS(ids)}</section>` : CARDS(ids)}`);
+  // The #calculations section (Story 3.5) with a peg row per pegged code and an ECB row per Launch code.
+  const CALCULATIONS = (pegged: readonly string[] = CALCULATION_ROWS.pegged, launch: readonly string[] = CALCULATION_ROWS.launch, section = true) =>
+    `${section ? `<section id="calculations"><h2>How</h2>` : "<div>"}` +
+    `<table><tbody>${pegged.map((c) => `<tr data-peg-row="${c}"><th scope="row">${c}</th></tr>`).join("")}</tbody></table>` +
+    `<table><tbody>${launch.map((c) => `<tr data-ecb-row="${c}"><th scope="row">${c}</th></tr>`).join("")}</tbody></table>` +
+    `${section ? "</section>" : "</div>"}`;
+  const SOURCES_PAGE = (ids: readonly string[], section = true, calculations = CALCULATIONS()) =>
+    page(
+      `${SOURCES_NAV}${DISCLAIMER}`,
+      `<h1>Sources</h1>${section ? `<section id="data-sources"><h2>Data Sources</h2>${CARDS(ids)}</section>` : CARDS(ids)}${calculations}`,
+    );
 
   it("collects every string `source` value in the data's JSON files, nested at any depth", () => {
     const data = tree({
@@ -676,6 +687,44 @@ describe("Data Sources (Story 3.4)", () => {
     rmSync(without, { recursive: true, force: true });
     const all = tree({ ...base, "en/sources/index.html": SOURCES_PAGE(SOURCE_IDS).replace("<title>x</title>", "<title>S</title><meta name=\"robots\" content=\"noindex\">") });
     expect(checkDist(all, { dataDir: join(all, "data"), enabled: ["en"] }).failures).toEqual([]);
+  });
+
+  it("calculationsErrors (Story 3.5): needs #calculations, a peg row per pegged currency and an ECB row per Launch Currency", () => {
+    expect(CALCULATION_ROWS.pegged.length).toBeGreaterThan(0);
+    expect(CALCULATION_ROWS.launch.length).toBeGreaterThan(CALCULATION_ROWS.pegged.length);
+    expect(calculationsErrors(SOURCES_PAGE(SOURCE_IDS))).toEqual([]);
+    const [firstPeg] = CALCULATION_ROWS.pegged;
+    const [firstLaunch] = CALCULATION_ROWS.launch;
+    expect(calculationsErrors(SOURCES_PAGE(SOURCE_IDS, true, CALCULATIONS(CALCULATION_ROWS.pegged.slice(1))))).toEqual([
+      `the Sources & Method page has no [data-peg-row="${firstPeg}"] peg-table row`,
+    ]);
+    expect(calculationsErrors(SOURCES_PAGE(SOURCE_IDS, true, CALCULATIONS(undefined, CALCULATION_ROWS.launch.slice(1))))).toEqual([
+      `the Sources & Method page has no [data-ecb-row="${firstLaunch}"] ECB-table row`,
+    ]);
+    expect(calculationsErrors(SOURCES_PAGE(SOURCE_IDS, true, CALCULATIONS(undefined, undefined, false)))).toEqual([
+      "the Sources & Method page has no #calculations section",
+    ]);
+    expect(calculationsErrors(SOURCES_PAGE(SOURCE_IDS, true, ""))).toEqual([
+      "the Sources & Method page has no #calculations section",
+      ...CALCULATION_ROWS.pegged.map((c) => `the Sources & Method page has no [data-peg-row="${c}"] peg-table row`),
+      ...CALCULATION_ROWS.launch.map((c) => `the Sources & Method page has no [data-ecb-row="${c}"] ECB-table row`),
+    ]);
+  });
+
+  it("checkDist: fails when a built Sources & Method page has no #calculations section", () => {
+    const dist = tree({
+      "a.js": "",
+      "x.png": "",
+      "sitemap-index.xml": `<sitemapindex></sitemapindex>`,
+      "data/calendar/target.json": JSON.stringify([{ source: "ECB" }]),
+      "en/sources/index.html": SOURCES_PAGE(SOURCE_IDS, true, CALCULATIONS(undefined, undefined, false)).replace(
+        "<title>x</title>",
+        "<title>S</title><meta name=\"robots\" content=\"noindex\">",
+      ),
+    });
+    expect(checkDist(dist, { dataDir: join(dist, "data"), enabled: ["en"] }).failures).toEqual([
+      { file: "en/sources/index.html", errors: ["the Sources & Method page has no #calculations section"] },
+    ]);
   });
 });
 

@@ -70,21 +70,31 @@ function assertLang(lang: string): asserts lang is LocaleCode {
   if (!Object.hasOwn(INTL_LOCALE, lang)) throw new RangeError(`Unknown language ${JSON.stringify(lang)}`);
 }
 
+/** Decimal places a Rate is shown with (`formatRate`). */
+export const RATE_DECIMALS = 4;
+/** Decimal places an amount is shown with (`formatAmount`). */
+export const AMOUNT_DECIMALS = 2;
+/** Decimal places a percentage change is shown with (`formatPercent`). */
+const PERCENT_DECIMALS = 1;
+
 const numberFormats = new Map<string, Intl.NumberFormat>();
 
-function numberFormat(lang: LocaleCode, kind: "rate" | "amount" | "percent" | "percentUnsigned"): Intl.NumberFormat {
+type NumberKind = "rate" | "amount" | "percent" | "percentUnsigned" | "wholePercent" | "whole";
+
+function numberFormat(lang: LocaleCode, kind: NumberKind): Intl.NumberFormat {
   const key = `${lang}:${kind}`;
   let nf = numberFormats.get(key);
   if (!nf) {
-    const digits = kind === "rate" ? 4 : kind === "amount" ? 2 : 1;
-    const percent = kind === "percent" || kind === "percentUnsigned";
+    const digits =
+      kind === "rate" ? RATE_DECIMALS : kind === "amount" ? AMOUNT_DECIMALS : kind === "percent" || kind === "percentUnsigned" ? PERCENT_DECIMALS : 0;
+    const percent = kind === "percent" || kind === "percentUnsigned" || kind === "wholePercent";
     nf = new Intl.NumberFormat(INTL_LOCALE[lang], {
       style: percent ? "percent" : "decimal",
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
       useGrouping: true,
       // "negative": a minus only when the rounded value is below zero, so -0 and -0.001 show "0.00".
-      signDisplay: kind === "percent" ? "exceptZero" : kind === "percentUnsigned" ? "never" : "negative",
+      signDisplay: kind === "percent" ? "exceptZero" : kind === "percentUnsigned" || kind === "wholePercent" ? "never" : "negative",
     });
     numberFormats.set(key, nf);
   }
@@ -151,6 +161,63 @@ export function formatPercent(value: number, lang: LocaleCode, options: PercentO
   if (!Number.isFinite(value)) throw new RangeError(`Cannot format a non-finite number: ${value}`);
   const kind = options.signed === false ? "percentUnsigned" : "percent";
   return formatNumber(value / 100, lang, numberFormat(lang, kind));
+}
+
+/**
+ * A fraction as a whole percent with no sign (Story 3.5): 0.95 → `95%` (en), `%95` (tr). For
+ * thresholds and shares in sentences, not for changes (see `formatPercent`). Throws when the
+ * percent is not a whole number (0.975), so a threshold is never misstated by rounding.
+ */
+export function formatWholePercent(fraction: number, lang: LocaleCode): string {
+  assertLang(lang);
+  if (!Number.isFinite(fraction)) throw new RangeError(`Cannot format a non-finite number: ${fraction}`);
+  const percent = fraction * 100;
+  if (Math.abs(percent - Math.round(percent)) > 1e-9) throw new RangeError(`Not a whole percent: ${fraction}`);
+  return formatNumber(fraction, lang, numberFormat(lang, "wholePercent"));
+}
+
+/** A whole number (a count) with the language's grouping, e.g. `20`, `1.000` (tr), `1,000` (en). */
+export function formatWholeNumber(value: number, lang: LocaleCode): string {
+  assertLang(lang);
+  if (!Number.isInteger(value)) throw new RangeError(`Not a whole number: ${value}`);
+  return formatNumber(value, lang, numberFormat(lang, "whole"));
+}
+
+const exactFormats = new Map<string, Intl.NumberFormat>();
+
+/**
+ * A registry constant (a peg) with exactly the decimals it is written with, never rounded:
+ * 0.3845 → `0.3845` (en), `0,3845` (tr); 0.709 → `0,709` (tr).
+ */
+export function formatExactNumber(value: number, lang: LocaleCode): string {
+  assertLang(lang);
+  if (!Number.isFinite(value)) throw new RangeError(`Cannot format a non-finite number: ${value}`);
+  const text = String(value);
+  if (/e/i.test(text)) throw new RangeError(`Cannot format ${text} exactly: exponent notation`);
+  const digits = (text.split(".")[1] ?? "").length;
+  const key = `${lang}:${digits}`;
+  let nf = exactFormats.get(key);
+  if (!nf) {
+    nf = new Intl.NumberFormat(INTL_LOCALE[lang], {
+      style: "decimal",
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+      useGrouping: true,
+      signDisplay: "negative",
+    });
+    exactFormats.set(key, nf);
+  }
+  return formatNumber(value, lang, nf);
+}
+
+/** A time of day as `HH:MM` on the 24-hour clock (Story 3.5), e.g. `16:30`; the same in every language. */
+export function formatTimeOfDay(time: { readonly hour: number; readonly minute: number }, lang: LocaleCode): string {
+  assertLang(lang);
+  const { hour, minute } = time;
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59) {
+    throw new RangeError(`Not a time of day: ${JSON.stringify(time)}`);
+  }
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
 }
 
 const listFormats = new Map<LocaleCode, Intl.ListFormat>();
