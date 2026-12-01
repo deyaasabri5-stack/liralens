@@ -79,16 +79,25 @@ export function reportErrorHref(lang: Locale, pageUrl: string): string {
 /** A kebab-case Event id (the same rule as src/lib/content/event-schemas.ts KEBAB_ID). */
 const EVENT_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+/** The History Chart ranges a Currency page address may name (the Range chips, lowercase; Story 4.3 D2). */
+export const CHART_RANGES = ["1m", "1y", "5y", "all"] as const;
+export type ChartRangeParam = (typeof CHART_RANGES)[number];
+
 /** Options of `currencyPath`. */
 export interface CurrencyPathOptions {
+  /** A Range chip, lowercase (Story 4.3): the chart opens at that range (honoured from Story 4.5). */
+  readonly range?: ChartRangeParam;
+  /** An Event type, verbatim (Story 4.3): the chart highlights that type's markers (from Story 4.5). */
+  readonly type?: EventTypeName;
   /** A kebab-case Event id: the page opens that Event's sheet or side panel (Story 2.10). */
   readonly event?: string;
 }
 
 /**
  * `/{lang}/currency/{code-lowercase}/`. `code` is a registry code or `BASKET` (case-insensitive).
- * With `{ event }` (Story 2.10): `…/?event={id}`, which opens that Event's sheet; `id` must be a
- * kebab-case Event id (throws otherwise).
+ * Query keys, only those set, in the order `range`, `type`, `event`:
+ * `range` one of `CHART_RANGES` and `type` an Event type verbatim (Story 4.3, the past-effects link);
+ * `event` (Story 2.10) a kebab-case Event id, which opens that Event's sheet. Throws for any other value.
  */
 export function currencyPath(lang: Locale, code: string, options: CurrencyPathOptions = {}): string {
   const locale = assertEnabledLocale(lang);
@@ -105,9 +114,24 @@ export function currencyPath(lang: Locale, code: string, options: CurrencyPathOp
     slug = currency.code.toLowerCase();
   }
   const path = `/${locale}/currency/${slug}/`;
-  if (options.event === undefined) return path;
-  if (!EVENT_ID.test(options.event)) throw new Error(`currencyPath: ${JSON.stringify(options.event)} is not a kebab-case Event id`);
-  return `${path}?event=${options.event}`;
+  const params: string[] = [];
+  if (options.range !== undefined) {
+    if (!(CHART_RANGES as readonly string[]).includes(options.range)) {
+      throw new Error(`currencyPath: ${JSON.stringify(options.range)} is not a range (${CHART_RANGES.join(", ")})`);
+    }
+    params.push(`range=${options.range}`);
+  }
+  if (options.type !== undefined) {
+    if (!(EVENT_TYPES as readonly string[]).includes(options.type)) {
+      throw new Error(`currencyPath: ${JSON.stringify(options.type)} is not an Event type`);
+    }
+    params.push(`type=${options.type}`);
+  }
+  if (options.event !== undefined) {
+    if (!EVENT_ID.test(options.event)) throw new Error(`currencyPath: ${JSON.stringify(options.event)} is not a kebab-case Event id`);
+    params.push(`event=${options.event}`);
+  }
+  return params.length === 0 ? path : `${path}?${params.join("&")}`;
 }
 
 /**
@@ -150,6 +174,14 @@ export function eventsPath(lang: Locale, filters: EventsFilters = {}): string {
     params.push(`pair=${currency.code.toLowerCase()}`);
   }
   return params.length === 0 ? path : `${path}?${params.join("&")}`;
+}
+
+/**
+ * `/{lang}/ahead/`: the What's Ahead page (Story 4.3). Built only while `aheadPageExists()`
+ * (src/lib/upcoming-view.ts) holds; callers link to it only then.
+ */
+export function aheadPath(lang: Locale): string {
+  return `/${assertEnabledLocale(lang)}/ahead/`;
 }
 
 /** `/{lang}/currency/`: every Currency page's address starts with this (for nav matching). */

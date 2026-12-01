@@ -213,5 +213,11 @@
   "Calendar.sourceTcmb": "Kaynak: TCMB takvimi",
   "Calendar.sourceTuik": "Kaynak: TÜİK veri yayımlama takvimi",
   "Calendar.pastTcmb": "Grafikte geçmiş faiz kararları",
-  "Calendar.pastTuik": "Grafikte geçmiş enflasyon açıklamaları"
+  "Calendar.pastTuik": "Grafikte geçmiş enflasyon açıklamaları",
+  "Nav.ahead": "Yaklaşanlar",
+  "Ahead.title": "Yaklaşan tarihler",
+  "Ahead.opensNewTab": "yeni sekmede açılır",
+  "Ahead.empty": "Sonraki tarihler henüz duyurulmadı",
+  "Ahead.sourcesHeading": "Kaynaklar",
+  "Seo.aheadDescription": "Yaklaşan tarihler, planlanmış TCMB faiz kararlarını ve TÜİK enflasyon açıklamalarını resmî takvimlerinin bağlantılarıyla listeler."
 }

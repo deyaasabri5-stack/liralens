@@ -213,5 +213,11 @@
   "Calendar.sourceTcmb": "Source: TCMB calendar",
   "Calendar.sourceTuik": "Source: TÜİK release calendar",
   "Calendar.pastTcmb": "Past rate decisions on the chart",
-  "Calendar.pastTuik": "Past inflation releases on the chart"
+  "Calendar.pastTuik": "Past inflation releases on the chart",
+  "Nav.ahead": "Ahead",
+  "Ahead.title": "What's Ahead",
+  "Ahead.opensNewTab": "opens in a new tab",
+  "Ahead.empty": "The next dates haven't been announced yet",
+  "Ahead.sourcesHeading": "Sources",
+  "Seo.aheadDescription": "What's Ahead lists the scheduled TCMB rate decisions and TÜİK inflation releases, with links to their official calendars."
 }

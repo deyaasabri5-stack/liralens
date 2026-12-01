@@ -28,8 +28,9 @@ edit those four files by hand). Compact JSON, one record per line. The last two 
 | GBP/TRY | every weekday from 2005-01-03, TCMB EVDS direct, then the two ECB-derived days (mixed-source caption) |
 | JOD/TRY | every weekday from 2023-06-01, derived from the synthetic USD/TRY and the 0.709 peg ("Data from" caption) |
 
-Every other pair is absent (keep at least KZT/TRY absent: the converter's no-rate test uses it), so its Currency page shows the "no data yet" state. `calendar/` is a
-copy of `data/calendar/`.
+Every other pair is absent (keep at least KZT/TRY absent: the converter's no-rate test uses it), so its Currency page shows the "no data yet" state. `calendar/tcmb.json` and
+`calendar/target.json` are copies of `data/calendar/`; `calendar/events.json` is a synthetic Upcoming Event
+calendar for the What's Ahead page (Story 4.3; see tests/fixtures/site-upcoming/README.md).
 
 **Large Moves (Story 2.9).** `derived/large-moves.json` is hand-written and synthetic: it is **not**
 computed from the synthetic history above (its `pctChange` values are made up and the dates are not

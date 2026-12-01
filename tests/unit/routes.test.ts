@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { RANGES } from "../../src/components/charts/range";
 import { CURRENCIES } from "../../src/lib/currencies";
 import {
   aboutContactPath,
   aboutPath,
+  aheadPath,
+  CHART_RANGES,
   privacyPath,
   sourcesPath,
   termsPath,
@@ -93,6 +96,36 @@ describe("routes", () => {
       expect(() => currencyPath("en", "USD", { event: bad })).toThrow(/not a kebab-case Event id/);
     }
     expect(() => currencyPath("en", "XYZ", { event: "x" })).toThrow(/not a registry currency code/);
+  });
+
+  it("builds a Currency page path with a range and an Event type (Story 4.3)", () => {
+    expect(currencyPath("en", "USD", { range: "all", type: "tcmb-decision" })).toBe("/en/currency/usd/?range=all&type=tcmb-decision");
+    expect(currencyPath("tr", "USD", { range: "all", type: "cpi-release" })).toBe("/tr/currency/usd/?range=all&type=cpi-release");
+    for (const range of CHART_RANGES) expect(currencyPath("en", "eur", { range })).toBe(`/en/currency/eur/?range=${range}`);
+    expect(currencyPath("en", "USD", { type: "tcmb-decision" })).toBe("/en/currency/usd/?type=tcmb-decision");
+    // Order is always range, type, event, whatever the order of the keys.
+    expect(currencyPath("en", "USD", { event: "x", type: "cpi-release", range: "1y" })).toBe("/en/currency/usd/?range=1y&type=cpi-release&event=x");
+    expect(currencyPath("en", "USD", { range: "5y", event: "x" })).toBe("/en/currency/usd/?range=5y&event=x");
+    expect(currencyPath("en", "USD", { range: undefined, type: undefined })).toBe("/en/currency/usd/");
+  });
+
+  it("CHART_RANGES are the chart's Range chips, lowercased", () => {
+    expect([...CHART_RANGES]).toEqual(RANGES.map((r) => r.toLowerCase()));
+  });
+
+  it("throws for an unknown range or Event type", () => {
+    for (const bad of ["", "All", "1Y", "3m", "max", "all&x=1"]) {
+      expect(() => currencyPath("en", "USD", { range: bad as "all" })).toThrow(/is not a range/);
+    }
+    for (const bad of ["", "rate-decision", "TCMB-DECISION", "tcmb-decision&x=1"]) {
+      expect(() => currencyPath("en", "USD", { type: bad as "tcmb-decision" })).toThrow(/is not an Event type/);
+    }
+  });
+
+  it("builds the What's Ahead path (Story 4.3)", () => {
+    expect(aheadPath("en")).toBe("/en/ahead/");
+    expect(aheadPath("tr")).toBe("/tr/ahead/");
+    expect(() => aheadPath("ar" as Locale)).toThrow(/not enabled/);
   });
 
   it("accepts every registry code", () => {

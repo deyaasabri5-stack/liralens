@@ -2,17 +2,37 @@ import { describe, expect, it } from "vitest";
 import en from "../../src/i18n/en.json";
 import tr from "../../src/i18n/tr.json";
 import { NAV_ITEMS, navItems, normalizePath } from "../../src/lib/nav";
-import { currenciesPath, currencyPath, homePath } from "../../src/lib/routes";
+import { aheadPath, currenciesPath, currencyPath, homePath } from "../../src/lib/routes";
 
 describe("navItems", () => {
   it("has Home then Charts, with addresses from routes.ts", () => {
-    expect(NAV_ITEMS.map((i) => i.id)).toEqual(["home", "charts"]);
+    expect(NAV_ITEMS.map((i) => i.id)).toEqual(["home", "charts", "ahead"]);
     expect(navItems("tr").map((i) => i.href)).toEqual([homePath("tr"), currenciesPath("tr")]);
     expect(navItems("en").map((i) => i.href)).toEqual([homePath("en"), currenciesPath("en")]);
     expect(navItems("en").map((i) => [i.labelKey, i.icon])).toEqual([
       ["Nav.home", "home"],
       ["Nav.charts", "chart"],
     ]);
+  });
+
+  it("shows Ahead after Charts only while its page is built (Story 4.3, D1)", () => {
+    expect(navItems("en", undefined, { ahead: false }).map((i) => i.id)).toEqual(["home", "charts"]);
+    expect(navItems("en", undefined, {}).map((i) => i.id)).toEqual(["home", "charts"]);
+    const items = navItems("tr", undefined, { ahead: true });
+    expect(items.map((i) => i.id)).toEqual(["home", "charts", "ahead"]);
+    expect(items[2]).toMatchObject({ href: aheadPath("tr"), labelKey: "Nav.ahead", icon: "calendar", current: false });
+    expect(navItems("en", undefined, { ahead: true })[2]!.href).toBe("/en/ahead/");
+  });
+
+  it("Ahead is current on the What's Ahead page only, in its own language", () => {
+    const current = (lang: "tr" | "en", path: string) =>
+      navItems(lang, path, { ahead: true }).filter((i) => i.current).map((i) => i.id);
+    expect(current("en", aheadPath("en"))).toEqual(["ahead"]);
+    expect(current("en", "/en/ahead")).toEqual(["ahead"]);
+    expect(current("tr", "/tr/ahead/index.html")).toEqual(["ahead"]);
+    expect(current("en", aheadPath("tr"))).toEqual([]);
+    expect(current("en", "/en/")).toEqual(["home"]);
+    expect(current("en", currencyPath("en", "USD", { range: "all", type: "tcmb-decision" }))).toEqual(["charts"]);
   });
 
   it("Charts is current on the Currencies list and on every Currency page, never with Home", () => {

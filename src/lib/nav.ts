@@ -5,10 +5,13 @@
  */
 import type { Locale } from "../../site.config";
 import type { MessageKey } from "../i18n/t";
-import { currenciesPath, currencyPathPrefix, homePath } from "./routes";
+import { aheadPath, currenciesPath, currencyPathPrefix, homePath } from "./routes";
 
 /** Icons the shell can draw (src/components/Icon.astro). */
-export type IconName = "home" | "chart" | "globe" | "close" | "error" | "warning" | "chevron" | "external" | "share";
+export type IconName = "home" | "chart" | "globe" | "close" | "error" | "warning" | "chevron" | "external" | "share" | "calendar";
+
+/** Items shown only while their page is built; the caller says which are (`navItems` `shown`). */
+export type NavGate = "ahead";
 
 export interface NavItemDef {
   readonly id: string;
@@ -19,12 +22,16 @@ export interface NavItemDef {
   readonly icon: IconName;
   /** The item is also current on every page whose address starts with this prefix. */
   readonly sectionPrefix?: (lang: Locale) => string;
+  /** Shown only while `shown[gate]` is true (a page that may not be built). */
+  readonly gate?: NavGate;
 }
 
 export const NAV_ITEMS = [
   { id: "home", labelKey: "Nav.home", path: homePath, icon: "home" },
   // Charts: the Currencies list and every Currency page under it.
   { id: "charts", labelKey: "Nav.charts", path: currenciesPath, icon: "chart", sectionPrefix: currencyPathPrefix },
+  // What's Ahead (Story 4.3): only while the page is built (`aheadPageExists()`, D1).
+  { id: "ahead", labelKey: "Nav.ahead", path: aheadPath, icon: "calendar", gate: "ahead" },
 ] as const satisfies readonly NavItemDef[];
 
 export interface NavItem {
@@ -45,16 +52,18 @@ export function normalizePath(path: string): string {
 /**
  * The bar's items for `lang`. `currentPath` is the page's own path (`Astro.url.pathname`); omit it
  * on pages that match no item. An item is current on its own address and, when it has a
- * `sectionPrefix`, on any page below that prefix.
+ * `sectionPrefix`, on any page below that prefix. A gated item shows only while `shown[gate]` is
+ * true (default: hidden), so the bar never links to a page that is not built.
  */
-export function navItems(lang: Locale, currentPath?: string): NavItem[] {
+export function navItems(lang: Locale, currentPath?: string, shown: Readonly<Partial<Record<NavGate, boolean>>> = {}): NavItem[] {
   const here = currentPath === undefined ? undefined : normalizePath(currentPath);
-  return NAV_ITEMS.map((item: NavItemDef) => {
+  return NAV_ITEMS.flatMap((item: NavItemDef) => {
+    if (item.gate !== undefined && shown[item.gate] !== true) return [];
     const { id, labelKey, icon } = item;
     const href = item.path(lang);
     const prefix = item.sectionPrefix?.(lang);
     const current =
       here !== undefined && (normalizePath(href) === here || (prefix !== undefined && here.startsWith(prefix) && here !== prefix));
-    return { id, labelKey, href, icon, current };
+    return [{ id, labelKey, href, icon, current }];
   });
 }

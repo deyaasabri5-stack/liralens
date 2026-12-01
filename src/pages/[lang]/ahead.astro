@@ -1,0 +1,132 @@
+---
+// What's Ahead (Story 4.3, FR: upcoming scheduled dates): the next TCMB rate decisions and TÜİK CPI
+// releases from data/calendar/events.json, each with its reviewed "why it matters" note
+// (src/content/upcoming/{id}/), the official source link (opens in a new tab), the past-effects link
+// (USD/TRY at range All with the type highlighted, honoured from Story 4.5) and the note's sources,
+// official first. Rows come from src/lib/upcoming-view.ts: entries dated today (Istanbul, build
+// clock) or later, date ascending, a rate decision before a CPI release on the same day; an entry
+// whose notes are all unreviewed gets no row. Each row is `li#upcoming-{id}[data-date]` (Story 4.4
+// hides passed rows on the client; no client JS yet). Its sources get page-unique ids
+// `upcoming-{id}-src-{srcId}` and the body's `#src-{srcId}` citations point to them.
+// D1: built only while `aheadPageExists()` holds (at least one row, or no future entry at all, which
+// shows the empty state with the official calendars); the same answer for every language, so the
+// nav "Ahead" tab (src/lib/nav.ts) is shown exactly when this page exists. No ad slot.
+import type { GetStaticPaths } from "astro";
+import Base from "../../layouts/Base.astro";
+import Icon from "../../components/Icon.astro";
+import TranslationNotice from "../../components/TranslationNotice.astro";
+import { formatRateDate } from "../../i18n/format";
+import { assertEnabledLocale, dirOf, enabledLocales } from "../../i18n/locales";
+import { t } from "../../i18n/t";
+import { CALENDARS, UPCOMING_EVENT_TYPES } from "../../lib/calendars";
+import { getAheadPage, type AheadPageData } from "../../lib/content/upcoming-load";
+import { aheadPath } from "../../lib/routes";
+import { upcomingRowId } from "../../lib/upcoming-view";
+import type { Locale } from "../../../site.config";
+
+export const getStaticPaths = (async () => {
+  const paths = await Promise.all(
+    enabledLocales().map(async ({ code: lang }) => {
+      const page = await getAheadPage(lang);
+      return page === null ? [] : [{ params: { lang }, props: { lang, page } }];
+    }),
+  );
+  return paths.flat();
+}) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+  page: AheadPageData;
+}
+
+const { lang, page } = Astro.props;
+if (page.rows.length === 0 && !page.noFutureEntries) {
+  throw new Error(`What's Ahead (${lang}): future calendar entries exist but no row resolves; the empty state would be false`);
+}
+const pagePath = aheadPath(lang);
+const rows = page.rows.map((row) => {
+  const shownLang = assertEnabledLocale(row.shownLang);
+  const contentLang = row.fallback ? shownLang : undefined;
+  return {
+    ...row,
+    rowId: upcomingRowId(row.id),
+    titleId: `${upcomingRowId(row.id)}-title`,
+    sourcesId: `${upcomingRowId(row.id)}-sources`,
+    dateText: formatRateDate(row.date, lang),
+    shownLang,
+    contentLang,
+    contentDir: contentLang === undefined ? undefined : dirOf(contentLang),
+  };
+});
+const calendars = UPCOMING_EVENT_TYPES.map((type) => ({ type, url: CALENDARS[type].calendarUrl, labelKey: CALENDARS[type].sourceLabelKey }));
+---
+
+<Base lang={lang} pageTitle={t(lang, "Ahead.title")} description={t(lang, "Seo.aheadDescription")}>
+  <h1>{t(lang, "Ahead.title")}</h1>
+  {
+    page.noFutureEntries ? (
+      <div class="ahead-empty" data-ahead-empty>
+        <p class="ahead-empty__text">{t(lang, "Ahead.empty")}</p>
+        <ul class="ahead-empty__links" role="list">
+          {calendars.map((c) => (
+            <li>
+              <a class="external-link" href={c.url} target="_blank" rel="noopener" data-calendar-link={c.type}>
+                <span>{t(lang, c.labelKey)}</span>
+                <Icon name="external" class="external-link__icon" />
+                <span class="visually-hidden"> ({t(lang, "Ahead.opensNewTab")})</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ) : (
+      <ul class="upcoming-list" role="list" data-upcoming-list>
+        {rows.map((row) => (
+          <li class="upcoming-row" id={row.rowId} data-date={row.date} data-type={row.type} data-upcoming-row>
+            <p class="upcoming-row__date">
+              <time datetime={row.date}>
+                <bdi>{row.dateText}</bdi>
+              </time>
+            </p>
+            <h2 class="upcoming-row__title" id={row.titleId} lang={row.contentLang} dir={row.contentDir}>
+              {row.title}
+            </h2>
+            {row.fallback && <TranslationNotice lang={lang} shownLang={row.shownLang} pagePath={pagePath} />}
+            <div class="upcoming-row__body" lang={row.contentLang} dir={row.contentDir} data-upcoming-body set:html={row.html} />
+            <ul class="upcoming-row__links" role="list">
+              <li>
+                <a class="upcoming-row__link" href={row.officialUrl} target="_blank" rel="noopener" data-official-link>
+                  <span>{t(lang, row.sourceLabelKey)}</span>
+                  <Icon name="external" class="upcoming-row__link-icon" />
+                  <span class="visually-hidden"> ({t(lang, "Ahead.opensNewTab")})</span>
+                </a>
+              </li>
+              <li>
+                <a class="upcoming-row__link" href={row.pastEffectsHref} data-past-effects-link>
+                  {t(lang, row.pastEffectsLabelKey)}
+                </a>
+              </li>
+            </ul>
+            <div class="upcoming-row__sources">
+              <h3 class="upcoming-row__sources-title" id={row.sourcesId}>
+                {t(lang, "Ahead.sourcesHeading")}
+              </h3>
+              <ul class="event-sources" role="list" aria-labelledby={row.sourcesId} data-upcoming-sources>
+                {row.sources.map((s) => (
+                  <li class="event-sources__item" id={s.anchorId} data-source-kind={s.kind}>
+                    <a class="event-sources__link" href={s.url} target="_blank" rel="noopener">
+                      <span class="event-sources__title">{s.title}</span>
+                      {s.outlet !== undefined && <span class="event-sources__outlet">{s.outlet}</span>}
+                      <Icon name="external" class="event-sources__icon" />
+                      <span class="visually-hidden"> ({t(lang, "Ahead.opensNewTab")})</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+</Base>

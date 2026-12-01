@@ -121,6 +121,14 @@ export function loadRatesFile(code: string, dir: string = dataDir()): RatesFile 
   return (readDataFile(dir, `rates/${code}.json`) as RatesFile | undefined) ?? null;
 }
 
+/**
+ * The Upcoming Event calendar, `calendar/events.json` (Story 4.1; read by the What's Ahead page,
+ * Story 4.3), or `[]` when the file does not exist. Throws, naming the file, on invalid data.
+ */
+export function loadUpcomingCalendar(dir: string = dataDir()): UpcomingCalendarFile {
+  return (readDataFile(dir, "calendar/events.json") as UpcomingCalendarFile | undefined) ?? [];
+}
+
 /** The latest Rates, meta and holiday calendars for the build. Throws, naming the file, on invalid data. */
 export function loadSiteData(dir: string = dataDir()): SiteData {
   const latest = readDataFile(dir, "latest.json") as LatestFile | undefined;
