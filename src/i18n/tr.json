@@ -209,5 +209,9 @@
   "ReportError.label": "Hata bildir",
   "ReportError.subject": "Hata bildirimi",
   "ReportError.body": "Sayfa: {url}",
-  "Correction.note": "{date} tarihinde düzeltildi: {note}"
+  "Correction.note": "{date} tarihinde düzeltildi: {note}",
+  "Calendar.sourceTcmb": "Kaynak: TCMB takvimi",
+  "Calendar.sourceTuik": "Kaynak: TÜİK veri yayımlama takvimi",
+  "Calendar.pastTcmb": "Grafikte geçmiş faiz kararları",
+  "Calendar.pastTuik": "Grafikte geçmiş enflasyon açıklamaları"
 }

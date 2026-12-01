@@ -209,5 +209,9 @@
   "ReportError.label": "Report an error",
   "ReportError.subject": "Error report",
   "ReportError.body": "Page: {url}",
-  "Correction.note": "Corrected on {date}: {note}"
+  "Correction.note": "Corrected on {date}: {note}",
+  "Calendar.sourceTcmb": "Source: TCMB calendar",
+  "Calendar.sourceTuik": "Source: TÜİK release calendar",
+  "Calendar.pastTcmb": "Past rate decisions on the chart",
+  "Calendar.pastTuik": "Past inflation releases on the chart"
 }

@@ -1,4 +1,9 @@
-# Holiday calendars
+# Calendars
+
+This folder holds the two holiday calendars (`tcmb.json`, `target.json`) and the Upcoming Event
+calendar (`events.json`, below).
+
+## Holiday calendars
 
 Hand-edited. Each file is validated by the `CalendarFile` schema in `src/lib/data/schemas.ts`
 (one entry per source and year, real `YYYY-MM-DD` dates inside that year, strictly ascending) and
@@ -9,7 +14,7 @@ anyway; holidays that fall on a weekend are still listed so each year is complet
 The years in each file must be contiguous. A year that is not listed makes the freshness check
 throw rather than guess, so **add the next year before it starts** (both files).
 
-## `tcmb.json` (source `TCMB_EVDS`)
+### `tcmb.json` (source `TCMB_EVDS`)
 
 Turkish official holidays under Law 2429 (*Ulusal Bayram ve Genel Tatiller Hakkında Kanun*),
 including the half-day eves, plus the religious-holiday dates announced by the Diyanet İşleri
@@ -40,7 +45,7 @@ Sources:
 - Diyanet religious days 2027: <https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=154>
   (checked 2026-11-30: arefe 8 March, Ramazan Bayramı 9–11 March; arefe 15 May, Kurban Bayramı 16–19 May)
 
-### Half-day eves: unconfirmed, verify in Story 1.4
+#### Half-day eves: unconfirmed, verify in Story 1.4
 
 The story asks to list a half-day eve only if TCMB does not publish its indicative rates on it.
 No TCMB statement on eve-day publishing was found. The only evidence is the third-party daily TCMB
@@ -58,7 +63,7 @@ non-publishing days. **Status: unconfirmed.** In Story 1.4, when the live EVDS p
 2026-05-26; if it does, remove the eves from this file. Listing an eve wrongly only delays a stale
 notice by one day; omitting one wrongly would raise a false stale notice.
 
-## `target.json` (source `ECB`)
+### `target.json` (source `ECB`)
 
 ECB euro reference rates are published on TARGET (T2) working days. T2 is closed on Saturdays,
 Sundays, 1 January, Good Friday, Easter Monday, 1 May, 25 December and 26 December.
@@ -74,3 +79,40 @@ Sundays, 1 January, Good Friday, Easter Monday, 1 May, 25 December and 26 Decemb
 
 Source: ECB, T2 operating days, <https://www.ecb.europa.eu/paym/target/t2/html/index.en.html>
 (checked 2026-11-30). Easter Sunday is 5 April 2026 and 28 March 2027.
+
+## `events.json` (Upcoming Events, Story 4.1)
+
+Hand-edited: the one file in `data/` the pipeline reads but never writes (`pipeline/run.ts`
+validates it at the start of every run; a missing or invalid file only logs a warning there, since
+the rates do not depend on it). The build validates
+it with the `UpcomingCalendarFile` schema in `src/lib/data/schemas.ts` and publishes it unchanged at
+`/data/calendar/events.json`; `tests/unit/upcoming-calendar.test.ts` checks it in CI.
+
+Rules (a failure names the entry by index and id, e.g.
+`entry 2 (cpi-release-2026-12-03): dates out of order`):
+
+- Each entry is exactly `{ "id", "type", "date", "officialUrl" }`; no other field.
+- `type` is `tcmb-decision` or `cpi-release` (the Event type names, verbatim).
+- `date` is a real `YYYY-MM-DD` date: the Istanbul local date of the release or decision.
+- `id` is `{type}-{date}`, e.g. `tcmb-decision-2026-12-10`; ids are unique.
+- Entries are sorted by date, ascending; on the same date `tcmb-decision` comes before `cpi-release`.
+- `officialUrl` is an `https:` URL (no user name, password or port) whose host matches the type:
+  `tcmb.gov.tr` (or a subdomain) for `tcmb-decision`, `tuik.gov.tr` (or a subdomain) for
+  `cpi-release`. Always use the type's calendar page (listed in `src/lib/calendars.ts`), because a
+  decision's own page only exists after the decision.
+- Only scheduled dates copied from the official calendars below. Never an invented date and never
+  an unscheduled event (elections, geopolitics). An empty list `[]` is valid.
+
+Sources (checked 2026-12-01 by the agent; **not yet checked by the builder**):
+
+- TCMB, *Para Politikası Kurulu Toplantıları ve Rapor Takvimi*:
+  <https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular/takvim>
+  (column "Para Politikası Kurulu Toplantı Kararı"). Dates from 2026-12-01: 2026-12-10, 2027-01-21,
+  2027-03-18, 2027-04-22, 2027-06-10. The page lists no 2027 dates after June.
+- TÜİK, *Ulusal Veri Yayımlama Takvimi*: <https://www.tuik.gov.tr/Kurumsal/Veri_Takvimi>
+  (data from <https://www.tuik.gov.tr/Kurumsal/GetYillikHaberBulteniListesi?yil=2026>). "Tüketici
+  Fiyat Endeksi (TÜFE)" on 2026-12-03. The 2027 list (`?yil=2027`) is still empty.
+
+**To do: add the TÜİK 2027 CPI release dates and the TCMB decision dates for the second half of
+2027 as soon as each is published.** The builder should also re-open both pages and confirm the
+dates above.

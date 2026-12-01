@@ -1,10 +1,10 @@
-import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { roundValue } from "../../pipeline/fetch-evds";
 import { reviewedMoveKeys } from "../../pipeline/reviewed-moves";
-import { runPipeline, type PipelineDeps } from "../../pipeline/run";
+import { loadUpcomingCalendar, runPipeline, type PipelineDeps } from "../../pipeline/run";
 import { launchCurrencies } from "../../src/lib/currencies";
 import { LargeMovesFile, LatestFile, MetaFile, RatesFile } from "../../src/lib/data/schemas";
 import type { GitHubClient } from "../../pipeline/marker-alerts";
@@ -52,6 +52,7 @@ function deps(dataDir: string, f: typeof fetch, now = NOW): PipelineDeps {
 /** A data dir holding the calendar files the pipeline reads but must never touch. */
 const dataDir = dataDirWithCalendars;
 const realCalendar = readFileSync(join(root, "data", "calendar", "tcmb.json"), "utf8");
+const realEvents = readFileSync(join(root, "data", "calendar", "events.json"), "utf8");
 
 /** Replace a series' items in the fixture served for `code` (`items` gets the field name and the fixture's items). */
 const editSeries =
@@ -84,6 +85,7 @@ describe("runPipeline", () => {
     expect(meta.generatedAt).toBe(NOW);
     expect(meta.pairs["USD/TRY"]).toEqual({ TCMB_EVDS: "2026-11-27" });
     expect(readFileSync(join(dir, "calendar", "tcmb.json"), "utf8")).toBe(realCalendar);
+    expect(readFileSync(join(dir, "calendar", "events.json"), "utf8")).toBe(realEvents);
     expect(readdirSync(dir).filter((e) => e.startsWith(".staging"))).toEqual([]);
     expect(f.calls.every((c) => c.headers.key === KEY && !c.url.includes(KEY))).toBe(true);
   });
@@ -184,6 +186,32 @@ describe("runPipeline", () => {
     expect(await runPipeline(ENV, deps(dir, dup.fetch))).not.toBe(0);
     expect(readdirSync(dir)).toEqual(["calendar"]);
     expect(out.join("\n")).toMatch(/AZN\/TRY 2026-11-26: duplicate date/);
+  });
+
+  it("reads calendar/events.json and leaves it byte-identical, on a write and on an unchanged run (Story 4.1)", async () => {
+    const dir = dataDir();
+    expect(await runPipeline(ENV, deps(dir, fixtureFetch().fetch))).toBe(0);
+    expect(await runPipeline(ENV, deps(dir, fixtureFetch().fetch))).toBe(0);
+    expect(readFileSync(join(dir, "calendar", "events.json"), "utf8")).toBe(realEvents);
+    expect(loadUpcomingCalendar(dir)).toEqual(JSON.parse(realEvents));
+  });
+
+  it("warns about an invalid calendar/events.json, naming the file and the entry, and still runs (Story 4.1)", async () => {
+    const dir = dataDir();
+    const bad = JSON.stringify([{ id: "tcmb-decision-2026-12-11", type: "tcmb-decision", date: "2026-12-10", officialUrl: "https://www.tcmb.gov.tr/" }]);
+    writeFileSync(join(dir, "calendar", "events.json"), bad);
+    expect(await runPipeline(ENV, deps(dir, fixtureFetch().fetch))).toBe(0);
+    expect(readdirSync(join(dir, "rates"))).toHaveLength(launchCurrencies().length);
+    expect(readFileSync(join(dir, "calendar", "events.json"), "utf8")).toBe(bad);
+    expect(out.join("\n")).toMatch(/warning: .*events\.json: does not match its schema[\s\S]*entry 0 \(tcmb-decision-2026-12-11\)[\s\S]*continuing/);
+  });
+
+  it("warns once and runs without calendar/events.json (loadUpcomingCalendar gives null)", async () => {
+    const dir = dataDir();
+    rmSync(join(dir, "calendar", "events.json"));
+    expect(loadUpcomingCalendar(dir)).toBeNull();
+    expect(await runPipeline(ENV, deps(dir, fixtureFetch().fetch))).toBe(0);
+    expect(out.filter((l) => l === "pipeline: warning: calendar/events.json missing")).toHaveLength(1);
   });
 
   it("drops a 2004-12-31 record silently (the fixtures carry one at an old-lira scale)", async () => {

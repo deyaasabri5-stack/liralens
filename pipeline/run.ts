@@ -3,7 +3,10 @@
  *
  * 1. Refuses to start unless every direct EVDS series is verified and `EVDS_KEY` is set, then takes
  *    the `data/.pipeline.lock` lock and refuses if an interrupted write left a `data/.staging-*` dir.
- * 2. Loads the stored `rates/{CODE}.json` series (an invalid one refuses the run).
+ * 2. (a) Reads (never writes) the hand-edited `calendar/events.json` (Story 4.1). A missing or
+ *    invalid one only logs a warning naming the file (and the bad entry): the rates do not depend on
+ *    it, and the build and CI validate it. (b) Loads the stored `rates/{CODE}.json` series (an
+ *    invalid one refuses the run).
  * 3. Fetches every direct series from TCMB EVDS (unit divisor applied, values rounded, pre-2005
  *    dropped). Any one series unavailable (network, timeout, 5xx, truncated or empty) → all of EVDS
  *    counts as unavailable for this run, later series are not requested, and the stored EVDS
@@ -47,7 +50,8 @@ import { derivePeg } from "../src/lib/analytics/derive.ts";
 import { assertVerifiedSeries, launchCurrencies } from "../src/lib/currencies.ts";
 import { missedPublishingDates } from "../src/lib/analytics/freshness.ts";
 import { largeMoves } from "../src/lib/analytics/largeMoves.ts";
-import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, RatesFile, type Rate, type SourceId } from "../src/lib/data/schemas.ts";
+import { parseDataFile } from "../src/lib/data/load.ts";
+import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, RatesFile, type Rate, type SourceId, type UpcomingCalendarFile } from "../src/lib/data/schemas.ts";
 import { MARKER_ALERTS_FROM, MAX_MARKER_ISSUES_PER_RUN } from "./config.ts";
 import { ECB_DENOMINATOR, baseCode, crossCodes, directCode, seriesId } from "./ecb.ts";
 import { EcbClientError, fetchEcbRates, type EcbRate } from "./fetch-ecb.ts";
@@ -132,7 +136,16 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
     const now = deps.now();
     const today = istanbulToday(now);
 
-    // 2. The stored series, so an EVDS outage keeps them and ECB records survive until EVDS covers them.
+    // 2a. The hand-edited Upcoming Event calendar (Story 4.1): read and validated, never written.
+    //     Rates do not depend on it, so a missing or invalid file is a warning and the run goes on
+    //     (the build and CI fail on an invalid one). Story 4.7 will use the entries.
+    try {
+      loadUpcomingCalendar(deps.dataDir, log);
+    } catch (e) {
+      log(`pipeline: warning: ${e instanceof Error ? e.message : String(e)}\n  continuing: the rates do not depend on calendar/events.json.`);
+    }
+
+    // 2b. The stored series, so an EVDS outage keeps them and ECB records survive until EVDS covers them.
     const stored = new Map<string, Rate[]>();
     for (const c of launchCurrencies()) {
       const read = readStored(deps.dataDir, c.code);
@@ -439,6 +452,21 @@ function readStored(dataDir: string, code: string): Rate[] | null | string {
   }
   if (parsed.data[0]!.pair !== pairOf(code)) return `stored rates/${code}.json holds ${parsed.data[0]!.pair}; inspect it before re-running`;
   return parsed.data;
+}
+
+/**
+ * The Upcoming Event calendar `data/calendar/events.json` (Story 4.1), validated with
+ * `parseDataFile` (UpcomingCalendarFile); `null`, with one warning line through `log`, when the
+ * file does not exist. Read only: the pipeline never writes this file. Throws, naming the file and
+ * the bad entry, on invalid data.
+ */
+export function loadUpcomingCalendar(dataDir: string, log: (s: string) => void = () => {}): UpcomingCalendarFile | null {
+  const path = join(dataDir, "calendar", "events.json");
+  if (!existsSync(path)) {
+    log("pipeline: warning: calendar/events.json missing");
+    return null;
+  }
+  return parseDataFile("calendar/events.json", readFileSync(path, "utf8"), path) as UpcomingCalendarFile;
 }
 
 /** A holiday calendar from `data/calendar/`, checked against its schema. */

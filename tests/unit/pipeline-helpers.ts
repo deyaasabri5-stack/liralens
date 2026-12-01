@@ -65,11 +65,11 @@ export function fixtureFetch(
   return { fetch: fn, calls, ecbCalls: () => calls.filter((c) => isEcbUrl(c.url)) };
 }
 
-/** A temp data dir holding copies of the real holiday calendars (which the pipeline must never touch). */
+/** A temp data dir holding copies of the real holiday calendars and the Upcoming Event calendar (which the pipeline must never touch). */
 export function dataDirWithCalendars(): string {
   const dir = tempDir();
   mkdirSync(join(dir, "calendar"));
-  for (const name of ["tcmb.json", "target.json"]) copyFileSync(join(CALENDARS, name), join(dir, "calendar", name));
+  for (const name of ["tcmb.json", "target.json", "events.json"]) copyFileSync(join(CALENDARS, name), join(dir, "calendar", name));
   return dir;
 }
 

@@ -5,6 +5,7 @@
 import { z } from "astro/zod";
 import { launchCurrencies } from "../currencies.ts";
 import { SOURCE_IDS } from "../sources.ts";
+import { OFFICIAL_HOST, UPCOMING_EVENT_TYPES, isOfficialUrl } from "../calendars.ts";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -145,3 +146,75 @@ export const CalendarFile = z.array(
   });
 });
 export type CalendarFile = z.infer<typeof CalendarFile>;
+
+/**
+ * One Upcoming Event in `data/calendar/events.json` (Story 4.1): a scheduled TCMB rate decision or
+ * TÜİK CPI release. `date` stays a `YYYY-MM-DD` string; `officialUrl` is an https page on
+ * tcmb.gov.tr or tuik.gov.tr (or a subdomain), checked on the parsed hostname.
+ */
+export const UpcomingEventEntry = z
+  .object({
+    id: z.string().min(1),
+    type: z.enum(UPCOMING_EVENT_TYPES),
+    date: IsoDate,
+    officialUrl: z.string().refine(isOfficialUrl, { message: "Expected an https URL on tcmb.gov.tr or tuik.gov.tr (or a subdomain)" }),
+  })
+  .strict();
+export type UpcomingEventEntry = z.infer<typeof UpcomingEventEntry>;
+
+/** Same-day order (D5): a rate decision comes before a CPI release. */
+const SAME_DAY_RANK: Readonly<Record<UpcomingEventEntry["type"], number>> = { "tcmb-decision": 0, "cpi-release": 1 };
+
+/** `entry {i} ({id})`: how every failure names the bad entry. */
+function entryLabel(i: number, raw: unknown): string {
+  const id = typeof raw === "object" && raw !== null ? (raw as { id?: unknown }).id : undefined;
+  return `entry ${i} (${typeof id === "string" && id !== "" ? id : "no id"})`;
+}
+
+/**
+ * `data/calendar/events.json` (hand-edited, never written by the pipeline): Upcoming Events with
+ * `id === "{type}-{date}"`, `officialUrl` on the type's own host, unique ids, ascending by date and, on the same date, `tcmb-decision`
+ * before `cpi-release`. `[]` is valid. Every failure message names the entry by index and id.
+ */
+export const UpcomingCalendarFile = z
+  .array(z.unknown())
+  .superRefine((raw, ctx) => {
+    const entries: UpcomingEventEntry[] = [];
+    raw.forEach((value, i) => {
+      const parsed = UpcomingEventEntry.safeParse(value);
+      if (parsed.success) {
+        entries.push(parsed.data);
+        return;
+      }
+      for (const issue of parsed.error.issues) {
+        const where = issue.path.length > 0 ? `${issue.path.join(".")}: ` : "";
+        ctx.addIssue({ code: "custom", path: [i, ...issue.path], message: `${entryLabel(i, value)}: ${where}${issue.message}` });
+      }
+    });
+    if (entries.length !== raw.length) return;
+    const seen = new Set<string>();
+    entries.forEach((e, i) => {
+      const label = entryLabel(i, e);
+      if (e.id !== `${e.type}-${e.date}`) {
+        ctx.addIssue({ code: "custom", path: [i, "id"], message: `${label}: id must be "${e.type}-${e.date}"` });
+      }
+      if (!isOfficialUrl(e.officialUrl, [OFFICIAL_HOST[e.type]])) {
+        ctx.addIssue({ code: "custom", path: [i, "officialUrl"], message: `${label}: a ${e.type} officialUrl must be on ${OFFICIAL_HOST[e.type]} (or a subdomain)` });
+      }
+      if (seen.has(e.id)) {
+        ctx.addIssue({ code: "custom", path: [i, "id"], message: `${label}: duplicate id` });
+      }
+      seen.add(e.id);
+      const prev = entries[i - 1];
+      if (prev === undefined) return;
+      if (prev.date > e.date || (prev.date === e.date && SAME_DAY_RANK[prev.type] > SAME_DAY_RANK[e.type])) {
+        ctx.addIssue({
+          code: "custom",
+          path: [i, "date"],
+          message: `${label}: dates out of order (${prev.id} comes first; sort by date, tcmb-decision before cpi-release on the same day)`,
+        });
+      }
+    });
+  })
+  .pipe(z.array(UpcomingEventEntry));
+export type UpcomingCalendarFile = z.infer<typeof UpcomingCalendarFile>;

@@ -1,0 +1,38 @@
+[
+  {
+    "id": "cpi-release-2026-12-03",
+    "type": "cpi-release",
+    "date": "2026-12-03",
+    "officialUrl": "https://www.tuik.gov.tr/Kurumsal/Veri_Takvimi"
+  },
+  {
+    "id": "tcmb-decision-2026-12-10",
+    "type": "tcmb-decision",
+    "date": "2026-12-10",
+    "officialUrl": "https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular/takvim"
+  },
+  {
+    "id": "tcmb-decision-2027-01-21",
+    "type": "tcmb-decision",
+    "date": "2027-01-21",
+    "officialUrl": "https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular/takvim"
+  },
+  {
+    "id": "tcmb-decision-2027-03-18",
+    "type": "tcmb-decision",
+    "date": "2027-03-18",
+    "officialUrl": "https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular/takvim"
+  },
+  {
+    "id": "tcmb-decision-2027-04-22",
+    "type": "tcmb-decision",
+    "date": "2027-04-22",
+    "officialUrl": "https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular/takvim"
+  },
+  {
+    "id": "tcmb-decision-2027-06-10",
+    "type": "tcmb-decision",
+    "date": "2027-06-10",
+    "officialUrl": "https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular/takvim"
+  }
+]

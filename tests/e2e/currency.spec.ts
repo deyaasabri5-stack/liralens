@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { launchCurrencies } from "../../src/lib/currencies";
 
 // Story 1.13: Rate header, Change badge, Currency pages, the Currencies list, the Charts nav item
@@ -233,6 +234,10 @@ test.describe("real build (no rates yet)", () => {
   test("publishes the calendars but no latest.json", async ({ request }) => {
     expect((await request.get("/data/calendar/tcmb.json")).status()).toBe(200);
     expect((await request.get("/data/calendar/target.json")).status()).toBe(200);
+    // Story 4.1: the Upcoming Event calendar is published unchanged.
+    const events = await request.get("/data/calendar/events.json");
+    expect(events.status()).toBe(200);
+    expect(await events.text()).toBe(readFileSync(fileURLToPath(new URL("../../data/calendar/events.json", import.meta.url)), "utf8"));
     expect((await request.get("/data/latest.json")).status()).toBe(404);
   });
 

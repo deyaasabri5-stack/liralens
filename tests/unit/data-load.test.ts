@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { buildNow, dataDir, dataFiles, loadSiteData, parseDataFile } from "../../src/lib/data/load";
 import { historyStartErrors, publishDataFiles } from "../../scripts/publish-data";
@@ -143,6 +144,24 @@ describe("parseDataFile", () => {
     expect(() => parseDataFile("derived/other.json", "[]")).toThrow(/not a known data file/);
   });
 
+  it("validates calendar/events.json with UpcomingCalendarFile, not CalendarFile (Story 4.1)", () => {
+    const entry = { id: "cpi-release-2026-12-03", type: "cpi-release", date: "2026-12-03", officialUrl: "https://www.tuik.gov.tr/Kurumsal/Veri_Takvimi" };
+    expect(parseDataFile("calendar/events.json", JSON.stringify([entry]))).toEqual([entry]);
+    expect(parseDataFile("calendar/events.json", "[]")).toEqual([]);
+    // A holiday-calendar entry is not an Upcoming Event.
+    expect(() => parseDataFile("calendar/events.json", JSON.stringify([{ source: "TCMB_EVDS", year: 2026, holidays: [] }]))).toThrow(
+      /calendar\/events\.json: does not match its schema/,
+    );
+  });
+
+  it("names the file and the bad entry when calendar/events.json is invalid (Story 4.1)", () => {
+    const ok = { id: "cpi-release-2026-12-03", type: "cpi-release", date: "2026-12-03", officialUrl: "https://www.tuik.gov.tr/" };
+    const bad = { ...ok, id: "cpi-release-2026-12-04" };
+    expect(() => parseDataFile("calendar/events.json", JSON.stringify([ok, bad]), "data/calendar/events.json")).toThrow(
+      /data\/calendar\/events\.json: does not match its schema[\s\S]*entry 1 \(cpi-release-2026-12-04\)/,
+    );
+  });
+
   it("rejects a rates file whose pair does not match its name", () => {
     expect(() => parseDataFile("rates/EUR.json", JSON.stringify([usd("2026-11-27", 34.7)]))).toThrow(
       /rates\/EUR\.json: holds USD\/TRY/,
@@ -167,6 +186,19 @@ describe("publishDataFiles", () => {
     expect(publishDataFiles(dir, out())).toEqual(["calendar/tcmb.json", "latest.json", "rates/USD.json"]);
     expect(readFileSync(join(out(), "rates", "USD.json"), "utf8")).toBe(readFileSync(join(dir, "rates", "USD.json"), "utf8"));
     expect(existsSync(join(out(), "calendar", "tcmb.json"))).toBe(true);
+  });
+
+  it("copies calendar/events.json to the same subpath, bytes unchanged (Story 4.1)", () => {
+    const events = readFileSync(fileURLToPath(new URL("../../data/calendar/events.json", import.meta.url)), "utf8");
+    put("calendar/events.json", events);
+    expect(publishDataFiles(dir, out())).toEqual(["calendar/events.json"]);
+    expect(readFileSync(join(out(), "calendar", "events.json"), "utf8")).toBe(events);
+  });
+
+  it("throws naming an invalid calendar/events.json and its entry, and writes nothing (Story 4.1)", () => {
+    put("calendar/events.json", [{ id: "election-2026-12-10", type: "election", date: "2026-12-10", officialUrl: "https://www.tcmb.gov.tr/" }]);
+    expect(() => publishDataFiles(dir, out())).toThrow(/events\.json: does not match[\s\S]*entry 0 \(election-2026-12-10\)/);
+    expect(existsSync(out()) ? readdirSync(out()) : []).toEqual([]);
   });
 
   it("copies derived/large-moves.json to the same subpath", () => {
