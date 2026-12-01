@@ -11,7 +11,7 @@ import type { Locale } from "../../../site.config";
 import { formatPercent, formatRate, formatRateDate } from "../../i18n/format";
 import { t, type MessageKey } from "../../i18n/t";
 import { pctChange } from "../../lib/analytics/change";
-import type { Range } from "./range";
+import { CENTRED_WINDOW_DAYS, type Range } from "./range";
 
 /** The range as a name: "past month", "past year", "past 5 years", "all data". */
 export const PERIOD_NAME: Readonly<Record<Range, MessageKey>> = {
@@ -28,16 +28,35 @@ const PERIOD_PHRASE: Readonly<Record<Exclude<Range, "All">, MessageKey>> = {
   "5Y": "Chart.over5Y",
 };
 
-/** The plot's accessible name: "USD/TRY history chart, past year". */
-export function chartName(pair: string, range: Range, lang: Locale): string {
-  return t(lang, "Chart.name", { pair, period: t(lang, PERIOD_NAME[range]) });
+/**
+ * A centred chart's window (Story 2.6): its centre (an ISO Rate Date) while it spans the full ±90
+ * days, or the actual first and last days when the data cut it short.
+ */
+export type CentredPeriod = string | { readonly start: string; readonly end: string };
+
+/**
+ * The window as a name: the range's ("past year"), or for a centred chart "90 days either side of
+ * {center}", or "between {start} and {end}" when the data cut it short.
+ */
+export function periodName(range: Range, lang: Locale, center?: CentredPeriod): string {
+  if (center === undefined) return t(lang, PERIOD_NAME[range]);
+  if (typeof center === "string") {
+    return t(lang, "Chart.periodAround", { days: String(CENTRED_WINDOW_DAYS), date: formatRateDate(center, lang) });
+  }
+  return t(lang, "Chart.between", { start: formatRateDate(center.start, lang), end: formatRateDate(center.end, lang) });
+}
+
+/** The plot's accessible name: "USD/TRY history chart, past year" (or, centred, "…, 90 days either side of 22 Jun 2023"). */
+export function chartName(pair: string, range: Range, lang: Locale, center?: CentredPeriod): string {
+  return t(lang, "Chart.name", { pair, period: periodName(range, lang, center) });
 }
 
 /**
  * The text summary of the records in view (`records` non-empty, ascending), e.g. "USD/TRY rose from
  * 32.1000 to 34.8200 over the past year (+8.5%)." With one record it states that Rate and its Rate
  * Date (no division). The period reads "since {first date}" for All or when the window starts at
- * the pair's earliest Rate.
+ * the pair's earliest Rate. A centred chart (Story 2.6, `center` set) reads "between {first date}
+ * and {last date}".
  *
  * Direction comes from `pctChange(first, last)`: rose above 0, fell below 0, unchanged only at
  * exactly 0. When `pctChange` is null (a value it cannot divide by), the sentence drops the percent
@@ -49,6 +68,7 @@ export function chartSummary(
   startsAtEarliest: boolean,
   pair: string,
   lang: Locale,
+  center?: CentredPeriod,
 ): string {
   const first = records[0];
   const last = records.at(-1);
@@ -57,7 +77,9 @@ export function chartSummary(
     return t(lang, "Chart.summaryOne", { pair, value: formatRate(last.value, lang), date: formatRateDate(last.date, lang) });
   }
   const period =
-    range === "All" || startsAtEarliest
+    center !== undefined
+      ? t(lang, "Chart.between", { start: formatRateDate(first.date, lang), end: formatRateDate(last.date, lang) })
+      : range === "All" || startsAtEarliest
       ? t(lang, "Chart.since", { date: formatRateDate(first.date, lang) })
       : t(lang, PERIOD_PHRASE[range]);
   const pct = pctChange(first.value, last.value);

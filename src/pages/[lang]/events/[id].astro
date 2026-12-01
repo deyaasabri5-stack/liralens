@@ -1,0 +1,92 @@
+---
+// The standalone Event Summary page (Story 2.6, FR-9, FR-10, FR-12a, FR-37): one per published
+// Event (src/lib/content/events.ts, review-gated) and enabled language, at eventPath(). An id that
+// is unknown or unpublished gets no page, so the host serves the localized not-found page (404).
+// The h1 is the Event title and the <title> "<Event title> · Lira Lens". hreflang lists only the
+// languages the Event is published in natively; a language that falls back to another shows the
+// Translation notice, canonicalises to the shown language and stays out of the sitemap (seo.ts).
+// Below the summary: the Share button, then a small History Chart centred on the Event's Rate Date
+// (USD/TRY for a lira-wide Event, else its first pair) and a link to that Currency page. The chart
+// and the link appear only for a Launch Currency with published rates near the Event's Rate Date.
+// No redirect by language.
+import type { GetStaticPaths } from "astro";
+import Base from "../../../layouts/Base.astro";
+import RateChart from "../../../components/charts/RateChart.astro";
+import EventSummary from "../../../components/events/EventSummary.astro";
+import ShareButton from "../../../components/events/ShareButton.astro";
+import Toast from "../../../components/Toast.astro";
+import TranslationNotice from "../../../components/TranslationNotice.astro";
+import { formatRateDate } from "../../../i18n/format";
+import { enabledLocales, isEnabledLocale } from "../../../i18n/locales";
+import { t } from "../../../i18n/t";
+import { launchCurrencies } from "../../../lib/currencies";
+import { chartPairOf, nativeLanguages } from "../../../lib/content/event-view";
+import { getPublishedEvents, loadEvents, type ResolvedEvent } from "../../../lib/content/events";
+import { hasCentredRecords } from "../../../components/charts/range";
+import { loadRatesFile, loadSiteData } from "../../../lib/data/load";
+import { currencyPath, eventPath } from "../../../lib/routes";
+import type { Locale } from "../../../../site.config";
+
+export const getStaticPaths = (async () => {
+  const natives = new Map((await loadEvents()).map((e) => [e.id, nativeLanguages(e.item).filter(isEnabledLocale)]));
+  const paths = await Promise.all(
+    enabledLocales().map(async ({ code: lang }) =>
+      (await getPublishedEvents(lang)).map((event) => {
+        eventPath(lang, event.id); // throws for an id that cannot be an address
+        return { params: { lang, id: event.id }, props: { lang, event, natives: natives.get(event.id) ?? [] } };
+      }),
+    ),
+  );
+  return paths.flat();
+}) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+  event: ResolvedEvent;
+  natives: readonly Locale[];
+}
+
+const { lang, event, natives } = Astro.props;
+const { meta, resolved } = event;
+const shownLang = resolved.fallback && isEnabledLocale(resolved.shownLang) ? resolved.shownLang : undefined;
+if (resolved.fallback && shownLang === undefined) {
+  throw new Error(`Event ${event.id}: /${lang}/ falls back to ${resolved.shownLang}, which is not an enabled language`);
+}
+const path = eventPath(lang, event.id);
+const title = resolved.value.title;
+const { code, pair } = chartPairOf(meta);
+// Only a Launch Currency (it has a Currency page) with published Rates near the Event: otherwise the
+// centred chart would have nothing to draw.
+const showChart =
+  launchCurrencies().some((c) => c.code === code) &&
+  loadSiteData().latest[pair] !== undefined &&
+  hasCentredRecords(loadRatesFile(code) ?? [], meta.rateDate);
+---
+
+<Base
+  lang={lang}
+  pageTitle={title}
+  description={t(lang, meta.causeUnclear ? "Seo.eventDescriptionUnclear" : "Seo.eventDescription", {
+    date: formatRateDate(meta.date, lang),
+    title,
+  })}
+  natives={natives}
+  shownLang={shownLang}
+>
+  {shownLang !== undefined && <TranslationNotice lang={lang} shownLang={shownLang} pagePath={path} />}
+  <div class="event-page">
+    <EventSummary lang={lang} event={event} headingLevel={1} />
+    <ShareButton lang={lang} path={path} />
+    {
+      showChart && (
+        <>
+          <RateChart lang={lang} code={code} pair={pair} center={meta.rateDate} />
+          <p class="event-page__currency">
+            <a href={currencyPath(lang, code)}>{t(lang, "Event.currencyLink", { pair })}</a>
+          </p>
+        </>
+      )
+    }
+  </div>
+  <Toast />
+</Base>

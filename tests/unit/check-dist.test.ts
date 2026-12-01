@@ -187,6 +187,39 @@ describe("titleOf() and titleErrors()", () => {
     expect(titleErrors([{ file: "a.html", html: withTitle("A") }, { file: "b.html", html: withTitle("B") }]).size).toBe(0);
   });
 
+  it("lets a fallback page (canonical elsewhere) repeat its canonical page's title (Story 2.6)", () => {
+    const withCanonical = (title: string, href: string) =>
+      `<html><head><title>${title}</title><link rel="canonical" href="${href}"></head><body></body></html>`;
+    const origin = "https://example.test";
+    const pages = [
+      { file: "tr/events/x/index.html", html: withCanonical("X · Lira Lens", `${origin}/tr/events/x/`) },
+      { file: "en/events/x/index.html", html: withCanonical("X · Lira Lens", `${origin}/tr/events/x/`) },
+    ];
+    expect(titleErrors(pages, origin).size).toBe(0);
+    // Two pages that are each their own canonical still may not share a title.
+    pages[1] = { file: "en/events/x/index.html", html: withCanonical("X · Lira Lens", `${origin}/en/events/x/`) };
+    expect(titleErrors(pages, origin).size).toBe(2);
+  });
+
+  it("does not exempt a page whose canonical target is missing or has another title", () => {
+    const withCanonical = (title: string, href: string) =>
+      `<html><head><title>${title}</title><link rel="canonical" href="${href}"></head><body></body></html>`;
+    const origin = "https://example.test";
+    // The canonical target has a different title, and this page duplicates a third page's title.
+    const mismatched = [
+      { file: "tr/events/x/index.html", html: withCanonical("Other · Lira Lens", `${origin}/tr/events/x/`) },
+      { file: "en/events/x/index.html", html: withCanonical("X · Lira Lens", `${origin}/tr/events/x/`) },
+      { file: "en/y/index.html", html: withCanonical("X · Lira Lens", `${origin}/en/y/`) },
+    ];
+    expect([...titleErrors(mismatched, origin).keys()].sort()).toEqual(["en/events/x/index.html", "en/y/index.html"]);
+    // The canonical target is not a built page.
+    const missing = [
+      { file: "en/events/x/index.html", html: withCanonical("X · Lira Lens", `${origin}/tr/events/x/`) },
+      { file: "en/y/index.html", html: withCanonical("X · Lira Lens", `${origin}/en/y/`) },
+    ];
+    expect(titleErrors(missing, origin).size).toBe(2);
+  });
+
   it("names every file sharing a title, and pages without one", () => {
     const errors = titleErrors([
       { file: "a.html", html: withTitle("Lira Lens") },

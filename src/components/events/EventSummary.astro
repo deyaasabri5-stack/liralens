@@ -1,0 +1,68 @@
+---
+// The Event Summary content block (Story 2.6, FR-9, FR-10): the standalone Event page renders it
+// with an h1; Story 2.10's sheet and side panel reuse it with an h2. An amber (--color-event) top
+// border marks it as an Event, and nothing else in it is amber. It shows the date, the title, the
+// body (our own words, rendered from Markdown at build time) and the sources: official, then news,
+// then data, each an outbound link opening in a new tab. With `causeUnclear` the body is never
+// shown; a fixed sentence says the cause is unclear and introduces the sources instead. Inline
+// citations in the body (`#src-{id}`) jump to the source row with that id. When the text fell back
+// to another language, the title and body carry that language's `lang` and `dir`.
+import type { Locale } from "../../../site.config";
+import Icon from "../Icon.astro";
+import { formatRateDate } from "../../i18n/format";
+import { localeInfo } from "../../i18n/locales";
+import { t } from "../../i18n/t";
+import { orderedSources } from "../../lib/content/event-view";
+import type { ResolvedEvent } from "../../lib/content/events";
+
+interface Props {
+  /** The Interface Language (labels and the date). */
+  lang: Locale;
+  event: ResolvedEvent;
+  /** 1 on the standalone page, 2 inside another page (Story 2.10). Sources get the next level. */
+  headingLevel: 1 | 2;
+}
+
+const { lang, event, headingLevel } = Astro.props;
+const { meta, resolved } = event;
+const contentLang = resolved.shownLang !== lang ? resolved.shownLang : undefined;
+const contentDir = contentLang === undefined ? undefined : localeInfo(contentLang)?.dir;
+const Title = headingLevel === 1 ? "h1" : "h2";
+const SourcesTitle = headingLevel === 1 ? "h2" : "h3";
+const titleId = `event-${event.id}-title`;
+const sourcesId = `event-${event.id}-sources`;
+const sources = orderedSources(meta.sources);
+---
+
+<article class="event-summary" aria-labelledby={titleId} data-event-summary data-event-id={event.id}>
+  <p class="event-summary__date">
+    <time datetime={meta.date}>{formatRateDate(meta.date, lang)}</time>
+  </p>
+  <Title class="event-summary__title" id={titleId} lang={contentLang} dir={contentDir}>{resolved.value.title}</Title>
+  {
+    meta.causeUnclear ? (
+      <p class="event-summary__unclear" data-cause-unclear>
+        {t(lang, "Event.causeUnclear")}
+      </p>
+    ) : (
+      <div class="event-summary__body" lang={contentLang} dir={contentDir} data-event-body set:html={resolved.value.html} />
+    )
+  }
+  <section class="event-summary__sources" aria-labelledby={sourcesId}>
+    <SourcesTitle class="event-summary__sources-title" id={sourcesId}>{t(lang, "Event.sources")}</SourcesTitle>
+    <ul class="event-sources" data-event-sources>
+      {
+        sources.map((s) => (
+          <li class="event-sources__item" id={`src-${s.id}`} data-source-kind={s.kind}>
+            <a class="event-sources__link" href={s.url} target="_blank" rel="noopener">
+              <span class="event-sources__title">{s.title}</span>
+              {s.outlet !== undefined && <span class="event-sources__outlet">{s.outlet}</span>}
+              <Icon name="external" class="event-sources__icon" />
+              <span class="visually-hidden"> ({t(lang, "Event.opensNewTab")})</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</article>

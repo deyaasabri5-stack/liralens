@@ -9,6 +9,9 @@ import {
   minusDays,
   minusMonths,
   rangeWindow,
+  centredWindow,
+  CENTRED_WINDOW_DAYS,
+  hasCentredRecords,
   tickLabel,
   utcDateToIso,
   weekdaysBetween,
@@ -239,5 +242,56 @@ describe("isoToUtcDate", () => {
   it("is UTC midnight of the ISO date, whatever the time zone", () => {
     expect(isoToUtcDate("2005-01-03").toISOString()).toBe("2005-01-03T00:00:00.000Z");
     expect(utcDateToIso(isoToUtcDate("2026-11-27"))).toBe("2026-11-27");
+  });
+});
+
+describe("centredWindow (Story 2.6)", () => {
+  const daily = (from: string, to: string) => {
+    const out: { date: string }[] = [];
+    for (let d = from; d <= to; d = minusDays(d, -1)) out.push({ date: d });
+    return out;
+  };
+  const records = daily("2023-01-01", "2023-12-31");
+
+  it("keeps the records within 90 calendar days either side of the centre, inclusive", () => {
+    expect(CENTRED_WINDOW_DAYS).toBe(90);
+    const w = centredWindow(records, "2023-06-22");
+    expect(w.start).toBe("2023-03-24");
+    expect(w.end).toBe("2023-09-20");
+    expect(w.records[0]!.date).toBe("2023-03-24");
+    expect(w.records.at(-1)!.date).toBe("2023-09-20");
+    expect(w.records).toHaveLength(181);
+    expect(w.startsAtEarliest).toBe(false);
+    expect(w.clamped).toBe(false);
+  });
+
+  it("clamps to the earliest and latest records", () => {
+    const early = centredWindow(records, "2023-01-10");
+    expect(early.start).toBe("2023-01-01");
+    expect(early.startsAtEarliest).toBe(true);
+    expect(early.end).toBe("2023-04-10");
+    expect(early.clamped).toBe(true);
+    const late = centredWindow(records, "2023-12-01");
+    expect(late.end).toBe("2023-12-31");
+    expect(late.records.at(-1)!.date).toBe("2023-12-31");
+    expect(late.startsAtEarliest).toBe(false);
+    expect(late.clamped).toBe(true);
+  });
+
+  it("hasCentredRecords: true only with a record within the window", () => {
+    expect(hasCentredRecords(records, "2023-06-22")).toBe(true);
+    expect(hasCentredRecords(records, "2024-03-30")).toBe(true);
+    expect(hasCentredRecords(records, "2024-03-31")).toBe(false);
+    expect(hasCentredRecords([], "2023-06-22")).toBe(false);
+  });
+
+  it("works on sparse data and a custom width", () => {
+    const sparse = [{ date: "2023-06-01" }, { date: "2023-06-20" }, { date: "2023-06-23" }, { date: "2023-08-01" }];
+    expect(centredWindow(sparse, "2023-06-22", 2).records.map((r) => r.date)).toEqual(["2023-06-20", "2023-06-23"]);
+  });
+
+  it("throws for no records or an empty window", () => {
+    expect(() => centredWindow([], "2023-06-22")).toThrow(/no records/);
+    expect(() => centredWindow([{ date: "2020-01-01" }], "2023-06-22")).toThrow(/no record within 90 days/);
   });
 });

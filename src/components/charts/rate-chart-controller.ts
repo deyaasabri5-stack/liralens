@@ -16,12 +16,18 @@
  * Story 2.3: the crosshair (pointer, touch and keys, the label chip and the live region) is wired
  * once by the lazy module's `attachCrosshair` and given each draw; a draw also shows the keyboard
  * shortcuts note. A failure resets the crosshair (hidden, live region cleared) and hides the note.
+ *
+ * Story 2.6: a centred chart (an Event page) carries `data-center` (an ISO Rate Date) and has no
+ * Range chips; every draw passes the centre, with the default range for the axis, table and keys.
  */
 
 type DrawModule = typeof import("./rate-chart-draw");
 type Records = Awaited<ReturnType<DrawModule["loadRates"]>>;
 type Lang = Parameters<DrawModule["renderChart"]>[4];
 type RangeValue = Parameters<DrawModule["renderChart"]>[2];
+
+/** The range of a centred chart: CENTRED_RANGE in range.ts (this file imports nothing at runtime). */
+const CENTRED_RANGE = "1Y" as RangeValue;
 
 const loadDrawModule = (): Promise<DrawModule> => import("./rate-chart-draw");
 
@@ -52,6 +58,7 @@ function setUp(root: HTMLElement): void {
   if (!plot || !skeleton || !error || !retry || !rangeCaption || !sourceCaption || !summary || !toggle || !tableBox) return;
   if (!keysNote || !overlay || !rule || !dot || !label || !live) return;
   const pegText = root.dataset.pegText ?? null;
+  const center = root.dataset.center || undefined;
   // Busy from the moment the script runs (never in the markup, so a page without JS is not stuck busy).
   root.setAttribute("aria-busy", "true");
 
@@ -96,10 +103,10 @@ function setUp(root: HTMLElement): void {
 
   function draw(fade: boolean): void {
     if (!mod || !records) return;
-    const range = checkedRange();
+    const range = center === undefined ? checkedRange() : CENTRED_RANGE;
     try {
       plot!.hidden = false;
-      drawn = mod.renderChart(plot!, records, range, pair, lang);
+      drawn = mod.renderChart(plot!, records, range, pair, lang, center);
     } catch {
       showError();
       return;

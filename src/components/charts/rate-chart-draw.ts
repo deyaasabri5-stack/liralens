@@ -20,7 +20,9 @@ import type { Locale } from "../../../site.config";
 import { formatRate } from "../../i18n/format";
 import { RatesFile, type Rate } from "../../lib/data/schemas";
 import {
+  CENTRED_RANGE,
   TICK_UNIT,
+  centredWindow,
   chartCaptions,
   chartTicks,
   isoToUtcDate,
@@ -133,10 +135,24 @@ export function buildTable(doc: Document, model: ReturnType<typeof chartTable>):
 
 /**
  * Draws `records` for `range` into a new SVG sized to `container` (not attached; the caller swaps
- * it in). `records` must be non-empty and ascending (as `loadRates` returns them).
+ * it in). `records` must be non-empty and ascending (as `loadRates` returns them). With `center`
+ * (Story 2.6, an ISO Rate Date) the window is `centredWindow` around it instead; `range` then only
+ * sets the axis unit, the table sampling and the crosshair steps, and is always CENTRED_RANGE.
  */
-export function renderChart(container: HTMLElement, records: readonly Rate[], range: Range, pair: string, lang: Locale): DrawnChart {
-  const view = rangeWindow(records, range);
+export function renderChart(
+  container: HTMLElement,
+  records: readonly Rate[],
+  range: Range,
+  pair: string,
+  lang: Locale,
+  center?: string,
+): DrawnChart {
+  // A centred chart always draws with CENTRED_RANGE; its period is named by the centre, or by the
+  // actual days when the data cut the window short.
+  if (center !== undefined) range = CENTRED_RANGE;
+  const centred = center === undefined ? null : centredWindow(records, center);
+  const view = centred ?? rangeWindow(records, range);
+  const period = centred === null ? undefined : centred.clamped ? { start: centred.start, end: centred.end } : center;
   const segments = lineSegments(view.records);
   const data = segments.flatMap((segment, z) => segment.map((r) => ({ x: isoToUtcDate(r.date), y: r.value, z })));
   // A segment of one record (a lone Rate, or an isolated day between outages) is a dot: a one-point path is invisible.
@@ -212,8 +228,8 @@ export function renderChart(container: HTMLElement, records: readonly Rate[], ra
     start: view.start,
     end: view.end,
     segments: segments.length,
-    name: chartName(pair, range, lang),
-    summary: chartSummary(view.records, range, view.startsAtEarliest, pair, lang),
-    table: () => buildTable(container.ownerDocument, chartTable(view.records, range, pair, lang)),
+    name: chartName(pair, range, lang, period),
+    summary: chartSummary(view.records, range, view.startsAtEarliest, pair, lang, period),
+    table: () => buildTable(container.ownerDocument, chartTable(view.records, range, pair, lang, period)),
   };
 }

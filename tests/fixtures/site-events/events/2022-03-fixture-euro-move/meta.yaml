@@ -1,0 +1,20 @@
+# Synthetic e2e fixture (Story 2.6); not a real Event. TR only. See ../README.md.
+type: other
+scope: pairs
+pairs:
+  - EUR/TRY
+date: "2022-03-15"
+rateDate: "2022-03-15"
+causeUnclear: false
+sources:
+  - id: fixture-official
+    kind: official
+    title: "Fixture euro area statement"
+    url: "https://example.org/fixture/euro-official"
+    accessed: "2026-12-01"
+  - id: fixture-news
+    kind: news
+    title: "Fixture euro report"
+    outlet: "Fixture News"
+    url: "https://example.org/fixture/euro-news"
+    accessed: "2026-12-01"

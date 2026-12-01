@@ -103,6 +103,54 @@ export function rangeWindow<T extends { readonly date: string }>(records: readon
   return { records: records.filter((r) => r.date >= start && r.date <= end), start, end, startsAtEarliest };
 }
 
+/** The calendar days a centred chart (Story 2.6, an Event page) shows each side of its centre. */
+export const CENTRED_WINDOW_DAYS = 90;
+
+/** The range a centred chart draws with: it sets only the axis unit, table sampling and crosshair steps. */
+export const CENTRED_RANGE: Range = "1Y";
+
+export interface CentredWindow<T> extends RangeWindow<T> {
+  /** True when the data cut the window short at either end (it is not the full ±days). */
+  readonly clamped: boolean;
+}
+
+/** True when `records` hold at least one record within `days` calendar days of `center` (a centred chart can draw). */
+export function hasCentredRecords(
+  records: readonly { readonly date: string }[],
+  center: string,
+  days: number = CENTRED_WINDOW_DAYS,
+): boolean {
+  const c = dayNumber(center);
+  return records.some((r) => Math.abs(dayNumber(r.date) - c) <= days);
+}
+
+/**
+ * The records within `days` calendar days either side of `center` (an ISO Rate Date), inclusive,
+ * for a centred chart (Story 2.6). The window runs from `center` − `days` to `center` + `days`
+ * (calendar days), clamped to the data: `start` is never before the earliest record and `end` never
+ * after the latest; `clamped` says whether either end was cut. `startsAtEarliest` is true when the wanted start
+ * reaches the earliest record (the range caption shows). Throws for no records, or when no record
+ * lies in the window.
+ */
+export function centredWindow<T extends { readonly date: string }>(
+  records: readonly T[],
+  center: string,
+  days: number = CENTRED_WINDOW_DAYS,
+): CentredWindow<T> {
+  const first = records[0];
+  const last = records.at(-1);
+  if (first === undefined || last === undefined) throw new RangeError("centredWindow: no records");
+  const wantedStart = minusDays(center, days);
+  const wantedEnd = minusDays(center, -days);
+  const startsAtEarliest = wantedStart <= first.date;
+  const start = startsAtEarliest ? first.date : wantedStart;
+  const endClamped = wantedEnd > last.date;
+  const end = endClamped ? last.date : wantedEnd;
+  const inView = records.filter((r) => r.date >= start && r.date <= end);
+  if (inView.length === 0) throw new RangeError(`centredWindow: no record within ${days} days of ${center}`);
+  return { records: inView, start, end, startsAtEarliest, clamped: wantedStart < first.date || endClamped };
+}
+
 /** The most weekdays that may lie between two consecutive Rate Dates before the line breaks (FR-5). */
 export const MAX_JOINED_GAP_WEEKDAYS = 5;
 

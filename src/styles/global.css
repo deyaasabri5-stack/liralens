@@ -1475,6 +1475,211 @@ body {
   }
 }
 
+/* ---------- Visually hidden (Story 2.6): read by assistive technology, never shown ---------- */
+
+/* A tiny box that clips its own text (paint containment), so it never widens the page and needs no
+   positioned ancestor. */
+.visually-hidden {
+  position: absolute;
+  inline-size: 0.0625rem;
+  block-size: 0.0625rem;
+  margin: -0.0625rem;
+  padding: 0;
+  border: 0;
+  white-space: nowrap;
+  contain: paint;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+/* ---------- Event Summary (Story 2.6): the content block of an Event page (and Story 2.10's sheet) ---------- */
+
+.event-summary {
+  position: relative;
+  padding-block-start: var(--space-4);
+  /* The one amber mark on an Event page: amber is reserved for Events. */
+  border-block-start: 4px solid var(--color-event);
+}
+
+.event-summary > * {
+  margin-block: 0;
+}
+
+.event-summary > * + * {
+  margin-block-start: var(--space-3);
+}
+
+.event-summary__date {
+  color: var(--color-text-secondary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+}
+
+.event-summary__title {
+  font-size: var(--type-title-1-size);
+  font-weight: var(--type-title-1-weight);
+  line-height: var(--type-title-1-line-height);
+}
+
+.event-summary__body > * {
+  margin-block: 0;
+}
+
+.event-summary__body > * + * {
+  margin-block-start: var(--space-3);
+}
+
+.event-summary__sources {
+  margin-block-start: var(--space-5);
+}
+
+.event-summary__sources-title {
+  margin-block: 0 var(--space-2);
+  font-size: var(--type-title-2-size);
+  font-weight: var(--type-title-2-weight);
+  line-height: var(--type-title-2-line-height);
+}
+
+.event-sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.event-sources__item {
+  /* An inline citation jumps here: keep the row clear of the sticky header. */
+  scroll-margin-block-start: var(--header-reserve);
+}
+
+.event-sources__item + .event-sources__item {
+  border-block-start: 1px solid var(--color-border);
+}
+
+.event-sources__link {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+}
+
+.event-sources__outlet {
+  color: var(--color-text-secondary);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
+}
+
+.event-sources__icon {
+  flex: none;
+  align-self: center;
+  inline-size: var(--space-4);
+  block-size: var(--space-4);
+}
+
+/* ---------- Event page (Story 2.6): Share, the centred chart and the Currency link ---------- */
+
+.event-page > * {
+  margin-block: 0;
+}
+
+.event-page > * + * {
+  margin-block-start: var(--space-5);
+}
+
+.share__button {
+  gap: var(--space-2);
+}
+
+.share__icon {
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+}
+
+.share__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-block-start: var(--space-3);
+}
+
+.share__label {
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+}
+
+.share__input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.share [hidden] {
+  display: none;
+}
+
+.event-page__currency > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+}
+
+/* ---------- Toast (Story 2.6): a short status message, above the bottom Navigation bar on phones ---------- */
+
+.toast {
+  position: fixed;
+  inset-inline: var(--page-margin);
+  inset-block-end: calc(var(--nav-reserve) + var(--space-3));
+  z-index: 4;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+@media (min-width: 768px), (max-height: 480px) {
+  .toast {
+    inset-block-end: var(--space-5);
+  }
+}
+
+.toast__message {
+  box-sizing: border-box;
+  max-inline-size: 100%;
+  margin: 0;
+  padding-block: var(--space-3);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+  color: var(--color-text-primary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+  pointer-events: auto;
+}
+
+.toast__message[hidden] {
+  display: none;
+}
+
+@media (forced-colors: active) {
+  .toast__message {
+    border-color: CanvasText;
+  }
+}
+
 /* ---------- Reduced motion: no animation, transitions or smooth scroll ---------- */
 
 @media (prefers-reduced-motion: reduce) {

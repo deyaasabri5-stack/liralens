@@ -5,6 +5,7 @@ import {
   currenciesPath,
   currencyPath,
   currencyPathPrefix,
+  eventPath,
   homePath,
   homeSectionLinks,
   pathLocale,
@@ -14,6 +15,15 @@ import { homeTeasers } from "../../src/lib/home";
 import type { Locale } from "../../site.config";
 
 describe("routes", () => {
+  it("builds Event paths (Story 2.6)", () => {
+    expect(eventPath("en", "2023-06-tcmb-rate-decision")).toBe("/en/events/2023-06-tcmb-rate-decision/");
+    expect(eventPath("tr", "x")).toBe("/tr/events/x/");
+    for (const bad of ["", "Foo", "a_b", "a--b", "-a", "a/b", "../x", "a b"]) {
+      expect(() => eventPath("en", bad)).toThrow(/not a kebab-case Event id/);
+    }
+    expect(() => eventPath("ar" as Locale, "x")).toThrow();
+  });
+
   it("builds the published history path of a pair (Story 2.1)", () => {
     expect(ratesDataPath("USD")).toBe("/data/rates/USD.json");
     expect(ratesDataPath("jod")).toBe("/data/rates/JOD.json");

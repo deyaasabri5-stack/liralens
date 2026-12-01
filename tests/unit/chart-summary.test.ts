@@ -88,3 +88,24 @@ describe("chartSummary", () => {
     expect(() => chartSummary([], "1Y", false, "USD/TRY", "en")).toThrow(RangeError);
   });
 });
+
+describe("centred chart (Story 2.6)", () => {
+  it("names the window around the centre (EN, TR)", () => {
+    expect(chartName("USD/TRY", "1Y", "en", "2023-06-22")).toBe("USD/TRY history chart, 90 days either side of 22 Jun 2023");
+    expect(chartName("USD/TRY", "1Y", "tr", "2023-06-22")).toBe("USD/TRY geçmiş grafiği, 22 Haziran 2023 öncesi ve sonrası 90 gün");
+  });
+
+  it("names the actual days when the data cut the window short (a clamped end)", () => {
+    const clamped = { start: "2026-09-01", end: "2026-11-27" };
+    expect(chartName("USD/TRY", "1Y", "en", clamped)).toBe("USD/TRY history chart, between 1 Sept 2026 and 27 Nov 2026");
+    expect(chartName("USD/TRY", "1Y", "tr", clamped)).toBe("USD/TRY geçmiş grafiği, 1 Eylül 2026 ile 27 Kasım 2026 arasında");
+  });
+
+  it("the summary reads between the first and last dates in view", () => {
+    const records = [rec("2023-03-24", 19), rec("2023-06-22", 23.5), rec("2023-09-20", 26.6)];
+    expect(chartSummary(records, "1Y", false, "USD/TRY", "en", "2023-06-22")).toBe(
+      "USD/TRY rose from 19.0000 to 26.6000 between 24 Mar 2023 and 20 Sept 2023 (+40.0%).",
+    );
+    expect(chartSummary(records, "1Y", true, "USD/TRY", "tr", "2023-06-22")).toContain("24 Mart 2023 ile 20 Eylül 2023 arasında");
+  });
+});

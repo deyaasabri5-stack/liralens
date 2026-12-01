@@ -11,6 +11,9 @@
 // Story 2.3: inside the plot, the crosshair overlay (rule and dot) and the Crosshair label chip,
 // both aria-hidden (the polite live region below the plot carries the text); a keyboard shortcuts
 // note shown after a draw. A pegged currency passes the reviewed `derived-peg` text as plain text.
+// Story 2.6: with `center` (an ISO Rate Date; an Event page) the chart is centred: no Range chips,
+// the window is the records within 90 calendar days either side of it (centredWindow in range.ts),
+// and the ids carry the centre so they stay unique. Everything else is unchanged.
 import type { Locale } from "../../../site.config";
 import { t, type MessageKey } from "../../i18n/t";
 import { getFixedText } from "../../lib/content/fixed";
@@ -26,10 +29,12 @@ interface Props {
   code: string;
   /** The page's pair ("USD/TRY"). */
   pair: string;
+  /** An ISO Rate Date: draws the centred window around it, with no Range chips (Story 2.6). */
+  center?: string;
 }
 
-const { lang, code, pair } = Astro.props;
-const id = `rate-chart-${code.toLowerCase()}`;
+const { lang, code, pair, center } = Astro.props;
+const id = center === undefined ? `rate-chart-${code.toLowerCase()}` : `rate-chart-${code.toLowerCase()}-${center}`;
 const LABELS: Readonly<Record<Range, readonly [MessageKey, MessageKey]>> = {
   "1M": ["Chart.range1M", "Chart.range1MFull"],
   "1Y": ["Chart.range1Y", "Chart.range1YFull"],
@@ -49,27 +54,30 @@ const pegText = pegFixed ? plainText(pegFixed.value.html) : undefined;
   data-pair={pair}
   data-lang={lang}
   data-peg-text={pegText}
+  data-center={center}
 >
   <h2 class="rate-chart__title" id={`${id}-title`} tabindex="-1">{t(lang, "Chart.history")}</h2>
-  <fieldset class="rate-chart__ranges">
-    <legend class="rate-chart__hidden">{t(lang, "Chart.range")}</legend>
-    {
-      RANGES.map((range) => (
-        <label class="rate-chart__chip">
-          <input
-            class="rate-chart__radio"
-            type="radio"
-            name={`${id}-range`}
-            value={range}
-            checked={range === DEFAULT_RANGE}
-            data-chart-range
-          />
-          <span>{t(lang, LABELS[range][0])}</span>
-          <span class="rate-chart__hidden"> {t(lang, LABELS[range][1])}</span>
-        </label>
-      ))
-    }
-  </fieldset>
+  {
+    center === undefined && (
+      <fieldset class="rate-chart__ranges">
+        <legend class="rate-chart__hidden">{t(lang, "Chart.range")}</legend>
+        {RANGES.map((range) => (
+          <label class="rate-chart__chip">
+            <input
+              class="rate-chart__radio"
+              type="radio"
+              name={`${id}-range`}
+              value={range}
+              checked={range === DEFAULT_RANGE}
+              data-chart-range
+            />
+            <span>{t(lang, LABELS[range][0])}</span>
+            <span class="rate-chart__hidden"> {t(lang, LABELS[range][1])}</span>
+          </label>
+        ))}
+      </fieldset>
+    )
+  }
   <div class="rate-chart__stage">
     <div
       class="rate-chart__plot"
@@ -77,7 +85,7 @@ const pegText = pegFixed ? plainText(pegFixed.value.html) : undefined;
       tabindex="0"
       role="img"
       aria-roledescription={t(lang, "Chart.roleDescription")}
-      aria-label={chartName(pair, DEFAULT_RANGE, lang)}
+      aria-label={chartName(pair, DEFAULT_RANGE, lang, center)}
       aria-describedby={`${id}-summary ${id}-keys`}
       data-chart-plot
     >

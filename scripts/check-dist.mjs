@@ -8,7 +8,8 @@
 //     root-relative or on the siteConfig.url origin; fragment and query stripped) maps to a file in
 //     dist (`/x/` → `x/index.html`).
 //   - Headings (Story 1.12): every page has exactly one <h1>.
-//   - Titles (Story 1.12): every page has a <title>, and no two pages share one.
+//   - Titles (Story 1.12): every page has a <title>, and no two pages share one (a fallback page, whose
+//     canonical is another page, may repeat that page's title: Story 2.6).
 //   - Sitemap (Story 1.12): no sitemap <loc> is a not-found page, noindex, not its own canonical, or
 //     outside /{enabled locale}/ (so never /ar/ or /ru/); every indexable page under /{enabled}/ is
 //     listed. Localized not-found pages must be {lang}/404.html, never {lang}/404/index.html.
@@ -218,21 +219,30 @@ export function titleOf(html) {
 
 /**
  * Per-file title problems across all pages: a missing or empty `<title>`, or one another page shares.
+ * A fallback page (Story 2.6: its canonical is another page, the language its content is shown in)
+ * repeats that page's title by design: a page whose canonical is another built page with exactly
+ * the same title is left out of the uniqueness check. It still needs a title.
  * @param {{ file: string, html: string }[]} pages
+ * @param {string} [origin]
  * @returns {Map<string, string[]>}
  */
-export function titleErrors(pages) {
+export function titleErrors(pages, origin = siteConfig.url) {
   /** @type {Map<string, string[]>} */
   const byTitle = new Map();
   /** @type {Map<string, string[]>} */
   const errors = new Map();
   const add = (file, message) => errors.set(file, [...(errors.get(file) ?? []), message]);
+  const urlOf = (file) => new URL(pagePathFor(file), origin).href;
+  /** @type {Map<string, string | null>} */
+  const titleByUrl = new Map(pages.map(({ file, html }) => [urlOf(file), titleOf(html)]));
   for (const { file, html } of pages) {
     const title = titleOf(html);
     if (!title) {
       add(file, "no <title>");
       continue;
     }
+    const canonical = canonicalOf(html);
+    if (canonical !== null && canonical !== urlOf(file) && titleByUrl.get(canonical) === title) continue;
     byTitle.set(title, [...(byTitle.get(title) ?? []), file]);
   }
   for (const [title, files] of byTitle) {
@@ -470,7 +480,7 @@ export function checkDist(distDir, { origin = siteConfig.url, enabled = siteConf
     add(file, budgetErrors(html, pagePathFor(file), readAsset, { origin, sizeOf }));
     if (isMisplacedNotFound(file)) add(file, ["a not-found page must be built as {lang}/404.html"]);
   }
-  for (const [file, list] of titleErrors(pages)) add(file, list);
+  for (const [file, list] of titleErrors(pages, origin)) add(file, list);
 
   const sitemaps = filesWith(distDir, ".xml").filter((f) => /^sitemap-(?!index)[^/]*\.xml$/.test(f));
   if (!exists("sitemap-index.xml")) {

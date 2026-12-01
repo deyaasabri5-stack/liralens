@@ -1,0 +1,19 @@
+# Synthetic e2e fixture (Story 2.6); not a real Event. See ../README.md.
+type: large-move
+scope: lira-wide
+date: "2024-08-05"
+rateDate: "2024-08-05"
+causeUnclear: true
+sources:
+  - id: fixture-official
+    kind: official
+    title: "Fixture official market note"
+    outlet: "Fixture Central Bank"
+    url: "https://example.org/fixture/unclear-official"
+    accessed: "2026-12-01"
+  - id: fixture-news
+    kind: news
+    title: "Fixture market report"
+    outlet: "Fixture News"
+    url: "https://example.org/fixture/unclear-news"
+    accessed: "2026-12-01"

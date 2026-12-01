@@ -110,6 +110,15 @@ export function dataFiles(dir: string = dataDir()): string[] {
   return out.sort();
 }
 
+/**
+ * The published history of one pair, `rates/{CODE}.json` (Story 2.6: an Event page draws its centred
+ * chart only when the pair has Rates near the Event), or `null` when the file does not exist.
+ * Throws, naming the file, on invalid data.
+ */
+export function loadRatesFile(code: string, dir: string = dataDir()): RatesFile | null {
+  return (readDataFile(dir, `rates/${code}.json`) as RatesFile | undefined) ?? null;
+}
+
 /** The latest Rates, meta and holiday calendars for the build. Throws, naming the file, on invalid data. */
 export function loadSiteData(dir: string = dataDir()): SiteData {
   const latest = readDataFile(dir, "latest.json") as LatestFile | undefined;

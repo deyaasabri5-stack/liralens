@@ -13,8 +13,11 @@ const FIXTURE_PORT = 4323;
 // LL_BUILD_NOW pins the build's clock (Mon 30 Nov 2026 09:00 Istanbul) so the build-time Stale
 // banner state is fixed: every fixture pair is built fresh except AED/TRY (27 Oct), which is built
 // stale. tests/e2e/stale.spec.ts fixes the browser clock with page.clock.
+// LL_EVENTS_DIR (Story 2.6) points the Event collections at synthetic published Events, so the
+// fixture build has Event pages (tests/e2e/event-page.spec.ts); the real build has none yet.
 const FIXTURE_ENV = {
   LL_DATA_DIR: "tests/fixtures/site-data",
+  LL_EVENTS_DIR: "tests/fixtures/site-events/events",
   LL_OUT_DIR: "dist-fixtures",
   LL_BUILD_NOW: "2026-11-30T09:00:00+03:00",
 };
@@ -47,9 +50,10 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      // Builds (with the post-build checks) then previews the fixture build. The env sets
-      // astro.config.mjs's outDir and data dir; check-dist and check-budgets get the out dir explicitly.
-      command: `npx astro build && node scripts/check-dist.mjs ${FIXTURE_ENV.LL_OUT_DIR} && node scripts/check-budgets.ts ${FIXTURE_ENV.LL_OUT_DIR} && npx astro preview --port ${FIXTURE_PORT} --ignore-lock`,
+      // Checks the fixture Events (as `npm run build` checks the real ones), builds (with the post-build
+      // checks) then previews the fixture build. The env sets astro.config.mjs's outDir, the data dir
+      // and the Events dir; check-events, check-dist and check-budgets get their dirs explicitly.
+      command: `EVENTS_DIR=${FIXTURE_ENV.LL_EVENTS_DIR} node scripts/check-events.ts && npx astro build && node scripts/check-dist.mjs ${FIXTURE_ENV.LL_OUT_DIR} && node scripts/check-budgets.ts ${FIXTURE_ENV.LL_OUT_DIR} && npx astro preview --port ${FIXTURE_PORT} --ignore-lock`,
       url: `http://localhost:${FIXTURE_PORT}/tr/`,
       env: FIXTURE_ENV,
       // Always rebuild: a reused server could be serving a stale fixture build.

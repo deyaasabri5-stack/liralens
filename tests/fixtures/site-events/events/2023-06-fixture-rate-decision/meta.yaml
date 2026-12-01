@@ -1,0 +1,30 @@
+# Synthetic e2e fixture (Story 2.6); not a real Event. See ../README.md.
+type: tcmb-decision
+scope: lira-wide
+date: "2023-06-22"
+time: "14:00"
+rateDate: "2023-06-22"
+causeUnclear: false
+sources:
+  - id: fixture-official-a
+    kind: official
+    title: "Fixture official statement A"
+    outlet: "Fixture Central Bank"
+    url: "https://example.org/fixture/official-a"
+    accessed: "2026-12-01"
+  - id: fixture-data
+    kind: data
+    title: "Fixture data series"
+    url: "https://example.org/fixture/data"
+    accessed: "2026-12-01"
+  - id: fixture-news
+    kind: news
+    title: "Fixture news report"
+    outlet: "Fixture News"
+    url: "https://example.org/fixture/news"
+    accessed: "2026-12-01"
+  - id: fixture-official-b
+    kind: official
+    title: "Fixture official statement B"
+    url: "https://example.org/fixture/official-b"
+    accessed: "2026-12-01"

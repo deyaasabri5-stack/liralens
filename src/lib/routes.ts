@@ -40,6 +40,19 @@ export function currencyPath(lang: Locale, code: string): string {
   return `/${locale}/currency/${slug}/`;
 }
 
+/** A kebab-case Event id (the same rule as src/lib/content/event-schemas.ts KEBAB_ID). */
+const EVENT_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/**
+ * `/{lang}/events/{id}/`: the standalone Event Summary page (Story 2.6). `id` must be a kebab-case
+ * Event id; throws otherwise (and for a disabled locale).
+ */
+export function eventPath(lang: Locale, id: string): string {
+  const locale = assertEnabledLocale(lang);
+  if (!EVENT_ID.test(id)) throw new Error(`eventPath: ${JSON.stringify(id)} is not a kebab-case Event id`);
+  return `/${locale}/events/${id}/`;
+}
+
 /** `/{lang}/currency/`: every Currency page's address starts with this (for nav matching). */
 export function currencyPathPrefix(lang: Locale): string {
   return `/${assertEnabledLocale(lang)}/currency/`;

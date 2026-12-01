@@ -85,3 +85,15 @@ describe("chartTable", () => {
     expect(model.headers).toHaveLength(3);
   });
 });
+
+describe("chartTable, centred (Story 2.6)", () => {
+  it("the caption names the window around the centre", () => {
+    const model = chartTable([rec("2023-06-21", 40), rec("2023-06-22", 41)], "1Y", "USD/TRY", "en", "2023-06-22");
+    expect(model.caption).toBe("USD/TRY, 90 days either side of 22 Jun 2023: last rate of each week. Source: TCMB EVDS.");
+  });
+
+  it("a clamped window names its actual days", () => {
+    const model = chartTable([rec("2026-11-26", 40), rec("2026-11-27", 41)], "1Y", "USD/TRY", "en", { start: "2026-09-01", end: "2026-11-27" });
+    expect(model.caption).toBe("USD/TRY, between 1 Sept 2026 and 27 Nov 2026: last rate of each week. Source: TCMB EVDS.");
+  });
+});

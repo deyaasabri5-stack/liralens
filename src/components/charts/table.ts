@@ -10,7 +10,7 @@ import { t, type MessageKey } from "../../i18n/t";
 import { pctChange } from "../../lib/analytics/change";
 import type { SourceId } from "../../lib/data/schemas";
 import { sourceById } from "../../lib/sources";
-import { PERIOD_NAME } from "./summary";
+import { periodName, type CentredPeriod } from "./summary";
 import { dayNumber, type Range } from "./range";
 
 /** How the rows of a range are sampled. */
@@ -71,6 +71,7 @@ export function chartTable(
   range: Range,
   pair: string,
   lang: Locale,
+  center?: CentredPeriod,
 ): ChartTableModel {
   const rows = tableRows(records, range);
   if (rows.length === 0) throw new RangeError("chartTable: no records");
@@ -78,7 +79,7 @@ export function chartTable(
   const mixed = ids.length > 1;
   const caption = t(lang, "Chart.tableCaption", {
     pair,
-    period: t(lang, PERIOD_NAME[range]),
+    period: periodName(range, lang, center),
     granularity: t(lang, GRANULARITY_KEY[GRANULARITY[range]]),
     sources: formatList(
       ids.map((id) => sourceById(id).label),

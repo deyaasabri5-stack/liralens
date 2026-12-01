@@ -22,7 +22,16 @@ const fixedMeta = defineCollection({
 // Events (Story 2.4): src/content/events/{id}/meta.yaml + {lang}.md. Schemas and the id rule are in
 // src/lib/content/event-schemas.ts; the cross-file rules and the editorial lint run in
 // scripts/check-events.ts (npm run lint and npm run build). The gate is applied in src/lib/content/events.ts.
-const EVENTS_BASE = "./src/content/events";
+// LL_EVENTS_DIR (Story 2.6) points both collections at another directory: the e2e fixture build uses
+// the synthetic Events in tests/fixtures/site-events. Default (unset or empty): src/content/events.
+// It is refused unless LL_OUT_DIR names another output than dist/, so the synthetic (reviewed) fixture
+// Events can never be built into the deployable site.
+const EVENTS_DIR = process.env.LL_EVENTS_DIR;
+const OUT_DIR = (process.env.LL_OUT_DIR ?? "").replace(/^\.\//, "").replace(/\/+$/, "");
+if (EVENTS_DIR && (OUT_DIR === "" || OUT_DIR === "dist")) {
+  throw new Error("LL_EVENTS_DIR is set but LL_OUT_DIR is not (or is dist): fixture Events must never build into dist/");
+}
+const EVENTS_BASE = EVENTS_DIR || "./src/content/events";
 
 const events = defineCollection({
   loader: glob({ pattern: "*/*.md", base: EVENTS_BASE, generateId: eventTextId }),
