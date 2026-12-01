@@ -92,6 +92,6 @@ Copy this list for each Event and tick it before setting any flag to true.
 
 ## Unexplained on purpose
 
-Large Moves deliberately left without an Event, with the reason. Filled in Story 2.15.
+Large Moves deliberately left without an Event, with the reason. Filled after the EVDS backfill (Story 2.15 left it pending).
 
-_None yet._
+_Not yet decidable._ `data/rates` and `data/derived/large-moves.json` do not exist yet, so no unexplained Large Move can be identified. After the EVDS backfill, run `npm run markers:check`, then list here each unexplained pre-launch Large Move left without an Event on purpose, with its reason (FR-12).

@@ -1,0 +1,38 @@
+# Launch Event (Story 2.15). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+type: cpi-release
+scope: lira-wide
+date: "2024-06-03"
+rateDate: "2024-06-03"
+causeUnclear: false
+sources:
+  - id: tcmb-consumer-prices
+    kind: official
+    title: "Consumer Prices (CPI, TURKSTAT monthly and annual rates)"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Statistics/Inflation+Data/Consumer+Prices"
+    accessed: "2026-12-01"
+  - id: tcmb-tuketici-fiyatlari
+    kind: official
+    title: "Tüketici Fiyatları"
+    outlet: "Türkiye Cumhuriyet Merkez Bankası"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Enflasyon+Verileri/Tuketici+Fiyatlari"
+    accessed: "2026-12-01"
+  - id: reuters-kitco
+    kind: news
+    title: "Turkey inflation hits 75% in expected peak before relief"
+    outlet: "Reuters (via Kitco News)"
+    url: "https://www.kitco.com/news/off-the-wire/2024-06-03/turkey-inflation-hits-75-expected-peak-relief"
+    accessed: "2026-12-01"
+  - id: gulf-times-poll
+    kind: news
+    title: "Turkish inflation seen to peak at 74.8% in May, falling to 42.6% at end-2024"
+    outlet: "Gulf Times"
+    url: "https://gulf-times.com/article/683684/business/turkish-inflation-seen-to-peak-at-748-in-may-falling-to-426-at-end-2024"
+    accessed: "2026-12-01"
+  - id: daily-sabah
+    kind: news
+    title: "Türkiye's annual inflation jumps to nearly 75.5% in May"
+    outlet: "Daily Sabah"
+    url: "https://www.dailysabah.com/business/economy/turkiyes-annual-inflation-jumps-to-nearly-755-in-may"
+    accessed: "2026-12-01"
