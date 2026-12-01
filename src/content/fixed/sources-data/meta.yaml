@@ -1,0 +1,6 @@
+# Reviewed fixed text (Story 3.4): the prose of the Sources & Method "Data Sources" section
+# (#data-sources). Optional (required: false): while no language is publishable, the section shows only
+# the source Cards from src/lib/sources.ts. Each {lang}.md publishes only when factChecked and
+# languageReviewed are both true. It names the sources Lira Lens never uses, so scripts/lint.mjs exempts
+# these Markdown files (only) from its TCMB forbidden-source check.
+required: false

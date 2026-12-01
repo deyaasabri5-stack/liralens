@@ -18,6 +18,8 @@ import {
   brokenLinkErrors,
   canonicalOf,
   checkDist,
+  dataSourceValues,
+  defaultDataDir,
   disclaimerErrors,
   distFileFor,
   FOOTER_ORDER as DIST_FOOTER_ORDER,
@@ -31,9 +33,12 @@ import {
   pagePathFor,
   sitemapErrors,
   sitemapLocs,
+  sourcesPageErrors,
   titleErrors,
   titleOf,
+  unknownSourceErrors,
 } from "../../scripts/check-dist.mjs";
+import { SOURCE_IDS } from "../../src/lib/sources";
 
 const CLI = fileURLToPath(new URL("../../scripts/check-dist.mjs", import.meta.url));
 
@@ -130,6 +135,8 @@ describe("launchWarnings() (Story 3.1)", () => {
       'trust page "about" is not published for en (no en/about/ page)',
       'trust page "privacy" is not published for en (no en/privacy/ page)',
       'trust page "terms" is not published for en (no en/terms/ page)',
+      'trust page "sources" is not published for tr (no tr/sources/ page)',
+      'trust page "sources" is not published for en (no en/sources/ page)',
     ]);
   });
 
@@ -544,6 +551,131 @@ describe("checkDist() and the CLI", () => {
     rmSync(root, { recursive: true, force: true });
     const empty = fixture({ "a.txt": "x" });
     expect(spawnSync(process.execPath, [CLI, empty], { encoding: "utf8" }).status).toBe(1);
+  });
+});
+
+describe("Data Sources (Story 3.4)", () => {
+  let dir: string | undefined;
+  afterEach(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+    dir = undefined;
+  });
+
+  function tree(files: Record<string, string>): string {
+    dir = mkdtempSync(join(tmpdir(), "check-dist-sources-"));
+    for (const [path, body] of Object.entries(files)) {
+      mkdirSync(join(dir, path, ".."), { recursive: true });
+      writeFileSync(join(dir, path), body);
+    }
+    return dir;
+  }
+
+  const CARDS = (ids: readonly string[]) => ids.map((id) => `<article data-source-card="${id}"><h3>${id}</h3></article>`).join("");
+  // The footer of an `en` page while only Sources & Method is built.
+  const SOURCES_NAV = FOOTER_NAV.replace("<p>", `<ul><li><a href="/en/sources/" data-footer-link="sources">Sources</a></li></ul><p>`);
+  const SOURCES_PAGE = (ids: readonly string[], section = true) =>
+    page(`${SOURCES_NAV}${DISCLAIMER}`, `<h1>Sources</h1>${section ? `<section id="data-sources"><h2>Data Sources</h2>${CARDS(ids)}</section>` : CARDS(ids)}`);
+
+  it("collects every string `source` value in the data's JSON files, nested at any depth", () => {
+    const data = tree({
+      "rates/USD.json": JSON.stringify([{ source: "TCMB_EVDS" }, { source: "ECB" }]),
+      "calendar/tcmb.json": JSON.stringify([{ source: "TCMB_EVDS", year: 2026 }]),
+      "latest.json": JSON.stringify({ "USD/TRY": { latest: { source: "XYZ" }, previous: { source: 3 } } }),
+      "README.md": '"source": "NOPE"',
+      "broken.json": "{",
+    });
+    const { values, unreadable } = dataSourceValues(data);
+    expect(Object.fromEntries(values)).toEqual({
+      TCMB_EVDS: ["calendar/tcmb.json", "rates/USD.json"],
+      ECB: ["rates/USD.json"],
+      XYZ: ["latest.json"],
+    });
+    expect(unreadable).toEqual(["broken.json"]);
+    expect(dataSourceValues(join(data, "missing"))).toEqual({ values: new Map(), unreadable: [] });
+  });
+
+  it("names an unknown source and its files; registry ids pass", () => {
+    const found = new Map([["TCMB_EVDS", ["a.json"]], ["XYZ", ["latest.json", "rates/USD.json"]]]);
+    expect(unknownSourceErrors(found)).toEqual([
+      'unknown Data Source "XYZ" in latest.json, rates/USD.json: not in src/lib/sources.ts',
+    ]);
+    expect(unknownSourceErrors(new Map(SOURCE_IDS.map((id) => [id, ["x.json"]])))).toEqual([]);
+  });
+
+  it("needs #data-sources and a Card for every required source on the Sources & Method page", () => {
+    expect(sourcesPageErrors(SOURCES_PAGE(SOURCE_IDS), SOURCE_IDS)).toEqual([]);
+    expect(sourcesPageErrors(SOURCES_PAGE(["TCMB_EVDS"]), SOURCE_IDS)).toEqual([
+      'the Sources & Method page has no [data-source-card="ECB"] Card',
+    ]);
+    expect(sourcesPageErrors(SOURCES_PAGE(SOURCE_IDS, false), SOURCE_IDS)).toEqual([
+      "the Sources & Method page has no #data-sources section",
+    ]);
+  });
+
+  it("checkDist: fails on an unknown source in the data even with no Sources & Method page", () => {
+    const dist = tree({
+      "a.js": "",
+      "x.png": "",
+      "sitemap-index.xml": `<sitemapindex></sitemapindex>`,
+      "data/rates/USD.json": JSON.stringify([{ source: "XYZ" }]),
+    });
+    const failures = checkDist(dist, { dataDir: join(dist, "data") }).failures;
+    expect(failures).toEqual([
+      { file: "data", errors: ['unknown Data Source "XYZ" in rates/USD.json: not in src/lib/sources.ts'] },
+    ]);
+  });
+
+  it("checkDist: fails on a data JSON file it cannot read", () => {
+    const dist = tree({
+      "a.js": "",
+      "sitemap-index.xml": `<sitemapindex></sitemapindex>`,
+      "data/rates/USD.json": "{ not json",
+    });
+    expect(checkDist(dist, { dataDir: join(dist, "data") }).failures).toEqual([
+      { file: "data", errors: ["unreadable JSON in rates/USD.json: its Data Sources cannot be checked"] },
+    ]);
+  });
+
+  it("defaultDataDir(): LL_DATA_DIR (repo-relative), else the repository data/; checkDist reads it by default", () => {
+    const repo = fileURLToPath(new URL("../..", import.meta.url));
+    const saved = process.env.LL_DATA_DIR;
+    try {
+      delete process.env.LL_DATA_DIR;
+      expect(defaultDataDir()).toBe(join(repo, "data"));
+      process.env.LL_DATA_DIR = "";
+      expect(defaultDataDir()).toBe(join(repo, "data"));
+      process.env.LL_DATA_DIR = "tests/fixtures/site-data";
+      expect(defaultDataDir()).toBe(join(repo, "tests", "fixtures", "site-data"));
+      const dist = tree({
+        "a.js": "",
+        "sitemap-index.xml": `<sitemapindex></sitemapindex>`,
+        "data/latest.json": JSON.stringify({ x: { source: "XYZ" } }),
+      });
+      process.env.LL_DATA_DIR = join(dist, "data");
+      expect(checkDist(dist).failures).toEqual([
+        { file: "data", errors: ['unknown Data Source "XYZ" in latest.json: not in src/lib/sources.ts'] },
+      ]);
+    } finally {
+      if (saved === undefined) delete process.env.LL_DATA_DIR;
+      else process.env.LL_DATA_DIR = saved;
+    }
+  });
+
+  it("checkDist: fails when a built Sources & Method page misses a registry Card; passes with every Card", () => {
+    const data = { "data/calendar/target.json": JSON.stringify([{ source: "ECB" }]) };
+    const base = {
+      "a.js": "",
+      "x.png": "",
+      "sitemap-index.xml": `<sitemapindex></sitemapindex>`,
+      ...data,
+    };
+    const without = tree({ ...base, "en/sources/index.html": SOURCES_PAGE(["ECB"]).replace("<title>x</title>", "<title>S</title><meta name=\"robots\" content=\"noindex\">") });
+    expect(checkDist(without, { dataDir: join(without, "data"), enabled: ["en"] }).failures).toEqual([
+      { file: "en/sources/index.html", errors: ['the Sources & Method page has no [data-source-card="TCMB_EVDS"] Card'] },
+    ]);
+    rmSync(without, { recursive: true, force: true });
+    const all = tree({ ...base, "en/sources/index.html": SOURCES_PAGE(SOURCE_IDS).replace("<title>x</title>", "<title>S</title><meta name=\"robots\" content=\"noindex\">") });
+    expect(checkDist(all, { dataDir: join(all, "data"), enabled: ["en"] }).failures).toEqual([]);
   });
 });
 

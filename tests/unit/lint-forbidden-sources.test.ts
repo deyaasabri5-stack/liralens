@@ -79,6 +79,34 @@ describe("lint: forbidden data sources", () => {
   });
 });
 
+describe("lint: Sources & Method non-use statement exemption (Story 3.4)", () => {
+  const TODAY = "Never the TCMB " + "today" + ".xml file.\n";
+  const KURLAR = "Never www.tcmb.gov.tr" + "/" + "kurlar pages.\n";
+
+  it("lets src/content/fixed/sources-data/*.md name the TCMB file and pages it never uses", () => {
+    const res = runLint(fixture({ "src/content/fixed/sources-data/en.md": TODAY, "src/content/fixed/sources-data/tr.md": KURLAR }));
+    expect(res.status, res.stderr).toBe(0);
+  });
+
+  it("still forbids every other source in those files", () => {
+    const res = runLint(fixture({ "src/content/fixed/sources-data/en.md": "# x\nData from " + "N" + "BP\n" }));
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain("src/content/fixed/sources-data/en.md:2: forbidden data source reference (N" + "BP)");
+  });
+
+  it.each([
+    "src/content/fixed/sources-data/meta.yaml",
+    "src/content/fixed/sources-data/sub/en.md",
+    "src/content/fixed/sources-calculations/en.md",
+    "src/content/pages/sources/en.md",
+    "tests/fixtures/src/content/fixed/sources-data/en.md",
+  ])("does not apply to %s", (path) => {
+    const res = runLint(fixture({ [path]: TODAY }));
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain(`${path}:1: forbidden data source reference (TCMB ${"today"}.xml)`);
+  });
+});
+
 describe("lint: zod imports", () => {
   it("fails on a zod import under src/", () => {
     const res = runLint(fixture({ "src/lib/x.ts": ZOD_IMPORT_LINE }));

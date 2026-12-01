@@ -4,17 +4,31 @@
  * Only licensed sources belong here. Captions and the Sources & Method page read this file;
  * the `source` field of every Rate record must be one of these ids.
  * Adding an entry requires updating the allow-list test in tests/unit/sources.test.ts.
+ *
+ * `usedFor`, `attribution` and `license` are shown on the Sources & Method page (Story 3.4) in TR and
+ * EN; AR and RU show the EN text until Epic 7 (`localizedSourceText`). The TR texts are agent
+ * translations awaiting language review (docs/pre-launch-checklist.md). `usedFor` names only what the
+ * site shows today: the story that adds a new series (CPI, policy rate) extends it.
  */
+import type { ContentLang } from "./content/translation.ts";
+
+/** A text in the two languages the registry is written in. */
+export interface SourceText {
+  readonly tr: string;
+  readonly en: string;
+}
 
 export interface DataSource {
   /** Stable id stored in data files (`Rate.source`). */
   readonly id: string;
   /** Short label for captions, e.g. "TCMB EVDS · 27 Nov 2026". */
   readonly label: string;
+  /** What Lira Lens uses the source for, today. */
+  readonly usedFor: SourceText;
   /** Attribution text that must accompany any number from this source. */
-  readonly attribution: string;
-  /** The license condition we rely on, in one sentence. */
-  readonly license: string;
+  readonly attribution: SourceText;
+  /** The license condition we rely on, in one sentence (a summary of `termsUrl`). */
+  readonly license: SourceText;
   /** Official page describing the source. */
   readonly url: string;
   /** The source's own terms-of-use document that `license` summarises. */
@@ -27,10 +41,19 @@ export const SOURCES = [
   {
     id: "TCMB_EVDS",
     label: "TCMB EVDS",
-    attribution:
-      "Source: Central Bank of the Republic of Türkiye (TCMB), Electronic Data Delivery System (EVDS), indicative forex buying rates.",
-    license:
-      "Free EVDS API access with a personal key; data may be republished with the source cited as TCMB EVDS.",
+    usedFor: {
+      en: "The primary source of every Turkish lira Rate on Lira Lens.",
+      tr: "Lira Lens'teki her Türk lirası kurunun birincil kaynağı.",
+    },
+    attribution: {
+      en: "Source: Central Bank of the Republic of Türkiye (TCMB), Electronic Data Delivery System (EVDS), indicative forex buying rates.",
+      tr: "Kaynak: Türkiye Cumhuriyet Merkez Bankası (TCMB), Elektronik Veri Dağıtım Sistemi (EVDS), gösterge niteliğindeki döviz alış kurları.",
+    },
+    // EVDS terms of use §3 (docId=18).
+    license: {
+      en: "The data may be used and published with TCMB EVDS cited as the source, and no extra charge for the data may be passed on to users.",
+      tr: "Veriler, kaynak olarak TCMB EVDS gösterilerek kullanılabilir ve yayımlanabilir; veriler için kullanıcılara ek bir ücret yansıtılamaz.",
+    },
     url: "https://evds3.tcmb.gov.tr/",
     termsUrl: "https://evds3.tcmb.gov.tr/igmevdsms-dis/documents/showDocument?docId=18",
     termsCheckedOn: "2026-11-30",
@@ -38,9 +61,19 @@ export const SOURCES = [
   {
     id: "ECB",
     label: "ECB",
-    attribution: "Source: European Central Bank (ECB) euro foreign exchange reference rates.",
-    license:
-      "ECB statistics may be reused free of charge provided the source is acknowledged; reference rates are for information purposes only.",
+    usedFor: {
+      en: "A backup for days when TCMB EVDS has no Rate, and a cross-check of TCMB EVDS Rates.",
+      tr: "TCMB EVDS'de kur bulunmayan günler için yedek kaynak ve TCMB EVDS kurlarının çapraz kontrolü.",
+    },
+    attribution: {
+      en: "Source: European Central Bank (ECB) euro foreign exchange reference rates.",
+      tr: "Kaynak: Avrupa Merkez Bankası (ECB) euro referans döviz kurları.",
+    },
+    // ECB statistics usage policy.
+    license: {
+      en: "ECB statistics may be reused free of charge, for commercial or non-commercial purposes, provided the source is quoted and the data are not modified.",
+      tr: "ECB istatistikleri, kaynak belirtildiği ve veriler değiştirilmediği sürece ticari olsun ya da olmasın ücretsiz yeniden kullanılabilir.",
+    },
     url: "https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html",
     termsUrl: "https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html",
     termsCheckedOn: "2026-11-30",
@@ -57,4 +90,9 @@ export function sourceById(id: SourceId): (typeof SOURCES)[number] {
   const found = SOURCES.find((s) => s.id === id);
   if (!found) throw new Error(`Unknown data source: ${id}`);
   return found;
+}
+
+/** `text` in `lang`: TR for Turkish, else EN (AR and RU read EN until Epic 7). */
+export function localizedSourceText(text: SourceText, lang: ContentLang): string {
+  return lang === "tr" ? text.tr : text.en;
 }

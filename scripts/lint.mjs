@@ -5,7 +5,9 @@
 //   2. No direct `zod` dependency and no `zod` imports: Zod comes only via `astro/zod`.
 //   3. .nvmrc matches engines.node.
 //   4. No reference to unlicensed rate sources anywhere in the repository (NFR-C1, AD-4):
-//      TCMB's daily XML file or "kurlar" pages, NBP, Banca d'Italia or Frankfurter.
+//      TCMB's daily XML file or "kurlar" pages, NBP, Banca d'Italia or Frankfurter. One narrow exemption
+//      (Story 3.4): the Sources & Method prose src/content/fixed/sources-data/*.md must state that the
+//      TCMB file and pages are never used, so the two TCMB patterns (only) do not apply there.
 //   5. The finance core src/lib/analytics/** stays dependency-free (AD-7): it may import only
 //      src/lib/currencies.ts, its own files, and only types (`import type` / `export type`) from
 //      src/lib/data/schemas.ts; no fetch(, process. or import.meta.
@@ -69,8 +71,8 @@ const ZOD_IMPORT = /(?:from\s*|import\s*\(\s*|require\s*\(\s*|import\s+)["']zod(
 
 // 4. Forbidden sources. Patterns are case-insensitive; this file is the only place allowed to name them.
 const FORBIDDEN_SOURCES = [
-  { pattern: /today\.xml/i, name: "TCMB today.xml" },
-  { pattern: /tcmb\.gov\.tr\/kurlar/i, name: "tcmb.gov.tr/kurlar pages" },
+  { pattern: /today\.xml/i, name: "TCMB today.xml", tcmb: true },
+  { pattern: /tcmb\.gov\.tr\/kurlar/i, name: "tcmb.gov.tr/kurlar pages", tcmb: true },
   { pattern: /\bNBP\b|api\.nbp\.pl/i, name: "NBP" },
   { pattern: /banca\s*d['’]?\s*italia|bancaditalia/i, name: "Banca d'Italia" },
   { pattern: /frankfurter/i, name: "Frankfurter" },
@@ -84,10 +86,15 @@ const FORBIDDEN_SKIP_FILES = new Set(["package-lock.json", ".env"]);
 const TEXT_EXT = /\.((c|m)?[jt]sx?|astro|json|jsonc|md|mdx|ya?ml|html|css|txt|xml|toml|svg)$|^\.[^/]+$|^_headers$/;
 
 const zodCheck = (line) => (ZOD_IMPORT.test(line) ? 'import Zod from "astro/zod", not "zod"' : null);
-const forbiddenSourceCheck = (line) => {
-  const hit = FORBIDDEN_SOURCES.find((f) => f.pattern.test(line));
+const forbiddenSourceCheck = (line, patterns = FORBIDDEN_SOURCES) => {
+  const hit = patterns.find((f) => f.pattern.test(line));
   return hit ? `forbidden data source reference (${hit.name}); only TCMB EVDS and ECB are licensed` : null;
 };
+// The statement of non-use on the Sources & Method page (Story 3.4): only the Markdown files directly
+// in src/content/fixed/sources-data/, and only the TCMB patterns; every other source stays forbidden.
+const NON_USE_STATEMENT = /^src\/content\/fixed\/sources-data\/[^/]+\.md$/;
+const NON_TCMB_SOURCES = FORBIDDEN_SOURCES.filter((f) => !f.tcmb);
+const nonUseStatementCheck = (line) => forbiddenSourceCheck(line, NON_TCMB_SOURCES);
 
 // 5. Analytics import boundary. Whole-file checks, since an import statement may span several lines.
 //    Comments are blanked first (line numbers kept), so they neither hide nor fake an import.
@@ -384,7 +391,15 @@ function plotImportCheck(raw, full) {
 for (const dir of SOURCE_DIRS) walk(join(root, dir), notSelf, (f) => scanFile(f, [], [plotImportCheck]));
 
 const isText = (entry, full) => full !== self && TEXT_EXT.test(entry) && !FORBIDDEN_SKIP_FILES.has(entry);
-walk(root, isText, (f) => scanFile(f, [forbiddenSourceCheck]), FORBIDDEN_SKIP_DIRS);
+walk(
+  root,
+  isText,
+  (f) => {
+    const exempt = NON_USE_STATEMENT.test(relative(root, f).split(sep).join("/"));
+    scanFile(f, [exempt ? nonUseStatementCheck : forbiddenSourceCheck]);
+  },
+  FORBIDDEN_SKIP_DIRS,
+);
 
 if (errors.length > 0) {
   console.error(`lint: ${errors.length} problem(s)`);

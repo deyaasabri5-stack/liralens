@@ -590,6 +590,15 @@ body {
   margin-block: 0;
 }
 
+/* Story 3.4: the caption's source name links to Sources & Method #data-sources; a 44px target. */
+.rate-header__source-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+}
+
 /* A pill: up and down on their tints, flat neutral. Brand teal is never used for a direction. */
 .change-badge {
   display: inline-flex;
@@ -2448,10 +2457,65 @@ body {
   margin-block-start: var(--space-3);
 }
 
+/* A text link on its own line in a trust section (Terms → Sources & Method): a 44px target. */
+.trust-section__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+}
+
 /* Terms (Story 3.3): the Data Sources list, one external link per source. */
 .source-list {
   padding: 0;
   list-style: none;
+}
+
+/* Sources & Method (Story 3.4): one Card per Data Source, its facts as a description list. */
+.source-cards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.source-cards > li + li {
+  margin-block-start: var(--space-4);
+}
+
+.source-card {
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+}
+
+.source-card > * {
+  margin-block: 0;
+}
+
+.source-card > * + * {
+  margin-block-start: var(--space-3);
+}
+
+.source-card__title {
+  font-size: var(--type-title-2-size);
+  font-weight: var(--type-title-2-weight);
+  line-height: var(--type-title-2-line-height);
+}
+
+.source-card__row + .source-card__row {
+  margin-block-start: var(--space-3);
+}
+
+.source-card__row > dt {
+  color: var(--color-text-secondary);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+}
+
+.source-card__row > dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Privacy (Story 3.2): the processors list and its external policy links. */

@@ -162,7 +162,7 @@ describe("Terms page, Sources & Method published (Story 3.4 turns this on)", () 
     try {
       for (const lang of ["tr", "en"] as const) {
         const sources = section(await render(lang), "data-sources");
-        expect(sources).toMatch(new RegExp(`<a href="/${lang}/sources/#data-sources" data-sources-page-link>`));
+        expect(sources).toMatch(new RegExp(`<a class="trust-section__link" href="/${lang}/sources/#data-sources" data-sources-page-link>`));
       }
     } finally {
       state.sources = false;

@@ -1,0 +1,6 @@
+# Trust page (Story 3.4): Sources & Method. Each {lang}.md publishes only when factChecked and
+# languageReviewed are both true. This file holds only the short page intro: the Data Sources section
+# (#data-sources) is built by src/pages/[lang]/sources.astro from the reviewed fixed text
+# src/content/fixed/sources-data/ and the Cards from src/lib/sources.ts.
+requiresLegal: false
+legalReviewed: false

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Rate } from "../../src/lib/data/schemas";
-import { changeBadgeView, derivedCaption, inputLabel, rateCaption, rateValueText } from "../../src/lib/rate-view";
+import { changeBadgeView, derivedCaption, inputLabel, rateCaption, rateCaptionParts, rateValueText } from "../../src/lib/rate-view";
 
 const MINUS = "−";
 const rate = (over: Partial<Rate> & Pick<Rate, "date" | "value">): Rate => ({
@@ -76,6 +76,8 @@ describe("captions", () => {
     expect(rateValueText("tr", usdLatest)).toBe("34,7140");
     expect(rateCaption("en", usdLatest)).toBe("TCMB EVDS · 27 Nov 2026");
     expect(rateCaption("tr", { ...usdLatest, source: "ECB" })).toBe("ECB · 27 Kasım 2026");
+    // Story 3.4: the parts form, so RateHeader can link the source name.
+    expect(rateCaptionParts("en", usdLatest)).toEqual({ source: "TCMB EVDS", separator: " · ", date: "27 Nov 2026" });
   });
 
   it("direct non-peg Rate: no derived caption", () => {

@@ -60,9 +60,13 @@ test.describe("Home (fixture data)", () => {
     );
     expect(order).toEqual(["h1", "stale", "rate-header", "converter", "home-teasers"]);
 
-    const link = header(page).getByRole("link");
-    await expect(link).toHaveCount(1);
+    // Two links: the header itself, and the caption's source name (Story 3.4), outside it.
+    await expect(header(page).getByRole("link")).toHaveCount(2);
+    const link = header(page).locator("[data-rate-link]");
     await expect(link).toHaveAttribute("href", "/en/currency/usd/");
+    await expect(link.locator("a")).toHaveCount(0);
+    await expect(link.locator("[data-rate-caption]")).toHaveCount(0);
+    await expect(header(page).locator("[data-rate-source-link]")).toHaveAttribute("href", "/en/sources/#data-sources");
     await expect(header(page).locator(".rate-header__pair")).toHaveText("USD/TRY");
     await expect(header(page).locator("p.rate-header__pair")).toHaveCount(1);
     await expect(header(page).locator(".rate-header__value")).toHaveText("34.7140");
@@ -131,14 +135,15 @@ test.describe("Home (fixture data)", () => {
   test("TR: Turkish h1 and formats", async ({ page }) => {
     await openAt(page, MONDAY_MORNING, "/tr/");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Liranın bugünü");
-    await expect(header(page).getByRole("link")).toHaveAttribute("href", "/tr/currency/usd/");
+    await expect(header(page).locator("[data-rate-link]")).toHaveAttribute("href", "/tr/currency/usd/");
+    await expect(header(page).locator("[data-rate-source-link]")).toHaveAttribute("href", "/tr/sources/#data-sources");
     await expect(header(page).locator(".rate-header__value")).toHaveText("34,7140");
     await expect(header(page).locator("[data-rate-caption]")).toHaveText("TCMB EVDS · 27 Kasım 2026");
   });
 
   test("the Rate header link opens the USD page", async ({ page }) => {
     await openAt(page, MONDAY_MORNING, "/en/");
-    await header(page).getByRole("link").click();
+    await header(page).locator("[data-rate-link]").click();
     await page.waitForURL(fx("/en/currency/usd/"));
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("USD/TRY");
   });

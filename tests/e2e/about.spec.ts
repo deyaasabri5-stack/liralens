@@ -29,6 +29,7 @@ const CASES = [
     h1: "Hakkımızda",
     title: "Hakkımızda · Lira Lens",
     contact: "İletişim",
+    footerSources: "Kaynaklar ve yöntem",
     footerAbout: "Hakkımızda ve iletişim",
     contactLink: "Tüm iletişim bilgileri",
     lead: "yaşayan bağımsız bir geliştiricinin tek başına hazırladığı",
@@ -38,6 +39,7 @@ const CASES = [
     h1: "About Lira Lens",
     title: "About · Lira Lens",
     contact: "Contact",
+    footerSources: "Sources & Method",
     footerAbout: "About & contact",
     contactLink: "Full contact details",
     lead: "Lira Lens is built and run by one independent developer",
@@ -137,13 +139,15 @@ for (const c of CASES) {
       await page.goto(fx(`/${c.lang}/`));
       const footer = page.getByRole("contentinfo");
       const links = footer.locator("[data-footer-link]");
-      // About, then Privacy (Story 3.2) and Terms (Story 3.3), both published in the fixture build
-      // (TR native, EN fallback).
-      await expect(links).toHaveCount(3);
-      await expect(links.first()).toHaveText(c.footerAbout);
-      await expect(links.first()).toHaveAttribute("href", `/${c.lang}/about/`);
-      await expect(links.nth(1)).toHaveAttribute("href", `/${c.lang}/privacy/`);
-      await expect(links.nth(2)).toHaveAttribute("href", `/${c.lang}/terms/`);
+      // Sources & Method (Story 3.4) first, then About, Privacy (Story 3.2) and Terms (Story 3.3), all
+      // published in the fixture build.
+      await expect(links).toHaveCount(4);
+      await expect(links.first()).toHaveText(c.footerSources);
+      await expect(links.first()).toHaveAttribute("href", `/${c.lang}/sources/`);
+      await expect(links.nth(1)).toHaveText(c.footerAbout);
+      await expect(links.nth(1)).toHaveAttribute("href", `/${c.lang}/about/`);
+      await expect(links.nth(2)).toHaveAttribute("href", `/${c.lang}/privacy/`);
+      await expect(links.nth(3)).toHaveAttribute("href", `/${c.lang}/terms/`);
       await expect(footer.locator("[data-footer-email]")).toHaveAttribute("href", `mailto:${CONTACT.email}`);
       const contactLink = footer.getByRole("link", { name: c.contactLink });
       await expect(contactLink).toHaveAttribute("href", `/${c.lang}/about/#contact`);
@@ -157,7 +161,7 @@ for (const c of CASES) {
       await page.goto(fx(`/${c.lang}/`));
       const footerLinks = page.locator("[data-footer-links] a");
       const count = await footerLinks.count();
-      expect(count).toBe(5); // About, Privacy, Terms, the mailto, the #contact link
+      expect(count).toBe(6); // Sources & Method, About, Privacy, Terms, the mailto, the #contact link
       for (let i = 0; i < count; i++) {
         const link = footerLinks.nth(i);
         await link.scrollIntoViewIfNeeded();

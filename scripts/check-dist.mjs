@@ -21,6 +21,10 @@
 //     a[data-footer-link] hrefs are, in FOOTER_ORDER, exactly the trust pages built for the page's
 //     <html lang> (`{lang}/{page}/index.html`), one mailto: [data-footer-email] link, and the
 //     #contact link [data-footer-contact-link] exactly when About is built for that language.
+//   - Data Sources (Story 3.4): every `source` value in the data directory's JSON files ($LL_DATA_DIR,
+//     else data/: rates, calendar, …) is a src/lib/sources.ts id; and each built Sources & Method page
+//     ({lang}/sources/index.html) has the #data-sources section and a [data-source-card] for every
+//     registry id and every `source` value found in the data.
 // Warnings (printed, never failing; `npm run check:launch` fails on them): contact placeholders in
 // site.config.ts, and a trust page with no built page for an enabled locale.
 // Later stories add more built-page checks here.
@@ -33,6 +37,7 @@ import { gzipSync } from "node:zlib";
 import { siteConfig } from "../site.config.ts";
 import { contactPlaceholderFields, siteContact } from "../src/lib/contact.ts";
 import { TRUST_PAGE_IDS } from "../src/lib/content/page-items.ts";
+import { SOURCE_IDS } from "../src/lib/sources.ts";
 
 const VOID = new Set([
   "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
@@ -194,6 +199,77 @@ export function launchWarnings(exists, { enabled = siteConfig.locales.enabled, c
     }
   }
   return warnings;
+}
+
+/**
+ * Every string `source` value in the JSON files under `dataDir` (recursive), each with the
+ * data-dir-relative files it appears in, and the files that are not readable JSON (their sources
+ * cannot be checked, so they are an error). A missing directory has neither.
+ * @param {string} dataDir
+ * @returns {{ values: Map<string, string[]>, unreadable: string[] }}
+ */
+export function dataSourceValues(dataDir) {
+  /** @type {Map<string, string[]>} */
+  const found = new Map();
+  /** @type {string[]} */
+  const unreadable = [];
+  if (!existsSync(dataDir)) return { values: found, unreadable };
+  /** @param {unknown} value @param {string} file */
+  const visit = (value, file) => {
+    if (Array.isArray(value)) {
+      for (const v of value) visit(v, file);
+    } else if (value !== null && typeof value === "object") {
+      for (const [key, v] of Object.entries(value)) {
+        if (key === "source" && typeof v === "string") {
+          const files = found.get(v) ?? [];
+          if (!files.includes(file)) found.set(v, [...files, file]);
+        } else {
+          visit(v, file);
+        }
+      }
+    }
+  };
+  for (const file of filesWith(dataDir, ".json")) {
+    let json;
+    try {
+      json = JSON.parse(readFileSync(join(dataDir, ...file.split("/")), "utf8"));
+    } catch {
+      unreadable.push(file);
+      continue;
+    }
+    visit(json, file);
+  }
+  return { values: found, unreadable };
+}
+
+/**
+ * The `source` values in the data that are not registry ids, one message per value naming its files.
+ * @param {Map<string, string[]>} found from dataSourceValues()
+ * @param {readonly string[]} [ids] the registry ids (src/lib/sources.ts)
+ * @returns {string[]}
+ */
+export function unknownSourceErrors(found, ids = SOURCE_IDS) {
+  return [...found]
+    .filter(([value]) => !ids.includes(value))
+    .map(([value, files]) => `unknown Data Source ${JSON.stringify(value)} in ${files.join(", ")}: not in src/lib/sources.ts`);
+}
+
+/**
+ * The problems of one built Sources & Method page: no #data-sources section, or no
+ * [data-source-card] for one of `required` (the registry ids plus the data's `source` values).
+ * @param {string} html
+ * @param {Iterable<string>} required
+ * @returns {string[]}
+ */
+export function sourcesPageErrors(html, required) {
+  const all = [...descendants(parseHtml(html))];
+  const errors = [];
+  if (!all.some((n) => n.attrs.id === "data-sources")) errors.push("the Sources & Method page has no #data-sources section");
+  const cards = new Set(all.filter((n) => Object.hasOwn(n.attrs, "data-source-card")).map((n) => n.attrs["data-source-card"]));
+  for (const id of new Set(required)) {
+    if (!cards.has(id)) errors.push(`the Sources & Method page has no [data-source-card="${id}"] Card`);
+  }
+  return errors;
 }
 
 /** Decodes the few HTML entities Astro writes inside attribute values and titles. */
@@ -523,13 +599,21 @@ function filesWith(dir, ext) {
     .sort();
 }
 
+/** The data directory the build read: `LL_DATA_DIR` (relative to the repository root), else data/. */
+export function defaultDataDir() {
+  return resolve(fileURLToPath(new URL("..", import.meta.url)), process.env.LL_DATA_DIR || "data");
+}
+
 /**
  * Checks every built page under `distDir`.
  * @param {string} distDir
- * @param {{ origin?: string, enabled?: readonly string[] }} [options]
+ * @param {{ origin?: string, enabled?: readonly string[], dataDir?: string }} [options]
  * @returns {{ files: number, failures: { file: string, errors: string[] }[] }}
  */
-export function checkDist(distDir, { origin = siteConfig.url, enabled = siteConfig.locales.enabled } = {}) {
+export function checkDist(
+  distDir,
+  { origin = siteConfig.url, enabled = siteConfig.locales.enabled, dataDir = defaultDataDir() } = {},
+) {
   const files = filesWith(distDir, ".html");
   const pages = files.map((file) => ({ file, html: readFileSync(join(distDir, file), "utf8") }));
   /** @type {Map<string, string[]>} */
@@ -558,6 +642,16 @@ export function checkDist(distDir, { origin = siteConfig.url, enabled = siteConf
     if (isMisplacedNotFound(file)) add(file, ["a not-found page must be built as {lang}/404.html"]);
   }
   for (const [file, list] of titleErrors(pages, origin)) add(file, list);
+
+  const { values: dataSources, unreadable } = dataSourceValues(dataDir);
+  for (const file of unreadable) add("data", [`unreadable JSON in ${file}: its Data Sources cannot be checked`]);
+  for (const error of unknownSourceErrors(dataSources)) add("data", [error]);
+  const requiredCards = [...SOURCE_IDS, ...dataSources.keys()];
+  for (const lang of enabled) {
+    const file = `${lang}/sources/index.html`;
+    const page = pages.find((p) => p.file === file);
+    if (page) add(file, sourcesPageErrors(page.html, requiredCards));
+  }
 
   const sitemaps = filesWith(distDir, ".xml").filter((f) => /^sitemap-(?!index)[^/]*\.xml$/.test(f));
   if (!exists("sitemap-index.xml")) {
@@ -610,5 +704,5 @@ if (isMain) {
     for (const { file, errors } of failures) for (const error of errors) console.error(`  ${file}: ${error}`);
     process.exit(1);
   }
-  console.log(`check-dist: all ${files} built pages pass (Disclaimer, footer, links, one h1, unique titles, sitemap, JS and inline-data budgets)`);
+  console.log(`check-dist: all ${files} built pages pass (Disclaimer, footer, links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources)`);
 }

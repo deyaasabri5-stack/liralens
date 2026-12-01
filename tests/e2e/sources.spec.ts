@@ -1,0 +1,175 @@
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { SOURCES } from "../../src/lib/sources";
+
+// Story 3.4: the Sources & Method page with its Data Sources section, its footer link and the Rate
+// caption links to it. The page is built only in the fixture build (tests/fixtures/site-pages/sources:
+// TR and EN published natively). The Data Sources prose (src/content/fixed/sources-data) is not
+// reviewed yet, so the section shows the Cards only. In the real build the drafts are unpublished.
+
+/** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */
+const FIXTURE_ORIGIN = "http://localhost:4323";
+const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
+/** The public origin the build writes into canonical and hreflang links (site.config.ts). */
+const SITE = "https://lira-lens.workers.dev";
+
+const CASES = [
+  {
+    lang: "tr",
+    h1: "Kaynaklar ve Yöntem",
+    title: "Kaynaklar ve Yöntem · Lira Lens",
+    h2: "Veri Kaynakları",
+    lead: "rakamların nereden geldiğini ve her kaynağın nasıl kullanıldığını listeler",
+    footer: ["Kaynaklar ve yöntem", "Hakkımızda ve iletişim", "Gizlilik", "Kullanım koşulları"],
+    terms: (label: string) => `${label} kullanım koşulları`,
+    newTab: "yeni sekmede açılır",
+  },
+  {
+    lang: "en",
+    h1: "Sources & Method",
+    title: "Sources & Method · Lira Lens",
+    h2: "Data Sources",
+    lead: "This page lists where the numbers on Lira Lens come from",
+    footer: ["Sources & Method", "About & contact", "Privacy", "Terms of use"],
+    terms: (label: string) => `Terms of use of ${label}`,
+    newTab: "opens in a new tab",
+  },
+] as const;
+
+async function expectNoAxeViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodes)`)).toEqual([]);
+}
+
+async function noSidewaysScroll(page: Page): Promise<void> {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+}
+
+for (const c of CASES) {
+  test.describe(`/${c.lang}/sources/ (fixture build)`, () => {
+    const path = `/${c.lang}/sources/`;
+
+    test("has one h1, its title, landmarks and the intro; canonical and hreflang for TR and EN", async ({ page }) => {
+      await page.goto(fx(path));
+      await expect(page.locator("h1")).toHaveCount(1);
+      await expect(page.locator("h1")).toHaveText(c.h1);
+      await expect(page).toHaveTitle(c.title);
+      await expect(page.locator("html")).toHaveAttribute("lang", c.lang);
+      await expect(page.getByRole("main")).toHaveCount(1);
+      await expect(page.getByRole("contentinfo")).toHaveCount(1);
+      await expect(page.locator("[data-sources-page] .content-page__body")).toContainText(c.lead);
+      await expect(page.locator("[data-translation-notice]")).toHaveCount(0);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${SITE}${path}`);
+      const hreflang = await page
+        .locator('link[rel="alternate"][hreflang]')
+        .evaluateAll((els) => els.map((el) => `${el.getAttribute("hreflang")} ${el.getAttribute("href")}`));
+      expect(hreflang).toEqual([`tr ${SITE}/tr/sources/`, `en ${SITE}/en/sources/`, `x-default ${SITE}/`]);
+    });
+
+    test("headings: h1, then the only h2 #data-sources, then one h3 per Data Source", async ({ page }) => {
+      await page.goto(fx(path));
+      const headings = await page
+        .locator("main :is(h1, h2, h3, h4)")
+        .evaluateAll((els) => els.map((el) => `${el.tagName.toLowerCase()} ${el.textContent?.trim()}`));
+      expect(headings).toEqual([`h1 ${c.h1}`, `h2 ${c.h2}`, ...SOURCES.map((s) => `h3 ${s.label}`)]);
+      await expect(page.locator("main h2")).toHaveCount(1);
+      await expect(page.locator("section#data-sources > h2")).toHaveText(c.h2);
+      // The prose is not reviewed yet: Cards only, no empty block.
+      await expect(page.locator("[data-sources-prose]")).toHaveCount(0);
+    });
+
+    test("one Card per Data Source with its facts and an external terms link (icon, hidden text, 44px)", async ({ page }) => {
+      await page.goto(fx(path));
+      const cards = page.locator("section#data-sources [data-source-card]");
+      await expect(cards).toHaveCount(SOURCES.length);
+      for (const [i, s] of SOURCES.entries()) {
+        const card = cards.nth(i);
+        await expect(card).toHaveAttribute("data-source-card", s.id);
+        await expect(card.locator("dd")).toHaveCount(4);
+        await expect(card.locator("dd").nth(0)).toHaveText(s.usedFor[c.lang]);
+        await expect(card.locator("dd").nth(1)).toHaveText(s.attribution[c.lang]);
+        await expect(card.locator("dd").nth(2)).toHaveText(s.license[c.lang]);
+        await expect(card.locator("dd time")).toHaveAttribute("datetime", s.termsCheckedOn);
+        const link = card.locator("a[data-source-terms-link]");
+        await expect(link).toHaveAttribute("href", s.termsUrl);
+        await expect(link).toHaveAttribute("target", "_blank");
+        await expect(link).toHaveAttribute("rel", "noopener noreferrer");
+        await expect(link).toContainText(c.terms(s.label));
+        await expect(link.locator("svg.icon--external")).toHaveCount(1);
+        await expect(link.locator(".visually-hidden")).toHaveText(` (${c.newTab})`);
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
+    });
+
+    test("the footer starts with Sources & Method (44px), and the Disclaimer stays last", async ({ page }) => {
+      await page.goto(fx(path));
+      const links = page.getByRole("contentinfo").locator("[data-footer-link]");
+      await expect(links).toHaveText([...c.footer]);
+      await expect(links.first()).toHaveAttribute("href", path);
+      const box = (await links.first().boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      const last = await page.evaluate(() => {
+        const footer = document.querySelector("body > footer")!;
+        return footer.lastElementChild === document.querySelector("[data-disclaimer]");
+      });
+      expect(last).toBe(true);
+    });
+
+    for (const scheme of ["light", "dark"] as const) {
+      for (const width of [320, 1280]) {
+        test(`has no WCAG 2.1 A/AA violations at ${width}px in ${scheme} mode`, async ({ page }) => {
+          await page.setViewportSize({ width, height: width === 320 ? 640 : 800 });
+          await page.emulateMedia({ colorScheme: scheme });
+          await page.goto(fx(path));
+          await expectNoAxeViolations(page);
+        });
+      }
+    }
+
+    test("no sideways scroll at 320px, 400% zoom and 200% text", async ({ page }) => {
+      for (const height of [640, 256]) {
+        await page.setViewportSize({ width: 320, height });
+        await page.goto(fx(path));
+        await noSidewaysScroll(page);
+      }
+      await page.setViewportSize({ width: 320, height: 640 });
+      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await noSidewaysScroll(page);
+    });
+  });
+
+  test(`/${c.lang}/currency/usd/: the caption's source name reaches #data-sources (fixture build)`, async ({ page }) => {
+    await page.goto(fx(`/${c.lang}/currency/usd/`));
+    const link = page.locator("[data-rate-header] [data-rate-source-link]");
+    await expect(link).toHaveText("TCMB EVDS");
+    await expect(link).toHaveAttribute("href", `/${c.lang}/sources/#data-sources`);
+    const box = (await link.boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    await link.click();
+    await expect(page).toHaveURL(fx(`/${c.lang}/sources/#data-sources`));
+    await expect(page.locator("section#data-sources")).toBeInViewport();
+  });
+}
+
+test("the sitemap lists /tr/sources/ and /en/sources/ (fixture build)", async ({ request }) => {
+  const sitemap = await (await request.get(fx("/sitemap-0.xml"))).text();
+  for (const lang of ["tr", "en"]) expect(sitemap).toContain(`<loc>${SITE}/${lang}/sources/</loc>`);
+});
+
+test("real build: Home links Sources & Method exactly when its page is built, never a dead link", async ({ page, request }) => {
+  // Data-driven: today the drafts are unpublished (no page, no link); once reviewed, the links appear.
+  for (const lang of ["tr", "en"]) {
+    const built = (await request.get(`/${lang}/sources/`)).status() === 200;
+    await page.goto(`/${lang}/`);
+    const links = await page.locator(`a[href^="/${lang}/sources/"]`).count();
+    if (built) expect(links).toBeGreaterThan(0);
+    else expect(links).toBe(0);
+    await expect(page.getByRole("contentinfo").locator('[data-footer-link="sources"]')).toHaveCount(built ? 1 : 0);
+  }
+});

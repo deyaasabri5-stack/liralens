@@ -112,6 +112,6 @@ describe("processors registry (D5)", () => {
 describe("footer with Privacy", () => {
   it("puts Privacy right after About & contact", () => {
     expect(FOOTER_ORDER.indexOf("privacy")).toBe(FOOTER_ORDER.indexOf("about") + 1);
-    expect(footerLinks("tr", () => true).map((l) => l.id)).toEqual(["about", "privacy", "terms"]);
+    expect(footerLinks("tr", () => true).map((l) => l.id)).toEqual(["sources", "about", "privacy", "terms"]);
   });
 });

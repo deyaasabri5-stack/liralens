@@ -99,6 +99,25 @@ describe("launchErrors()", () => {
     }
   });
 
+  it("the real Sources & Method drafts are unpublished, so check:launch names sources coverage (Story 3.4)", () => {
+    const errors = launchErrors();
+    for (const lang of ["tr", "en"]) {
+      expect(errors).toContainEqual(expect.stringContaining(`trust page "sources" has no published text for "${lang}"`));
+    }
+  });
+
+  it("fails naming sources when the Sources & Method texts are unpublished (Story 3.4)", () => {
+    dir = mkdtempSync(join(tmpdir(), "check-launch-"));
+    cpSync(PUBLISHED, dir, { recursive: true });
+    for (const lang of ["tr", "en"]) {
+      writeFileSync(join(dir, "sources", `${lang}.md`), "---\nfactChecked: true\nlanguageReviewed: false\n---\n\nx\n");
+    }
+    expect(launchErrors({ contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
+      expect.stringContaining('trust page "sources" has no published text for "tr"'),
+      expect.stringContaining('trust page "sources" has no published text for "en"'),
+    ]);
+  });
+
   it("fails naming terms when the Terms texts are unpublished (Story 3.3)", () => {
     dir = mkdtempSync(join(tmpdir(), "check-launch-"));
     cpSync(PUBLISHED, dir, { recursive: true });

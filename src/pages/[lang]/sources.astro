@@ -1,0 +1,129 @@
+---
+// Sources & Method (Story 3.4, FR-28, FR-29, NFR-C1): the reviewed page intro from
+// src/content/pages/sources/{lang}.md, then the #data-sources section: its reviewed prose (the fixed
+// text src/content/fixed/sources-data/, optional, resolved through the fallback on its own and shown
+// with the Translation notice and its `lang` when it falls back; absent while nothing is publishable)
+// and one Card per src/lib/sources.ts SOURCES entry. Card facts (use, attribution, license, terms link
+// and the date the terms were checked) come only from the registry, never retyped, and are always in
+// the page language. Later stories add #calculations, #editorial-rules and #corrections; nothing
+// unbuilt is mentioned. Built for a language only when the page resolves for it through the review
+// gate and the fallback (en↔tr), like About. The title is "Sources & Method · Lira Lens".
+import type { GetStaticPaths } from "astro";
+import Base from "../../layouts/Base.astro";
+import FixedText from "../../components/FixedText.astro";
+import Icon from "../../components/Icon.astro";
+import TranslationNotice from "../../components/TranslationNotice.astro";
+import { formatRateDate } from "../../i18n/format";
+import { dirOf, enabledLocales, isEnabledLocale } from "../../i18n/locales";
+import { t } from "../../i18n/t";
+import { getFixedText, type ResolvedFixedText } from "../../lib/content/fixed";
+import { getPage, pageNatives, type ResolvedPage } from "../../lib/content/pages";
+import { sourcesPath } from "../../lib/routes";
+import { SOURCES, localizedSourceText } from "../../lib/sources";
+import type { Locale } from "../../../site.config";
+
+export const getStaticPaths = (async () => {
+  // The coverage warning is printed by about.astro for every trust page.
+  const natives = await pageNatives("sources");
+  const paths = await Promise.all(
+    enabledLocales().map(async ({ code: lang }) => {
+      const page = await getPage("sources", lang);
+      if (page === null) return [];
+      const prose = await getFixedText("sources-data", lang);
+      return [{ params: { lang }, props: { lang, page, natives, prose } }];
+    }),
+  );
+  return paths.flat();
+}) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+  page: ResolvedPage;
+  natives: readonly Locale[];
+  /** The Data Sources prose, or `null` while no language of it is publishable. */
+  prose: ResolvedFixedText | null;
+}
+
+const { lang, page, natives, prose } = Astro.props;
+const shownLang = page.fallback && isEnabledLocale(page.shownLang) ? page.shownLang : undefined;
+if (page.fallback && shownLang === undefined) {
+  throw new Error(`Sources: /${lang}/ falls back to ${page.shownLang}, which is not an enabled language`);
+}
+// Registry texts exist in TR and EN; any other language shows EN, marked as such.
+const cardTextLang = lang === "tr" || lang === "en" ? undefined : "en";
+const cards = SOURCES.map((s) => ({
+  id: s.id,
+  headingId: `source-${s.id.toLowerCase().replaceAll("_", "-")}`,
+  label: s.label,
+  rows: [
+    { key: "usedFor", label: t(lang, "Sources.usedFor"), value: localizedSourceText(s.usedFor, lang) },
+    { key: "attribution", label: t(lang, "Sources.attribution"), value: localizedSourceText(s.attribution, lang) },
+    { key: "license", label: t(lang, "Sources.license"), value: localizedSourceText(s.license, lang) },
+  ],
+  termsCheckedOn: s.termsCheckedOn,
+  termsUrl: s.termsUrl,
+}));
+---
+
+<Base
+  lang={lang}
+  pageTitle={t(lang, "Sources.pageTitle")}
+  description={t(lang, "Seo.sourcesDescription")}
+  natives={natives}
+  shownLang={shownLang}
+>
+  {shownLang !== undefined && <TranslationNotice lang={lang} shownLang={shownLang} pagePath={sourcesPath(lang)} />}
+  <article class="content-page" data-sources-page>
+    <h1>{t(lang, "Sources.title")}</h1>
+    <div
+      class="content-page__body"
+      lang={shownLang}
+      dir={shownLang === undefined ? undefined : dirOf(shownLang)}
+      set:html={page.entry.html}
+    />
+    <section id="data-sources" class="trust-section" aria-labelledby="data-sources-heading" data-sources-section>
+      <h2 id="data-sources-heading">{t(lang, "Sources.dataSources")}</h2>
+      {
+        prose !== null && (
+          <div class="sources-prose" data-sources-prose>
+            <FixedText lang={lang} pagePath={sourcesPath(lang)} text={prose} />
+          </div>
+        )
+      }
+      <ul class="source-cards" role="list">
+        {
+          cards.map((card) => (
+            <li>
+              <article class="source-card" aria-labelledby={card.headingId} data-source-card={card.id}>
+                <h3 id={card.headingId} class="source-card__title">
+                  {card.label}
+                </h3>
+                <dl class="source-card__facts">
+                  {card.rows.map((row) => (
+                    <div class="source-card__row" data-source-fact={row.key}>
+                      <dt>{row.label}</dt>
+                      <dd lang={cardTextLang} dir={cardTextLang === undefined ? undefined : dirOf(cardTextLang)}>{row.value}</dd>
+                    </div>
+                  ))}
+                  <div class="source-card__row" data-source-fact="termsCheckedOn">
+                    <dt>{t(lang, "Sources.termsCheckedOn")}</dt>
+                    <dd>
+                      <time datetime={card.termsCheckedOn}>{formatRateDate(card.termsCheckedOn, lang)}</time>
+                    </dd>
+                  </div>
+                </dl>
+                <p class="source-card__terms">
+                  <a class="external-link" href={card.termsUrl} target="_blank" rel="noopener noreferrer" data-source-terms-link>
+                    <span>{t(lang, "Sources.termsLink", { label: card.label })}</span>
+                    <Icon name="external" class="external-link__icon" />
+                    <span class="visually-hidden"> ({t(lang, "Sources.opensNewTab")})</span>
+                  </a>
+                </p>
+              </article>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+  </article>
+</Base>

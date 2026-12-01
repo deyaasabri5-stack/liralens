@@ -178,5 +178,16 @@
   "Terms.sourcesIntro": "Every number on Lira Lens names the Data Source it comes from.",
   "Terms.sourcesLink": "How each source is used is explained on the Sources & Method page.",
   "Terms.opensNewTab": "opens in a new tab",
-  "Seo.termsDescription": "The terms for using Lira Lens: general information only, no warranty, data credited to its sources, and the law of Türkiye."
+  "Seo.termsDescription": "The terms for using Lira Lens: general information only, no warranty, data credited to its sources, and the law of Türkiye.",
+  "Footer.sources": "Sources & Method",
+  "Sources.pageTitle": "Sources & Method",
+  "Sources.title": "Sources & Method",
+  "Sources.dataSources": "Data Sources",
+  "Sources.usedFor": "Used for",
+  "Sources.attribution": "Attribution",
+  "Sources.license": "License",
+  "Sources.termsCheckedOn": "Terms checked on",
+  "Sources.termsLink": "Terms of use of {label}",
+  "Sources.opensNewTab": "opens in a new tab",
+  "Seo.sourcesDescription": "Where the numbers on Lira Lens come from: each Data Source, what it is used for, how it is credited and its license."
 }

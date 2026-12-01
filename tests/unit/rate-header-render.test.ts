@@ -3,10 +3,22 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { Rate } from "../../src/lib/data/schemas";
 
 // Render tests for RateHeader.astro and ChangeBadge.astro (Story 1.13), with astro:content mocked.
+// `state.sources` publishes the Sources & Method page (Story 3.4): the caption's source name links to it.
+
+const state = { sources: false };
+const SOURCES_PAGE = { id: "sources/tr", data: { factChecked: true, languageReviewed: true }, body: "tr", rendered: { html: "<p>x</p>" } };
 
 vi.mock("astro:content", () => ({
   getCollection: async (name: string) =>
-    name === "fixed"
+    name === "pages"
+      ? state.sources
+        ? [SOURCES_PAGE]
+        : []
+      : name === "pageMeta"
+        ? state.sources
+          ? [{ id: "sources", data: { requiresLegal: false, legalReviewed: false } }]
+          : []
+        : name === "fixed"
       ? ["tr", "en"].map((lang) => ({
           id: `derived-peg/${lang}`,
           data: { factChecked: true, languageReviewed: true },
@@ -138,5 +150,68 @@ describe("RateHeader.astro", () => {
       r({ pair: "JOD/TRY", date, value, method: "derived", inputs: ["TCMB_EVDS:USD/TRY", "peg:JOD"] });
     const html = await render("en", jod("2026-11-27", 48.96), null, undefined, "/en/currency/jod/");
     expect(html).toMatch(/<\/a>\s*<div class="rate-header__derived" data-derived="peg"/);
+  });
+});
+
+describe("RateHeader.astro, caption source link (Story 3.4)", () => {
+  const usd = r({ pair: "USD/TRY", date: "2026-11-27", value: 34.714 });
+  const usdPrev = r({ pair: "USD/TRY", date: "2026-11-26", value: 34 });
+
+  async function withSources(fn: () => Promise<void>): Promise<void> {
+    state.sources = true;
+    try {
+      await fn();
+    } finally {
+      state.sources = false;
+    }
+  }
+
+  it("while Sources & Method is unpublished, the source name is plain text", async () => {
+    for (const href of [undefined, "/en/currency/usd/"]) {
+      const html = await render("en", usd, usdPrev, "h1", href);
+      expect(html).not.toContain("data-rate-source-link");
+      expect(html).not.toContain("/sources/");
+    }
+  });
+
+  it("while it is published, the source name links to /{lang}/sources/#data-sources (Currency pages)", async () => {
+    await withSources(async () => {
+      for (const [lang, caption] of [["en", "TCMB EVDS · 27 Nov 2026"], ["tr", "TCMB EVDS · 27 Kasım 2026"]] as const) {
+        const html = await render(lang, usd, usdPrev, "h1");
+        expect(html).toMatch(
+          new RegExp(`<p class="rate-header__caption" data-rate-caption>\\s*<a class="rate-header__source-link" href="/${lang}/sources/#data-sources" data-rate-source-link>TCMB EVDS</a> · `),
+        );
+        expect(text(html)).toContain(caption);
+      }
+      const ecb = await render("en", r({ pair: "GBP/TRY", date: "2026-11-27", value: 44, source: "ECB" }), null, "h1");
+      expect(ecb).toMatch(/href="\/en\/sources\/#data-sources" data-rate-source-link>ECB<\/a>/);
+    });
+  });
+
+  it("with href (Home): the linked caption follows the header link, so links never nest", async () => {
+    await withSources(async () => {
+      const html = await render("en", usd, usdPrev, "h1", "/en/currency/usd/");
+      expect(html.match(/<a\b/g)).toHaveLength(2);
+      const header = /<a class="rate-header__link"[^>]*>([\s\S]*?)<\/a>/.exec(html)![1]!;
+      expect(header).not.toContain("data-rate-caption");
+      expect(header).not.toContain("<a ");
+      expect(html).toMatch(/<\/a>\s*<p class="rate-header__caption" data-rate-caption>\s*<a class="rate-header__source-link" href="\/en\/sources\/#data-sources"/);
+      expect(html.match(/data-rate-caption/g)).toHaveLength(1);
+    });
+  });
+
+  it("with href, a calculated note follows the outside caption, in the same order as without href", async () => {
+    await withSources(async () => {
+      const gbp = r({ pair: "GBP/TRY", date: "2026-11-27", value: 43, source: "ECB", method: "derived", inputs: ["ECB:EUR/GBP", "ECB:EUR/TRY"] });
+      for (const href of [undefined, "/en/currency/gbp/"]) {
+        const html = await render("en", gbp, null, undefined, href);
+        const caption = html.indexOf("data-rate-caption");
+        const note = html.indexOf('data-derived="calculated"');
+        expect(caption, String(href)).toBeGreaterThan(0);
+        expect(note, String(href)).toBeGreaterThan(caption);
+        expect(html.match(/data-derived="calculated"/g)).toHaveLength(1);
+        if (href) expect(html.indexOf("</a>")).toBeLessThan(caption);
+      }
+    });
   });
 });

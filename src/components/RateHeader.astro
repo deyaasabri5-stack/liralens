@@ -5,10 +5,15 @@
 // With `href` (Home, Story 1.17) the pair, value, badge and caption form one link to that page, with
 // a trailing chevron; the reviewed peg text (which may hold links) then follows outside the link.
 // Takes Rate records, never bare numbers. View logic: src/lib/rate-view.ts.
+// Story 3.4: while the Sources & Method page resolves for the language, the source name in the caption
+// links to its #data-sources section; otherwise it is plain text. In `href` mode the caption then
+// follows the header link instead of sitting inside it, so links never nest.
 import type { Locale } from "../../site.config";
 import { getFixedText } from "../lib/content/fixed";
+import { getPage } from "../lib/content/pages";
 import type { Rate } from "../lib/data/schemas";
-import { derivedCaption, rateCaption, rateValueText } from "../lib/rate-view";
+import { derivedCaption, rateCaptionParts, rateValueText } from "../lib/rate-view";
+import { sourcesPath } from "../lib/routes";
 import ChangeBadge from "./ChangeBadge.astro";
 import FixedText from "./FixedText.astro";
 import Icon from "./Icon.astro";
@@ -28,6 +33,10 @@ const PairTag = href === undefined ? (Astro.props.pairAs ?? "p") : "p";
 const derived = derivedCaption(lang, latest);
 const pegText = derived?.kind === "peg" ? await getFixedText("derived-peg", lang) : null;
 if (derived?.kind === "peg" && pegText === null) throw new Error('RateHeader: the "derived-peg" fixed text did not resolve');
+const caption = rateCaptionParts(lang, latest);
+const sourcesHref = (await getPage("sources", lang)) === null ? null : `${sourcesPath(lang)}#data-sources`;
+// In `href` mode a linked caption must sit outside the header link.
+const captionOutside = href !== undefined && sourcesHref !== null;
 ---
 
 <section class:list={["rate-header", { "rate-header--link": href !== undefined }]} data-rate-header data-pair={latest.pair}>
@@ -37,7 +46,9 @@ if (derived?.kind === "peg" && pegText === null) throw new Error('RateHeader: th
         <PairTag class="rate-header__pair">{latest.pair}</PairTag>
         <p class="rate-header__value">{rateValueText(lang, latest)}</p>
         <ChangeBadge lang={lang} latest={latest} previous={previous} />
-        <p class="rate-header__caption" data-rate-caption>{rateCaption(lang, latest)}</p>
+        <p class="rate-header__caption" data-rate-caption>
+          {sourcesHref === null ? caption.source : <a class="rate-header__source-link" href={sourcesHref} data-rate-source-link>{caption.source}</a>}{caption.separator}{caption.date}
+        </p>
         {derived?.kind === "calculated" && (
           <p class="rate-header__derived" data-derived="calculated">
             {derived.text}
@@ -50,8 +61,12 @@ if (derived?.kind === "peg" && pegText === null) throw new Error('RateHeader: th
           <PairTag class="rate-header__pair">{latest.pair}</PairTag>
           <p class="rate-header__value">{rateValueText(lang, latest)}</p>
           <ChangeBadge lang={lang} latest={latest} previous={previous} />
-          <p class="rate-header__caption" data-rate-caption>{rateCaption(lang, latest)}</p>
-          {derived?.kind === "calculated" && (
+          {!captionOutside && (
+            <p class="rate-header__caption" data-rate-caption>
+              {caption.source}{caption.separator}{caption.date}
+            </p>
+          )}
+          {!captionOutside && derived?.kind === "calculated" && (
             <p class="rate-header__derived" data-derived="calculated">
               {derived.text}
             </p>
@@ -59,6 +74,20 @@ if (derived?.kind === "peg" && pegText === null) throw new Error('RateHeader: th
         </div>
         <Icon name="chevron" class="rate-header__chevron" />
       </a>
+    )
+  }
+  {
+    captionOutside && (
+      <p class="rate-header__caption" data-rate-caption>
+        <a class="rate-header__source-link" href={sourcesHref ?? undefined} data-rate-source-link>{caption.source}</a>{caption.separator}{caption.date}
+      </p>
+    )
+  }
+  {
+    captionOutside && derived?.kind === "calculated" && (
+      <p class="rate-header__derived" data-derived="calculated">
+        {derived.text}
+      </p>
     )
   }
   {

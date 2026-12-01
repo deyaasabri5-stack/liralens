@@ -178,5 +178,16 @@
   "Terms.sourcesIntro": "Lira Lens'teki her rakam, geldiği Veri Kaynağını belirtir.",
   "Terms.sourcesLink": "Her kaynağın nasıl kullanıldığı Kaynaklar ve Yöntem sayfasında açıklanır.",
   "Terms.opensNewTab": "yeni sekmede açılır",
-  "Seo.termsDescription": "Lira Lens'in kullanım koşulları: yalnızca genel bilgi, garanti verilmez, veriler kaynağıyla belirtilir ve Türk hukuku uygulanır."
+  "Seo.termsDescription": "Lira Lens'in kullanım koşulları: yalnızca genel bilgi, garanti verilmez, veriler kaynağıyla belirtilir ve Türk hukuku uygulanır.",
+  "Footer.sources": "Kaynaklar ve yöntem",
+  "Sources.pageTitle": "Kaynaklar ve Yöntem",
+  "Sources.title": "Kaynaklar ve Yöntem",
+  "Sources.dataSources": "Veri Kaynakları",
+  "Sources.usedFor": "Kullanım amacı",
+  "Sources.attribution": "Kaynak gösterimi",
+  "Sources.license": "Lisans",
+  "Sources.termsCheckedOn": "Koşulların kontrol edildiği tarih",
+  "Sources.termsLink": "{label} kullanım koşulları",
+  "Sources.opensNewTab": "yeni sekmede açılır",
+  "Seo.sourcesDescription": "Lira Lens'teki rakamların nereden geldiği: her Veri Kaynağı, ne için kullanıldığı, nasıl kaynak gösterildiği ve lisansı."
 }

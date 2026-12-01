@@ -14,8 +14,8 @@ problem, when:
   provider to publish its full name, place of residence, e-mail and phone, and the hosting provider,
   under an "İletişim" heading reachable from the homepage. Fill in the real details. The e-mail
   address must be one the owner reads, since official notices can be served by e-mail.
-- **A trust page is not published.** A trust page (About & İletişim, Privacy, Terms of use; later
-  Sources & Method) has no published text, native or through the translation fallback, for an enabled
+- **A trust page is not published.** A trust page (About & İletişim, Privacy, Terms of use, Sources &
+  Method) has no published text, native or through the translation fallback, for an enabled
   language. A language file publishes only once a human has set `factChecked: true` and
   `languageReviewed: true` in `src/content/pages/{id}/{lang}.md`. Agent-written drafts ship with both
   flags `false`. Privacy and Terms also need `legalReviewed: true` in their `meta.yaml`
@@ -88,7 +88,25 @@ The gate only sees that a value is no longer a marked placeholder; it cannot tel
     (Law No. 6502), or needs different wording;
   - whether the permanent promise that rates are "always free" and "never behind a paid plan or an
     account" (FR-31) is worded safely.
-- **Terms: Sources & Method link.** Once Story 3.4 publishes the Sources & Method page, check that
-  the Terms page's Data Sources section links to it (`/{lang}/sources/#data-sources`).
+- **Terms: Sources & Method link.** Once the Sources & Method page publishes, check that the Terms
+  page's Data Sources section links to it (`/{lang}/sources/#data-sources`). The link and the Rate
+  caption links turn on by themselves when the page resolves (tested in the fixture build).
+- **Sources & Method: page intro.** Fact-check and language-review the agent-written intro in
+  `src/content/pages/sources/{tr,en}.md`, and the `Sources.*`, `Footer.sources` and
+  `Seo.sourcesDescription` labels in `src/i18n/{tr,en}.json` (not gated by review flags).
+- **Sources & Method: Data Sources prose.** Fact-check and language-review
+  `src/content/fixed/sources-data/{tr,en}.md` (TCMB EVDS primary; ECB backup and cross-check only;
+  TÜİK's site for release dates and links only, TÜİK data credited "TÜİK via TCMB EVDS"; TCMB
+  daily XML file, kurlar pages and non-commercial API tiers never used). It is optional: until it is
+  reviewed, the section shows only the source Cards.
+- **Sources & Method: registry texts.** The TR `usedFor`, `attribution` and `license` texts in
+  `src/lib/sources.ts` are agent translations: have a Turkish speaker review them (they are shown on
+  the Cards with no review flag). Check the EN texts against the source terms too.
+- **Sources & Method: re-read the source terms.** Re-read the EVDS terms of use PDF (`termsUrl`,
+  docId=18, §3: use and publish with the source cited, no extra charge passed on to users) and the
+  ECB statistics usage policy (free reuse, commercial or not, source quoted, data not modified), then
+  update each `license` and `termsCheckedOn` in `src/lib/sources.ts`. Ask whether showing cross rates
+  computed from ECB reference rates (e.g. GBP/TRY from EUR/GBP and EUR/TRY) counts as "modifying"
+  the data under the ECB policy.
 - **Processors still current.** Re-read the policies linked from `src/lib/processors.ts` and update
   each entry's facts and `sourceAccessed` if they changed.

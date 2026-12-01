@@ -21,6 +21,7 @@ const CASES = [
     lang: "tr",
     h1: "Gizlilik ve Aydınlatma Metni",
     title: "Gizlilik · Lira Lens",
+    footerSources: "Kaynaklar ve yöntem",
     footerAbout: "Hakkımızda ve iletişim",
     footerPrivacy: "Gizlilik",
     footerTerms: "Kullanım koşulları",
@@ -31,6 +32,7 @@ const CASES = [
     lang: "en",
     h1: "Privacy",
     title: "Privacy · Lira Lens",
+    footerSources: "Sources & Method",
     footerAbout: "About & contact",
     footerPrivacy: "Privacy",
     footerTerms: "Terms of use",
@@ -120,9 +122,11 @@ for (const c of CASES) {
     test("the footer links Privacy right after About & contact, and the Disclaimer stays last", async ({ page }) => {
       await page.goto(fx(path));
       const links = page.getByRole("contentinfo").locator("[data-footer-link]");
-      // Terms (Story 3.3) follows Privacy: it is published in the fixture build too.
-      await expect(links).toHaveText([c.footerAbout, c.footerPrivacy, c.footerTerms]);
+      // Sources & Method (Story 3.4) comes first and Terms (Story 3.3) follows Privacy: both are
+      // published in the fixture build too.
+      await expect(links).toHaveText([c.footerSources, c.footerAbout, c.footerPrivacy, c.footerTerms]);
       expect(await links.evaluateAll((els) => els.map((el) => el.getAttribute("href")))).toEqual([
+        `/${c.lang}/sources/`,
         `/${c.lang}/about/`,
         `/${c.lang}/privacy/`,
         `/${c.lang}/terms/`,

@@ -58,9 +58,25 @@ export function rateValueText(lang: Locale, latest: Rate): string {
   return formatRate(latest.value, lang);
 }
 
+/** The parts of the source and date caption, so the source name can be a link (Story 3.4). */
+export interface RateCaptionParts {
+  /** The Data Source label, e.g. "TCMB EVDS". */
+  readonly source: string;
+  /** The separator between source and date. */
+  readonly separator: " · ";
+  /** The Rate Date, e.g. "27 Nov 2026". */
+  readonly date: string;
+}
+
+/** The source and date caption in parts: `{ source: "TCMB EVDS", separator: " · ", date: "27 Nov 2026" }`. */
+export function rateCaptionParts(lang: Locale, latest: Rate): RateCaptionParts {
+  return { source: sourceById(latest.source).label, separator: " · ", date: formatRateDate(latest.date, lang) };
+}
+
 /** The source and date caption, e.g. "TCMB EVDS · 27 Nov 2026". */
 export function rateCaption(lang: Locale, latest: Rate): string {
-  return `${sourceById(latest.source).label} · ${formatRateDate(latest.date, lang)}`;
+  const { source, separator, date } = rateCaptionParts(lang, latest);
+  return `${source}${separator}${date}`;
 }
 
 const isSourceId = (id: string): id is SourceId => (SOURCE_IDS as readonly string[]).includes(id);

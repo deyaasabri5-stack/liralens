@@ -17,7 +17,7 @@ const CASES = [
     lang: "tr",
     h1: "Kullanım Koşulları",
     title: "Kullanım Koşulları · Lira Lens",
-    footer: ["Hakkımızda ve iletişim", "Gizlilik", "Kullanım koşulları"],
+    footer: ["Kaynaklar ve yöntem", "Hakkımızda ve iletişim", "Gizlilik", "Kullanım koşulları"],
     disclaimerLink: "Yasal uyarı",
     newTab: "yeni sekmede açılır",
     fallback: false,
@@ -26,7 +26,7 @@ const CASES = [
     lang: "en",
     h1: "Terms of use",
     title: "Terms of use · Lira Lens",
-    footer: ["About & contact", "Privacy", "Terms of use"],
+    footer: ["Sources & Method", "About & contact", "Privacy", "Terms of use"],
     disclaimerLink: "Disclaimer",
     newTab: "opens in a new tab",
     fallback: true,
@@ -97,7 +97,7 @@ for (const c of CASES) {
       expect(last).toBe(true);
     });
 
-    test("#data-sources lists every Data Source as an external link with the icon and hidden text, and no Sources & Method link yet", async ({ page }) => {
+    test("#data-sources lists every Data Source as an external link with the icon and hidden text, and links Sources & Method", async ({ page }) => {
       await page.goto(fx(path));
       const links = page.locator("section#data-sources a[data-source-link]");
       await expect(links).toHaveCount(SOURCES.length);
@@ -112,7 +112,14 @@ for (const c of CASES) {
         const box = (await link.boundingBox())!;
         expect(box.height).toBeGreaterThanOrEqual(44);
       }
-      await expect(page.locator("section#data-sources [data-sources-page-link]")).toHaveCount(0);
+      // Story 3.4: Sources & Method is published in the fixture build, so the link is on and live.
+      const sourcesLink = page.locator("section#data-sources [data-sources-page-link]");
+      await expect(sourcesLink).toHaveCount(1);
+      await expect(sourcesLink).toHaveAttribute("href", `/${c.lang}/sources/#data-sources`);
+      expect((await sourcesLink.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await sourcesLink.click();
+      await expect(page).toHaveURL(fx(`/${c.lang}/sources/#data-sources`));
+      await expect(page.locator("section#data-sources")).toBeInViewport();
     });
 
     test("the footer links Terms right after Privacy, and the Disclaimer stays last", async ({ page }) => {
@@ -120,6 +127,7 @@ for (const c of CASES) {
       const links = page.getByRole("contentinfo").locator("[data-footer-link]");
       await expect(links).toHaveText([...c.footer]);
       expect(await links.evaluateAll((els) => els.map((el) => el.getAttribute("href")))).toEqual([
+        `/${c.lang}/sources/`,
         `/${c.lang}/about/`,
         `/${c.lang}/privacy/`,
         `/${c.lang}/terms/`,
@@ -156,7 +164,7 @@ for (const c of CASES) {
 test("the footer of the fixture Home links Terms after Privacy, with the Disclaimer last", async ({ page }) => {
   await page.goto(fx("/en/"));
   const links = page.getByRole("contentinfo").locator("[data-footer-link]");
-  expect(await links.evaluateAll((els) => els.map((el) => el.getAttribute("data-footer-link")))).toEqual(["about", "privacy", "terms"]);
+  expect(await links.evaluateAll((els) => els.map((el) => el.getAttribute("data-footer-link")))).toEqual(["sources", "about", "privacy", "terms"]);
   const last = await page.evaluate(() => document.querySelector("body > footer")!.lastElementChild?.id);
   expect(last).toBe("disclaimer");
 });
