@@ -15,6 +15,8 @@
  *   ignoring Ctrl/Alt for AltGr layouts, not Meta), announced like the other steps; Enter on a
  *   marker day calls `openEvent` with its first Event (the marker layer follows the link or opens
  *   the cluster). The label adds "Event: {title}" lines and the live phrase names the Events.
+ * - Story 2.9: on a day in `unexplained` with no Event Marker, the label's last line and the end of
+ *   the live phrase say "No explanation recorded yet for this move."
  *
  * Every position snaps to a published Rate Date in view (crosshair.ts). No transitions, ever.
  */
@@ -23,6 +25,7 @@ import type { Rate } from "../../lib/data/schemas";
 import {
   crosshairAnnouncement,
   crosshairEventLines,
+  crosshairGapLines,
   crosshairLabel,
   isEventStepKey,
   isStepKey,
@@ -45,6 +48,8 @@ export interface CrosshairChart {
   readonly bottom: number;
   /** The Events drawn as markers (Story 2.8), oldest first; none ⇒ `[`/`]`/Enter do nothing. */
   readonly events?: readonly (CrosshairEvent & { readonly id: string; readonly rateDate: string })[];
+  /** The Rate Dates of the pair's unexplained Large Moves (Story 2.9); none ⇒ no gap sentence. */
+  readonly unexplained?: ReadonlySet<string>;
 }
 
 export interface CrosshairElements {
@@ -116,6 +121,12 @@ export function attachCrosshair(
     return c.events && c.events.length > 0 ? eventsOnDay(c.records, c.events, i) : [];
   }
 
+  /** True when `c.records[i]` is an unexplained Large Move with no Event Marker on its day (Story 2.9). */
+  function isGap(c: CrosshairChart, i: number, dayEventCount: number): boolean {
+    const record = c.records[i];
+    return dayEventCount === 0 && record !== undefined && (c.unexplained?.has(record.date) ?? false);
+  }
+
   function cancelAnnouncement(): void {
     if (timer !== undefined) clearTimeout(timer);
     timer = undefined;
@@ -128,10 +139,11 @@ export function attachCrosshair(
     if (!record) return;
     const at = chart.history.indexOf(record);
     const events = dayEvents(chart, index);
+    const gap = isGap(chart, index, events.length);
     live.textContent =
       at >= 0
-        ? crosshairAnnouncement(chart.history, at, lang, pegText, events)
-        : crosshairAnnouncement(chart.records, index, lang, pegText, events);
+        ? crosshairAnnouncement(chart.history, at, lang, pegText, events, gap)
+        : crosshairAnnouncement(chart.records, index, lang, pegText, events, gap);
   }
 
   function announceLater(): void {
@@ -155,9 +167,11 @@ export function attachCrosshair(
     dot.style.insetBlockStart = `${py}px`;
     plot.dataset.crosshairDate = record.date;
 
+    const events = dayEvents(chart, i);
     const texts: { text: string; lang?: string }[] = [
       ...crosshairLabel(record, lang, pegText).map((text) => ({ text })),
-      ...crosshairEventLines(dayEvents(chart, i), lang),
+      ...crosshairEventLines(events, lang),
+      ...crosshairGapLines(isGap(chart, i, events.length), lang).map((text) => ({ text })),
     ];
     const lines = texts.map(({ text, lang: textLang }) => {
       const line = plot.ownerDocument.createElement("span");

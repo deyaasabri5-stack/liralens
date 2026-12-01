@@ -68,6 +68,14 @@ export function ratesDataPath(code: string): string {
   return `/data/rates/${currency.code}.json`;
 }
 
+/**
+ * `/data/derived/large-moves.json`: the published Large Moves of every pair (Story 2.9), fetched by
+ * the History Chart for the "No explanation recorded yet" sentence.
+ */
+export function largeMovesDataPath(): string {
+  return "/data/derived/large-moves.json";
+}
+
 /** The enabled locale named by the leading `/{lang}/` segment of `path`, or `null` (`/`, `/404.html`). */
 export function pathLocale(path: string): Locale | null {
   const code = /^\/([^/?#]+)\//.exec(path)?.[1];

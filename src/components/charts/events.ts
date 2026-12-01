@@ -3,6 +3,7 @@
  * drawn window, which record a marker sits on, and which table row lists each Event. No Plot and
  * no DOM, so they are unit-tested directly (tests/unit/chart-events.test.ts).
  */
+import { explainingEvent } from "../../lib/analytics/largeMoves";
 
 /** The Events with `rateDate` in [start, end] (inclusive), in their slice order. */
 export function eventsInWindow<E extends { readonly rateDate: string }>(entries: readonly E[], start: string, end: string): E[] {
@@ -164,4 +165,25 @@ export function stepEventDay(days: readonly number[], index: number | null, key:
   if (key === "]") return days.find((d) => d > index) ?? index;
   for (let i = days.length - 1; i >= 0; i--) if (days[i]! < index) return days[i]!;
   return index;
+}
+
+/**
+ * The Rate Dates of the pair's unexplained Large Moves (Story 2.9, FR-12): the dates of `moves`
+ * with `move.pair === pair` that no Event explains, decided only by `explainingEvent` (AD-18).
+ * `events` is the page's Event slice, already filtered to the pair (`appliesToPair`), so each entry
+ * is passed to the matcher as `scope: "lira-wide"` (it applies to this pair either way). The whole
+ * slice is used, not only the Events drawn in the current window.
+ */
+export function unexplainedMoveDates(
+  moves: readonly { readonly pair: string; readonly date: string }[],
+  pair: string,
+  events: readonly { readonly id: string; readonly rateDate: string }[],
+): Set<string> {
+  const matchable = events.map((e) => ({ id: e.id, rateDate: e.rateDate, scope: "lira-wide" }));
+  const dates = new Set<string>();
+  for (const move of moves) {
+    if (move.pair !== pair) continue;
+    if (explainingEvent(move, matchable) === null) dates.add(move.date);
+  }
+  return dates;
 }

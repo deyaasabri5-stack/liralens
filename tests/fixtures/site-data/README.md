@@ -30,3 +30,16 @@ edit those four files by hand). Compact JSON, one record per line. The last two 
 
 Every other pair is absent (keep at least KZT/TRY absent: the converter's no-rate test uses it), so its Currency page shows the "no data yet" state. `calendar/` is a
 copy of `data/calendar/`.
+
+**Large Moves (Story 2.9).** `derived/large-moves.json` is hand-written and synthetic: it is **not**
+computed from the synthetic history above (its `pctChange` values are made up and the dates are not
+the history's largest changes). It exists only so the History Chart's crosshair lookup can be tested
+(tests/e2e/large-moves.spec.ts); it follows `LargeMovesFile`, by registry pair order then date.
+
+| Pair    | Rate Date  | Case                                                                    |
+|---------|------------|-------------------------------------------------------------------------|
+| USD/TRY | 2023-06-22 | explained by a lira-wide fixture Event (2023-06-fixture-rate-decision)  |
+| USD/TRY | 2024-08-05 | explained by a cause-unclear fixture Event (2024-08-fixture-unclear-move) |
+| USD/TRY | 2025-03-10 | explained by a USD/TRY-only fixture Event (2025-03-fixture-rate-decision) |
+| USD/TRY | 2026-11-24 | unexplained: the crosshair says "No explanation recorded yet for this move." |
+| EUR/TRY | 2026-11-23 | unexplained, another pair: nothing on the USD/TRY chart                 |

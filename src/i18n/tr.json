@@ -103,6 +103,7 @@
   "Chart.eventsInRange": "Bu aralıktaki olaylar",
   "Chart.noEventsInRange": "Bu aralıkta olay işareti yok",
   "Chart.clusterName": "{count} olay, {dates}",
+  "Chart.noExplanation": "Bu hareket için henüz bir açıklama kaydedilmedi.",
   "Seo.eventDescription": "{date} tarihinde ne oldu: {title}. Türk lirasını nasıl etkilediği, resmi kaynaklar ve haber kaynaklarıyla.",
   "Seo.eventDescriptionUnclear": "{date} tarihinde ne oldu: {title}. Liradaki hareketin nedeni belirsiz; o döneme ait kaynaklar listeleniyor.",
   "Event.causeUnclear": "Bu hareketin nedeni belirsiz. O sırada yaşananlar şunlar:",

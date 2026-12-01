@@ -9,6 +9,7 @@ import {
   homePath,
   homeSectionLinks,
   pathLocale,
+  largeMovesDataPath,
   ratesDataPath,
 } from "../../src/lib/routes";
 import { homeTeasers } from "../../src/lib/home";
@@ -29,6 +30,10 @@ describe("routes", () => {
     expect(ratesDataPath("jod")).toBe("/data/rates/JOD.json");
     expect(() => ratesDataPath("XYZ")).toThrow(/"XYZ" is not a registry currency code/);
     expect(() => ratesDataPath("../x")).toThrow(/not a registry currency code/);
+  });
+
+  it("builds the published Large Moves path (Story 2.9)", () => {
+    expect(largeMovesDataPath()).toBe("/data/derived/large-moves.json");
   });
 
   it("builds home paths", () => {

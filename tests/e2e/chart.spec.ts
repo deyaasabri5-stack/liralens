@@ -99,7 +99,8 @@ test.describe("History Chart (fixture data)", () => {
         await expect(plot(page)).toHaveAttribute("data-window-start", STARTS[value] ?? "");
         await expect(plot(page)).toHaveAttribute("data-window-end", "2026-11-27");
       }
-      expect(requests).toEqual(["/data/rates/USD.json"]);
+      // One fetch of the history, plus one of the Large Moves file (Story 2.9), never refetched on a range change.
+      expect([...requests].sort()).toEqual(["/data/derived/large-moves.json", "/data/rates/USD.json"]);
     });
 
     test(`/${lang}/currency/usd/: arrow keys move through the chips and redraw`, async ({ page }) => {

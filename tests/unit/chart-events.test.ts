@@ -9,6 +9,7 @@ import {
   markerIndex,
   markerRecord,
   stepEventDay,
+  unexplainedMoveDates,
 } from "../../src/components/charts/events";
 
 // Story 2.7: the History Chart's pure Event helpers.
@@ -154,5 +155,41 @@ describe("marker days and stepping", () => {
   it("no marker days: nothing happens", () => {
     expect(stepEventDay([], null, "]")).toBeNull();
     expect(stepEventDay([], 2, "[")).toBeNull();
+  });
+});
+
+// Story 2.9: the pair's Large Moves that no Event explains (explainingEvent, AD-18).
+describe("unexplainedMoveDates", () => {
+  const move = (pair: string, date: string) => ({ pair, date, pctChange: 2 });
+  const ev = (id: string, rateDate: string) => ({ id, rateDate });
+  // The slice of USD/TRY: a lira-wide Event and a USD/TRY-only Event (both already filtered to the pair).
+  const slice = [ev("lira-wide", "2023-06-22"), ev("usd-only", "2025-03-10")];
+  const moves = [
+    move("USD/TRY", "2023-06-22"),
+    move("USD/TRY", "2025-03-10"),
+    move("USD/TRY", "2026-11-24"),
+    move("EUR/TRY", "2026-11-23"),
+    move("EUR/TRY", "2026-11-24"),
+  ];
+
+  it("keeps the pair's moves no Event explains", () => {
+    expect(unexplainedMoveDates(moves, "USD/TRY", slice)).toEqual(new Set(["2026-11-24"]));
+  });
+
+  it("an explained move (lira-wide or pair Event) and an ordinary day are not in the set", () => {
+    const dates = unexplainedMoveDates(moves, "USD/TRY", slice);
+    expect(dates.has("2023-06-22")).toBe(false);
+    expect(dates.has("2025-03-10")).toBe(false);
+    expect(dates.has("2026-11-25")).toBe(false);
+  });
+
+  it("ignores another pair's moves", () => {
+    expect(unexplainedMoveDates(moves, "USD/TRY", slice).has("2026-11-23")).toBe(false);
+    expect(unexplainedMoveDates(moves, "EUR/TRY", [])).toEqual(new Set(["2026-11-23", "2026-11-24"]));
+  });
+
+  it("an Event on another day does not explain a move; no moves ⇒ empty set", () => {
+    expect(unexplainedMoveDates([move("USD/TRY", "2025-03-11")], "USD/TRY", slice)).toEqual(new Set(["2025-03-11"]));
+    expect(unexplainedMoveDates([], "USD/TRY", slice)).toEqual(new Set());
   });
 });

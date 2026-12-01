@@ -15,6 +15,9 @@
  *   from marker-view.ts) read the slice and draw the Event Markers after the SVG is attached.
  * - Story 2.8: `placeMarkers` clusters markers closer than 44px; `openMarkerFor` (Enter on the plot)
  *   follows a marker or opens its cluster; the crosshair reads `events` for `[`/`]` and its text.
+ * - Story 2.9: `loadLargeMoves` fetches `/data/derived/large-moves.json` (never throws: any failure
+ *   gives no moves) and `unexplainedMoveDates` (re-exported from events.ts) picks the pair's moves
+ *   no Event explains, for the crosshair's "No explanation recorded yet" sentence.
  *
  * Colors and sizes come from tokens.css through CSS: the line is `currentColor`, coloured by
  * `.rate-chart__line { color: var(--color-chart-line) }`; the plot's block size, margins and
@@ -23,7 +26,7 @@
 import * as Plot from "@observablehq/plot";
 import type { Locale } from "../../../site.config";
 import { formatRate } from "../../i18n/format";
-import { RatesFile, type Rate } from "../../lib/data/schemas";
+import { LargeMovesFile, RatesFile, type LargeMove, type Rate } from "../../lib/data/schemas";
 import {
   CENTRED_RANGE,
   TICK_UNIT,
@@ -46,6 +49,7 @@ import { chartTable } from "./table";
 
 export { attachCrosshair, type Crosshair } from "./crosshair-view";
 export { openMarkerFor, placeMarkers, readEventSlice } from "./marker-view";
+export { unexplainedMoveDates } from "./events";
 
 const DAY_MS = 86_400_000;
 
@@ -61,6 +65,22 @@ export async function loadRates(url: string, pair: string, fetchImpl: typeof fet
   if (!parsed.success) throw new Error(`${url}: does not match RatesFile`);
   if (parsed.data[0]?.pair !== pair) throw new Error(`${url}: holds ${parsed.data[0]?.pair}, not ${pair}`);
   return parsed.data;
+}
+
+/**
+ * Fetches the Large Moves file (Story 2.9) and keeps the rows of `pair`. Never throws: a network
+ * error, a non-OK status, invalid JSON or a file that fails `LargeMovesFile` gives `[]`, so the chart
+ * works without it and shows no gap sentence.
+ */
+export async function loadLargeMoves(url: string, pair: string, fetchImpl: typeof fetch = fetch): Promise<LargeMove[]> {
+  try {
+    const response = await fetchImpl(url);
+    if (!response.ok) return [];
+    const parsed = LargeMovesFile.safeParse(await response.json());
+    return parsed.success ? parsed.data.filter((m) => m.pair === pair) : [];
+  } catch {
+    return [];
+  }
 }
 
 /** A length custom property of `el` (e.g. `--chart-block-size`) in CSS pixels, or `fallback`. */

@@ -128,10 +128,25 @@ export function crosshairEventLines(events: readonly CrosshairEvent[], lang: Loc
 }
 
 /**
+ * The Crosshair label's gap line (Story 2.9, FR-12): "No explanation recorded yet for this move." when
+ * `unexplained` (the crosshair's day is an unexplained Large Move of the pair and has no Event
+ * Marker), else nothing. It goes last, after the `crosshairLabel` and `crosshairEventLines` lines.
+ */
+export function crosshairGapLines(unexplained: boolean, lang: Locale): string[] {
+  return unexplained ? [t(lang, "Chart.noExplanation")] : [];
+}
+
+/** `sentence` appended to `text` as a separate sentence (". " unless `text` already ends in "."). */
+function appendSentence(text: string, sentence: string): string {
+  return text.endsWith(".") ? `${text} ${sentence}` : `${text}. ${sentence}`;
+}
+
+/**
  * The live-region text for `records[index]`: date, Rate per unit, the change from the previous
  * record (omitted with no previous record, no computable change, or a Data Source switch, as the
  * Change badge), the Events on that day (Story 2.8; titles joined by "; ", omitted when none) and
- * the source; a derived Rate appends ". {derived line}".
+ * the source; a derived Rate appends ". {derived line}". With `unexplained` (Story 2.9) the gap
+ * sentence "No explanation recorded yet for this move." comes last, as its own sentence.
  */
 export function crosshairAnnouncement(
   records: readonly Rate[],
@@ -139,6 +154,7 @@ export function crosshairAnnouncement(
   lang: Locale,
   pegText: string | null = null,
   events: readonly CrosshairEvent[] = [],
+  unexplained = false,
 ): string {
   const cur = records[index];
   if (cur === undefined) throw new RangeError(`crosshairAnnouncement: no record at ${index}`);
@@ -170,5 +186,6 @@ export function crosshairAnnouncement(
         : t(lang, "Chart.crosshairAnnounceEvent", { ...vars, change, event });
   }
   const derived = derivedLine(cur, lang, pegText);
-  return derived === null ? text : `${text}. ${derived}`;
+  if (derived !== null) text = `${text}. ${derived}`;
+  return unexplained ? appendSentence(text, t(lang, "Chart.noExplanation")) : text;
 }

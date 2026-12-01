@@ -28,6 +28,12 @@
  *
  * Story 2.8: markers closer than 44px are clustered on each draw (so on range change and resize);
  * Enter on the plot at a marker day opens that marker or cluster through the lazy `openMarkerFor`.
+ *
+ * Story 2.9: each load attempt also fetches the Large Moves file (`data-large-moves-url`) through the
+ * lazy `loadLargeMoves`, in parallel with the rates and never awaited by the draw (it cannot fail:
+ * any error gives no moves). The pair's unexplained move dates go to the crosshair on each draw,
+ * and to the current draw when the file arrives after it. Once the current attempt's moves are
+ * processed (loaded or failed), the root gets `data-large-moves="done"` (cleared on each attempt).
  */
 
 type DrawModule = typeof import("./rate-chart-draw");
@@ -47,6 +53,7 @@ export function setUpRateCharts(doc: Document): void {
 
 function setUp(root: HTMLElement): void {
   const url = root.dataset.url ?? "";
+  const largeMovesUrl = root.dataset.largeMovesUrl ?? "";
   const pair = root.dataset.pair ?? "";
   const lang = (root.dataset.lang ?? "") as Lang;
   const plot = root.querySelector<HTMLElement>("[data-chart-plot]");
@@ -83,6 +90,15 @@ function setUp(root: HTMLElement): void {
   let drawn: ReturnType<DrawModule["renderChart"]> | null = null;
   let crosshair: ReturnType<DrawModule["attachCrosshair"]> | null = null;
   let events: ReturnType<DrawModule["readEventSlice"]> = [];
+  let moves: Awaited<ReturnType<DrawModule["loadLargeMoves"]>> = [];
+  let unexplained: ReadonlySet<string> = new Set();
+  /** Counts load attempts, so a Large Moves file from an older attempt is ignored. */
+  let attempt = 0;
+
+  /** The pair's unexplained Large Move dates from the current moves and Event slice. */
+  function refreshUnexplained(): void {
+    unexplained = mod && moves.length > 0 ? mod.unexplainedMoveDates(moves, pair, events) : new Set();
+  }
 
   /** Shows the list rows of the Events drawn (`ids`), or every row when no draw is given. */
   function filterList(ids?: ReadonlySet<string>): void {
@@ -166,7 +182,7 @@ function setUp(root: HTMLElement): void {
     crosshair ??= mod.attachCrosshair({ plot: plot!, overlay: overlay!, rule: rule!, dot: dot!, label: label!, live: live! }, lang, pegText, (id) => {
       if (markers) open(markers, id);
     });
-    crosshair.update(drawn, range);
+    crosshair.update({ ...drawn, unexplained }, range);
     if (markers) mod.placeMarkers(markers, drawn, lang, currentEvent);
     filterList(new Set(drawn.events.map((e) => e.id)));
     root.dataset.drawnRange = range;
@@ -182,10 +198,23 @@ function setUp(root: HTMLElement): void {
     plot!.hidden = false;
     skeleton!.hidden = false;
     root.setAttribute("aria-busy", "true");
+    const current = ++attempt;
+    delete root.dataset.largeMoves;
     try {
       mod = await loadDrawModule();
+      if (largeMovesUrl) {
+        void mod.loadLargeMoves(largeMovesUrl, pair).then((loaded) => {
+          if (current !== attempt) return;
+          moves = loaded;
+          refreshUnexplained();
+          // Arrived after the draw: give the current draw the dates (the crosshair stays where it is).
+          if (drawn && crosshair) crosshair.update({ ...drawn, unexplained }, (root.dataset.drawnRange ?? "1Y") as RangeValue);
+          root.dataset.largeMoves = "done";
+        });
+      }
       records = await mod.loadRates(url, pair);
       events = mod.readEventSlice(root);
+      refreshUnexplained();
     } catch {
       records = null;
       loading = false;

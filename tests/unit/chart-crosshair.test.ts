@@ -4,6 +4,7 @@ import {
   STEP_KEYS,
   crosshairAnnouncement,
   crosshairEventLines,
+  crosshairGapLines,
   crosshairLabel,
   isEventStepKey,
   isStepKey,
@@ -256,5 +257,41 @@ describe("Event steps and Event text", () => {
     expect(crosshairAnnouncement(jod, 0, "en", peg, [a])).toBe(
       `26 Nov 2026, 48.0000 lira per JOD, Event: Fixture: a rate decision, source TCMB EVDS. ${peg}`,
     );
+  });
+});
+
+// Story 2.9: the "No explanation recorded yet" sentence on an unexplained Large Move.
+describe("gap sentence", () => {
+  const series = [usd("2026-11-24", 34.0), usd("2026-11-25", 34.5)];
+  const EN = "No explanation recorded yet for this move.";
+  const TR = "Bu hareket için henüz bir açıklama kaydedilmedi.";
+
+  it("label: one last line when unexplained, none otherwise", () => {
+    expect(crosshairGapLines(true, "en")).toEqual([EN]);
+    expect(crosshairGapLines(true, "tr")).toEqual([TR]);
+    expect(crosshairGapLines(false, "en")).toEqual([]);
+  });
+
+  it("announcement: the sentence last, with and without a change (EN, TR)", () => {
+    expect(crosshairAnnouncement(series, 1, "en", null, [], true)).toBe(
+      `25 Nov 2026, 34.5000 lira per USD, up 1.5%, source TCMB EVDS. ${EN}`,
+    );
+    expect(crosshairAnnouncement(series, 0, "en", null, [], true)).toBe(`24 Nov 2026, 34.0000 lira per USD, source TCMB EVDS. ${EN}`);
+    expect(crosshairAnnouncement(series, 1, "tr", null, [], true)).toBe(
+      `25 Kasım 2026, USD başına 34,5000 lira, %1,5 yükseliş, kaynak TCMB EVDS. ${TR}`,
+    );
+  });
+
+  it("announcement: after the derived line, which already ends in a full stop", () => {
+    const peg = "Calculated from USD/TRY and the official USD peg.";
+    const jod: Rate[] = [
+      { pair: "JOD/TRY", date: "2026-11-26", value: 48, source: "TCMB_EVDS", method: "derived", inputs: ["TCMB_EVDS:USD/TRY", "peg:JOD"] },
+    ];
+    expect(crosshairAnnouncement(jod, 0, "en", peg, [], true)).toBe(`26 Nov 2026, 48.0000 lira per JOD, source TCMB EVDS. ${peg} ${EN}`);
+  });
+
+  it("announcement: absent when not unexplained", () => {
+    expect(crosshairAnnouncement(series, 1, "en", null, [], false)).toBe("25 Nov 2026, 34.5000 lira per USD, up 1.5%, source TCMB EVDS");
+    expect(crosshairAnnouncement(series, 1, "en")).not.toContain(EN);
   });
 });

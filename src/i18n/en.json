@@ -103,6 +103,7 @@
   "Chart.eventsInRange": "Events in this range",
   "Chart.noEventsInRange": "No Event Markers in this range",
   "Chart.clusterName": "{count} events, {dates}",
+  "Chart.noExplanation": "No explanation recorded yet for this move.",
   "Seo.eventDescription": "What happened on {date}: {title}. How it moved the Turkish lira, with official and news sources.",
   "Seo.eventDescriptionUnclear": "What happened on {date}: {title}. The cause of the lira's move is unclear; the sources from the time are listed.",
   "Event.causeUnclear": "The cause of this move is unclear. Here is what was happening at the time:",

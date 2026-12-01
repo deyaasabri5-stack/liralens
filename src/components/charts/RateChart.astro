@@ -20,13 +20,15 @@
 // technology) laid over it. `currentEvent` (an Event page) marks that Event's marker as the current page.
 // Story 2.8: the marker layer also holds the clusters (markers closer than 44px) and their lists; the
 // keyboard shortcuts note lists `[` / `]` (previous or next Event) and Enter (open the Event).
+// Story 2.9: `data-large-moves-url` (largeMovesDataPath) is the Large Moves file the controller
+// fetches for the crosshair's "No explanation recorded yet for this move." sentence.
 import type { Locale } from "../../../site.config";
 import { t, type MessageKey } from "../../i18n/t";
 import { getFixedText } from "../../lib/content/fixed";
 import { plainText } from "../../lib/converter-view";
 import { byCode } from "../../lib/currencies";
 import { eventSliceJson, type EventSliceEntry } from "../../lib/content/event-slice";
-import { ratesDataPath } from "../../lib/routes";
+import { largeMovesDataPath, ratesDataPath } from "../../lib/routes";
 import { DEFAULT_RANGE, RANGES, type Range } from "./range";
 import { chartName } from "./summary";
 
@@ -62,6 +64,7 @@ const pegText = pegFixed ? plainText(pegFixed.value.html) : undefined;
   aria-labelledby={`${id}-title`}
   data-rate-chart
   data-url={ratesDataPath(code)}
+  data-large-moves-url={largeMovesDataPath()}
   data-pair={pair}
   data-lang={lang}
   data-peg-text={pegText}
