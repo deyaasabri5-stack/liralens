@@ -4,7 +4,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { randomBytes } from "node:crypto";
 import {
+  budgetErrors,
+  gzipSize,
+  initialJs,
+  inlineJsonBodies,
+  INLINE_DATA_BUDGET_BYTES,
+  JS_BUDGET_BYTES,
+  moduleScriptSrcs,
+  staticImports,
   brokenLinkErrors,
   canonicalOf,
   checkDist,
@@ -393,5 +402,88 @@ describe("checkDist() and the CLI", () => {
     rmSync(root, { recursive: true, force: true });
     const empty = fixture({ "a.txt": "x" });
     expect(spawnSync(process.execPath, [CLI, empty], { encoding: "utf8" }).status).toBe(1);
+  });
+});
+
+describe("budgets (Story 1.14)", () => {
+  /** Incompressible text of about `kb` KB gzip. */
+  const noise = (kb: number) => randomBytes(Math.ceil(kb * 1024 * 1.05)).toString("base64");
+
+  it("finds static imports, not dynamic ones", () => {
+    expect(staticImports(`import{a as b}from"./x.js";import"./y.js";export*from"./z.js";import("./d.js");import.meta.url`)).toEqual([
+      "./x.js",
+      "./y.js",
+      "./z.js",
+    ]);
+    expect(staticImports(`import { a } from '/_astro/c.js'\nexport { b } from "./e.js"`)).toEqual(["/_astro/c.js", "./e.js"]);
+  });
+
+  it("finds module scripts and inline JSON bodies", () => {
+    const html = `<script type="module" src="/_astro/a.js"></script><script type="application/json" data-x>{"a":1}</script>` +
+      `<!-- <script type="module" src="/_astro/gone.js"></script> --><script src="/classic.js"></script>`;
+    expect(moduleScriptSrcs(html)).toEqual(["/_astro/a.js"]);
+    expect(inlineJsonBodies(html)).toEqual(['{"a":1}']);
+  });
+
+  it("counts each module script and its /_astro/ imports transitively, once each", () => {
+    const files: Record<string, string> = {
+      "_astro/entry.js": `import{a}from"./shared.js";import"./other.js";import("./lazy.js");`,
+      "_astro/other.js": `import{a}from"./shared.js";`,
+      "_astro/shared.js": "export const a=1;",
+      "_astro/lazy.js": noise(80),
+      "_astro/second.js": `import"./shared.js";`,
+    };
+    const read = (f: string) => files[f] ?? null;
+    const html = `<script type="module" src="/_astro/entry.js"></script><script type="module" src="/_astro/second.js"></script>`;
+    const js = initialJs(html, "/en/", read, "https://example.test");
+    expect(js.files.sort()).toEqual(["_astro/entry.js", "_astro/other.js", "_astro/second.js", "_astro/shared.js"]);
+    const expected = ["entry", "other", "shared", "second"].reduce((n, f) => n + gzipSize(files[`_astro/${f}.js`]!), 0);
+    expect(js.bytes).toBe(expected);
+    expect(budgetErrors(html, "/en/", read, { origin: "https://example.test" })).toEqual([]);
+  });
+
+  it("fails over 50 KB of initial JS or 20 KB of inline data", () => {
+    expect(JS_BUDGET_BYTES).toBe(50 * 1024);
+    expect(INLINE_DATA_BUDGET_BYTES).toBe(20 * 1024);
+    const files: Record<string, string> = { "_astro/entry.js": `import"./big.js";`, "_astro/big.js": noise(55) };
+    const html = `<script type="module" src="/_astro/entry.js"></script>` +
+      `<script type="application/json" data-converter-slice>${JSON.stringify({ x: noise(25) })}</script>`;
+    const errors = budgetErrors(html, "/en/", (f) => files[f] ?? null, { origin: "https://example.test" });
+    expect(errors).toHaveLength(2);
+    expect(errors[0]).toMatch(/^initial JS is \d+\.\d KB gzip, over the 50\.0 KB budget \(_astro\/entry\.js, _astro\/big\.js\)$/);
+    expect(errors[1]).toMatch(/^inline data is \d+\.\d KB gzip, over the 20\.0 KB budget$/);
+  });
+
+  it("the CLI fails naming the page over budget", () => {
+    const dir = mkdtempSync(join(tmpdir(), "check-dist-budget-"));
+    try {
+      const siteUrl = "https://lira-lens.workers.dev";
+      const pageWith = (title: string, path: string, extra: string) =>
+        page(DISCLAIMER, `<h1>${title}</h1>${extra}`).replace(
+          "<title>x</title>",
+          `<title>${title}</title><link rel="canonical" href="${siteUrl}${path}">`,
+        );
+      const files: Record<string, string> = {
+        "a.js": `import"/_astro/big.js";`,
+        "x.png": "",
+        "_astro/big.js": noise(55),
+        "sitemap-index.xml": `<sitemapindex><sitemap><loc>${siteUrl}/sitemap-0.xml</loc></sitemap></sitemapindex>`,
+        "sitemap-0.xml": `<urlset><url><loc>${siteUrl}/en/</loc></url><url><loc>${siteUrl}/tr/</loc></url></urlset>`,
+        "en/index.html": pageWith("En", "/en/", `<script type="application/json">${JSON.stringify(noise(25))}</script>`),
+        "tr/index.html": pageWith("Tr", "/tr/", ""),
+      };
+      for (const [path, body] of Object.entries(files)) {
+        mkdirSync(join(dir, path, ".."), { recursive: true });
+        writeFileSync(join(dir, path), body);
+      }
+      const run = spawnSync(process.execPath, [CLI, dir], { encoding: "utf8" });
+      expect(run.status).toBe(1);
+      expect(run.stderr).toMatch(/en\/index\.html: initial JS is [\d.]+ KB gzip, over the 50\.0 KB budget/);
+      expect(run.stderr).toMatch(/en\/index\.html: inline data is [\d.]+ KB gzip, over the 20\.0 KB budget/);
+      expect(run.stderr).toMatch(/tr\/index\.html: initial JS is/);
+      expect(run.stderr).not.toMatch(/tr\/index\.html: inline data/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

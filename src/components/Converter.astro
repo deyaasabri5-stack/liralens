@@ -1,0 +1,352 @@
+---
+// The Converter (Story 1.14): two stacked amount fields (top = from, bottom = to), a currency chip
+// after each (showing the currency name, so its accessible name "Currency: {name}, change" contains
+// its visible text), a swap button between them, the result line and the Rate/source caption. The build
+// renders the default state (1 USD → TRY, or the no-rate state), so it reads without JS; the script
+// below re-renders it on every change. The data comes from the inline slice
+// (<script type="application/json">, never executable); reviewed captions are passed as plain text
+// and only ever set with textContent. View logic: src/lib/converter-view.ts.
+import type { Locale } from "../../site.config";
+import { currencyName } from "../i18n/currency-name";
+import { t } from "../i18n/t";
+import { getFixedText } from "../lib/content/fixed";
+import {
+  amountLabel,
+  amountText,
+  chipLabel,
+  converterView,
+  currencyOptions,
+  fillPlaceholders,
+  initialState,
+  plainText,
+  type ConverterFixedTexts,
+} from "../lib/converter-view";
+import { DEFAULT_CONVERTER_PAIR } from "../lib/currencies";
+import { sliceJson, type InlineSlice } from "../lib/data/slice";
+import Icon from "./Icon.astro";
+
+interface Props {
+  lang: Locale;
+  /** The inline slice for TRY and the Launch Currencies (src/lib/data/slice.ts). */
+  slice: InlineSlice;
+}
+
+const { lang, slice } = Astro.props;
+
+const pegText = await getFixedText("derived-peg", lang);
+const throughText = await getFixedText("derived-through-try", lang);
+if (pegText === null || throughText === null) throw new Error("Converter: a derived-rate fixed text did not resolve");
+const texts: ConverterFixedTexts = { peg: plainText(pegText.value.html), throughTry: plainText(throughText.value.html) };
+// Fail the build, not the browser, when the reviewed text has a placeholder the script cannot fill.
+fillPlaceholders(texts.throughTry, { inputA: "A/TRY", inputB: "B/TRY", caption: "caption" });
+
+const { from, to } = DEFAULT_CONVERTER_PAIR;
+const state = initialState(from, to, 1, slice.latest);
+const view = converterView(lang, state, slice.latest, texts);
+const options = currencyOptions(lang);
+const sides = [
+  { side: "top", code: state.from, amount: state.top },
+  { side: "bottom", code: state.to, amount: state.bottom },
+] as const;
+---
+
+<section
+  class="converter"
+  aria-labelledby="converter-title"
+  data-converter
+  data-lang={lang}
+  data-from={state.from}
+  data-to={state.to}
+  data-text-peg={texts.peg}
+  data-text-through-try={texts.throughTry}
+>
+  <h2 id="converter-title" class="converter__title">{t(lang, "Converter.title")}</h2>
+  {
+    sides.map(({ side, code, amount }, i) => (
+      <>
+        {i === 1 && (
+          <button type="button" class="converter__swap" aria-label={t(lang, "Converter.swap")} data-swap>
+            <span aria-hidden="true">↕</span>
+          </button>
+        )}
+        <div class="converter__field" data-field={side}>
+          <label class="converter__label" for={`converter-${side}`} data-label>
+            {amountLabel(lang, code)}
+          </label>
+          <div class="converter__row">
+            <input
+              id={`converter-${side}`}
+              class="converter__input"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              spellcheck="false"
+              value={amountText(lang, amount)}
+              data-amount
+            />
+            <button
+              type="button"
+              class="converter__chip"
+              aria-label={chipLabel(lang, code)}
+              aria-expanded="false"
+              aria-controls={`converter-${side}-picker`}
+              data-chip
+            >
+              <span data-chip-name>{currencyName(code, lang)}</span>
+            </button>
+          </div>
+          <div id={`converter-${side}-picker`} class="converter__picker" data-picker hidden>
+            <label class="converter__label" for={`converter-${side}-select`}>
+              {t(lang, "Converter.currency")}
+            </label>
+            <select id={`converter-${side}-select`} class="converter__select" data-select>
+              {options.map((o) => (
+                <option value={o.code} selected={o.code === code}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <p id={`converter-${side}-error`} class="converter__error" data-error hidden>
+            <Icon name="error" class="converter__error-icon" />
+            <span data-error-text />
+          </p>
+        </div>
+      </>
+    ))
+  }
+  <p class="converter__result" data-result>{view.result}</p>
+  <p class="converter__caption" data-caption hidden={view.caption === null}>{view.caption ?? ""}</p>
+  <div class="converter__notes" data-notes>
+    {view.notes.map((note) => <p>{note}</p>)}
+  </div>
+  <p class="converter__no-rate" data-no-rate hidden={view.noRate === null}>{view.noRate ?? ""}</p>
+  <div class="converter__live" aria-live="polite" data-live></div>
+  <script is:inline type="application/json" data-converter-slice set:html={sliceJson(slice)} />
+</section>
+
+<script>
+  import type { Locale } from "../../site.config";
+  import { currencyName } from "../i18n/currency-name";
+  import { isEnabledLocale } from "../i18n/locales";
+  import {
+    amountLabel,
+    amountText,
+    chipLabel,
+    converterView,
+    otherAmount,
+    quoteFor,
+    readAmount,
+    swapState,
+    withPair,
+    type ConverterState,
+    type LatestRates,
+    type Side,
+  } from "../lib/converter-view";
+  import { getLastPair, setLastPair } from "../lib/prefs";
+
+  /** The live region speaks this long after the last change (UX: debounced 500 ms). */
+  const ANNOUNCE_DELAY_MS = 500;
+  const SIDES: readonly Side[] = ["top", "bottom"];
+
+  function readSlice(root: HTMLElement): LatestRates {
+    try {
+      const parsed: unknown = JSON.parse(root.querySelector("script[data-converter-slice]")?.textContent ?? "");
+      const latest = (parsed as { latest?: unknown } | null)?.latest;
+      return latest && typeof latest === "object" ? (latest as LatestRates) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function setUp(root: HTMLElement): void {
+    const address = root.dataset.lang ?? "";
+    if (!isEnabledLocale(address)) return;
+    const lang: Locale = address;
+    const latest = readSlice(root);
+    const texts = { peg: root.dataset.textPeg ?? "", throughTry: root.dataset.textThroughTry ?? "" };
+    const q = <T extends Element>(scope: ParentNode, sel: string) => scope.querySelector<T>(sel) as T;
+
+    const fields = Object.fromEntries(
+      SIDES.map((side) => {
+        const el = q<HTMLElement>(root, `[data-field="${side}"]`);
+        return [
+          side,
+          {
+            label: q<HTMLLabelElement>(el, "[data-label]"),
+            input: q<HTMLInputElement>(el, "[data-amount]"),
+            chip: q<HTMLButtonElement>(el, "[data-chip]"),
+            chipName: q<HTMLElement>(el, "[data-chip-name]"),
+            picker: q<HTMLElement>(el, "[data-picker]"),
+            select: q<HTMLSelectElement>(el, "[data-select]"),
+            error: q<HTMLElement>(el, "[data-error]"),
+            errorText: q<HTMLElement>(el, "[data-error-text]"),
+          },
+        ];
+      }),
+    ) as Record<Side, {
+      label: HTMLLabelElement;
+      input: HTMLInputElement;
+      chip: HTMLButtonElement;
+      chipName: HTMLElement;
+      picker: HTMLElement;
+      select: HTMLSelectElement;
+      error: HTMLElement;
+      errorText: HTMLElement;
+    }>;
+    const result = q<HTMLElement>(root, "[data-result]");
+    const caption = q<HTMLElement>(root, "[data-caption]");
+    const notes = q<HTMLElement>(root, "[data-notes]");
+    const noRate = q<HTMLElement>(root, "[data-no-rate]");
+    const live = q<HTMLElement>(root, "[data-live]");
+    const other = (side: Side): Side => (side === "top" ? "bottom" : "top");
+
+    const top = readAmount(lang, fields.top.input.value);
+    let state: ConverterState = withPair(
+      { from: root.dataset.from ?? "", to: root.dataset.to ?? "", top: top.kind === "valid" ? top.value : null, bottom: null },
+      root.dataset.from ?? "",
+      root.dataset.to ?? "",
+      latest,
+    );
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    const codeOf = (side: Side) => (side === "top" ? state.from : state.to);
+
+    function renderPair(): void {
+      for (const side of SIDES) {
+        const f = fields[side];
+        const code = codeOf(side);
+        f.label.textContent = amountLabel(lang, code);
+        f.chip.setAttribute("aria-label", chipLabel(lang, code));
+        f.chipName.textContent = currencyName(code, lang);
+        f.select.value = code;
+      }
+    }
+
+    function renderOutput(announce = true): void {
+      const view = converterView(lang, state, latest, texts);
+      result.textContent = view.result;
+      caption.textContent = view.caption ?? "";
+      caption.hidden = view.caption === null;
+      notes.replaceChildren(
+        ...view.notes.map((note) => {
+          const p = document.createElement("p");
+          p.textContent = note;
+          return p;
+        }),
+      );
+      noRate.textContent = view.noRate ?? "";
+      noRate.hidden = view.noRate === null;
+      clearTimeout(timer);
+      const text = view.announcement;
+      if (announce && text !== null) {
+        timer = setTimeout(() => {
+          live.textContent = text;
+        }, ANNOUNCE_DELAY_MS);
+      }
+    }
+
+    function setError(side: Side, message: string | null): void {
+      const f = fields[side];
+      f.errorText.textContent = message ?? "";
+      f.error.hidden = message === null;
+      if (message === null) {
+        f.input.removeAttribute("aria-invalid");
+        f.input.removeAttribute("aria-describedby");
+      } else {
+        f.input.setAttribute("aria-invalid", "true");
+        f.input.setAttribute("aria-describedby", f.error.id);
+      }
+    }
+
+    /** A new pair: both fields are rewritten from the state (dropping any invalid text), then the output. */
+    function applyPair(next: ConverterState): void {
+      state = next;
+      setLastPair({ from: state.from, to: state.to });
+      renderPair();
+      for (const side of SIDES) {
+        fields[side].input.value = amountText(lang, side === "top" ? state.top : state.bottom);
+        setError(side, null);
+      }
+      renderOutput();
+    }
+
+    function closePicker(side: Side, focusChip: boolean): void {
+      const f = fields[side];
+      f.picker.hidden = true;
+      f.chip.setAttribute("aria-expanded", "false");
+      if (focusChip) f.chip.focus();
+    }
+
+    for (const side of SIDES) {
+      const f = fields[side];
+      f.input.addEventListener("input", () => {
+        const read = readAmount(lang, f.input.value);
+        if (read.kind === "invalid") {
+          // The other field and the result keep the last valid values.
+          setError(side, read.message);
+          return;
+        }
+        setError(side, null);
+        const mine = read.kind === "valid" ? read.value : null;
+        const quote = quoteFor(state.from, state.to, latest);
+        const theirs = mine === null || quote === null ? null : otherAmount(quote, side, mine);
+        state = side === "top" ? { ...state, top: mine, bottom: theirs } : { ...state, top: theirs, bottom: mine };
+        // With no Rate there is nothing to compute: the other field keeps what it shows (its state
+        // is null, so a later pair change recomputes it from this side).
+        if (mine === null || quote !== null) {
+          fields[other(side)].input.value = amountText(lang, theirs);
+          setError(other(side), null);
+        }
+        renderOutput();
+      });
+      f.input.addEventListener("blur", () => {
+        const read = readAmount(lang, f.input.value);
+        if (read.kind === "valid") f.input.value = amountText(lang, read.value);
+      });
+
+      f.chip.addEventListener("click", () => {
+        const open = f.picker.hidden;
+        f.picker.hidden = !open;
+        f.chip.setAttribute("aria-expanded", String(open));
+      });
+      // Arrow keys and type-ahead change a native select without "choosing": update the result
+      // then, but keep the list open until Enter, Escape or a pointer choice.
+      let keyed = false;
+      f.select.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === "Escape") {
+          e.preventDefault();
+          closePicker(side, true);
+        } else {
+          keyed = true;
+        }
+      });
+      f.select.addEventListener("keyup", () => {
+        keyed = false;
+      });
+      // A keydown whose keyup lands elsewhere (Tab) must not leave the flag set.
+      f.select.addEventListener("blur", () => {
+        keyed = false;
+      });
+      f.select.addEventListener("change", () => {
+        const code = f.select.value;
+        applyPair(withPair(state, side === "top" ? code : state.from, side === "top" ? state.to : code, latest));
+        if (!keyed) closePicker(side, true);
+      });
+    }
+
+    q<HTMLButtonElement>(root, "[data-swap]").addEventListener("click", () => applyPair(swapState(state, latest)));
+
+    // The remembered pair, when both codes are in the list (a Phase-2 code is not convertible).
+    const remembered = getLastPair();
+    const listed = (code: string) => [...fields.top.select.options].some((o) => o.value === code);
+    if (remembered && listed(remembered.from) && listed(remembered.to)) {
+      state = withPair(state, remembered.from, remembered.to, latest);
+      renderPair();
+      fields.bottom.input.value = amountText(lang, state.bottom);
+      renderOutput(false);
+    }
+  }
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-converter]")) setUp(root);
+</script>

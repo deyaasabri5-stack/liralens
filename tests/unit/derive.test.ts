@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { crossQuote, derivePeg } from "../../src/lib/analytics/derive";
+import { convertAmount, convertAmountBack, converterLeg, converterQuote, crossQuote, derivePeg } from "../../src/lib/analytics/derive";
 import { Rate } from "../../src/lib/data/schemas";
 
 const usdTry: Rate = { pair: "USD/TRY", date: "2026-11-27", value: 50.71, source: "TCMB_EVDS", method: "direct" };
@@ -105,5 +105,77 @@ describe("crossQuote", () => {
   it.each(["SAR/EUR", "SAR", "SAR/TRY/X", "/TRY"])("throws for pair %j, which is not quoted in TRY", (pair) => {
     expect(() => crossQuote({ ...sar, pair }, eur)).toThrow(/CODE\/TRY/);
     expect(() => crossQuote(sar, { ...eur, pair })).toThrow(/CODE\/TRY/);
+  });
+});
+
+describe("converterQuote (Story 1.14)", () => {
+  const usd: Rate = { pair: "USD/TRY", date: "2026-11-27", value: 34.714, source: "TCMB_EVDS", method: "direct" };
+  const eur: Rate = { pair: "EUR/TRY", date: "2026-11-27", value: 37.5, source: "TCMB_EVDS", method: "direct" };
+  const sar: Rate = { pair: "SAR/TRY", date: "2026-11-26", value: 9.25, source: "TCMB_EVDS", method: "direct" };
+  const jod: Rate = {
+    pair: "JOD/TRY",
+    date: "2026-11-27",
+    value: 34.714 / 0.709,
+    source: "TCMB_EVDS",
+    method: "derived",
+    inputs: ["TCMB_EVDS:USD/TRY", "peg:JOD"],
+  };
+  const latest = { "USD/TRY": usd, "EUR/TRY": eur, "SAR/TRY": sar, "JOD/TRY": jod };
+
+  it("direct: X→TRY is the X/TRY Rate, one leg", () => {
+    const q = converterQuote("USD", "TRY", latest);
+    expect(q).toEqual({ from: "USD", to: "TRY", value: 34.714, legs: [usd] });
+    expect(convertAmount(q!, 2500.5)).toBeCloseTo(86802.357, 3);
+  });
+
+  it("inverse: TRY→X is 1 ÷ X/TRY, one leg", () => {
+    const q = converterQuote("TRY", "USD", latest)!;
+    expect(q.value).toBe(1 / 34.714);
+    expect(q.legs).toEqual([usd]);
+    expect(convertAmount(q, 34.714)).toBeCloseTo(1, 12);
+  });
+
+  it("cross: X→Y goes through TRY with both legs, from first", () => {
+    const q = converterQuote("SAR", "EUR", latest)!;
+    expect(q.value).toBe(9.25 / 37.5);
+    expect(q.legs).toEqual([sar, eur]);
+  });
+
+  it("peg: a pegged currency uses its derived Rate like any leg", () => {
+    const q = converterQuote("JOD", "USD", latest)!;
+    expect(q.value).toBeCloseTo(1 / 0.709, 12);
+    expect(q.legs).toEqual([jod, usd]);
+  });
+
+  it("same currency: 1 with no Rate, even with no data at all", () => {
+    expect(converterQuote("USD", "USD", {})).toEqual({ from: "USD", to: "USD", value: 1, legs: [] });
+    expect(converterQuote("TRY", "TRY", {})).toEqual({ from: "TRY", to: "TRY", value: 1, legs: [] });
+  });
+
+  it("missing: null when a needed Rate is absent or unusable", () => {
+    expect(converterQuote("KZT", "TRY", latest)).toBeNull();
+    expect(converterQuote("TRY", "KZT", latest)).toBeNull();
+    expect(converterQuote("USD", "KZT", latest)).toBeNull();
+    expect(converterQuote("USD", "TRY", {})).toBeNull();
+    expect(converterQuote("USD", "TRY", { "USD/TRY": { ...usd, value: Number.NaN } })).toBeNull();
+    expect(converterQuote("USD", "TRY", { "USD/TRY": { ...eur } })).toBeNull();
+  });
+
+  it("converterLeg: TRY needs no Rate", () => {
+    expect(converterLeg("TRY", {})).toBe("TRY");
+    expect(converterLeg("usd", latest)).toBe(usd);
+    expect(converterLeg("KZT", latest)).toBeNull();
+  });
+
+  it("throws for a code that is not a Supported Currency", () => {
+    expect(() => converterQuote("SYP", "TRY", latest)).toThrow(/Not a Supported Currency/);
+    expect(() => converterQuote("USD", "XXX", latest)).toThrow(/Not a Supported Currency/);
+  });
+
+  it("amount conversion works both ways", () => {
+    const q = converterQuote("USD", "TRY", latest)!;
+    expect(convertAmountBack(q, convertAmount(q, 12.34))).toBeCloseTo(12.34, 12);
+    expect(convertAmountBack(q, 34.714)).toBe(1);
+    expect(convertAmount(q, 0)).toBe(0);
   });
 });

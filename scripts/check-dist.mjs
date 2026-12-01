@@ -12,12 +12,17 @@
 //   - Sitemap (Story 1.12): no sitemap <loc> is a not-found page, noindex, not its own canonical, or
 //     outside /{enabled locale}/ (so never /ar/ or /ru/); every indexable page under /{enabled}/ is
 //     listed. Localized not-found pages must be {lang}/404.html, never {lang}/404/index.html.
+//   - Budgets (Story 1.14, NFR-P2): per page, the initial JS (the gzip size of every
+//     <script type="module" src> plus the /_astro/ modules it statically imports, transitively, each
+//     counted once) is at most 50 KB, and the inline data (every <script type="application/json">
+//     body, gzip) is at most 20 KB.
 // Later stories add more built-page checks here.
 //
 // Usage: node scripts/check-dist.mjs [path/to/dist]   (default: $LL_OUT_DIR, else dist)
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 import { siteConfig } from "../site.config.ts";
 
 const VOID = new Set([
@@ -321,6 +326,109 @@ export function sitemapErrors(pages, locs, origin, enabled, sitemapFile = "sitem
   return errors;
 }
 
+/** Initial JS per page, gzip (NFR-P2). */
+export const JS_BUDGET_BYTES = 50 * 1024;
+/** Inline data per page, gzip (NFR-P2). */
+export const INLINE_DATA_BUDGET_BYTES = 20 * 1024;
+
+/** The gzip size of `content` (a string or bytes) in bytes. */
+export function gzipSize(content) {
+  return gzipSync(content).length;
+}
+
+/** Every `<script>` element in `html` (comments skipped), as its attributes and raw body. */
+function scriptElements(html) {
+  const src = html.replace(/<!--[\s\S]*?-->/g, "");
+  return [...src.matchAll(/<script\b((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?)*)\s*\/?>([\s\S]*?)<\/script\s*>/gi)].map(
+    (m) => ({ attrs: parseAttrs(m[1]), body: m[2] }),
+  );
+}
+
+/** The `src` of every `<script type="module" src>` in `html`, entities decoded. */
+export function moduleScriptSrcs(html) {
+  return scriptElements(html)
+    .filter((s) => (s.attrs.type ?? "").trim().toLowerCase() === "module" && Object.hasOwn(s.attrs, "src"))
+    .map((s) => decodeEntities(s.attrs.src).trim());
+}
+
+/** The bodies of every inline `<script type="application/json">` (or `application/…+json`) in `html`. */
+export function inlineJsonBodies(html) {
+  return scriptElements(html)
+    .filter((s) => /^application\/([\w.-]+\+)?json$/i.test((s.attrs.type ?? "").trim()) && !Object.hasOwn(s.attrs, "src"))
+    .map((s) => s.body);
+}
+
+/**
+ * The specifiers a JS module imports statically (`import … from "x"`, `import "x"`,
+ * `export … from "x"`), in order; dynamic `import("x")` is not counted (it is not initial JS).
+ * @param {string} js
+ * @returns {string[]}
+ */
+export function staticImports(js) {
+  return [...js.matchAll(/(?<![\w$.])(?:import|export)\s*(?:[^"'`();]*?\bfrom\s*)?(["'])([^"'\n]+)\1/g)].map((m) => m[2]);
+}
+
+/**
+ * The initial JS of one page: its module scripts plus every `/_astro/` module they import
+ * statically, transitively, each counted once. `readAsset` returns a dist-relative file's bytes, or
+ * `null` when it does not exist (the link check reports that).
+ * @param {string} html
+ * @param {string} pagePath
+ * @param {(distFile: string) => string | Buffer | null} readAsset
+ * @param {string} [origin]
+ * @param {(distFile: string) => number} [sizeOf] gzip size of a dist file (for caching across pages)
+ * @returns {{ bytes: number, files: string[] }}
+ */
+export function initialJs(html, pagePath, readAsset, origin = siteConfig.url, sizeOf) {
+  const base = new URL(pagePath, origin);
+  const seen = new Set();
+  const files = [];
+  let bytes = 0;
+  /** @param {string} spec @param {URL} from @param {boolean} entry */
+  const visit = (spec, from, entry) => {
+    let url;
+    try {
+      url = new URL(spec, from);
+    } catch {
+      return;
+    }
+    if (url.origin !== base.origin) return;
+    if (!entry && !url.pathname.startsWith("/_astro/")) return;
+    const file = distFileFor(url.pathname);
+    if (seen.has(file)) return;
+    seen.add(file);
+    const content = readAsset(file);
+    if (content === null) return;
+    files.push(file);
+    bytes += sizeOf ? sizeOf(file) : gzipSize(content);
+    for (const next of staticImports(String(content))) visit(next, url, false);
+  };
+  for (const src of moduleScriptSrcs(html)) visit(src, base, true);
+  return { bytes, files };
+}
+
+const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
+
+/**
+ * Budget problems of one page: initial JS over `jsBudget`, inline JSON over `dataBudget` (gzip).
+ * @param {string} html
+ * @param {string} pagePath
+ * @param {(distFile: string) => string | Buffer | null} readAsset
+ * @param {{ origin?: string, jsBudget?: number, dataBudget?: number, sizeOf?: (distFile: string) => number }} [options]
+ * @returns {string[]}
+ */
+export function budgetErrors(html, pagePath, readAsset, options = {}) {
+  const { origin = siteConfig.url, jsBudget = JS_BUDGET_BYTES, dataBudget = INLINE_DATA_BUDGET_BYTES, sizeOf } = options;
+  const errors = [];
+  const js = initialJs(html, pagePath, readAsset, origin, sizeOf);
+  if (js.bytes > jsBudget) {
+    errors.push(`initial JS is ${kb(js.bytes)} gzip, over the ${kb(jsBudget)} budget (${js.files.join(", ")})`);
+  }
+  const data = inlineJsonBodies(html).reduce((sum, body) => sum + gzipSize(body), 0);
+  if (data > dataBudget) errors.push(`inline data is ${kb(data)} gzip, over the ${kb(dataBudget)} budget`);
+  return errors;
+}
+
 /** Every file under `dir` with the given extension, sorted, as dist-relative "/"-separated paths. */
 function filesWith(dir, ext) {
   return readdirSync(dir, { withFileTypes: true, recursive: true })
@@ -347,11 +455,19 @@ export function checkDist(distDir, { origin = siteConfig.url, enabled = siteConf
     const full = join(distDir, ...file.split("/"));
     return existsSync(full) && statSync(full).isFile();
   };
+  const readAsset = (file) => (exists(file) ? readFileSync(join(distDir, ...file.split("/"))) : null);
+  /** @type {Map<string, number>} */
+  const sizes = new Map();
+  const sizeOf = (file) => {
+    if (!sizes.has(file)) sizes.set(file, gzipSize(readAsset(file) ?? ""));
+    return /** @type {number} */ (sizes.get(file));
+  };
 
   for (const { file, html } of pages) {
     add(file, disclaimerErrors(html));
     add(file, brokenLinkErrors(html, pagePathFor(file), exists, origin));
     add(file, h1Errors(html));
+    add(file, budgetErrors(html, pagePathFor(file), readAsset, { origin, sizeOf }));
     if (isMisplacedNotFound(file)) add(file, ["a not-found page must be built as {lang}/404.html"]);
   }
   for (const [file, list] of titleErrors(pages)) add(file, list);
@@ -403,5 +519,5 @@ if (isMain) {
     for (const { file, errors } of failures) for (const error of errors) console.error(`  ${file}: ${error}`);
     process.exit(1);
   }
-  console.log(`check-dist: all ${files} built pages pass (Disclaimer, links, one h1, unique titles, sitemap)`);
+  console.log(`check-dist: all ${files} built pages pass (Disclaimer, links, one h1, unique titles, sitemap, JS and inline-data budgets)`);
 }

@@ -1,0 +1,10 @@
+[
+  {
+    "pair": "SAR/TRY",
+    "date": "2026-11-26",
+    "value": 9.25,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.SAR.A"
+  }
+]

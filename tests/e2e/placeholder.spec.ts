@@ -45,7 +45,7 @@ for (const { path, lang, dir } of pages) {
       await expect(page.locator("html")).toHaveAttribute("dir", dir);
       await expect(page).toHaveTitle(expected(HOME_TITLES, lang));
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lira Lens");
-      await expect(page.locator("main p")).toHaveText(expected(SENTENCES, lang));
+      await expect(page.locator("main > p")).toHaveText(expected(SENTENCES, lang));
     });
 
     test("has no WCAG 2.1 A/AA violations", async ({ page }) => {

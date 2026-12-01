@@ -282,7 +282,8 @@ test.describe("phone (375×800)", () => {
       });
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       const check = await page.evaluate(() => {
-        const last = document.querySelector("main")!.lastElementChild as HTMLElement;
+        // The last rendered element: a component's module <script> may follow it (Story 1.14).
+        const last = [...document.querySelector("main")!.children].filter((e) => e.tagName !== "SCRIPT").at(-1) as HTMLElement;
         const r = last.getBoundingClientRect();
         const nav = document.querySelector("nav")!.getBoundingClientRect();
         const hit = document.elementFromPoint(r.left + 1, r.bottom - 1);

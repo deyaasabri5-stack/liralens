@@ -28,5 +28,12 @@
   "Currencies.comingLater": "Daha sonra eklenecekler",
   "Currencies.comingLaterNote": "Bunlar, lisanslı resmî bir kaynak kurlarını yayımladığında burada görünecek.",
   "Seo.currencyDescription": "Resmî {pair} kuru: bir {name} kaç Türk lirası ediyor, kaynağı ve tarihiyle.",
-  "Seo.currenciesDescription": "Lira Lens'in Türk lirası karşısında gösterdiği tüm para birimleri, resmî kurları, kaynakları ve tarihleriyle."
+  "Seo.currenciesDescription": "Lira Lens'in Türk lirası karşısında gösterdiği tüm para birimleri, resmî kurları, kaynakları ve tarihleriyle.",
+  "Converter.title": "Çevirici",
+  "Converter.amountIn": "{code} cinsinden tutar",
+  "Converter.chip": "Para birimi: {name}, değiştir",
+  "Converter.swap": "Para birimlerinin yerini değiştir",
+  "Converter.currency": "Para birimi",
+  "Converter.invalid": "{example} gibi bir sayı girin",
+  "Converter.noRate": "{pair} için henüz resmî bir kur yayımlanmadı."
 }

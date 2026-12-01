@@ -84,3 +84,73 @@ export function crossQuote(a: Rate | null | undefined, b: Rate | null | undefine
     sources: [a.source, b.source],
   };
 }
+
+/**
+ * A converter quote (Story 1.14, AD-5): what 1 unit of `from` is worth in `to`, computed through
+ * TRY, with the Rate records it used. Not a `Rate`: either side may be TRY or both may be the same.
+ */
+export interface ConverterQuote {
+  readonly from: string;
+  readonly to: string;
+  /** Units of `to` per 1 unit of `from`, at full precision. */
+  readonly value: number;
+  /**
+   * The Rate legs used, `from`'s leg first: none for the same currency, one when either side is
+   * TRY (TRY is 1 and needs no Rate), two for a cross through TRY.
+   */
+  readonly legs: readonly Rate[];
+}
+
+/** A convertible code (TRY or a Launch Currency) in canonical form; throws for anything else. */
+function convertible(code: string): string {
+  const currency = byCode(code);
+  if (!currency || currency.kind === "phase2") throw new Error(`Not a Supported Currency: ${JSON.stringify(code)}`);
+  return currency.code;
+}
+
+/**
+ * The latest usable Rate for `code`/TRY in `latest`: `"TRY"` for TRY itself (1, no Rate needed),
+ * `null` when the Rate is missing or its value is not a positive finite number.
+ */
+export function converterLeg(code: string, latest: Readonly<Record<string, Rate | undefined>>): Rate | "TRY" | null {
+  const c = convertible(code);
+  if (byCode(c)?.kind === "base") return "TRY";
+  const pair = `${c}/TRY`;
+  const rate = Object.hasOwn(latest, pair) ? latest[pair] : undefined;
+  return rate && rate.pair === pair && isPositive(rate.value) ? rate : null;
+}
+
+/**
+ * Quotes `from` in `to` with the latest Rates in `latest` (keyed by pair, e.g. "USD/TRY"):
+ * the same currency is 1 with no Rate; TRY is 1 per TRY with no Rate; X→TRY is the X/TRY Rate
+ * (direct); TRY→X is its inverse; X→Y is X/TRY ÷ Y/TRY (cross). Pegged currencies use their own
+ * (derived) JOD/TRY, BHD/TRY or OMR/TRY Rate like any other leg. Returns `null` when a needed Rate
+ * is missing or not a positive finite number; no value is invented. Throws for a code that is not
+ * TRY or a Launch Currency.
+ */
+export function converterQuote(
+  from: string,
+  to: string,
+  latest: Readonly<Record<string, Rate | undefined>>,
+): ConverterQuote | null {
+  const a = convertible(from);
+  const b = convertible(to);
+  if (a === b) return { from: a, to: b, value: 1, legs: [] };
+  const legA = converterLeg(a, latest);
+  const legB = converterLeg(b, latest);
+  if (legA === null || legB === null) return null;
+  const valueA = legA === "TRY" ? 1 : legA.value;
+  const valueB = legB === "TRY" ? 1 : legB.value;
+  const legs = [legA, legB].filter((l): l is Rate => l !== "TRY");
+  return { from: a, to: b, value: valueA / valueB, legs };
+}
+
+/** `amount` of `quote.from` in `quote.to` (top → bottom). */
+export function convertAmount(quote: ConverterQuote, amount: number): number {
+  return amount * quote.value;
+}
+
+/** `amount` of `quote.to` in `quote.from` (bottom → top), the inverse of `convertAmount`. */
+export function convertAmountBack(quote: ConverterQuote, amount: number): number {
+  return amount / quote.value;
+}

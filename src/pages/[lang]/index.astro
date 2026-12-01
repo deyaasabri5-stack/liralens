@@ -1,8 +1,12 @@
 ---
 import type { GetStaticPaths } from "astro";
 import Base from "../../layouts/Base.astro";
+import Converter from "../../components/Converter.astro";
 import { enabledLocales } from "../../i18n/locales";
 import { t } from "../../i18n/t";
+import { supportedCurrencies } from "../../lib/currencies";
+import { loadSiteData } from "../../lib/data/load";
+import { inlineSlice } from "../../lib/data/slice";
 import type { Locale } from "../../../site.config";
 
 export const getStaticPaths = (() =>
@@ -13,9 +17,12 @@ interface Props {
 }
 
 const { lang } = Astro.props;
+// The Converter's inline data: the latest Rate for TRY and every Launch Currency (Story 1.14).
+const slice = inlineSlice(loadSiteData(), supportedCurrencies().map((c) => c.code));
 ---
 
 <Base lang={lang} pageTitle={t(lang, "Nav.home")} description={t(lang, "Seo.homeDescription")}>
   <h1>{t(lang, "Site.name")}</h1>
   <p>{t(lang, "Placeholder.comingSoon")}</p>
+  <Converter lang={lang} slice={slice} />
 </Base>

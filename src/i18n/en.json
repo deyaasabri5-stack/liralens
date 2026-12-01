@@ -28,5 +28,12 @@
   "Currencies.comingLater": "Coming later",
   "Currencies.comingLaterNote": "These appear here once a licensed official source publishes their rates.",
   "Seo.currencyDescription": "The official {pair} rate: what one {name} is worth in Turkish lira, with its source and date.",
-  "Seo.currenciesDescription": "Every currency Lira Lens shows against the Turkish lira, each with its official rate, source and date."
+  "Seo.currenciesDescription": "Every currency Lira Lens shows against the Turkish lira, each with its official rate, source and date.",
+  "Converter.title": "Converter",
+  "Converter.amountIn": "Amount in {code}",
+  "Converter.chip": "Currency: {name}, change",
+  "Converter.swap": "Swap currencies",
+  "Converter.currency": "Currency",
+  "Converter.invalid": "Enter a number like {example}",
+  "Converter.noRate": "No official rate for {pair} has been published yet."
 }

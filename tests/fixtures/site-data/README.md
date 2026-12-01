@@ -12,6 +12,7 @@ copied into `data/` or the default build.
 | GBP/TRY | ECB backup, derived through EUR, down  | 44.0 → 43.0                                     |
 | JOD/TRY | derived from USD/TRY and the USD peg   | 34.0 / 0.709 → 34.714 / 0.709                   |
 | AZN/TRY | direct, no previous Rate (no badge)    | — → 20.42                                       |
+| SAR/TRY | direct, no previous Rate, an older Rate Date (26 Nov) for converter tests with differing dates | — → 9.25 (26 Nov 2026) |
 
-Every other pair is absent, so its Currency page shows the "no data yet" state. `calendar/` is a
+Every other pair is absent (keep at least KZT/TRY absent: the converter's no-rate test uses it), so its Currency page shows the "no data yet" state. `calendar/` is a
 copy of `data/calendar/`.

@@ -177,3 +177,6 @@ export function assertVerifiedSeries(code: string): EvdsSeries {
   }
   return series;
 }
+
+/** The Converter's pair when the visitor has none remembered (Story 1.14): 1 USD in TRY. */
+export const DEFAULT_CONVERTER_PAIR = { from: "USD", to: "TRY" } as const;

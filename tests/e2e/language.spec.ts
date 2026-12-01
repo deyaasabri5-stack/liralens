@@ -468,6 +468,8 @@ test.describe("built HTML", () => {
     for (const file of files) {
       const html = readFileSync(file, "utf8");
       for (const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+        // Inline data (Story 1.14) is never executed: only type="application/json" may have a body.
+        if (/\btype="application\/json"/.test(m[1]!)) continue;
         expect(m[1], `${relative(DIST, file)}: script without src`).toMatch(/\bsrc=/);
         expect(m[2]!.trim(), `${relative(DIST, file)}: inline script body`).toBe("");
       }
