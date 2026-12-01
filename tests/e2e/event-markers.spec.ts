@@ -78,9 +78,11 @@ const CASES = [
 
 test.describe("Event Markers (fixture Events)", () => {
   for (const c of CASES) {
-    test(`/${c.lang}/currency/eur/ All: lira-wide and EUR Events, real links, hollow unclear, summary, table, list`, async ({ page }) => {
+    // Story 2.10: from 768px the chart shares the 960px column with the Event panel, so on All the
+    // three EUR Events (about 14 months apart) cluster; 5Y (from 27 Nov 2021) shows them as lone markers.
+    test(`/${c.lang}/currency/eur/ 5Y: lira-wide and EUR Events, real links, hollow unclear, summary, table, list`, async ({ page }) => {
       await openChart(page, `/${c.lang}/currency/eur/`);
-      await setRange(page, "All");
+      await setRange(page, "5Y");
       await expect(markers(page)).toHaveCount(3);
       const normal = page.getByRole("link", { name: c.normalName, exact: true });
       await expect(normal).toHaveAttribute("href", `/${c.lang}/events/${NORMAL}/`);
@@ -128,12 +130,14 @@ test.describe("Event Markers (fixture Events)", () => {
 
       // The list: after the chart section, all three rows (oldest first), each a link.
       await expect(list(page).getByRole("heading", { level: 2, name: c.heading })).toBeVisible();
-      // Immediately after the chart section (only the chart's module script may sit between).
+      // Right after the chart section, outside it (Story 2.10: first in the Event panel that follows
+      // the chart; only the chart's module script may sit between).
       expect(
         await chart(page).evaluate((el) => {
           let next = el.nextElementSibling;
           while (next?.tagName === "SCRIPT") next = next.nextElementSibling;
-          return next?.hasAttribute("data-events-in-range") === true && !el.contains(next);
+          const first = next?.matches("aside.event-panel") ? next.firstElementChild : null;
+          return first?.hasAttribute("data-events-in-range") === true && !el.contains(first);
         }),
       ).toBe(true);
       await expect(rows(page)).toHaveCount(3);
@@ -149,17 +153,18 @@ test.describe("Event Markers (fixture Events)", () => {
       await expect(rows(page).locator(".events-in-range__dot").first()).toHaveAttribute("aria-hidden", "true");
     });
 
-    test(`/${c.lang}/currency/usd/ and gbp/ All: lira-wide Events only, the EUR Event absent`, async ({ page }) => {
+    // Story 2.10: 5Y, where the lira-wide Events stay apart beside the Event panel (see above).
+    test(`/${c.lang}/currency/usd/ and gbp/ 5Y: lira-wide Events only, the EUR Event absent`, async ({ page }) => {
       // Story 2.8: USD/TRY also has the three USD-only fixture Events of March 2025, clustered.
       for (const [code, rowCount, withN] of [
         ["usd", 5, c.withFive],
         ["gbp", 2, c.withTwo],
       ] as const) {
         await openChart(page, `/${c.lang}/currency/${code}/`);
-        await setRange(page, "All");
+        await setRange(page, "5Y");
         // Every Event once in the layer, as a lone marker or a cluster item.
         await expect(page.locator("[data-chart-markers] a[data-event-id]")).toHaveCount(rowCount);
-        // GBP has only the two lone markers (far apart at the default viewport): none clustered.
+        // GBP has only the two lone markers (far apart at the default viewport on 5Y): none clustered.
         if (code === "gbp") await expect(markers(page)).toHaveCount(2);
         await expect(page.getByRole("link", { name: c.euroName })).toHaveCount(0);
         await expect(rows(page)).toHaveCount(rowCount);
@@ -221,7 +226,7 @@ test.describe("Event Markers (fixture Events)", () => {
   for (const lang of ["en", "tr"] as const) {
     test(`/${lang}/currency/eur/: no axe violations with markers drawn`, async ({ page }) => {
       await openChart(page, `/${lang}/currency/eur/`);
-      await setRange(page, "All");
+      await setRange(page, "5Y");
       await expect(markers(page)).toHaveCount(3);
       await expectNoAxeViolations(page);
     });

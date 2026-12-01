@@ -1,0 +1,56 @@
+---
+// The Event sheet and side panel (Story 2.10, FR-9, UX-DR30/31/32): one per Currency page with an
+// Event slice, inside the page's `aside.event-panel` after "Events in this range". The build renders
+// an empty, hidden frame; src/lib/event-sheet-controller.ts fills it with the Event content block
+// (and Share) of the prerendered Event page it fetches when a marker, cluster link or list row is
+// activated, or on `?event={id}`.
+// - Below 768px: a modal bottom sheet (role="dialog", aria-modal) at half height with a drag handle,
+//   a 4px amber top accent, "View on chart" and the 44px Close button; full screen on short screens.
+// - From 768px: a region in the panel beside the chart, replacing the list while open; no "View on chart".
+// While the page is fetched a static skeleton holds the space and names the frame "Loading event".
+import type { Locale } from "../../../site.config";
+import Icon from "../Icon.astro";
+import { t } from "../../i18n/t";
+
+interface Props {
+  lang: Locale;
+  /** The registry currency code ("USD"), for unique ids and the chart heading ("View on chart"). */
+  code: string;
+  /** The chart's pair ("USD/TRY"): the controller finds the chart and list by it. */
+  pair: string;
+}
+
+const { lang, code, pair } = Astro.props;
+const id = `event-sheet-${code.toLowerCase()}`;
+---
+
+<div class="event-sheet" id={id} tabindex="-1" data-event-sheet data-pair={pair} hidden>
+  <div class="event-sheet__handle" aria-hidden="true" data-event-sheet-handle>
+    <span class="event-sheet__grip"></span>
+  </div>
+  <div class="event-sheet__bar">
+    <a class="event-sheet__chart-link" href={`#rate-chart-${code.toLowerCase()}-title`} data-event-sheet-chart>
+      {t(lang, "EventSheet.viewOnChart")}
+    </a>
+    <button class="event-sheet__close" type="button" aria-label={t(lang, "EventSheet.close")} data-event-sheet-close>
+      <Icon name="close" class="event-sheet__close-icon" />
+    </button>
+  </div>
+  <div class="event-sheet__content" data-event-sheet-content>
+    <div class="event-sheet__skeleton" data-event-sheet-skeleton hidden>
+      <p class="visually-hidden" id={`${id}-loading`} data-event-sheet-loading>{t(lang, "EventSheet.loading")}</p>
+      <span class="event-sheet__bone event-sheet__bone--date"></span>
+      <span class="event-sheet__bone event-sheet__bone--title"></span>
+      <span class="event-sheet__bone"></span>
+      <span class="event-sheet__bone"></span>
+      <span class="event-sheet__bone event-sheet__bone--short"></span>
+    </div>
+    <div class="event-sheet__body" data-event-sheet-body></div>
+  </div>
+</div>
+
+<script>
+  import { setUpEventSheets } from "../../lib/event-sheet-controller";
+
+  setUpEventSheets(document);
+</script>

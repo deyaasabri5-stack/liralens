@@ -34,7 +34,15 @@
  * any error gives no moves). The pair's unexplained move dates go to the crosshair on each draw,
  * and to the current draw when the file arrives after it. Once the current attempt's moves are
  * processed (loaded or failed), the root gets `data-large-moves="done"` (cleared on each attempt).
+ *
+ * Story 2.10: the root listens for `ll:show-date` (`{ date, place }`, from the Event sheet's "View on
+ * chart" and `?event=`). When the drawn window lacks the date, the smallest Range chip (1M, 1Y, 5Y,
+ * All) whose window holds it is checked and drawn; with `place` the crosshair is then placed on the
+ * nearest published day and the plot focused (at once, so focus never waits on the load). Before the
+ * records are loaded the request waits for the first draw. Its only import is the tiny, pure
+ * src/lib/event-sheet.ts.
  */
+import { rangeForDate, SHOW_DATE_EVENT, type ShowDateDetail } from "../../lib/event-sheet";
 
 type DrawModule = typeof import("./rate-chart-draw");
 type Records = Awaited<ReturnType<DrawModule["loadRates"]>>;
@@ -94,6 +102,8 @@ function setUp(root: HTMLElement): void {
   let unexplained: ReadonlySet<string> = new Set();
   /** Counts load attempts, so a Large Moves file from an older attempt is ignored. */
   let attempt = 0;
+  /** An `ll:show-date` request waiting for the records (Story 2.10). */
+  let pendingShow: ShowDateDetail | null = null;
 
   /** The pair's unexplained Large Move dates from the current moves and Event slice. */
   function refreshUnexplained(): void {
@@ -187,6 +197,34 @@ function setUp(root: HTMLElement): void {
     filterList(new Set(drawn.events.map((e) => e.id)));
     root.dataset.drawnRange = range;
     root.removeAttribute("aria-busy");
+    if (pendingShow) {
+      const request = pendingShow;
+      pendingShow = null;
+      showDate(request);
+    }
+  }
+
+  /** Story 2.10: brings `date` into the drawn window (checking a wider chip if needed), then places the crosshair. */
+  function showDate(request: ShowDateDetail): void {
+    if (!mod || !records || !drawn) {
+      pendingShow = request;
+      return;
+    }
+    const { date, place } = request;
+    if (center === undefined && !(date >= drawn.start && date <= drawn.end)) {
+      const first = records[0]?.date;
+      const last = records.at(-1)?.date;
+      const range = first !== undefined && last !== undefined ? rangeForDate(date, first, last) : null;
+      const chip = range === null ? null : root.querySelector<HTMLInputElement>(`input[data-chart-range][value="${range}"]`);
+      if (chip && !chip.checked) {
+        chip.checked = true;
+        draw(true);
+      }
+    }
+    if (place && drawn && crosshair) {
+      crosshair.placeOn(date);
+      plot!.focus();
+    }
   }
 
   async function load(): Promise<void> {
@@ -227,6 +265,15 @@ function setUp(root: HTMLElement): void {
 
   root.addEventListener("change", (event) => {
     if ((event.target as HTMLElement | null)?.matches?.("input[data-chart-range]")) draw(true);
+  });
+
+  root.addEventListener(SHOW_DATE_EVENT, (event) => {
+    const detail = (event as CustomEvent<Partial<ShowDateDetail> | null>).detail;
+    if (typeof detail?.date !== "string") return;
+    const request: ShowDateDetail = { date: detail.date, place: detail.place === true };
+    // Focus moves at once (the plot is focusable before it is drawn), so it never waits on the load.
+    if (request.place) plot.focus();
+    showDate(request);
   });
 
   toggle.addEventListener("click", () => {

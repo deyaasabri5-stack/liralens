@@ -7,7 +7,11 @@
  * 2. When Web Share is missing or fails any other way: the clipboard (`writeText(url)`); the caller
  *    then shows the "Link copied" Toast.
  * 3. When the clipboard is missing or refuses: the caller shows the address in a read-only field.
+ *
+ * `wireShare` (Story 2.10) wires one `[data-share]` block (src/components/events/ShareButton.astro):
+ * the Event page wires its own, and the Event sheet wires the copy it takes from the fetched page.
  */
+import { showToast } from "./toast";
 
 export interface ShareEnv {
   /** `navigator.share`, bound, or undefined when the browser has none. */
@@ -49,4 +53,41 @@ export function shareEnvOf(nav: Navigator): ShareEnv {
   const clipboard = nav.clipboard as Clipboard | undefined;
   const writeText = clipboard && typeof clipboard.writeText === "function" ? clipboard.writeText.bind(clipboard) : undefined;
   return { share, writeText };
+}
+
+/**
+ * Wires the Share block `root` (`[data-share]`, ShareButton.astro) and reveals its button. It shares
+ * the absolute address of `data-share-path` on the current origin with `document.title`: the "Link
+ * copied" Toast on a copy, else the read-only field, focused and selected. A block missing its parts
+ * is left alone. Returns true when wired.
+ */
+export function wireShare(root: HTMLElement): boolean {
+  const button = root.querySelector<HTMLButtonElement>("[data-share-button]");
+  const field = root.querySelector<HTMLElement>("[data-share-field]");
+  const input = root.querySelector<HTMLInputElement>("[data-share-input]");
+  if (!button || !field || !input) return false;
+  const doc = root.ownerDocument;
+  const url = new URL(root.dataset.sharePath ?? "", doc.location.origin).href;
+  let busy = false;
+  button.addEventListener("click", async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      const outcome = await shareLink(shareEnvOf(navigator), doc.title, url);
+      // The field is only for this attempt's failure: a later success hides it again.
+      field.hidden = outcome !== "field";
+      if (outcome === "copied") {
+        showToast(doc, root.dataset.shareCopied ?? "");
+      } else if (outcome === "field") {
+        input.value = url;
+        field.hidden = false;
+        input.focus();
+        input.select();
+      }
+    } finally {
+      busy = false;
+    }
+  });
+  button.hidden = false;
+  return true;
 }

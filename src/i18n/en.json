@@ -116,6 +116,9 @@
   "Event.typeCrisis": "Crisis",
   "Event.typeLargeMove": "Large move",
   "Event.typeOther": "Other event",
+  "EventSheet.close": "Close",
+  "EventSheet.viewOnChart": "View on chart",
+  "EventSheet.loading": "Loading event",
   "Share.button": "Share",
   "Share.copied": "Link copied",
   "Share.fieldLabel": "Link to this page"

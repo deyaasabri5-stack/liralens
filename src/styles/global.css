@@ -1768,6 +1768,232 @@ body {
   display: none;
 }
 
+/* ---------- Chart with Events (Story 2.10): the chart and the Event panel side by side from 768px ---------- */
+
+@media (min-width: 768px) {
+  .chart-with-events {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-5);
+  }
+
+  /* Level with the chart's heading. */
+  .event-panel > .events-in-range,
+  .event-panel > .event-sheet {
+    margin-block-start: var(--space-6);
+  }
+}
+
+/* ---------- Event sheet (Story 2.10): a modal bottom sheet on phones, a panel region from 768px ---------- */
+
+.event-sheet {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+/* Focused only while loading (programmatically): the frame is not a control. */
+.event-sheet:focus {
+  outline: none;
+}
+
+.event-sheet[hidden],
+.event-sheet [hidden] {
+  display: none;
+}
+
+.event-sheet__handle {
+  display: none;
+}
+
+.event-sheet__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.event-sheet__chart-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+}
+
+.event-sheet__close {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  margin: 0;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.event-sheet__close-icon {
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+}
+
+.event-sheet__body > * {
+  margin-block: 0;
+}
+
+.event-sheet__body > * + * {
+  margin-block-start: var(--space-5);
+}
+
+/* The loading skeleton: static shapes (no shimmer) holding the content's place. */
+.event-sheet__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+
+.event-sheet__bone {
+  display: block;
+  inline-size: 100%;
+  block-size: var(--space-4);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-border);
+}
+
+.event-sheet__bone--date {
+  inline-size: 30%;
+}
+
+.event-sheet__bone--title {
+  inline-size: 80%;
+  block-size: var(--space-6);
+}
+
+.event-sheet__bone--short {
+  inline-size: 60%;
+}
+
+@media (width < 768px) {
+  .event-sheet {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 4;
+    block-size: 50dvh;
+    padding-block-end: env(safe-area-inset-bottom);
+    border-block-start: 4px solid var(--color-event);
+    border-start-start-radius: var(--radius-lg);
+    border-start-end-radius: var(--radius-lg);
+    box-shadow: var(--shadow-overlay);
+  }
+
+  .event-sheet--full {
+    block-size: 100dvh;
+  }
+
+  .event-sheet--dragging {
+    user-select: none;
+  }
+
+  .event-sheet__handle {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-block-size: var(--target-min);
+    touch-action: none;
+    cursor: grab;
+  }
+
+  .event-sheet__grip {
+    display: block;
+    inline-size: var(--space-6);
+    block-size: var(--space-1);
+    border-radius: var(--radius-full);
+    background-color: var(--color-border-control);
+  }
+
+  .event-sheet__bar {
+    flex: none;
+    padding-inline: var(--page-margin);
+  }
+
+  /* The content (and its Event Sources) scrolls inside the sheet. */
+  .event-sheet__content {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    padding-block-end: var(--space-5);
+    padding-inline: var(--page-margin);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* The sheet's own top accent marks the Event: no second amber rule. */
+  .event-sheet .event-summary {
+    padding-block-start: var(--space-2);
+    border-block-start: 0;
+  }
+}
+
+/* Short or zoomed screens: full screen. */
+@media (width < 768px) and (max-height: 480px) {
+  .event-sheet {
+    inset-block-start: 0;
+    block-size: auto;
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
+  }
+}
+
+/* A slide of 200ms; under reduced motion only a 150ms fade (overriding the global "no animation"). */
+@media (prefers-reduced-motion: no-preference) and (width < 768px) {
+  .event-sheet {
+    animation: event-sheet-slide-up 0.2s ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (width < 768px) {
+  .event-sheet {
+    animation: event-sheet-fade-in 0.15s ease-out !important;
+  }
+}
+
+@keyframes event-sheet-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+@keyframes event-sheet-fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@media (forced-colors: active) {
+  .event-sheet__bone,
+  .event-sheet__grip {
+    border: 1px solid CanvasText;
+  }
+}
+
 /* ---------- Visually hidden (Story 2.6): read by assistive technology, never shown ---------- */
 
 /* A tiny box that clips its own text (paint containment), so it never widens the page and needs no

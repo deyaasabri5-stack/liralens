@@ -82,7 +82,8 @@ test.describe("Stale banner (fixture data)", () => {
     expect(html).toMatch(/<div class="stale" role="status" data-stale-banner/);
     expect(html.replace(/<template[\s\S]*?<\/template>/g, "")).not.toContain('<p class="stale-banner"');
     await openAt(page, WEDNESDAY_LATE, "/en/currency/usd/");
-    await expect(page.getByRole("status")).toHaveText(EN_27_NOV);
+    // Story 2.10: the page also has the Toast's (empty) status region.
+    await expect(page.getByRole("status").filter({ hasText: "Latest official rate" })).toHaveText(EN_27_NOV);
     await expect(container(page)).toHaveAttribute("role", "status");
     // Focus never moves to the banner.
     expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);

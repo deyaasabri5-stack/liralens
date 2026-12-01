@@ -22,8 +22,21 @@ export function currenciesPath(lang: Locale): string {
   return `/${assertEnabledLocale(lang)}/currencies/`;
 }
 
-/** `/{lang}/currency/{code-lowercase}/`. `code` is a registry code or `BASKET` (case-insensitive). */
-export function currencyPath(lang: Locale, code: string): string {
+/** A kebab-case Event id (the same rule as src/lib/content/event-schemas.ts KEBAB_ID). */
+const EVENT_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** Options of `currencyPath`. */
+export interface CurrencyPathOptions {
+  /** A kebab-case Event id: the page opens that Event's sheet or side panel (Story 2.10). */
+  readonly event?: string;
+}
+
+/**
+ * `/{lang}/currency/{code-lowercase}/`. `code` is a registry code or `BASKET` (case-insensitive).
+ * With `{ event }` (Story 2.10): `…/?event={id}`, which opens that Event's sheet; `id` must be a
+ * kebab-case Event id (throws otherwise).
+ */
+export function currencyPath(lang: Locale, code: string, options: CurrencyPathOptions = {}): string {
   const locale = assertEnabledLocale(lang);
   let slug: string;
   if (code.toLowerCase() === BASKET_SLUG) {
@@ -37,11 +50,11 @@ export function currencyPath(lang: Locale, code: string): string {
     }
     slug = currency.code.toLowerCase();
   }
-  return `/${locale}/currency/${slug}/`;
+  const path = `/${locale}/currency/${slug}/`;
+  if (options.event === undefined) return path;
+  if (!EVENT_ID.test(options.event)) throw new Error(`currencyPath: ${JSON.stringify(options.event)} is not a kebab-case Event id`);
+  return `${path}?event=${options.event}`;
 }
-
-/** A kebab-case Event id (the same rule as src/lib/content/event-schemas.ts KEBAB_ID). */
-const EVENT_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 /**
  * `/{lang}/events/{id}/`: the standalone Event Summary page (Story 2.6). `id` must be a kebab-case

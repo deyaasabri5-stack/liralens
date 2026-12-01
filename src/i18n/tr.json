@@ -116,6 +116,9 @@
   "Event.typeCrisis": "Kriz",
   "Event.typeLargeMove": "Büyük hareket",
   "Event.typeOther": "Diğer olay",
+  "EventSheet.close": "Kapat",
+  "EventSheet.viewOnChart": "Grafikte göster",
+  "EventSheet.loading": "Olay yükleniyor",
   "Share.button": "Paylaş",
   "Share.copied": "Bağlantı kopyalandı",
   "Share.fieldLabel": "Bu sayfanın bağlantısı"

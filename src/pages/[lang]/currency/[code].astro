@@ -7,13 +7,18 @@
 // follows, and only with data: it fetches its own history file in the browser.
 // Story 2.7: the chart gets the pair's Event slice (published Events that apply to the pair) for its
 // Event Markers, and the "Events in this range" list follows it; with no such Event, neither appears.
+// Story 2.10: with Events, the chart and an `aside.event-panel` (the list, then the Event sheet that
+// opens Events in place) sit in a two-column grid from 768px (the panel on the inline-end side) and
+// stack below it; the page also gets the Toast (the sheet's Share). With no Event the page is unchanged.
 import type { GetStaticPaths } from "astro";
 import Base from "../../../layouts/Base.astro";
 import InlineSlice from "../../../components/InlineSlice.astro";
 import RateHeader from "../../../components/RateHeader.astro";
 import EventsInRange from "../../../components/charts/EventsInRange.astro";
 import RateChart from "../../../components/charts/RateChart.astro";
+import EventSheet from "../../../components/events/EventSheet.astro";
 import StaleBanner from "../../../components/StaleBanner.astro";
+import Toast from "../../../components/Toast.astro";
 import { currencyName } from "../../../i18n/currency-name";
 import { enabledLocales } from "../../../i18n/locales";
 import { t } from "../../../i18n/t";
@@ -64,8 +69,20 @@ const events = entry ? eventSlice(await getPublishedEvents(lang), pair, lang) : 
         <StaleBanner lang={lang} slice={slice} pairs={[pair]} />
         <RateHeader lang={lang} latest={entry.latest} previous={entry.previous} pairAs="h1" />
         <InlineSlice slice={slice} />
-        <RateChart lang={lang} code={code} pair={pair} events={events} />
-        <EventsInRange lang={lang} code={code} pair={pair} events={events} />
+        {events.length > 0 ? (
+          <>
+            <div class="chart-with-events">
+              <RateChart lang={lang} code={code} pair={pair} events={events} />
+              <aside class="event-panel" aria-labelledby={`events-in-range-${code.toLowerCase()}-title`}>
+                <EventsInRange lang={lang} code={code} pair={pair} events={events} />
+                <EventSheet lang={lang} code={code} pair={pair} />
+              </aside>
+            </div>
+            <Toast />
+          </>
+        ) : (
+          <RateChart lang={lang} code={code} pair={pair} events={events} />
+        )}
       </>
     ) : (
       <>

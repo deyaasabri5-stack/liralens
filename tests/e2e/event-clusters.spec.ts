@@ -119,13 +119,22 @@ test.describe("Event Marker clusters (fixture Events)", () => {
       await expect(cluster).toHaveAttribute("aria-expanded", "false");
     });
 
-    test(`/${c.lang}/currency/usd/ 5Y: picking a cluster item opens its Event page`, async ({ page }) => {
+    // Story 2.10: a cluster item opens its Event in the side panel (at the Event page's address); a
+    // modified click still follows the link.
+    test(`/${c.lang}/currency/usd/ 5Y: picking a cluster item opens its Event`, async ({ page }) => {
       await openChart(page, `/${c.lang}/currency/usd/`);
       await setRange(page, "5Y");
       await page.getByRole("button", { name: c.cluster, exact: true }).click();
       await clusterLinks(page).nth(1).click();
       await expect(page).toHaveURL(fx(`/${c.lang}/events/${MARCH[1]}/`));
-      await expect(page.locator("h1")).toHaveText(c.items[1].split(" · ")[1]!);
+      await expect(page.getByRole("region", { name: c.items[1].split(" · ")[1]! })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page).toHaveURL(fx(`/${c.lang}/currency/usd/`));
+      await page.getByRole("button", { name: c.cluster, exact: true }).click();
+      const [popup] = await Promise.all([page.context().waitForEvent("page"), clusterLinks(page).nth(1).click({ modifiers: ["ControlOrMeta"] })]);
+      await popup.waitForLoadState();
+      await expect(popup.locator("h1")).toHaveText(c.items[1].split(" · ")[1]!);
+      await popup.close();
     });
 
     test(`/${c.lang}/currency/usd/ 5Y: [ and ] step between marker days, with the Event in the label and live text`, async ({ page }) => {
@@ -192,7 +201,10 @@ test.describe("Event Marker clusters (fixture Events)", () => {
       await page.keyboard.press("]");
       await expect(plot(page)).toHaveAttribute("data-crosshair-date", "2023-06-22");
       await page.keyboard.press("Enter");
+      // Story 2.10: the lone marker's link opens its Event in the side panel.
       await expect(page).toHaveURL(fx(`/${c.lang}/events/${NORMAL}/`));
+      await expect(page.locator("[data-event-sheet]")).toHaveAttribute("role", "region");
+      await expect(page.locator("[data-event-sheet] h2")).toBeFocused();
     });
   }
 

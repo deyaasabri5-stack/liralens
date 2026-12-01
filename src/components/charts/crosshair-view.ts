@@ -18,6 +18,9 @@
  * - Story 2.9: on a day in `unexplained` with no Event Marker, the label's last line and the end of
  *   the live phrase say "No explanation recorded yet for this move."
  *
+ * - Story 2.10: `placeOn(date)` places it on the published day in view nearest to a date (the Event
+ *   sheet's "View on chart"), announced like a key step.
+ *
  * Every position snaps to a published Rate Date in view (crosshair.ts). No transitions, ever.
  */
 import type { Locale } from "../../../site.config";
@@ -70,6 +73,11 @@ export interface Crosshair {
   update(chart: CrosshairChart, range: Range): void;
   /** Hides the crosshair and label, cancels a pending announcement and clears the live region. */
   reset(): void;
+  /**
+   * Story 2.10 ("View on chart"): places the crosshair on the published day in view nearest to
+   * `date` (an ISO date) and announces it like a key step. False (nothing placed) before a draw.
+   */
+  placeOn(date: string): boolean;
 }
 
 /** Delay of the keyboard announcement after the last step. */
@@ -327,6 +335,12 @@ export function attachCrosshair(
       hide();
       cancelAnnouncement();
       live.textContent = "";
+    },
+    placeOn(date) {
+      if (!chart || chart.records.length === 0) return false;
+      place(nearestIndex(chart.records, date));
+      announceLater();
+      return true;
     },
   };
 }

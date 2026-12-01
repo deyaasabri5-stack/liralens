@@ -3,7 +3,8 @@
 // runs (without JS the address bar already holds the link). It shares the absolute address of
 // `path` on the current origin: Web Share where available (a cancel does nothing), else the
 // clipboard with the "Link copied" Toast, else a labelled read-only field holding the address,
-// focused and selected. The order lives in src/lib/share.ts; the page renders one <Toast />.
+// focused and selected. The order and the wiring (wireShare) live in src/lib/share.ts; the page
+// renders one <Toast />.
 import type { Locale } from "../../../site.config";
 import Icon from "../Icon.astro";
 import { t } from "../../i18n/t";
@@ -31,35 +32,7 @@ const inputId = `share-url${path.replace(/[^a-z0-9]+/gi, "-").replace(/-+$/, "")
 </div>
 
 <script>
-  import { shareEnvOf, shareLink } from "../../lib/share";
-  import { showToast } from "../../lib/toast";
+  import { wireShare } from "../../lib/share";
 
-  for (const root of document.querySelectorAll<HTMLElement>("[data-share]")) {
-    const button = root.querySelector<HTMLButtonElement>("[data-share-button]");
-    const field = root.querySelector<HTMLElement>("[data-share-field]");
-    const input = root.querySelector<HTMLInputElement>("[data-share-input]");
-    if (!button || !field || !input) continue;
-    const url = new URL(root.dataset.sharePath ?? "", location.origin).href;
-    let busy = false;
-    button.addEventListener("click", async () => {
-      if (busy) return;
-      busy = true;
-      try {
-        const outcome = await shareLink(shareEnvOf(navigator), document.title, url);
-        // The field is only for this attempt's failure: a later success hides it again.
-        field.hidden = outcome !== "field";
-        if (outcome === "copied") {
-          showToast(document, root.dataset.shareCopied ?? "");
-        } else if (outcome === "field") {
-          input.value = url;
-          field.hidden = false;
-          input.focus();
-          input.select();
-        }
-      } finally {
-        busy = false;
-      }
-    });
-    button.hidden = false;
-  }
+  for (const root of document.querySelectorAll<HTMLElement>("[data-share]")) wireShare(root);
 </script>

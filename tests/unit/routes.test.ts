@@ -51,6 +51,16 @@ describe("routes", () => {
     expect(currencyPath("en", "eur")).toBe("/en/currency/eur/");
   });
 
+  it("builds a Currency page path that opens an Event (Story 2.10)", () => {
+    expect(currencyPath("en", "USD", { event: "2023-06-fixture-rate-decision" })).toBe("/en/currency/usd/?event=2023-06-fixture-rate-decision");
+    expect(currencyPath("tr", "eur", { event: "x" })).toBe("/tr/currency/eur/?event=x");
+    expect(currencyPath("en", "USD", {})).toBe("/en/currency/usd/");
+    for (const bad of ["", "Foo", "a_b", "a--b", "a&b=c", "../x", "a b"]) {
+      expect(() => currencyPath("en", "USD", { event: bad })).toThrow(/not a kebab-case Event id/);
+    }
+    expect(() => currencyPath("en", "XYZ", { event: "x" })).toThrow(/not a registry currency code/);
+  });
+
   it("accepts every registry code", () => {
     for (const c of CURRENCIES) expect(currencyPath("en", c.code)).toBe(`/en/currency/${c.code.toLowerCase()}/`);
   });
