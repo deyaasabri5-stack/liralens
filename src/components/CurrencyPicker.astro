@@ -1,0 +1,93 @@
+---
+// The currency picker (Story 1.15): a combobox search field over a listbox of TRY and the 13
+// Launch Currencies, rendered at build in registry order (no flags, no Lira Basket, no Phase-2
+// rows). The same DOM is a full-height sheet on phones and a dropdown under the chip from 768px
+// (CSS only, src/styles/global.css). Hidden until its chip opens it; the behaviour lives in
+// src/lib/picker-controller.ts, the search and texts in src/lib/picker-view.ts.
+// The panel is a dialog; the controller marks it aria-modal only in the phone sheet layout.
+// A Phase-2 or no-match search replaces the rows with message lines and a link to the Currencies list.
+import type { Locale } from "../../site.config";
+import { currencyName } from "../i18n/currency-name";
+import { t } from "../i18n/t";
+import { supportedCurrencies } from "../lib/currencies";
+import { currenciesPath } from "../lib/routes";
+import Icon from "./Icon.astro";
+
+interface Props {
+  lang: Locale;
+  /** Id prefix: the picker is `{id}-picker`, its field `{id}-search`, its list `{id}-list`. */
+  id: string;
+  /** The currency currently chosen on this side (`aria-selected="true"`). */
+  code: string;
+}
+
+const { lang, id, code } = Astro.props;
+/** `lang` attribute for text in `textLang`: only when it differs from the page language. */
+const langAttr = (textLang: string) => (textLang === lang ? undefined : textLang);
+
+const rows = supportedCurrencies().map((c) => {
+  const native = currencyName(c.code, "native");
+  const english = currencyName(c.code, "en");
+  return {
+    code: c.code,
+    optionId: `${id}-option-${c.code.toLowerCase()}`,
+    native,
+    nativeLang: c.nativeLang,
+    // The English name only when it adds something (USD, EUR, GBP: the native name is English).
+    english: native === english ? null : english,
+  };
+});
+---
+
+<div id={`${id}-picker`} class="picker" role="dialog" aria-labelledby={`${id}-search-label`} data-picker hidden>
+  <div class="picker__head">
+    <label class="picker__label" for={`${id}-search`} id={`${id}-search-label`}>{t(lang, "Picker.search")}</label>
+    <button type="button" class="picker__close" aria-label={t(lang, "Picker.close")} data-picker-close>
+      <Icon name="close" class="picker__close-icon" />
+    </button>
+    <input
+      id={`${id}-search`}
+      class="picker__search"
+      type="text"
+      role="combobox"
+      aria-autocomplete="list"
+      aria-expanded="false"
+      aria-controls={`${id}-list`}
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      enterkeyhint="done"
+      data-picker-search
+    />
+  </div>
+  <ul id={`${id}-list`} class="picker__list" role="listbox" aria-labelledby={`${id}-search-label`} data-picker-list>
+    {
+      rows.map((row) => (
+        <li
+          id={row.optionId}
+          class="picker__option"
+          role="option"
+          aria-selected={row.code === code ? "true" : "false"}
+          data-code={row.code}
+        >
+          <span class="picker__code">{row.code}</span>
+          <span class="picker__names">
+            <span class="picker__native" lang={langAttr(row.nativeLang)} dir="auto">
+              {row.native}
+            </span>
+            {row.english && (
+              <span class="picker__english" lang={langAttr("en")}>
+                {row.english}
+              </span>
+            )}
+          </span>
+        </li>
+      ))
+    }
+  </ul>
+  <div class="picker__message" data-picker-message hidden>
+    <div data-picker-lines></div>
+    <a class="picker__see-list" href={currenciesPath(lang)}>{t(lang, "Picker.seeList")}</a>
+  </div>
+  <div class="picker__live" aria-live="polite" data-picker-live></div>
+</div>

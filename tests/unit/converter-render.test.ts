@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { supportedCurrencies } from "../../src/lib/currencies";
+import { phase2Currencies, supportedCurrencies } from "../../src/lib/currencies";
 import { loadSiteData } from "../../src/lib/data/load";
 import { inlineSlice, type InlineSlice } from "../../src/lib/data/slice";
 
@@ -76,16 +76,49 @@ describe("Converter.astro, default state (fixture data)", () => {
     expect(tagWith(html, "data-live")).toContain('aria-live="polite"');
   });
 
-  it("the chip toggles a hidden select listing TRY and the 13 Launch Currencies", async () => {
+  it("the chip toggles a hidden picker: combobox search over 14 rows, no Phase-2 row", async () => {
     const html = await render("en", fixtureSlice);
     const chip = tagWith(html, "data-chip");
     expect(chip).toContain('aria-expanded="false"');
     expect(chip).toContain('aria-controls="converter-top-picker"');
-    expect(tagWith(html, 'id="converter-top-picker"')).toContain("hidden");
-    expect(html).toMatch(/<label[^>]*for="converter-top-select"[^>]*>\s*Currency\s*<\/label>/);
-    const top = /<select id="converter-top-select"[\s\S]*?<\/select>/.exec(html)![0];
-    expect([...top.matchAll(/<option value="([A-Z]{3})"/g)].map((m) => m[1])).toEqual(codes);
-    expect(top).toMatch(/<option value="USD" selected>/);
+    expect(tagWith(html, 'id="converter-top-picker"')).toMatch(new RegExp(attrRe("hidden")));
+    expect(html).not.toContain("<select");
+    expect(html).toMatch(/<label[^>]*for="converter-top-search"[^>]*>\s*Search currencies\s*<\/label>/);
+    const search = tagWith(html, 'id="converter-top-search"');
+    expect(search).toContain('role="combobox"');
+    expect(search).toContain('aria-autocomplete="list"');
+    expect(search).toContain('aria-expanded="false"');
+    expect(search).toContain('aria-controls="converter-top-list"');
+    expect(tagWith(html, 'id="converter-top-list"')).toContain('role="listbox"');
+    expect(html).toContain('aria-label="Close"');
+
+    const list = /<ul id="converter-top-list"[\s\S]*?<\/ul>/.exec(html)![0];
+    const rows = [...list.matchAll(/<li[^>]*role="option"[^>]*data-code="([A-Z]{3})"/g)].map((m) => m[1]);
+    expect(rows).toEqual(codes);
+    expect(rows).toHaveLength(14);
+    for (const later of phase2Currencies()) expect(list).not.toContain(`data-code="${later.code}"`);
+    const selected = [...list.matchAll(/<li[^>]*aria-selected="true"[^>]*data-code="([A-Z]{3})"/g)].map((m) => m[1]);
+    expect(selected).toEqual(["USD"]);
+    const bottomList = /<ul id="converter-bottom-list"[\s\S]*?<\/ul>/.exec(html)![0];
+    expect([...bottomList.matchAll(/<li[^>]*aria-selected="true"[^>]*data-code="([A-Z]{3})"/g)].map((m) => m[1])).toEqual(["TRY"]);
+    // Code, native name (lang when it differs from the page) and the English name.
+    expect(list).toMatch(/<span class="picker__native" lang="ar" dir="auto">\s*ريال سعودي\s*<\/span>/);
+    expect(list).toMatch(/<span class="picker__native" lang="tr" dir="auto">\s*Türk lirası\s*<\/span>/);
+    expect(list).toMatch(/<span class="picker__english">\s*Saudi riyal\s*<\/span>/);
+    // Message (Phase-2 / no match) with a link to the Currencies list, hidden until needed.
+    expect(tagWith(html, "data-picker-message")).toMatch(new RegExp(attrRe("hidden")));
+    expect(html).toMatch(/<a class="picker__see-list" href="\/en\/currencies\/">See the list of currencies<\/a>/);
+    expect(tagWith(html, "data-picker-live")).toContain('aria-live="polite"');
+  });
+
+  it("TR picker: Turkish labels; English names marked lang=en", async () => {
+    const html = await render("tr", fixtureSlice);
+    expect(html).toMatch(/<label[^>]*for="converter-top-search"[^>]*>\s*Para birimi ara\s*<\/label>/);
+    expect(html).toContain('aria-label="Kapat"');
+    expect(html).toMatch(/<span class="picker__english" lang="en">\s*Saudi riyal\s*<\/span>/);
+    expect(html).toMatch(/<span class="picker__native" lang="en" dir="auto">\s*US dollar\s*<\/span>/);
+    expect(html).toMatch(/<span class="picker__native" dir="auto">\s*Türk lirası\s*<\/span>/);
+    expect(html).toContain('href="/tr/currencies/"');
   });
 
   it("the slice travels as non-executable JSON; the fixed texts as plain text", async () => {

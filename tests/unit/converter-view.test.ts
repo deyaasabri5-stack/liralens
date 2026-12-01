@@ -4,7 +4,6 @@ import {
   amountText,
   chipLabel,
   converterView,
-  currencyOptions,
   fillPlaceholders,
   initialState,
   invalidMessage,
@@ -19,7 +18,6 @@ import {
   type ConverterState,
   type LatestRates,
 } from "../../src/lib/converter-view";
-import { supportedCurrencies } from "../../src/lib/currencies";
 import type { Rate } from "../../src/lib/data/schemas";
 
 // The fixture build's latest Rates (tests/fixtures/site-data), as the inline slice carries them.
@@ -268,12 +266,6 @@ describe("pair changes and labels", () => {
     expect(amountLabel("tr", "USD")).toBe("USD cinsinden tutar");
     expect(chipLabel("en", "USD")).toBe("Currency: US dollar, change");
     expect(chipLabel("tr", "USD")).toBe("Para birimi: ABD doları, değiştir");
-  });
-  it("currencyOptions: TRY and the 13 Launch Currencies in registry order", () => {
-    const opts = currencyOptions("en");
-    expect(opts.map((o) => o.code)).toEqual(supportedCurrencies().map((c) => c.code));
-    expect(opts).toHaveLength(14);
-    expect(opts[0]).toEqual({ code: "TRY", label: "TRY · Turkish lira" });
   });
 });
 

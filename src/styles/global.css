@@ -642,13 +642,13 @@ body {
 }
 
 .converter__row {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
 }
 
-.converter__input,
-.converter__select {
+.converter__input {
   box-sizing: border-box;
   min-block-size: var(--target-min);
   padding-block: var(--space-2);
@@ -667,10 +667,6 @@ body {
 
 .converter__input[aria-invalid="true"] {
   border-color: var(--color-down);
-}
-
-.converter__select {
-  max-inline-size: 100%;
 }
 
 .converter__chip,
@@ -700,13 +696,6 @@ body {
   font-size: var(--type-title-2-size);
 }
 
-.converter__picker {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-1);
-}
-
-.converter__picker[hidden],
 .converter__error[hidden],
 .converter > [hidden] {
   display: none;
@@ -760,6 +749,188 @@ body {
   inset-inline: 0;
   clip-path: inset(50%);
   pointer-events: none;
+}
+
+/* ---------- Currency picker (Story 1.15): a sheet on phones, a dropdown under the chip from 768px ---------- */
+
+.picker {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-block-end: env(safe-area-inset-bottom);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-start-start-radius: var(--radius-lg);
+  border-start-end-radius: var(--radius-lg);
+  background-color: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
+  color: var(--color-text-primary);
+}
+
+.picker[hidden],
+.picker__option[hidden],
+.picker__list[hidden],
+.picker__message[hidden] {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) and (width < 768px) {
+  .picker {
+    animation: picker-slide-up 0.2s ease-out;
+  }
+}
+
+@keyframes picker-slide-up {
+  from {
+    transform: translateY(100%);
+  }
+
+  to {
+    transform: none;
+  }
+}
+
+/* The search field stays in view while the rows scroll under it. */
+.picker__head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  background-color: var(--color-surface);
+  border-block-end: 1px solid var(--color-border);
+}
+
+.picker__label {
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+}
+
+.picker__close {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+
+.picker__close-icon {
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+}
+
+.picker__search {
+  grid-column: 1 / -1;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--color-border-control);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.picker__list {
+  margin: 0;
+  padding-block: 0 var(--space-2);
+  padding-inline: 0;
+  list-style: none;
+}
+
+.picker__option {
+  box-sizing: border-box;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-block-size: var(--target-min);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  border-inline-start: 3px solid transparent;
+  cursor: pointer;
+}
+
+.picker__option[data-active] {
+  background-color: var(--color-bg);
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
+.picker__option[aria-selected="true"] {
+  border-inline-start-color: var(--color-brand);
+}
+
+.picker__code {
+  flex: none;
+  font-weight: var(--type-label-weight);
+}
+
+.picker__names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  min-inline-size: 0;
+}
+
+.picker__english {
+  color: var(--color-text-secondary);
+}
+
+.picker__message {
+  padding-block: var(--space-2) var(--space-4);
+  padding-inline: var(--space-4);
+}
+
+.picker__message p {
+  margin-block: 0 var(--space-2);
+}
+
+.picker__see-list {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+}
+
+/* The picker's announcement region: read by assistive technology, never shown. */
+.picker__live {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  clip-path: inset(50%);
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  /* A dropdown panel right under the row of the field and its chip, as wide as the row. */
+  .picker {
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-1));
+    inset-block-end: auto;
+    inset-inline: 0;
+    z-index: 3;
+    max-block-size: min(24em, 70vh);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+  }
 }
 
 /* ---------- Reduced motion: no animation, transitions or smooth scroll ---------- */

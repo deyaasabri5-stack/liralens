@@ -3,7 +3,7 @@
 // after each (showing the currency name, so its accessible name "Currency: {name}, change" contains
 // its visible text), a swap button between them, the result line and the Rate/source caption. The build
 // renders the default state (1 USD → TRY, or the no-rate state), so it reads without JS; the script
-// below re-renders it on every change. The data comes from the inline slice
+// below re-renders it on every change. Each chip opens a CurrencyPicker (Story 1.15). The data comes from the inline slice
 // (<script type="application/json">, never executable); reviewed captions are passed as plain text
 // and only ever set with textContent. View logic: src/lib/converter-view.ts.
 import type { Locale } from "../../site.config";
@@ -15,7 +15,6 @@ import {
   amountText,
   chipLabel,
   converterView,
-  currencyOptions,
   fillPlaceholders,
   initialState,
   plainText,
@@ -23,6 +22,7 @@ import {
 } from "../lib/converter-view";
 import { DEFAULT_CONVERTER_PAIR } from "../lib/currencies";
 import { sliceJson, type InlineSlice } from "../lib/data/slice";
+import CurrencyPicker from "./CurrencyPicker.astro";
 import Icon from "./Icon.astro";
 
 interface Props {
@@ -43,7 +43,6 @@ fillPlaceholders(texts.throughTry, { inputA: "A/TRY", inputB: "B/TRY", caption: 
 const { from, to } = DEFAULT_CONVERTER_PAIR;
 const state = initialState(from, to, 1, slice.latest);
 const view = converterView(lang, state, slice.latest, texts);
-const options = currencyOptions(lang);
 const sides = [
   { side: "top", code: state.from, amount: state.top },
   { side: "bottom", code: state.to, amount: state.bottom },
@@ -94,18 +93,7 @@ const sides = [
             >
               <span data-chip-name>{currencyName(code, lang)}</span>
             </button>
-          </div>
-          <div id={`converter-${side}-picker`} class="converter__picker" data-picker hidden>
-            <label class="converter__label" for={`converter-${side}-select`}>
-              {t(lang, "Converter.currency")}
-            </label>
-            <select id={`converter-${side}-select`} class="converter__select" data-select>
-              {options.map((o) => (
-                <option value={o.code} selected={o.code === code}>
-                  {o.label}
-                </option>
-              ))}
-            </select>
+            <CurrencyPicker lang={lang} id={`converter-${side}`} code={code} />
           </div>
           <p id={`converter-${side}-error`} class="converter__error" data-error hidden>
             <Icon name="error" class="converter__error-icon" />
@@ -143,6 +131,8 @@ const sides = [
     type LatestRates,
     type Side,
   } from "../lib/converter-view";
+  import { supportedCurrencies } from "../lib/currencies";
+  import { setUpPicker, type PickerController } from "../lib/picker-controller";
   import { getLastPair, setLastPair } from "../lib/prefs";
 
   /** The live region speaks this long after the last change (UX: debounced 500 ms). */
@@ -178,7 +168,6 @@ const sides = [
             chip: q<HTMLButtonElement>(el, "[data-chip]"),
             chipName: q<HTMLElement>(el, "[data-chip-name]"),
             picker: q<HTMLElement>(el, "[data-picker]"),
-            select: q<HTMLSelectElement>(el, "[data-select]"),
             error: q<HTMLElement>(el, "[data-error]"),
             errorText: q<HTMLElement>(el, "[data-error-text]"),
           },
@@ -190,7 +179,6 @@ const sides = [
       chip: HTMLButtonElement;
       chipName: HTMLElement;
       picker: HTMLElement;
-      select: HTMLSelectElement;
       error: HTMLElement;
       errorText: HTMLElement;
     }>;
@@ -212,6 +200,18 @@ const sides = [
 
     const codeOf = (side: Side) => (side === "top" ? state.from : state.to);
 
+    const pickers = Object.fromEntries(
+      SIDES.map((side) => [
+        side,
+        setUpPicker(fields[side].picker, {
+          lang,
+          chip: fields[side].chip,
+          onSelect: (code) =>
+            applyPair(withPair(state, side === "top" ? code : state.from, side === "top" ? state.to : code, latest)),
+        }),
+      ]),
+    ) as Record<Side, PickerController>;
+
     function renderPair(): void {
       for (const side of SIDES) {
         const f = fields[side];
@@ -219,7 +219,7 @@ const sides = [
         f.label.textContent = amountLabel(lang, code);
         f.chip.setAttribute("aria-label", chipLabel(lang, code));
         f.chipName.textContent = currencyName(code, lang);
-        f.select.value = code;
+        pickers[side].setCurrent(code);
       }
     }
 
@@ -271,13 +271,6 @@ const sides = [
       renderOutput();
     }
 
-    function closePicker(side: Side, focusChip: boolean): void {
-      const f = fields[side];
-      f.picker.hidden = true;
-      f.chip.setAttribute("aria-expanded", "false");
-      if (focusChip) f.chip.focus();
-    }
-
     for (const side of SIDES) {
       const f = fields[side];
       f.input.addEventListener("input", () => {
@@ -304,42 +297,13 @@ const sides = [
         const read = readAmount(lang, f.input.value);
         if (read.kind === "valid") f.input.value = amountText(lang, read.value);
       });
-
-      f.chip.addEventListener("click", () => {
-        const open = f.picker.hidden;
-        f.picker.hidden = !open;
-        f.chip.setAttribute("aria-expanded", String(open));
-      });
-      // Arrow keys and type-ahead change a native select without "choosing": update the result
-      // then, but keep the list open until Enter, Escape or a pointer choice.
-      let keyed = false;
-      f.select.addEventListener("keydown", (e) => {
-        if (e.key === "Enter" || e.key === "Escape") {
-          e.preventDefault();
-          closePicker(side, true);
-        } else {
-          keyed = true;
-        }
-      });
-      f.select.addEventListener("keyup", () => {
-        keyed = false;
-      });
-      // A keydown whose keyup lands elsewhere (Tab) must not leave the flag set.
-      f.select.addEventListener("blur", () => {
-        keyed = false;
-      });
-      f.select.addEventListener("change", () => {
-        const code = f.select.value;
-        applyPair(withPair(state, side === "top" ? code : state.from, side === "top" ? state.to : code, latest));
-        if (!keyed) closePicker(side, true);
-      });
     }
 
     q<HTMLButtonElement>(root, "[data-swap]").addEventListener("click", () => applyPair(swapState(state, latest)));
 
-    // The remembered pair, when both codes are in the list (a Phase-2 code is not convertible).
+    // The remembered pair, when both codes are Supported Currencies (a Phase-2 code is not convertible).
     const remembered = getLastPair();
-    const listed = (code: string) => [...fields.top.select.options].some((o) => o.value === code);
+    const listed = (code: string) => supportedCurrencies().some((c) => c.code === code);
     if (remembered && listed(remembered.from) && listed(remembered.to)) {
       state = withPair(state, remembered.from, remembered.to, latest);
       renderPair();

@@ -33,7 +33,13 @@
   "Converter.amountIn": "{code} cinsinden tutar",
   "Converter.chip": "Para birimi: {name}, değiştir",
   "Converter.swap": "Para birimlerinin yerini değiştir",
-  "Converter.currency": "Para birimi",
   "Converter.invalid": "{example} gibi bir sayı girin",
-  "Converter.noRate": "{pair} için henüz resmî bir kur yayımlanmadı."
+  "Converter.noRate": "{pair} için henüz resmî bir kur yayımlanmadı.",
+  "Picker.search": "Para birimi ara",
+  "Picker.close": "Kapat",
+  "Picker.countOne": "1 para birimi",
+  "Picker.countOther": "{count} para birimi",
+  "Picker.phase2": "{name} henüz kullanılamıyor. Yalnızca lisanslı resmî bir kaynağı olan para birimlerini gösteriyoruz.",
+  "Picker.none": "Para birimi bulunamadı",
+  "Picker.seeList": "Para birimleri listesine bakın"
 }

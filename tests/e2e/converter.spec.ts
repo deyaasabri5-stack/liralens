@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { existsSync } from "node:fs";
 
-// Story 1.14: the Converter on /tr/ and /en/. Most tests run on the fixture build (synthetic data
+// Story 1.14: the Converter on /tr/ and /en/ (currency choice through the Story 1.15 picker). Most tests run on the fixture build (synthetic data
 // from tests/fixtures/site-data, served on FIXTURE_ORIGIN); the last block checks the real build,
 // which has no rates yet.
 
@@ -22,10 +22,10 @@ const caption = (page: Page) => page.locator("[data-caption]");
 const notes = (page: Page) => page.locator("[data-notes] p");
 const live = (page: Page) => page.locator("[data-live]");
 
-/** Opens a chip's list and chooses `code` with the pointer. */
+/** Opens a chip's picker and chooses `code` with the pointer. */
 async function choose(page: Page, side: "top" | "bottom", code: string) {
   await page.locator(`[data-field="${side}"] [data-chip]`).click();
-  await page.locator(`#converter-${side}-select`).selectOption(code);
+  await page.locator(`#converter-${side}-list [data-code="${code}"]`).click();
 }
 
 /** Waits for the client script to be ready (it sets nothing visible, so wait for module load). */
@@ -82,17 +82,17 @@ test.describe("Converter (fixture data)", () => {
     expect(box!.height).toBeGreaterThanOrEqual(44);
   });
 
-  test("select a currency: chip, label and result update; the select hides", async ({ page }) => {
+  test("select a currency: chip, label and result update; the picker closes", async ({ page }) => {
     await open(page, "/en/");
     const chip = page.locator('[data-field="top"] [data-chip]');
     await expect(chip).toHaveAttribute("aria-expanded", "false");
     await chip.click();
     await expect(chip).toHaveAttribute("aria-expanded", "true");
-    const select = page.getByRole("combobox", { name: "Currency" }).first();
-    await expect(select).toBeVisible();
-    expect(await select.locator("option").count()).toBe(14);
-    await select.selectOption("SAR");
-    await expect(select).toBeHidden();
+    const listbox = page.locator("#converter-top-list");
+    await expect(listbox).toBeVisible();
+    await expect(listbox.getByRole("option")).toHaveCount(14);
+    await listbox.locator('[data-code="SAR"]').click();
+    await expect(listbox).toBeHidden();
     await expect(chip).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByRole("button", { name: "Currency: Saudi riyal, change" })).toBeFocused();
     await expect(page.getByLabel("Amount in SAR")).toBeVisible();
@@ -233,7 +233,7 @@ test.describe("Converter (fixture data)", () => {
     await expect(live(page)).toHaveText("2,500.50 USD = 86,802.36 TRY, TCMB EVDS, 27 Nov 2026");
   });
 
-  test("keyboard only: type, open the list, choose, swap; focus never jumps", async ({ page }) => {
+  test("keyboard only: type, open the picker, search, choose, swap; focus never jumps", async ({ page }) => {
     await open(page, "/en/");
     await top(page).focus();
     await page.keyboard.press("ControlOrMeta+A");
@@ -244,17 +244,14 @@ test.describe("Converter (fixture data)", () => {
     await expect(chip).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(chip).toHaveAttribute("aria-expanded", "true");
-    await page.keyboard.press("Tab");
-    const select = page.locator("#converter-top-select");
-    await expect(select).toBeFocused();
-    // Choose EUR by type-ahead (options start with the code) and confirm with Enter.
-    await page.keyboard.type("EUR");
-    await expect(select).toBeVisible();
-    await expect(result(page)).toHaveText("10.00 EUR = 375.00 TRY");
+    const search = page.locator("#converter-top-search");
+    await expect(search).toBeFocused();
+    await page.keyboard.type("eur");
     await page.keyboard.press("Enter");
-    await expect(select).toBeHidden();
+    await expect(search).toBeHidden();
     await expect(page.getByRole("button", { name: "Currency: euro, change" })).toBeFocused();
     await expect(page.locator('[data-field="top"] [data-chip]')).toHaveText("euro");
+    await expect(result(page)).toHaveText("10.00 EUR = 375.00 TRY");
     await page.keyboard.press("Tab");
     const swap = page.getByRole("button", { name: "Swap currencies" });
     await expect(swap).toBeFocused();
@@ -265,13 +262,13 @@ test.describe("Converter (fixture data)", () => {
     await expect(bottom(page)).toBeFocused();
   });
 
-  test("Escape closes the list and returns to the chip", async ({ page }) => {
+  test("Escape closes the picker and returns to the chip", async ({ page }) => {
     await open(page, "/en/");
     const chip = page.locator('[data-field="bottom"] [data-chip]');
     await chip.click();
-    await page.locator("#converter-bottom-select").focus();
+    await expect(page.locator("#converter-bottom-search")).toBeFocused();
     await page.keyboard.press("Escape");
-    await expect(page.locator("#converter-bottom-select")).toBeHidden();
+    await expect(page.locator("#converter-bottom-picker")).toBeHidden();
     await expect(chip).toBeFocused();
   });
 
@@ -283,7 +280,8 @@ test.describe("Converter (fixture data)", () => {
     await expect(page.getByLabel("Amount in SAR")).toHaveValue("1.00");
     await expect(page.getByLabel("Amount in EUR")).toHaveValue("0.25");
     await expect(result(page)).toHaveText("1.00 SAR = 0.25 EUR");
-    await expect(page.locator("#converter-top-select")).toHaveValue("SAR");
+    await expect(page.locator('#converter-top-list [aria-selected="true"]')).toHaveAttribute("data-code", "SAR");
+    await expect(page.locator('#converter-bottom-list [aria-selected="true"]')).toHaveAttribute("data-code", "EUR");
     // A Phase-2 code in storage is ignored.
     await page.evaluate(() => localStorage.setItem("ll.lastPair", "SYP/TRY"));
     await page.reload();
@@ -316,12 +314,15 @@ test.describe("Converter (fixture data)", () => {
 
   for (const path of ["/tr/", "/en/"]) {
     for (const scheme of ["light", "dark"] as const) {
-      test(`${path} has no WCAG 2.1 A/AA violations in ${scheme} mode (default, open list, invalid)`, async ({ page }) => {
+      test(`${path} has no WCAG 2.1 A/AA violations in ${scheme} mode (default, open picker, invalid)`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme });
         await open(page, path);
         await expect(conv(page)).toBeVisible();
         await expectNoAxeViolations(page);
         await page.locator('[data-field="top"] [data-chip]').click();
+        await expect(page.locator("#converter-top-picker")).toBeVisible();
+        await expectNoAxeViolations(page);
+        await page.keyboard.press("Escape");
         await top(page).fill("12a");
         await expectNoAxeViolations(page);
       });
@@ -345,6 +346,16 @@ test.describe("Converter, real build (no rates yet)", () => {
     await expect(page.locator("[data-no-rate]")).toHaveText("No official rate for USD/TRY has been published yet.");
     await expect(page.locator("#converter-bottom")).toHaveValue("");
     await expect(page.locator("[data-caption]")).toBeHidden();
+  });
+
+  test("/en/ picker choice still shows Converter.noRate, no number", async ({ page }) => {
+    await page.goto("/en/");
+    await page.locator('[data-field="top"] [data-chip]').click();
+    await page.locator('#converter-top-list [data-code="EUR"]').click();
+    await expect(page.getByRole("button", { name: "Currency: euro, change" })).toBeFocused();
+    await expect(page.locator("[data-result]")).toHaveText("—");
+    await expect(page.locator("[data-no-rate]")).toHaveText("No official rate for EUR/TRY has been published yet.");
+    await expect(page.locator("#converter-bottom")).toHaveValue("");
   });
 
   test("/tr/ shows Converter.noRate", async ({ page }) => {

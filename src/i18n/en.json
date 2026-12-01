@@ -33,7 +33,13 @@
   "Converter.amountIn": "Amount in {code}",
   "Converter.chip": "Currency: {name}, change",
   "Converter.swap": "Swap currencies",
-  "Converter.currency": "Currency",
   "Converter.invalid": "Enter a number like {example}",
-  "Converter.noRate": "No official rate for {pair} has been published yet."
+  "Converter.noRate": "No official rate for {pair} has been published yet.",
+  "Picker.search": "Search currencies",
+  "Picker.close": "Close",
+  "Picker.countOne": "1 currency",
+  "Picker.countOther": "{count} currencies",
+  "Picker.phase2": "{name} isn't available yet. We only show currencies with a licensed official source.",
+  "Picker.none": "No currency found",
+  "Picker.seeList": "See the list of currencies"
 }

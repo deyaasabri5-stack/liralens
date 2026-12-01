@@ -9,7 +9,7 @@ import { currencyName } from "../i18n/currency-name";
 import { formatAmount, formatRate, formatRateDate, parseAmount } from "../i18n/format";
 import { t } from "../i18n/t";
 import { convertAmount, convertAmountBack, converterLeg, converterQuote, type ConverterQuote } from "./analytics/derive";
-import { byCode, supportedCurrencies } from "./currencies";
+import { byCode } from "./currencies";
 import type { Rate } from "./data/schemas";
 import { derivedCaption, rateCaption } from "./rate-view";
 import { sourceById } from "./sources";
@@ -101,11 +101,6 @@ export function amountLabel(lang: Locale, code: string): string {
 /** `Converter.chip`, the chip's accessible name: "Currency: US dollar, change". */
 export function chipLabel(lang: Locale, code: string): string {
   return t(lang, "Converter.chip", { name: currencyName(code, lang) });
-}
-
-/** The interim currency list (until Story 1.15): TRY and the Launch Currencies, in registry order. */
-export function currencyOptions(lang: Locale): { readonly code: string; readonly label: string }[] {
-  return supportedCurrencies().map((c) => ({ code: c.code, label: `${c.code} · ${currencyName(c.code, lang)}` }));
 }
 
 /** The state after swapping: the currencies change places, the top amount stays and the bottom is recomputed. */
