@@ -1,0 +1,32 @@
+# Launch Event (Story 2.13). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+type: tcmb-decision
+scope: lira-wide
+date: "2016-11-24"
+rateDate: "2016-11-24"
+causeUnclear: false
+sources:
+  - id: tcmb-press-release
+    kind: official
+    title: "Press Release on Interest Rates – 24/11/2016, (2016-53)"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Announcements/Press+Releases/2016/ANO2016-53"
+    accessed: "2026-12-01"
+  - id: tcmb-press-release-tr
+    kind: official
+    title: "Faiz Oranlarına İlişkin Basın Duyurusu - 24/11/2016, (2016-59)"
+    outlet: "Türkiye Cumhuriyet Merkez Bankası"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Duyurular/Basin/2016/DUY2016-59"
+    accessed: "2026-12-01"
+  - id: gulf-news-reuters
+    kind: news
+    title: "Defying Erdogan, Turkey raises rates for first time since 2014"
+    outlet: "Gulf News (Reuters)"
+    url: "https://gulfnews.com/business/defying-erdogan-turkey-raises-rates-for-first-time-since-2014-1.1934925"
+    accessed: "2026-12-01"
+  - id: daily-sabah
+    kind: news
+    title: "Turkey's Central Bank hikes interest rates to contain the fall in Turkish lira"
+    outlet: "Daily Sabah"
+    url: "https://www.dailysabah.com/finance/2016/11/24/turkeys-central-bank-hikes-interest-rates-to-contain-the-fall-in-turkish-lira"
+    accessed: "2026-12-01"

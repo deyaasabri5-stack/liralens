@@ -1,0 +1,45 @@
+# Launch Event (Story 2.13). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+type: other                # one of tcmb-decision | cpi-release | crisis | large-move | other
+scope: lira-wide
+date: "2013-06-19"
+time: "21:00"
+rateDate: "2013-06-20"
+causeUnclear: false
+sources:
+  - id: fed-fomc-statement
+    kind: official
+    title: "Federal Reserve issues FOMC statement"
+    outlet: "Board of Governors of the Federal Reserve System"
+    url: "https://www.federalreserve.gov/newsevents/pressreleases/monetary20130619a.htm"
+    accessed: "2026-12-01"
+  - id: fed-press-conference-page
+    kind: official
+    title: "June 18-19, 2013 FOMC Meeting"
+    outlet: "Board of Governors of the Federal Reserve System"
+    url: "https://www.federalreserve.gov/monetarypolicy/fomcpresconf20130619.htm"
+    accessed: "2026-12-01"
+  - id: fed-press-conference
+    kind: official
+    title: "Transcript of Chairman Bernanke's Press Conference, June 19, 2013"
+    outlet: "Board of Governors of the Federal Reserve System"
+    url: "https://www.federalreserve.gov/mediacenter/files/FOMCpresconf20130619.pdf"
+    accessed: "2026-12-01"
+  - id: tcmb-annual-report
+    kind: official
+    title: "Annual Report 2013 – 2.2.2. Exchange Rate Policy"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www3.tcmb.gov.tr/yillikrapor/2013/en/m-2-2-2.php"
+    accessed: "2026-12-01"
+  - id: tcmb-annual-report-tr
+    kind: official
+    title: "Yıllık Rapor 2013 – 2.2.2. Döviz Kuru Politikası"
+    outlet: "Türkiye Cumhuriyet Merkez Bankası"
+    url: "https://www3.tcmb.gov.tr/yillikrapor/2013/tr/m-2-2-2.php"
+    accessed: "2026-12-01"
+  - id: reuters-peninsula
+    kind: news
+    title: "Turkish lira trades near record lows"
+    outlet: "The Peninsula (Reuters)"
+    url: "https://thepeninsulaqatar.com/article/22/06/2013/turkish-lira-trades-near-record-lows"
+    accessed: "2026-12-01"

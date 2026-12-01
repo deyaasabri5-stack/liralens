@@ -1,0 +1,45 @@
+# Launch Event (Story 2.13). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+type: cpi-release
+scope: lira-wide
+date: "2017-12-04"
+time: "10:00"
+rateDate: "2017-12-04"
+causeUnclear: false
+sources:
+  - id: tuik-bulletin
+    kind: official
+    title: "Consumer Price Index, November 2017 (Issue 24791)"
+    outlet: "Turkish Statistical Institute (TurkStat)"
+    url: "https://veriportali.tuik.gov.tr/en/press/24791"
+    accessed: "2026-12-01"
+  - id: tuik-bulletin-tr
+    kind: official
+    title: "Tüketici Fiyat Endeksi, Kasım 2017 (Sayı 24791)"
+    outlet: "Türkiye İstatistik Kurumu (TÜİK)"
+    url: "https://veriportali.tuik.gov.tr/tr/press/24791"
+    accessed: "2026-12-01"
+  - id: dow-jones
+    kind: news
+    title: "Turkey's Annual Inflation Rate Rises in November -- Update"
+    outlet: "Dow Jones Newswires (via Fox Business)"
+    url: "https://www.foxbusiness.com/features/turkeys-annual-inflation-rate-rises-in-november-update"
+    accessed: "2026-12-01"
+  - id: capital
+    kind: news
+    title: "Enflasyon beklentileri aştı"
+    outlet: "Capital"
+    url: "https://www.capital.com.tr/ekonomi/makro-ekonomi/enflasyon-beklentileri-asti"
+    accessed: "2026-12-01"
+  - id: hurriyet-daily-news
+    kind: news
+    title: "Turkish annual inflation hits 14-year peak at nearly 13 pct"
+    outlet: "Hürriyet Daily News"
+    url: "https://www.hurriyetdailynews.com/turkeys-annual-inflation-hits-14-year-peak-in-november-with-nearly-13-pct-123482"
+    accessed: "2026-12-01"
+  - id: arab-news
+    kind: news
+    title: "Turkey inflation hits highest level since 2003"
+    outlet: "Arab News (AFP)"
+    url: "https://www.arabnews.com/business/turkey-inflation-hits-highest-level-since-2003-1203821"
+    accessed: "2026-12-01"

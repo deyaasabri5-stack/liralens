@@ -1,0 +1,38 @@
+# Launch Event (Story 2.13). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+type: crisis               # one of tcmb-decision | cpi-release | crisis | large-move | other
+scope: lira-wide
+date: "2008-10-23"
+rateDate: "2008-10-23"
+causeUnclear: false
+sources:
+  - id: tcmb-press-release
+    kind: official
+    title: "Press Release on Limits for the Foreign Exchange and Banknotes Market Transactions (2008-28)"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/6f5cce6e-1bbd-40e7-9d19-86f61f805a78/ANO2008-28.pdf?MOD=AJPERES"
+    accessed: "2026-12-01"
+  - id: tcmb-press-release-tr
+    kind: official
+    title: "Döviz ve Efektif Piyasaları İşlem Limitlerine İlişkin Basın Duyurusu (2008-50)"
+    outlet: "Türkiye Cumhuriyet Merkez Bankası"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/ff2b051e-49de-4b9e-a272-a44226175353/DUY2008-50.pdf?MOD=AJPERES"
+    accessed: "2026-12-01"
+  - id: tcmb-fx-deposit-market
+    kind: official
+    title: "Press Release on the Foreign Exchange Deposit Market (2008-25)"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/f8b8df3f-9bf8-44cb-bb34-96f0bb5ed0f1/ANO2008-25.pdf?MOD=AJPERES"
+    accessed: "2026-12-01"
+  - id: tcmb-fx-deposit-market-tr
+    kind: official
+    title: "Döviz Depo Piyasasına İlişkin Basın Duyurusu (2008-44)"
+    outlet: "Türkiye Cumhuriyet Merkez Bankası"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/104ef630-d0bf-47f0-a506-f3aa8730f315/DUY2008-44.pdf?MOD=AJPERES"
+    accessed: "2026-12-01"
+  - id: hurriyet
+    kind: news
+    title: "Turkish assets tumble, lira hits 28-month low against the U.S. dollar"
+    outlet: "Hürriyet"
+    url: "https://hurriyet.com.tr/avrupa/turkish-assets-tumble-lira-hits-28-month-low-against-the-u-s-dollar-1175757"
+    accessed: "2026-12-01"
