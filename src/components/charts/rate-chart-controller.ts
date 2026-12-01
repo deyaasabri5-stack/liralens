@@ -12,6 +12,10 @@
  * as table" toggle and, when the table is open, rebuilds it; a closed table is built when opened.
  * A failure hides the summary, the toggle and the table. The names, summary and table all come
  * from the lazy module; this file only places them.
+ *
+ * Story 2.3: the crosshair (pointer, touch and keys, the label chip and the live region) is wired
+ * once by the lazy module's `attachCrosshair` and given each draw; a draw also shows the keyboard
+ * shortcuts note. A failure resets the crosshair (hidden, live region cleared) and hides the note.
  */
 
 type DrawModule = typeof import("./rate-chart-draw");
@@ -39,7 +43,15 @@ function setUp(root: HTMLElement): void {
   const summary = root.querySelector<HTMLElement>("[data-chart-summary]");
   const toggle = root.querySelector<HTMLButtonElement>("[data-chart-table-toggle]");
   const tableBox = root.querySelector<HTMLElement>("[data-chart-table]");
+  const keysNote = root.querySelector<HTMLElement>("[data-chart-keys]");
+  const overlay = root.querySelector<HTMLElement>("[data-chart-crosshair]");
+  const rule = root.querySelector<HTMLElement>("[data-chart-crosshair-rule]");
+  const dot = root.querySelector<HTMLElement>("[data-chart-crosshair-dot]");
+  const label = root.querySelector<HTMLElement>("[data-chart-label]");
+  const live = root.querySelector<HTMLElement>("[data-chart-live]");
   if (!plot || !skeleton || !error || !retry || !rangeCaption || !sourceCaption || !summary || !toggle || !tableBox) return;
+  if (!keysNote || !overlay || !rule || !dot || !label || !live) return;
+  const pegText = root.dataset.pegText ?? null;
   // Busy from the moment the script runs (never in the markup, so a page without JS is not stuck busy).
   root.setAttribute("aria-busy", "true");
 
@@ -48,6 +60,7 @@ function setUp(root: HTMLElement): void {
   let loading = false;
   let lastWidth = -1;
   let drawn: ReturnType<DrawModule["renderChart"]> | null = null;
+  let crosshair: ReturnType<DrawModule["attachCrosshair"]> | null = null;
 
   const checkedRange = (): RangeValue =>
     (root.querySelector<HTMLInputElement>("input[data-chart-range]:checked")?.value ?? "1Y") as RangeValue;
@@ -65,6 +78,9 @@ function setUp(root: HTMLElement): void {
 
   function showError(): void {
     drawn = null;
+    crosshair?.reset();
+    live!.textContent = "";
+    keysNote!.hidden = true;
     summary!.hidden = true;
     toggle!.hidden = true;
     setTable(false);
@@ -110,7 +126,10 @@ function setUp(root: HTMLElement): void {
     summary!.textContent = drawn.summary;
     summary!.hidden = false;
     toggle!.hidden = false;
+    keysNote!.hidden = false;
     setTable(tableOpen());
+    crosshair ??= mod.attachCrosshair({ plot: plot!, overlay: overlay!, rule: rule!, dot: dot!, label: label!, live: live! }, lang, pegText);
+    crosshair.update(drawn, range);
     root.dataset.drawnRange = range;
     root.removeAttribute("aria-busy");
   }

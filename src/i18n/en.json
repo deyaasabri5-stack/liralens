@@ -85,5 +85,11 @@
   "Chart.colRate": "Rate (TRY)",
   "Chart.colChange": "Change",
   "Chart.colSource": "Source",
-  "Chart.noPrevious": "no previous row"
+  "Chart.noPrevious": "no previous row",
+  "Chart.crosshairAnnounce": "{date}, {rate} lira per {code}, {change}, source {source}",
+  "Chart.crosshairAnnounceNoChange": "{date}, {rate} lira per {code}, source {source}",
+  "Chart.crosshairUp": "up {pct}",
+  "Chart.crosshairDown": "down {pct}",
+  "Chart.crosshairUnchanged": "unchanged",
+  "Chart.keyboardShortcuts": "Keyboard shortcuts: ← → previous or next day · Page Up / Page Down one month back or forward · Home / End first or last day · Esc hide the label"
 }

@@ -17,6 +17,10 @@ const sourceCaption = (page: Page) => page.locator("[data-chart-source-caption]"
 const summary = (page: Page) => page.locator("[data-chart-summary]");
 const tableToggle = (page: Page) => page.locator("[data-chart-table-toggle]");
 const table = (page: Page) => page.locator("[data-chart-table] table");
+const live = (page: Page) => page.locator("[data-chart-live]");
+const chip = (page: Page) => page.locator("[data-chart-label]");
+const crosshair = (page: Page) => page.locator("[data-chart-crosshair]");
+const keysNote = (page: Page) => page.locator("[data-chart-keys]");
 
 async function expectNoAxeViolations(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
@@ -156,10 +160,16 @@ test.describe("History Chart (fixture data)", () => {
       await expect(plot(page)).toHaveAttribute("aria-label", `${pre}${names["1Y"]}`);
       const summaryId = await summary(page).getAttribute("id");
       expect(summaryId).toBeTruthy();
-      await expect(plot(page)).toHaveAttribute("aria-describedby", summaryId ?? "");
+      const keysId = await keysNote(page).getAttribute("id");
+      expect(keysId).toBeTruthy();
+      // The summary first, then the keyboard shortcuts note (Story 2.3).
+      await expect(plot(page)).toHaveAttribute("aria-describedby", `${summaryId} ${keysId}`);
       await expect(summary(page)).toBeVisible();
       await expect(summary(page)).toHaveText(summaryStart);
-      await expect(page.getByRole("img", { name: `${pre}${names["1Y"]}` })).toHaveAccessibleDescription(summaryStart);
+      const noteText = (await keysNote(page).textContent()) ?? "";
+      await expect(page.getByRole("img", { name: `${pre}${names["1Y"]}` })).toHaveAccessibleDescription(
+        new RegExp(`${summaryStart.source.replace(/\$$/, "")} ${noteText.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}$`),
+      );
       // The plot takes keyboard focus.
       await plot(page).focus();
       await expect(plot(page)).toBeFocused();
@@ -462,6 +472,315 @@ test.describe("History Chart (fixture data)", () => {
   });
 });
 
+// Story 2.3: the crosshair, its label chip, the keyboard map and the polite live region.
+test.describe("History Chart crosshair (fixture data)", () => {
+  for (const [lang, note, first, oct, home] of [
+    [
+      "en",
+      "Keyboard shortcuts: ← → previous or next day · Page Up / Page Down one month back or forward · Home / End first or last day · Esc hide the label",
+      "27 Nov 2026, 34.7140 lira per USD, up 2.1%, source TCMB EVDS",
+      /^27 Oct 2026, \d+\.\d{4} lira per USD, (up \d+\.\d%|down \d+\.\d%|unchanged), source TCMB EVDS$/,
+      "27 Nov 2025, 29.2240 lira per USD, unchanged, source TCMB EVDS",
+    ],
+    [
+      "tr",
+      "Klavye kısayolları: ← → önceki veya sonraki gün · Page Up / Page Down bir ay geri veya ileri · Home / End ilk veya son gün · Esc etiketi gizle",
+      "27 Kasım 2026, USD başına 34,7140 lira, %2,1 yükseliş, kaynak TCMB EVDS",
+      /^27 Ekim 2026, USD başına \d+,\d{4} lira, (%\d+,\d yükseliş|%\d+,\d düşüş|değişmedi), kaynak TCMB EVDS$/,
+      "27 Kasım 2025, USD başına 29,2240 lira, değişmedi, kaynak TCMB EVDS",
+    ],
+  ] as const) {
+    test(`/${lang}/currency/usd/: keys on the focused plot, debounced live region, Esc`, async ({ page }) => {
+      // A controlled clock makes the ~300ms debounce deterministic.
+      await page.clock.install();
+      await openChart(page, `/${lang}/currency/usd/`);
+      await expect(live(page)).toHaveAttribute("aria-live", "polite");
+      await expect(live(page)).toHaveAttribute("aria-atomic", "true");
+      await expect(live(page)).toHaveText("");
+      await expect(keysNote(page)).toBeVisible();
+      await expect(keysNote(page)).toHaveText(note);
+      await expect(chip(page)).toHaveAttribute("aria-hidden", "true");
+      await expect(chip(page)).toBeHidden();
+
+      await plot(page).focus();
+      // The focus ring: 2px, offset 2px.
+      expect(await plot(page).evaluate((el) => [getComputedStyle(el).outlineWidth, getComputedStyle(el).outlineOffset])).toEqual(["2px", "2px"]);
+
+      // First key: the crosshair lands on the latest Rate; the announcement waits ~300ms.
+      await page.keyboard.press("ArrowRight");
+      await expect(plot(page)).toHaveAttribute("data-crosshair-date", "2026-11-27");
+      await page.clock.runFor(250);
+      expect(await live(page).textContent()).toBe("");
+      await page.clock.runFor(100);
+      await expect(live(page)).toHaveText(first);
+      await expect(crosshair(page)).toBeVisible();
+      await expect(chip(page)).toBeVisible();
+      await expect(chip(page).locator(".rate-chart__label-line")).toHaveText(
+        lang === "en" ? ["27 Nov 2026", "34.7140", "TCMB EVDS"] : ["27 Kasım 2026", "34,7140", "TCMB EVDS"],
+      );
+
+      await page.keyboard.press("End");
+      await expect(plot(page)).toHaveAttribute("data-crosshair-date", "2026-11-27");
+      await page.keyboard.press("PageUp");
+      await expect(plot(page)).toHaveAttribute("data-crosshair-date", "2026-10-27");
+      await page.clock.runFor(350);
+      await expect(live(page)).toHaveText(oct);
+      // ← is always earlier; the page does not scroll on handled keys.
+      const scrollY = await page.evaluate(() => window.scrollY);
+      await page.keyboard.press("ArrowLeft");
+      await expect(plot(page)).toHaveAttribute("data-crosshair-date", "2026-10-26");
+      await page.keyboard.press("PageDown");
+      await expect(plot(page)).toHaveAttribute("data-crosshair-date", "2026-11-26");
+      await page.keyboard.press("Home");
+      await expect(plot(page)).toHaveAttribute("data-crosshair-date", "2025-11-27");
+      expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+      // The first point in view: its change comes from the full history (26 Nov 2025).
+      await page.clock.runFor(350);
+      await expect(live(page)).toHaveText(home);
+
+      await page.keyboard.press("Escape");
+      await expect(chip(page)).toBeHidden();
+      await expect(crosshair(page)).toBeHidden();
+      await expect(plot(page)).not.toHaveAttribute("data-crosshair-date", /.*/);
+      await expect(live(page)).toHaveText("");
+      await expect(plot(page)).toBeFocused();
+    });
+  }
+
+  test("click places the chip (date, rate, source); mouse moves never change the live region", async ({ page }) => {
+    await page.clock.install();
+    await openChart(page, "/en/currency/usd/");
+    const box = await plot(page).boundingBox();
+    if (!box) throw new Error("no plot box");
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(chip(page)).toBeVisible();
+    const lines = chip(page).locator(".rate-chart__label-line");
+    await expect(lines).toHaveCount(3);
+    await expect(lines.nth(0)).toHaveText(/^\d{1,2} [A-Z][a-z]{2,4} 20\d\d$/);
+    await expect(lines.nth(1)).toHaveText(/^\d+\.\d{4}$/);
+    await expect(lines.nth(2)).toHaveText("TCMB EVDS");
+    const clicked = await plot(page).getAttribute("data-crosshair-date");
+    expect(clicked).toMatch(/^20\d\d-\d\d-\d\d$/);
+    // A published weekday, never a weekend.
+    expect([0, 6]).not.toContain(new Date(`${clicked}T00:00:00Z`).getUTCDay());
+
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2, { steps: 5 });
+    await expect(plot(page)).not.toHaveAttribute("data-crosshair-date", clicked ?? "");
+    await page.clock.runFor(1000);
+    await expect(live(page)).toHaveText("");
+
+    // The chip never covers the point: the dot's centre lies outside the chip.
+    const dot = await page.locator("[data-chart-crosshair-dot]").boundingBox();
+    const chipBox = await chip(page).boundingBox();
+    if (!dot || !chipBox) throw new Error("no dot or chip box");
+    const cx = dot.x + dot.width / 2;
+    const cy = dot.y + dot.height / 2;
+    const inside = cx >= chipBox.x && cx <= chipBox.x + chipBox.width && cy >= chipBox.y && cy <= chipBox.y + chipBox.height;
+    expect(inside).toBe(false);
+    // The chip stays inside the plot.
+    expect(chipBox.x).toBeGreaterThanOrEqual(box.x - 1);
+    expect(chipBox.x + chipBox.width).toBeLessThanOrEqual(box.x + box.width + 1);
+  });
+
+  test("hover places the crosshair; leaving the unfocused plot hides it", async ({ page }) => {
+    await openChart(page, "/en/currency/usd/");
+    const box = await plot(page).boundingBox();
+    if (!box) throw new Error("no plot box");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(chip(page)).toBeVisible();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height + 80);
+    await expect(chip(page)).toBeHidden();
+    await expect(crosshair(page)).toBeHidden();
+    await expect(live(page)).toHaveText("");
+  });
+
+  test("Esc dismisses a hover-placed chip while the plot is not focused", async ({ page }) => {
+    await openChart(page, "/en/currency/usd/");
+    const box = await plot(page).boundingBox();
+    if (!box) throw new Error("no plot box");
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(chip(page)).toBeVisible();
+    await expect(plot(page)).not.toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(chip(page)).toBeHidden();
+    await expect(crosshair(page)).toBeHidden();
+  });
+
+  test("the plot takes pan-y touch, and the crosshair has no transition", async ({ page }) => {
+    await openChart(page, "/en/currency/usd/");
+    await expect(plot(page)).toHaveCSS("touch-action", "pan-y");
+    await plot(page).focus();
+    await page.keyboard.press("End");
+    for (const sel of ["[data-chart-crosshair-rule]", "[data-chart-crosshair-dot]", "[data-chart-label]"]) {
+      expect(await page.locator(sel).evaluate((el) => getComputedStyle(el).transitionDuration)).toBe("0s");
+    }
+  });
+
+  test("a tap places the crosshair and announces at touch end", async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 800 } });
+    const page = await context.newPage();
+    await openChart(page, "/en/currency/usd/");
+    const box = await plot(page).boundingBox();
+    if (!box) throw new Error("no plot box");
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(chip(page)).toBeVisible();
+    await expect(live(page)).toHaveText(/^\d{1,2} [A-Z][a-z]{2,4} 20\d\d, \d+\.\d{4} lira per USD, .*source TCMB EVDS$/);
+    await context.close();
+  });
+
+  test("touch drag: scrubs only after a tap placed the crosshair and the drag locked horizontal", async ({ browser }) => {
+    const context = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 800 } });
+    const page = await context.newPage();
+    await openChart(page, "/en/currency/usd/");
+    const box = await plot(page).boundingBox();
+    if (!box) throw new Error("no plot box");
+    const x0 = box.x + box.width / 2;
+    const y0 = box.y + box.height / 2;
+    /** Dispatches a touch pointer drag on the plot from (x0, y0) by (dx, dy). */
+    const drag = (dx: number, dy: number) =>
+      plot(page).evaluate(
+        (el, { x0, y0, dx, dy }) => {
+          const fire = (type: string, x: number, y: number) =>
+            el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: "touch", isPrimary: true, clientX: x, clientY: y }));
+          fire("pointerdown", x0, y0);
+          for (let i = 1; i <= 4; i++) fire("pointermove", x0 + (dx * i) / 4, y0 + (dy * i) / 4);
+          fire("pointerup", x0 + dx, y0 + dy);
+        },
+        { x0, y0, dx, dy },
+      );
+
+    // No crosshair yet: a drag does nothing.
+    await drag(40, 2);
+    await expect(plot(page)).not.toHaveAttribute("data-crosshair-date", /.*/);
+    await expect(live(page)).toHaveText("");
+
+    await page.touchscreen.tap(x0, y0);
+    await expect(chip(page)).toBeVisible();
+    const tapped = await plot(page).getAttribute("data-crosshair-date");
+    const tappedLive = await live(page).textContent();
+
+    // A horizontal drag scrubs and announces at pointerup.
+    await drag(40, 2);
+    await expect(plot(page)).not.toHaveAttribute("data-crosshair-date", tapped ?? "");
+    const scrubbed = await plot(page).getAttribute("data-crosshair-date");
+    expect((scrubbed ?? "") > (tapped ?? "")).toBe(true);
+    await expect(live(page)).not.toHaveText(tappedLive ?? "");
+    const scrubbedLive = await live(page).textContent();
+
+    // A mostly vertical drag leaves it where it is.
+    await drag(10, 60);
+    await expect(plot(page)).toHaveAttribute("data-crosshair-date", scrubbed ?? "");
+    await expect(live(page)).toHaveText(scrubbedLive ?? "");
+    await context.close();
+  });
+
+  test("GBP End: ECB and the calculated line; 26 Nov has no change part (EVDS before it)", async ({ page }) => {
+    await openChart(page, "/en/currency/gbp/");
+    await plot(page).focus();
+    await page.keyboard.press("End");
+    await expect(chip(page).locator(".rate-chart__label-line")).toHaveText([
+      "27 Nov 2026",
+      "43.0000",
+      "ECB",
+      "Calculated from ECB EUR/GBP and ECB EUR/TRY.",
+    ]);
+    await expect(live(page)).toHaveText(
+      "27 Nov 2026, 43.0000 lira per GBP, down 2.3%, source ECB. Calculated from ECB EUR/GBP and ECB EUR/TRY.",
+    );
+    await page.keyboard.press("ArrowLeft");
+    await expect(live(page)).toHaveText("26 Nov 2026, 44.0000 lira per GBP, source ECB. Calculated from ECB EUR/GBP and ECB EUR/TRY.");
+  });
+
+  test("JOD (pegged): the derived-peg text line", async ({ page }) => {
+    await openChart(page, "/en/currency/jod/");
+    await plot(page).focus();
+    await page.keyboard.press("End");
+    await expect(chip(page).locator(".rate-chart__label-line").last()).toHaveText("Calculated from USD/TRY and the official USD peg.");
+  });
+
+  test("AZN (one Rate): every key stays on it, no change part", async ({ page }) => {
+    await openChart(page, "/en/currency/azn/");
+    await plot(page).focus();
+    for (const key of ["ArrowRight", "ArrowLeft", "PageUp", "PageDown", "Home", "End"]) {
+      await page.keyboard.press(key);
+      await expect(plot(page)).toHaveAttribute("data-crosshair-date", "2026-11-27");
+    }
+    await expect(live(page)).toHaveText("27 Nov 2026, 20.4200 lira per AZN, source TCMB EVDS");
+  });
+
+  test("redraw keeps the crosshair on its date when in view, else hides it; 1M PageUp moves 2 points", async ({ page }) => {
+    await openChart(page, "/en/currency/usd/");
+    await plot(page).focus();
+    await page.keyboard.press("End");
+    await page.keyboard.press("PageUp");
+    await expect(plot(page)).toHaveAttribute("data-crosshair-date", "2026-10-27");
+    await page.locator('input[data-chart-range][value="1M"]').check();
+    await expect(chart(page)).toHaveAttribute("data-drawn-range", "1M");
+    await expect(plot(page)).toHaveAttribute("data-crosshair-date", "2026-10-27");
+    await expect(chip(page)).toBeVisible();
+    await plot(page).focus();
+    await page.keyboard.press("End");
+    await page.keyboard.press("PageUp");
+    await expect(plot(page)).toHaveAttribute("data-crosshair-date", "2026-11-25");
+
+    await page.locator('input[data-chart-range][value="All"]').check();
+    await expect(chart(page)).toHaveAttribute("data-drawn-range", "All");
+    await plot(page).focus();
+    await page.keyboard.press("Home");
+    await expect(plot(page)).toHaveAttribute("data-crosshair-date", "2005-01-03");
+    await page.locator('input[data-chart-range][value="1Y"]').check();
+    await expect(chart(page)).toHaveAttribute("data-drawn-range", "1Y");
+    await expect(plot(page)).not.toHaveAttribute("data-crosshair-date", /.*/);
+    await expect(chip(page)).toBeHidden();
+    await expect(crosshair(page)).toBeHidden();
+  });
+
+  test("a load failure shows no crosshair, note or live text", async ({ page }) => {
+    await page.route("**/data/rates/USD.json", (route) => route.fulfill({ status: 404, body: "Not found" }));
+    await page.goto(fx("/en/currency/usd/"));
+    await chart(page).scrollIntoViewIfNeeded();
+    await expect(page.getByText("The chart couldn't load.")).toBeVisible();
+    await expect(keysNote(page)).toBeHidden();
+    await expect(chip(page)).toBeHidden();
+    await expect(crosshair(page)).toBeHidden();
+    await expect(live(page)).toHaveText("");
+  });
+
+  for (const lang of ["en", "tr"] as const) {
+    for (const scheme of ["light", "dark"] as const) {
+      test(`/${lang}/currency/usd/: no axe violations with the label shown (${scheme})`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        await openChart(page, `/${lang}/currency/usd/`);
+        await plot(page).focus();
+        await page.keyboard.press("End");
+        await expect(chip(page)).toBeVisible();
+        await expect(live(page)).not.toHaveText("");
+        await expectNoAxeViolations(page);
+      });
+    }
+
+    test(`/${lang}/currency/usd/: no sideways scroll at 320px with the label shown`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openChart(page, `/${lang}/currency/usd/`);
+      await plot(page).focus();
+      for (const key of ["End", "Home"]) {
+        await page.keyboard.press(key);
+        await expect(chip(page)).toBeVisible();
+        await expect(live(page)).not.toHaveText("");
+        const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          clientWidth: document.documentElement.clientWidth,
+        }));
+        expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+        const plotBox = await plot(page).boundingBox();
+        const chipBox = await chip(page).boundingBox();
+        expect(chipBox!.x).toBeGreaterThanOrEqual(plotBox!.x - 1);
+        expect(chipBox!.x + chipBox!.width).toBeLessThanOrEqual(plotBox!.x + plotBox!.width + 1);
+      }
+    });
+  }
+});
+
 test.describe("History Chart (real build, no rates yet)", () => {
   test.skip(existsSync("data/latest.json"), "data/latest.json exists: the real build has rates now");
 
@@ -471,6 +790,7 @@ test.describe("History Chart (real build, no rates yet)", () => {
     await expect(page.locator("[data-no-data]")).toBeVisible();
     await expect(chart(page)).toHaveCount(0);
     await expect(page.locator("[data-chart-summary], [data-chart-table], [data-chart-table-toggle]")).toHaveCount(0);
+    await expect(page.locator("[data-chart-live], [data-chart-label], [data-chart-crosshair], [data-chart-keys]")).toHaveCount(0);
     expect(requests).toEqual([]);
   });
 });

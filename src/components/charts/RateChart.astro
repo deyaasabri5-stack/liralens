@@ -8,8 +8,14 @@
 // Story 2.2: the plot container is the chart's one focusable element (role img, roledescription
 // "chart", named from pair and range, described by the text summary); below it the summary, the
 // captions and the "View as table" toggle with its table. The controller fills them on each draw.
+// Story 2.3: inside the plot, the crosshair overlay (rule and dot) and the Crosshair label chip,
+// both aria-hidden (the polite live region below the plot carries the text); a keyboard shortcuts
+// note shown after a draw. A pegged currency passes the reviewed `derived-peg` text as plain text.
 import type { Locale } from "../../../site.config";
 import { t, type MessageKey } from "../../i18n/t";
+import { getFixedText } from "../../lib/content/fixed";
+import { plainText } from "../../lib/converter-view";
+import { byCode } from "../../lib/currencies";
 import { ratesDataPath } from "../../lib/routes";
 import { DEFAULT_RANGE, RANGES, type Range } from "./range";
 import { chartName } from "./summary";
@@ -30,6 +36,9 @@ const LABELS: Readonly<Record<Range, readonly [MessageKey, MessageKey]>> = {
   "5Y": ["Chart.range5Y", "Chart.range5YFull"],
   All: ["Chart.rangeAll", "Chart.rangeAllFull"],
 };
+const pegFixed = byCode(code)?.peg ? await getFixedText("derived-peg", lang) : null;
+if (byCode(code)?.peg && pegFixed === null) throw new Error('RateChart: the "derived-peg" fixed text did not resolve');
+const pegText = pegFixed ? plainText(pegFixed.value.html) : undefined;
 ---
 
 <section
@@ -39,6 +48,7 @@ const LABELS: Readonly<Record<Range, readonly [MessageKey, MessageKey]>> = {
   data-url={ratesDataPath(code)}
   data-pair={pair}
   data-lang={lang}
+  data-peg-text={pegText}
 >
   <h2 class="rate-chart__title" id={`${id}-title`} tabindex="-1">{t(lang, "Chart.history")}</h2>
   <fieldset class="rate-chart__ranges">
@@ -68,19 +78,26 @@ const LABELS: Readonly<Record<Range, readonly [MessageKey, MessageKey]>> = {
       role="img"
       aria-roledescription={t(lang, "Chart.roleDescription")}
       aria-label={chartName(pair, DEFAULT_RANGE, lang)}
-      aria-describedby={`${id}-summary`}
+      aria-describedby={`${id}-summary ${id}-keys`}
       data-chart-plot
     >
       <div class="rate-chart__skeleton" data-chart-skeleton></div>
+      <div class="rate-chart__crosshair" aria-hidden="true" data-chart-crosshair hidden>
+        <div class="rate-chart__rule" data-chart-crosshair-rule></div>
+        <div class="rate-chart__dot" data-chart-crosshair-dot></div>
+      </div>
+      <div class="rate-chart__label" aria-hidden="true" data-chart-label hidden></div>
     </div>
     <div class="rate-chart__error" role="alert" data-chart-error hidden>
       <p class="rate-chart__error-text">{t(lang, "Chart.loadFailed")}</p>
       <button class="button-primary" type="button" data-chart-retry>{t(lang, "Chart.retry")}</button>
     </div>
   </div>
+  <p class="rate-chart__live" aria-live="polite" aria-atomic="true" data-chart-live></p>
   <p class="rate-chart__summary" id={`${id}-summary`} data-chart-summary hidden></p>
   <p class="rate-chart__caption" data-chart-range-caption hidden></p>
   <p class="rate-chart__caption" data-chart-source-caption hidden></p>
+  <p class="rate-chart__caption" id={`${id}-keys`} data-chart-keys hidden>{t(lang, "Chart.keyboardShortcuts")}</p>
   <button
     class="button-secondary"
     type="button"

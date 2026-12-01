@@ -7,7 +7,9 @@
  * - `loadRates` fetches one pair's `/data/rates/{CODE}.json` and validates it against `RatesFile`.
  * - `renderChart` draws one line for a range: published Rate Dates only, broken at outages. It also
  *   returns the plot's accessible name, the text summary and a builder of the "View as table"
- *   `<table>` (Story 2.2), all from the same records in view.
+ *   `<table>` (Story 2.2), all from the same records in view, and (Story 2.3) the records and the
+ *   pixel mapping the crosshair needs.
+ * - `attachCrosshair` (re-exported from crosshair-view.ts) wires the crosshair to one plot.
  *
  * Colors and sizes come from tokens.css through CSS: the line is `currentColor`, coloured by
  * `.rate-chart__line { color: var(--color-chart-line) }`; the plot's block size, margins and
@@ -32,6 +34,10 @@ import {
 } from "./range";
 import { chartName, chartSummary } from "./summary";
 import { chartTable } from "./table";
+
+export { attachCrosshair, type Crosshair } from "./crosshair-view";
+
+const DAY_MS = 86_400_000;
 
 /**
  * Fetches and validates the pair's history. Throws on a network error, a non-OK status, invalid
@@ -65,6 +71,19 @@ export interface DrawnChart {
   readonly summary: string;
   /** Builds the "View as table" `<table>` of the records in view (not attached). */
   readonly table: () => HTMLTableElement;
+  /** The records in view, ascending (Story 2.3: the crosshair snaps only to these). */
+  readonly records: readonly Rate[];
+  /** The pair's whole history (the change of a day is taken against its previous record). */
+  readonly history: readonly Rate[];
+  /** The x position (SVG pixels) of a Rate Date. */
+  readonly x: (iso: string) => number;
+  /** The y position (SVG pixels) of a Rate value. */
+  readonly y: (value: number) => number;
+  /** The ISO date (rounded to the nearest UTC day) at an x position in SVG pixels. */
+  readonly invertX: (px: number) => string;
+  /** The plot frame's top and bottom (SVG pixels), for the crosshair rule. */
+  readonly top: number;
+  readonly bottom: number;
 }
 
 /**
@@ -171,7 +190,23 @@ export function renderChart(container: HTMLElement, records: readonly Rate[], ra
   // SVG is attached, so the site's CSP (style-src 'self') has nothing to block.
   svg.querySelector("style")?.remove();
 
+  // Plot attaches its scales to the figure; the crosshair maps pointer and data through them.
+  const scaled = svg as unknown as { scale: (name: "x" | "y") => { apply: (v: unknown) => number; invert: (px: number) => unknown } };
+  const xScale = scaled.scale("x");
+  const yScale = scaled.scale("y");
+
   return {
+    records: view.records,
+    history: records,
+    x: (iso) => xScale.apply(isoToUtcDate(iso)),
+    y: (value) => yScale.apply(value),
+    invertX: (px) => {
+      const at = xScale.invert(px);
+      const ms = at instanceof Date ? at.getTime() : Number(at);
+      return utcDateToIso(new Date(Math.round(ms / DAY_MS) * DAY_MS));
+    },
+    top: marginTop,
+    bottom: height - marginBottom,
     svg,
     captions: chartCaptions(view.records, pair, view.startsAtEarliest, lang),
     start: view.start,

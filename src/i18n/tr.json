@@ -85,5 +85,11 @@
   "Chart.colRate": "Kur (TRY)",
   "Chart.colChange": "Değişim",
   "Chart.colSource": "Kaynak",
-  "Chart.noPrevious": "önceki satır yok"
+  "Chart.noPrevious": "önceki satır yok",
+  "Chart.crosshairAnnounce": "{date}, {code} başına {rate} lira, {change}, kaynak {source}",
+  "Chart.crosshairAnnounceNoChange": "{date}, {code} başına {rate} lira, kaynak {source}",
+  "Chart.crosshairUp": "{pct} yükseliş",
+  "Chart.crosshairDown": "{pct} düşüş",
+  "Chart.crosshairUnchanged": "değişmedi",
+  "Chart.keyboardShortcuts": "Klavye kısayolları: ← → önceki veya sonraki gün · Page Up / Page Down bir ay geri veya ileri · Home / End ilk veya son gün · Esc etiketi gizle"
 }

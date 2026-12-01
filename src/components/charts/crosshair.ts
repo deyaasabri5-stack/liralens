@@ -1,0 +1,136 @@
+/**
+ * Pure helpers of the History Chart crosshair (Story 2.3): snapping a date to a published Rate
+ * Date, the keyboard steps, the Crosshair label lines and the live-region announcement. No DOM and
+ * no Plot, so they are unit-tested directly (tests/unit/chart-crosshair.test.ts); only the lazy
+ * chart chunk (crosshair-view.ts via rate-chart-draw.ts) imports them in the browser.
+ *
+ * `records` are ascending by Rate Date (as RatesFile guarantees) and every index returned points at
+ * a real record: the crosshair never lands on a weekend, holiday or outage day.
+ */
+import type { Locale } from "../../../site.config";
+import { formatPercent, formatRate, formatRateDate } from "../../i18n/format";
+import { t } from "../../i18n/t";
+import { pctChange, previousRateDate } from "../../lib/analytics/change";
+import type { Rate } from "../../lib/data/schemas";
+import { derivedCaption } from "../../lib/rate-view";
+import { sourceById } from "../../lib/sources";
+import { dayNumber, minusMonths, type Range } from "./range";
+
+/** The keys that move the crosshair on the focused plot. */
+export const STEP_KEYS = ["ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End"] as const;
+export type StepKey = (typeof STEP_KEYS)[number];
+export const isStepKey = (key: string): key is StepKey => (STEP_KEYS as readonly string[]).includes(key);
+
+/**
+ * The index of the record nearest to `isoDate` by UTC day distance; on a tie the earlier record.
+ * Throws for no records.
+ */
+export function nearestIndex(records: readonly { readonly date: string }[], isoDate: string): number {
+  const n = records.length;
+  if (n === 0) throw new RangeError("nearestIndex: no records");
+  const target = dayNumber(isoDate);
+  // First record dated on or after the target (binary search).
+  let lo = 0;
+  let hi = n;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (dayNumber(records[mid]!.date) < target) lo = mid + 1;
+    else hi = mid;
+  }
+  if (lo === 0) return 0;
+  if (lo === n) return n - 1;
+  const before = target - dayNumber(records[lo - 1]!.date);
+  const after = dayNumber(records[lo]!.date) - target;
+  return after < before ? lo : lo - 1;
+}
+
+/**
+ * The index after pressing `key` at `index` (null: no crosshair yet, any step key places it on the
+ * last record). ← → move one record; Home/End go to the first/last; PageUp goes to the latest
+ * record dated on or before one calendar month earlier (day clamped to the month end), else the
+ * first; PageDown to the earliest record on or after one month later, else the last. On range 1M,
+ * PageUp/PageDown move `max(1, round(0.1 × n))` records instead. Always clamped to `[0, n-1]`.
+ */
+export function stepIndex(records: readonly { readonly date: string }[], index: number | null, key: StepKey, range: Range): number {
+  const n = records.length;
+  if (n === 0) throw new RangeError("stepIndex: no records");
+  const last = n - 1;
+  if (index === null) return last;
+  const i = Math.min(Math.max(0, Math.round(index)), last);
+  const clamp = (v: number) => Math.min(Math.max(0, v), last);
+  switch (key) {
+    case "ArrowLeft":
+      return clamp(i - 1);
+    case "ArrowRight":
+      return clamp(i + 1);
+    case "Home":
+      return 0;
+    case "End":
+      return last;
+    case "PageUp":
+    case "PageDown": {
+      const up = key === "PageUp";
+      if (range === "1M") {
+        const step = Math.max(1, Math.round(0.1 * n));
+        return clamp(up ? i - step : i + step);
+      }
+      const target = minusMonths(records[i]!.date, up ? 1 : -1);
+      if (up) {
+        for (let j = i; j >= 0; j--) if (records[j]!.date <= target) return j;
+        return 0;
+      }
+      for (let j = i; j <= last; j++) if (records[j]!.date >= target) return j;
+      return last;
+    }
+  }
+}
+
+/** The derived-rate line of `record`, or null for a direct Rate (same rule as the Rate header). */
+export function derivedLine(record: Rate, lang: Locale, pegText: string | null): string | null {
+  const derived = derivedCaption(lang, record);
+  if (derived === null) return null;
+  if (derived.kind === "peg") return pegText && pegText.length > 0 ? pegText : null;
+  return derived.text;
+}
+
+/**
+ * The Crosshair label's lines: the Rate Date, the Rate, the Data Source and, for a derived (or
+ * pegged) Rate, the derived line (`pegText` is the reviewed `derived-peg` fixed text, plain).
+ */
+export function crosshairLabel(record: Rate, lang: Locale, pegText: string | null = null): string[] {
+  const lines = [formatRateDate(record.date, lang), formatRate(record.value, lang), sourceById(record.source).label];
+  const derived = derivedLine(record, lang, pegText);
+  if (derived !== null) lines.push(derived);
+  return lines;
+}
+
+/**
+ * The live-region text for `records[index]`: date, Rate per unit, the change from the previous
+ * record (omitted with no previous record, no computable change, or a Data Source switch, as the
+ * Change badge) and the source; a derived Rate appends ". {derived line}".
+ */
+export function crosshairAnnouncement(records: readonly Rate[], index: number, lang: Locale, pegText: string | null = null): string {
+  const cur = records[index];
+  if (cur === undefined) throw new RangeError(`crosshairAnnouncement: no record at ${index}`);
+  const prevDate = previousRateDate(records, cur.date);
+  const prev = prevDate === null ? undefined : records.find((r) => r.date === prevDate);
+  const pct = prev === undefined || prev.source !== cur.source ? null : pctChange(prev.value, cur.value);
+  let change: string | null = null;
+  if (pct !== null) {
+    const magnitude = formatPercent(pct, lang, { signed: false });
+    change =
+      magnitude === formatPercent(0, lang, { signed: false })
+        ? t(lang, "Chart.crosshairUnchanged")
+        : t(lang, pct > 0 ? "Chart.crosshairUp" : "Chart.crosshairDown", { pct: magnitude });
+  }
+  const vars = {
+    date: formatRateDate(cur.date, lang),
+    rate: formatRate(cur.value, lang),
+    code: cur.pair.split("/")[0] ?? cur.pair,
+    source: sourceById(cur.source).label,
+  };
+  const text =
+    change === null ? t(lang, "Chart.crosshairAnnounceNoChange", vars) : t(lang, "Chart.crosshairAnnounce", { ...vars, change });
+  const derived = derivedLine(cur, lang, pegText);
+  return derived === null ? text : `${text}. ${derived}`;
+}
