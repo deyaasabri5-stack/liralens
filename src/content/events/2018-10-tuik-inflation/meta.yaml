@@ -1,0 +1,32 @@
+# Launch Event (Story 2.14). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+type: cpi-release        # one of tcmb-decision | cpi-release | crisis | large-move | other
+scope: lira-wide
+date: "2018-10-03"
+rateDate: "2018-10-03"
+causeUnclear: false
+sources:
+  - id: tcmb-consumer-prices
+    kind: official
+    title: "Consumer Prices"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Statistics/Inflation+Data/Consumer+Prices"
+    accessed: "2026-12-01"
+  - id: tcmb-consumer-prices-tr
+    kind: official
+    title: "Tüketici Fiyatları"
+    outlet: "Türkiye Cumhuriyet Merkez Bankası"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Enflasyon+Verileri/Tuketici+Fiyatlari"
+    accessed: "2026-12-01"
+  - id: euronews-reuters
+    kind: news
+    title: "Turkey inflation surges to nearly 25 percent in September, highest in 15 years"
+    outlet: "Euronews (Reuters)"
+    url: "https://www.euronews.com/2018/10/03/turkey-inflation-surges-to-nearly-25-percent-in-september-highest-in-15-years"
+    accessed: "2026-12-01"
+  - id: daily-sabah
+    kind: news
+    title: "Turkey's annual inflation rate hits 24.52 percent in September"
+    outlet: "Daily Sabah"
+    url: "https://www.dailysabah.com/economy/2018/10/03/turkeys-annual-inflation-rate-hits-2452-percent-in-september"
+    accessed: "2026-12-01"

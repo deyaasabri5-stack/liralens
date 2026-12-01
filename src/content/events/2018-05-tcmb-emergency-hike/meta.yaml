@@ -1,0 +1,40 @@
+# Launch Event (Story 2.14). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+type: tcmb-decision        # one of tcmb-decision | cpi-release | crisis | large-move | other
+scope: lira-wide
+date: "2018-05-23"
+rateDate: "2018-05-23"     # announced in the evening of 23 May, but no source gives the hour, so `time` is omitted and
+                           # rateDate follows the no-time rule (first publishing day on/after date). If a sourced hour
+                           # after 15:30 is found, set `time` and rateDate "2018-05-24".
+causeUnclear: false
+sources:
+  - id: tcmb-press-release
+    kind: official
+    title: "Press Release on Interest Rates (2018-18)"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Decisions/ANO2018-18"
+    accessed: "2026-12-01"
+  - id: tcmb-press-release-tr
+    kind: official
+    title: "Faiz Oranlarına İlişkin Basın Duyurusu (2018-18)"
+    outlet: "Türkiye Cumhuriyet Merkez Bankası"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/PPK/PPK+Toplanti+Kararlari/DUY2018-18"
+    accessed: "2026-12-01"
+  - id: anadolu-agency
+    kind: news
+    title: "Turkish Central Bank hikes interest rates"
+    outlet: "Anadolu Agency"
+    url: "https://aa.com.tr/en/economy/turkish-central-bank-hikes-interest-rates/1154961"
+    accessed: "2026-12-01"
+  - id: hurriyet-daily-news
+    kind: news
+    title: "Turkish Central Bank vows tight policy, warns about risks"
+    outlet: "Hürriyet Daily News"
+    url: "https://www.hurriyetdailynews.com/turkish-central-bank-vows-tight-policy-warns-about-risks-132659"
+    accessed: "2026-12-01"
+  - id: bloomberg-ht
+    kind: news
+    title: "Dolar/TL 4.54'e gevşedi"
+    outlet: "Bloomberg HT"
+    url: "https://www.bloomberght.com/dolartl-454-e-gevsedi-2123125"
+    accessed: "2026-12-01"

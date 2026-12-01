@@ -1,0 +1,38 @@
+# Launch Event (Story 2.14). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+type: cpi-release        # one of tcmb-decision | cpi-release | crisis | large-move | other
+scope: lira-wide
+date: "2021-12-03"
+rateDate: "2021-12-03"
+causeUnclear: false
+sources:
+  - id: tcmb-cpi-data
+    kind: official
+    title: "Consumer Prices"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Statistics/Inflation+Data/Consumer+Prices"
+    accessed: "2026-12-01"
+  - id: tcmb-cpi-data-tr
+    kind: official
+    title: "Tüketici Fiyatları"
+    outlet: "Türkiye Cumhuriyet Merkez Bankası"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Enflasyon+Verileri/Tuketici+Fiyatlari"
+    accessed: "2026-12-01"
+  - id: anadolu
+    kind: news
+    title: "Turkey's annual inflation rate at 21.31% in November"
+    outlet: "Anadolu Agency"
+    url: "https://aa.com.tr/en/economy/turkeys-annual-inflation-rate-at-2131-in-november/2437503"
+    accessed: "2026-12-01"
+  - id: daily-sabah
+    kind: news
+    title: "Turkey's inflation climbs to above 21% in November"
+    outlet: "Daily Sabah"
+    url: "https://www.dailysabah.com/business/economy/turkeys-inflation-climbs-to-above-21-in-november"
+    accessed: "2026-12-01"
+  - id: cyprus-mail-reuters
+    kind: news
+    title: "Turkish inflation soars above 21 per cent in challenge to Erdogan"
+    outlet: "Cyprus Mail (Reuters)"
+    url: "https://cyprus-mail.com/2021/12/03/turkish-inflation-soars-above-21-per-cent-in-challenge-to-erdogan"
+    accessed: "2026-12-01"

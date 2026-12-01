@@ -1,0 +1,32 @@
+# Launch Event (Story 2.14). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+type: tcmb-decision        # one of tcmb-decision | cpi-release | crisis | large-move | other
+scope: lira-wide
+date: "2021-11-18"
+rateDate: "2021-11-18"
+causeUnclear: false
+sources:
+  - id: tcmb-press-release
+    kind: official
+    title: "Press Release on Interest Rates (2021-49)"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Decisions/ANO2021-49"
+    accessed: "2026-12-01"
+  - id: tcmb-press-release-tr
+    kind: official
+    title: "Faiz Oranlarına İlişkin Basın Duyurusu (2021-49)"
+    outlet: "Türkiye Cumhuriyet Merkez Bankası"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/PPK/PPK+Toplanti+Kararlari/DUY2021-49"
+    accessed: "2026-12-01"
+  - id: hurriyet-daily-news
+    kind: news
+    title: "Central Bank cuts benchmark rate to 15 pct"
+    outlet: "Hürriyet Daily News"
+    url: "https://hurriyetdailynews.com/central-bank-cuts-benchmark-rate-to-15-pct-169473"
+    accessed: "2026-12-01"
+  - id: al-jazeera
+    kind: news
+    title: "Turkey's central bank cuts rates again, lira sinks to record low"
+    outlet: "Al Jazeera"
+    url: "https://www.aljazeera.com/economy/2021/11/18/turkeys-central-bank-cuts-rates-again-lira-sinks-to-record-low"
+    accessed: "2026-12-01"
