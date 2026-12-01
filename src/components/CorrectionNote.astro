@@ -1,0 +1,35 @@
+---
+// Dated "Corrected on…" notes (Story 3.8, FR-40, FR-11): one line per correction, newest first,
+// e.g. "Corrected on 3 Dec 2026: …". Placed directly under the title of Fact-Checked content (the
+// Event Summary; Learn Articles reuse it unchanged). Caption text in the secondary text colour, never
+// a warning colour. Renders nothing at all when there are no corrections. `lang` is the language of
+// the text shown (it may be a fallback language): the label, the date and the note are all in it,
+// and the list carries that `lang` and `dir`.
+import type { Locale } from "../../site.config";
+import { formatRateDate } from "../i18n/format";
+import { localeInfo } from "../i18n/locales";
+import { t } from "../i18n/t";
+import type { Correction } from "../lib/content/corrections";
+
+interface Props {
+  /** Newest first, as `sortedCorrections` (src/lib/content/corrections.ts) returns them. */
+  corrections: readonly Correction[];
+  /** The language of the text shown. */
+  lang: Locale;
+}
+
+const { corrections, lang } = Astro.props;
+const dir = localeInfo(lang)?.dir;
+---
+
+{
+  corrections.length > 0 && (
+    <ul class="correction-notes" lang={lang} dir={dir} data-correction-notes>
+      {corrections.map((c) => (
+        <li class="correction-notes__item" data-correction-id={c.id}>
+          {t(lang, "Correction.note", { date: formatRateDate(c.date, lang), note: c.note })}
+        </li>
+      ))}
+    </ul>
+  )
+}

@@ -208,5 +208,6 @@
   "Seo.sourcesDescription": "Where the numbers on Lira Lens come from: each Data Source, what it is used for, how it is credited and its license.",
   "ReportError.label": "Report an error",
   "ReportError.subject": "Error report",
-  "ReportError.body": "Page: {url}"
+  "ReportError.body": "Page: {url}",
+  "Correction.note": "Corrected on {date}: {note}"
 }

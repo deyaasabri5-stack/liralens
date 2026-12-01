@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it } from "vitest";
+import type { Correction } from "../../src/lib/content/corrections";
 import type { EventMeta } from "../../src/lib/content/event-schemas";
 import type { ResolvedEvent } from "../../src/lib/content/events";
 
@@ -20,6 +21,7 @@ const meta = (causeUnclear: boolean): EventMeta => ({
   date: "2023-06-22",
   rateDate: "2023-06-22",
   causeUnclear,
+  corrections: [],
   sources: [
     { id: "off-a", kind: "official", title: "Official A", outlet: "Bank", url: "https://example.org/a", accessed: "2026-12-01" },
     { id: "data", kind: "data", title: "Data", url: "https://example.org/d", accessed: "2026-12-01" },
@@ -28,13 +30,18 @@ const meta = (causeUnclear: boolean): EventMeta => ({
   ],
 });
 
-const event = (causeUnclear: boolean, shownLang: "tr" | "en" = "en", fallback = false): ResolvedEvent => ({
+const event = (
+  causeUnclear: boolean,
+  shownLang: "tr" | "en" = "en",
+  fallback = false,
+  corrections: readonly Correction[] = [],
+): ResolvedEvent => ({
   id: "fixture-event",
   meta: meta(causeUnclear),
   resolved: {
     shownLang,
     fallback,
-    value: { publishable: true, lang: shownLang, title: "Fixture title", html: '<p>Body <a href="#src-news">cite</a>.</p>' },
+    value: { publishable: true, lang: shownLang, title: "Fixture title", html: '<p>Body <a href="#src-news">cite</a>.</p>', corrections },
   },
 });
 
@@ -86,6 +93,29 @@ describe("EventSummary.astro", () => {
     const html = await render("en", event(false, "tr", true));
     expect(html).toMatch(/<h1 [^>]*lang="tr"[^>]*>/);
     expect(html).toMatch(/<div class="event-summary__body" lang="tr"/);
+  });
+
+  it("corrections (Story 3.8): notes directly after the title, newest first; none, no element", async () => {
+    expect(await render("en", event(false))).not.toContain("data-correction-notes");
+    const corrections = [
+      { id: "b", date: "2026-11-20", note: "Second fix." },
+      { id: "a", date: "2026-10-12", note: "First fix." },
+    ];
+    const html = await render("en", event(false, "en", false, corrections));
+    expect(html).toMatch(/<\/h1>\s*<ul class="correction-notes" lang="en" dir="ltr" data-correction-notes>/);
+    expect(text(html)).toContain("Fixture title Corrected on 20 Nov 2026: Second fix. Corrected on 12 Oct 2026: First fix. Body");
+    // Fallback: the notes come in the shown language, with its label and date.
+    const fb = await render("en", event(false, "tr", true, [{ id: "a", date: "2026-12-03", note: "Düzeltme." }]));
+    expect(fb).toMatch(/<ul class="correction-notes" lang="tr" dir="ltr" data-correction-notes>/);
+    expect(text(fb)).toContain("3 Aralık 2026 tarihinde düzeltildi: Düzeltme.");
+  });
+
+  it("global.css: correction notes are secondary-colour caption text, never a warning colour", () => {
+    const css = readFileSync(new URL("../../src/styles/global.css", import.meta.url), "utf8");
+    const rule = /\.correction-notes \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(rule).toMatch(/color: var\(--color-text-secondary\)/);
+    expect(rule).toMatch(/font-size: var\(--type-caption-size\)/);
+    expect(css.match(/\.correction-notes[^{]*\{[^}]*\}/g)!.join("\n")).not.toMatch(/warning|danger|error|event/);
   });
 
   it("global.css: the event colour only on the summary's top border", () => {

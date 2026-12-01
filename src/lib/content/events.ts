@@ -6,6 +6,9 @@
  */
 import { getCollection } from "astro:content";
 import { LOCALES } from "../../i18n/locales";
+import { todayIstanbul } from "../analytics/freshness";
+import { buildNow } from "../data/load";
+import { correctionErrors, sortedCorrections, type Correction } from "./corrections";
 import type { EventMeta, EventText } from "./event-schemas";
 import { isPublishable } from "./gate";
 import { resolveTranslation, type ContentLang, type ResolvedTranslation, type TranslationItem } from "./translation";
@@ -16,6 +19,8 @@ export interface EventTextPayload {
   readonly title: string;
   /** The Markdown body rendered to HTML at build time (trusted repository content). */
   readonly html: string;
+  /** This language's dated corrections, newest first (Story 3.8); `[]` when there are none. */
+  readonly corrections: readonly Correction[];
 }
 
 export interface EventItem {
@@ -49,8 +54,16 @@ const isContentLang = (code: string): code is ContentLang => LOCALES.some((l) =>
 /** The review gate for an Event language: no legal review applies to Events. */
 const NO_LEGAL = { requiresLegal: false, legalReviewed: false } as const;
 
-/** Joins texts to their meta, gating each language. Throws, naming the id, for a text with no meta.yaml. */
-export function buildEventItems(metas: readonly RawEventMeta[], texts: readonly RawEventText[]): EventItem[] {
+/**
+ * Joins texts to their meta, gating each language. Throws, naming the id, for a text with no meta.yaml,
+ * and for any correction problem (`correctionErrors`, Story 3.8) so the build fails. `today` is the
+ * Istanbul date of the build's clock.
+ */
+export function buildEventItems(
+  metas: readonly RawEventMeta[],
+  texts: readonly RawEventText[],
+  today: string = todayIstanbul(buildNow()),
+): EventItem[] {
   const items = new Map<string, { id: string; meta: EventMeta; item: Record<string, unknown> }>();
   for (const m of metas) items.set(m.id, { id: m.id, meta: m.data, item: {} });
   for (const text of texts) {
@@ -61,7 +74,13 @@ export function buildEventItems(metas: readonly RawEventMeta[], texts: readonly 
     if (text.body !== undefined && text.body.trim() === "") throw new Error(`Event text "${text.id}" has an empty body`);
     const html = text.rendered?.html;
     if (html === undefined) throw new Error(`Event text "${text.id}" has no rendered body`);
-    owner.item[lang] = { publishable: isPublishable(text.data, NO_LEGAL), lang, title: text.data.title, html };
+    const publishable = isPublishable(text.data, NO_LEGAL);
+    const meta = owner.meta.corrections;
+    const notes = text.data.corrections;
+    const problems = correctionErrors({ meta, text: notes, publishable, today });
+    if (problems.length > 0) throw new Error(`Event text "${text.id}": ${problems.join("; ")}`);
+    const corrections = sortedCorrections(meta, notes);
+    owner.item[lang] = { publishable, lang, title: text.data.title, html, corrections };
   }
   return [...items.values()] as EventItem[];
 }

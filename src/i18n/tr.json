@@ -208,5 +208,6 @@
   "Seo.sourcesDescription": "Lira Lens'teki rakamların nereden geldiği: her Veri Kaynağı, ne için kullanıldığı, nasıl kaynak gösterildiği ve lisansı.",
   "ReportError.label": "Hata bildir",
   "ReportError.subject": "Hata bildirimi",
-  "ReportError.body": "Sayfa: {url}"
+  "ReportError.body": "Sayfa: {url}",
+  "Correction.note": "{date} tarihinde düzeltildi: {note}"
 }

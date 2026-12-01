@@ -28,3 +28,9 @@ sources:
     title: "Fixture official statement B"
     url: "https://example.org/fixture/official-b"
     accessed: "2026-12-01"
+# Story 3.8: dated corrections (on or before the fixture build's LL_BUILD_NOW, 2026-11-30).
+corrections:
+  - id: fix-decision-date
+    date: "2026-10-12"
+  - id: fix-source-link
+    date: "2026-11-20"

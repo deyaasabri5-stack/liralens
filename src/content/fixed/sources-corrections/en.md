@@ -8,6 +8,6 @@ Anyone can report an error. Use the "{reportError}" link near the bottom of the 
 
 The builder checks each report against the official source.
 
-When a published text is corrected, it keeps its address. The text says what changed and when. Before the changed text appears, its facts and sources are checked again, and the wording of each language is reviewed again.
+When a published text is corrected, it keeps its address. A dated note under its title says what changed, for example "Corrected on …: …". The newest note comes first. Before the changed text appears, its facts and sources are checked again, and the wording of each language is reviewed again.
 
 An error in Rate data is fixed by taking the data again from its Data Source. Numbers are never edited by hand.

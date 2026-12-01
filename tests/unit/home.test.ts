@@ -24,7 +24,7 @@ const ev = (id: string, rateDate: string, meta: Partial<EventMeta> = {}, title =
     sources: [source("a", "Outlet A"), source("b", "Outlet B")],
     ...meta,
   } as EventMeta,
-  resolved: { value: { publishable: true, lang: "en", title, html: "" }, shownLang: "en", fallback: false },
+  resolved: { value: { publishable: true, lang: "en", title, html: "", corrections: [] }, shownLang: "en", fallback: false },
 });
 
 describe("homeTeasers", () => {
@@ -55,7 +55,7 @@ describe("homeTeasers", () => {
   it("uses the resolved (fallback) title", () => {
     const fallback: TeaserEvent = {
       ...ev("x", "2025-01-02"),
-      resolved: { value: { publishable: true, lang: "tr", title: "Türkçe başlık", html: "" }, shownLang: "tr", fallback: true },
+      resolved: { value: { publishable: true, lang: "tr", title: "Türkçe başlık", html: "", corrections: [] }, shownLang: "tr", fallback: true },
     };
     expect(homeTeasers("en", [fallback])[0]!.title).toBe("Türkçe başlık");
     expect(homeTeasers("en", [fallback])[0]!.titleLang).toBe("tr");

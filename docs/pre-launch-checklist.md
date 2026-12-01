@@ -132,9 +132,13 @@ The gate only sees that a value is no longer a marked placeholder; it cannot tel
   what changed and when, and its facts, sources and each language's wording are checked again; Rate data is fixed from the Data Source, never
   by hand (`pipeline/README.md`). Story 3.7 is done: the text names the "Report an error" link
   (`{reportError}`, filled from the `ReportError.label` label) near the bottom of Rate pages and Event
-  Summaries, and says the e-mail it opens already holds the page address. Story 3.8 must still update
-  it to name the dated correction note. It is optional: until it is reviewed, the `#corrections`
-  section is absent.
+  Summaries, and says the e-mail it opens already holds the page address. Story 3.8 is done: the text
+  says a dated note under the title says what changed ("Corrected on …: …" / "… tarihinde düzeltildi:
+  …"), newest first. It is optional: until it is reviewed, the `#corrections` section is absent.
+- **"Corrected on…" label.** Language-review `Correction.note` ("{date} tarihinde düzeltildi: {note}")
+  in `src/i18n/tr.json` (agent translation, not gated by review flags). It is shown under the title of
+  any corrected Event Summary (page, sheet and panel); see "Adding a correction" in
+  `docs/editorial-checklist.md`.
 - **"Report an error" labels.** Language-review `ReportError.label` ("Hata bildir"),
   `ReportError.subject` ("Hata bildirimi") and `ReportError.body` ("Sayfa: {url}") in
   `src/i18n/tr.json` (agent translations, not gated by review flags). The link sits at the bottom of

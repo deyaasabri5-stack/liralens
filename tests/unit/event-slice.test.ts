@@ -7,7 +7,7 @@ import type { EventMeta } from "../../src/lib/content/event-schemas";
 const ev = (id: string, meta: Partial<EventMeta>, title = id, shownLang: "en" | "tr" = "en") => ({
   id,
   meta: { type: "other", scope: "lira-wide", date: meta.rateDate, causeUnclear: false, sources: [], ...meta } as EventMeta,
-  resolved: { value: { publishable: true, lang: shownLang, title, html: "" }, shownLang, fallback: false },
+  resolved: { value: { publishable: true, lang: shownLang, title, html: "", corrections: [] }, shownLang, fallback: false },
 });
 
 describe("eventSlice", () => {

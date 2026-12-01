@@ -4,6 +4,8 @@
 // (src/lib/content/event-schemas.ts), then the cross-file rules (src/lib/content/event-checks.ts:
 // sources, citations, rateDate) and the editorial lint (src/lib/content/editorial-lint.ts) on each
 // title and body. All errors are collected, each naming the Event id and file; any error exits 1.
+// Corrections (Story 3.8): every correction date is on or before today (Istanbul, LL_BUILD_NOW when
+// set), every note id is in meta.yaml, and a published language file has a note for every correction.
 // A rateDate that cannot be verified (no calendar year and no rates/USD.json) prints a warning only.
 //
 // EVENTS_DIR overrides the events directory (default src/content/events); LL_DATA_DIR the data
@@ -11,14 +13,19 @@
 import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseDocument } from "yaml";
+import { todayIstanbul } from "../src/lib/analytics/freshness.ts";
+import { correctionErrors } from "../src/lib/content/corrections.ts";
 import { lintEventText } from "../src/lib/content/editorial-lint.ts";
 import { checkCitations, checkRateDate, checkSources, type CalendarEntry } from "../src/lib/content/event-checks.ts";
 import { EVENT_LANGS, KEBAB_ID, eventMetaSchema, eventTextSchema, type EventMeta } from "../src/lib/content/event-schemas.ts";
-import { dataDir, parseDataFile } from "../src/lib/data/load.ts";
+import { isPublishable } from "../src/lib/content/gate.ts";
+import { buildNow, dataDir, parseDataFile } from "../src/lib/data/load.ts";
 import type { RatesFile } from "../src/lib/data/schemas.ts";
 
 const eventsDir = process.env.EVENTS_DIR || "src/content/events";
 const dir = dataDir();
+/** Istanbul "today" by the build's clock (LL_BUILD_NOW in the fixture build): no correction may be dated later. */
+const today = todayIstanbul(buildNow());
 const errors: string[] = [];
 const warnings: string[] = [];
 
@@ -105,8 +112,17 @@ function checkEvent(id: string, eventDir: string, dates: RateData | null): void 
     let title: string | undefined;
     try {
       const result = eventTextSchema.safeParse(parseYaml(fm[1] ?? ""));
-      if (result.success) title = result.data.title;
-      else for (const issue of issuesOf(result.error.issues)) err(file, `frontmatter ${issue}`);
+      if (result.success) {
+        title = result.data.title;
+        if (meta) {
+          const publishable = isPublishable(result.data, { requiresLegal: false, legalReviewed: false });
+          const problems = correctionErrors({ meta: meta.corrections, text: result.data.corrections, publishable, today });
+          for (const m of problems) err(file, m);
+        }
+        for (const n of result.data.corrections) {
+          for (const h of lintEventText(n.note, lang)) err(file, `correction "${n.id}": editorial lint: ${h.rule}: "${h.match}"`);
+        }
+      } else for (const issue of issuesOf(result.error.issues)) err(file, `frontmatter ${issue}`);
     } catch (e) {
       err(file, `frontmatter is not valid YAML (${(e as Error).message})`);
     }

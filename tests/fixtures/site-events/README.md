@@ -11,7 +11,7 @@ synthetic USD/TRY history publishes.
 
 | Id                              | Case                                                                                   |
 |---------------------------------|----------------------------------------------------------------------------------------|
-| `2023-06-fixture-rate-decision` | normal, `scope: lira-wide`, TR + EN; sources listed official, data, news, official (shown official, official, news, data); inline citations |
+| `2023-06-fixture-rate-decision` | normal, `scope: lira-wide`, TR + EN; sources listed official, data, news, official (shown official, official, news, data); inline citations; two dated corrections (2026-10-12, 2026-11-20, Story 3.8) |
 | `2024-08-fixture-unclear-move`  | `causeUnclear: true`, `scope: lira-wide`, TR + EN: the body is not shown                |
 | `2022-03-fixture-euro-move`     | `scope: pairs` with `EUR/TRY`, TR only: `/en/` is a fallback page                        |
 | `2025-03-fixture-rate-decision` | `type: tcmb-decision`, `scope: pairs` with `USD/TRY`, TR + EN, 2025-03-10: with the next two, a marker cluster on USD/TRY 5Y (Story 2.8) |

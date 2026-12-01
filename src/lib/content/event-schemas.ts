@@ -8,6 +8,7 @@ import { z } from "astro/zod";
 import { LOCALES } from "../../i18n/locales.ts";
 import { byCode } from "../currencies.ts";
 import { IsoDate } from "../data/schemas.ts";
+import { correctionMetaSchema, correctionTextSchema } from "./corrections.ts";
 import { EVENT_TYPES } from "./event-types.ts";
 
 export const EVENT_LANGS: readonly string[] = LOCALES.map((l) => l.code);
@@ -68,6 +69,8 @@ export const eventMetaSchema = z
     rateDate: EventDate,
     causeUnclear: z.boolean(),
     sources: z.array(eventSourceSchema).min(1),
+    /** Dated corrections (Story 3.8): `[{id, date}]`, the notes live in each `{lang}.md`. */
+    corrections: correctionMetaSchema,
   })
   .strict()
   .superRefine((meta, ctx) => {
@@ -96,6 +99,8 @@ export const eventTextSchema = z
     title: z.string().trim().min(1),
     factChecked: z.boolean(),
     languageReviewed: z.boolean(),
+    /** What each correction in meta.yaml changed, in this language (Story 3.8): `[{id, note}]`. */
+    corrections: correctionTextSchema,
   })
   .strict();
 export type EventText = z.infer<typeof eventTextSchema>;

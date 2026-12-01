@@ -2230,6 +2230,23 @@ body {
   line-height: var(--type-title-1-line-height);
 }
 
+/* Dated "Corrected on…" notes (Story 3.8) under a title: caption text, secondary colour, never a
+   warning colour. Long notes wrap at 320px and 200% text. */
+.correction-notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-line-height);
+  overflow-wrap: anywhere;
+}
+
+.correction-notes__item + .correction-notes__item {
+  margin-block-start: var(--space-1);
+}
+
 .event-summary__body > * {
   margin-block: 0;
 }

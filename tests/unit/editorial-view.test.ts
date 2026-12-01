@@ -82,9 +82,17 @@ for (const id of ["sources-editorial", "sources-corrections"] as const) {
         const used = [...text.matchAll(/\{([^}]*)\}/g)].map((m) => m[1]!);
         expect(used.filter((name) => !(EDITORIAL_PLACEHOLDERS as readonly string[]).includes(name))).toEqual([]);
         expect(text).not.toMatch(/outlook|coming soon|yakında|https?:/i);
-        // The link's label comes only from `{reportError}` (Story 3.7); the dated note (Story 3.8) does
-        // not exist yet: not named.
-        expect(text).not.toMatch(/Report an error|Hata bildir|Corrected on|Düzeltilme tarihi/);
+        // The link's label comes only from `{reportError}` (Story 3.7).
+        expect(text).not.toMatch(/Report an error|Hata bildir/);
+      });
+
+      it.runIf(id === "sources-corrections")(`${lang}.md describes the dated correction note under the title, newest first (Story 3.8)`, () => {
+        const text = body(lang);
+        if (lang === "en") {
+          expect(text).toContain('A dated note under its title says what changed, for example "Corrected on …: …". The newest note comes first.');
+        } else {
+          expect(text).toContain('Başlığın altındaki tarihli bir not neyin değiştiğini belirtir, örneğin "… tarihinde düzeltildi: …". En yeni not en üstte yer alır.');
+        }
       });
 
       it(`${lang}.md renders through Astro's own Markdown pipeline and every placeholder fills`, async () => {
@@ -145,7 +153,8 @@ describe("the editorial rules state the facts (EN draft)", () => {
       "The link opens an e-mail that already holds the page address; say which fact you mean.",
       "checks each report against the official source",
       "it keeps its address",
-      "says what changed and when",
+      "A dated note under its title says what changed",
+      "The newest note comes first.",
       "its facts and sources are checked again, and the wording of each language is reviewed again",
       "When a published text is corrected",
       "taking the data again from its Data Source",

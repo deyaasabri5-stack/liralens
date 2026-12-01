@@ -5,6 +5,5 @@
 #
 # The Markdown holds no digits; it may use the placeholders listed in src/lib/editorial-view.ts. An
 # unknown placeholder fails the build. Story 3.7 named the "Report an error" link ({reportError});
-# Story 3.8 updates this wording once the dated correction notes exist
-# (_bmad-output/implementation-artifacts/deferred-work.md).
+# Story 3.8 described the dated "Corrected on…" notes (src/components/CorrectionNote.astro).
 required: false

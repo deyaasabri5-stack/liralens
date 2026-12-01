@@ -68,6 +68,26 @@ agent that wrote the text.
   per period (2005–2017, 2018–2021, 2022–today) the published Events, Large Moves and explained moves.
   Only published Events count.
 
+## Adding a correction
+
+When a published Event is corrected, it keeps its address (never rename its directory or change its
+`id`), and a dated note under its title says what changed (Story 3.8, `src/components/CorrectionNote.astro`).
+
+1. Fix the text, then add an entry to `corrections` in `meta.yaml` with a new kebab-case `id` and the
+   date of the correction (Istanbul, quoted): `- id: fix-decision-date` / `date: "2026-12-03"`.
+2. In **every** language file add a note with the same `id` under `corrections` in its frontmatter:
+   `- id: fix-decision-date` / `note: "…"`. The note says plainly what changed, in that language.
+3. Make the correction on a branch (pull request), with `factChecked` and `languageReviewed` reset to
+   `false` in every changed language file while it is reviewed. Merge only once both flags are `true`
+   again: meanwhile the live page keeps showing the previous text at the same address.
+
+A correction entry is never deleted once published. To fix a note's wording, edit it under the same
+`id` and review it again.
+
+The build fails on a date that is not a real calendar date or is after today (Istanbul), on a note
+whose `id` is not in `meta.yaml`, and on a published language file that lacks a note for a
+correction. Notes are shown newest first; dates are formatted by `src/i18n/format.ts`.
+
 ## After launch
 
 New Events for TCMB rate decisions, TÜİK CPI releases and Large Moves follow the seven-day routine in

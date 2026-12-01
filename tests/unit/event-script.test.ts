@@ -8,10 +8,12 @@ import { describe, expect, it } from "vitest";
 // scripts/check-events.ts end to end (Story 2.4) on the synthetic fixtures in tests/fixtures/events.
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const fixtures = join(root, "tests", "fixtures", "events");
+/** The pinned build clock: "today" in Istanbul is 2026-12-01 (correction dates are checked against it). */
+const BUILD_NOW = "2026-12-01T12:00:00+03:00";
 const run = (events: string, data: string) =>
   spawnSync(process.execPath, [join(root, "scripts", "check-events.ts")], {
     cwd: root,
-    env: { ...process.env, EVENTS_DIR: join(fixtures, events), LL_DATA_DIR: join(fixtures, data) },
+    env: { ...process.env, EVENTS_DIR: join(fixtures, events), LL_DATA_DIR: join(fixtures, data), LL_BUILD_NOW: BUILD_NOW },
     encoding: "utf8",
   });
 
@@ -22,6 +24,11 @@ const EXPECTED: Record<string, string> = {
   "bad-extra-key": '/meta.yaml: (root): Unrecognized key: "excerpt"',
   "bad-lang": "/de.md: unexpected file",
   "bad-pair": "/meta.yaml: pairs.0: Expected CODE/TRY",
+  "corr-bad-date": "/meta.yaml: corrections.0.date: Expected a calendar date as YYYY-MM-DD",
+  "corr-future": '/en.md: correction "fix-later": date 2999-01-01 is in the future (today is 2026-12-01)',
+  "corr-note-lint": '/en.md: correction "fix-typo": editorial lint: exclamation mark: "!"',
+  "corr-missing-note": '/en.md: correction "fix-typo": missing note in this published language file',
+  "corr-unknown-note": '/en.md: correction "fix-other": unknown correction id (not in meta.yaml)',
   "bad-scope-pairs": '/meta.yaml: pairs: scope "pairs" needs a non-empty pairs list',
   "empty-body": "/en.md: empty body",
   "lint-blockquote": "/en.md: body: editorial lint: quote (Markdown blockquote of 2 or more lines)",
