@@ -43,6 +43,7 @@ describe("editorialVars()", () => {
         markerTargetDays: formatWholeNumber(MARKER_TARGET_DAYS, lang),
         noExplanation: t(lang, "Chart.noExplanation"),
         causeUnclear: t(lang, "Events.causeUnclear"),
+        reportError: t(lang, "ReportError.label"),
       });
     }
     expect(Object.keys(editorialVars("en")).sort()).toEqual([...EDITORIAL_PLACEHOLDERS].sort());
@@ -81,8 +82,9 @@ for (const id of ["sources-editorial", "sources-corrections"] as const) {
         const used = [...text.matchAll(/\{([^}]*)\}/g)].map((m) => m[1]!);
         expect(used.filter((name) => !(EDITORIAL_PLACEHOLDERS as readonly string[]).includes(name))).toEqual([]);
         expect(text).not.toMatch(/outlook|coming soon|yakında|https?:/i);
-        // The link (Story 3.7) and the dated note (Story 3.8) do not exist yet: not named.
-        expect(text).not.toMatch(/"Report an error"|Report an error link|"Hata bildir|Corrected on|Düzeltilme tarihi/);
+        // The link's label comes only from `{reportError}` (Story 3.7); the dated note (Story 3.8) does
+        // not exist yet: not named.
+        expect(text).not.toMatch(/Report an error|Hata bildir|Corrected on|Düzeltilme tarihi/);
       });
 
       it(`${lang}.md renders through Astro's own Markdown pipeline and every placeholder fills`, async () => {
@@ -99,8 +101,8 @@ describe("the editorial rules state the facts (EN draft)", () => {
   const en = readFileSync(new URL("../../src/content/fixed/sources-editorial/en.md", import.meta.url), "utf8");
   const tr = readFileSync(new URL("../../src/content/fixed/sources-editorial/tr.md", import.meta.url), "utf8");
 
-  it("uses both placeholders in TR and EN", () => {
-    for (const text of [en, tr]) for (const name of EDITORIAL_PLACEHOLDERS) expect(text).toContain(`{${name}}`);
+  it("uses its placeholders in TR and EN", () => {
+    for (const text of [en, tr]) for (const name of ["markerTargetDays", "noExplanation", "causeUnclear"]) expect(text).toContain(`{${name}}`);
   });
 
   it("covers original wording, sources, the review gate, tone, cause unclear and the marker target", () => {
@@ -138,7 +140,9 @@ describe("the editorial rules state the facts (EN draft)", () => {
     }
     for (const fact of [
       "Anyone can report an error",
+      'Use the "{reportError}" link near the bottom of the Home page, a Rate page or an Event Summary',
       "contact address at the foot of every page",
+      "The link opens an e-mail that already holds the page address; say which fact you mean.",
       "checks each report against the official source",
       "it keeps its address",
       "says what changed and when",
@@ -150,4 +154,18 @@ describe("the editorial rules state the facts (EN draft)", () => {
       expect(c).toContain(fact);
     }
   });
+});
+
+describe("the corrections policy names the Report an error link (Story 3.7)", () => {
+  for (const lang of ["tr", "en"] as const) {
+    it(`${lang}: {reportError} is filled with the link's own label`, async () => {
+      const file = readFileSync(new URL(`../../src/content/fixed/sources-corrections/${lang}.md`, import.meta.url), "utf8");
+      const text = file.split(/^---$/m).slice(2).join("---");
+      expect(text).toContain('"{reportError}"');
+      const { code } = await (await satteri().createRenderer({})).render(text);
+      const html = editorialHtml("sources-corrections", code, lang);
+      expect(html).toContain(t(lang, "ReportError.label"));
+      expect(editorialVars(lang).reportError).toBe(lang === "en" ? "Report an error" : "Hata bildir");
+    });
+  }
 });

@@ -10,10 +10,13 @@
 // Story 2.10: with Events, the chart and an `aside.event-panel` (the list, then the Event sheet that
 // opens Events in place) sit in a two-column grid from 768px (the panel on the inline-end side) and
 // stack below it; the page also gets the Toast (the sheet's Share). With no Event the page is unchanged.
+// Story 3.7: every Currency page (with or without data) ends its main content with the "Report an
+// error" link naming its own address; an open Event sheet shows that Event's own link instead.
 import type { GetStaticPaths } from "astro";
 import Base from "../../../layouts/Base.astro";
 import InlineSlice from "../../../components/InlineSlice.astro";
 import RateHeader from "../../../components/RateHeader.astro";
+import ReportErrorLink from "../../../components/ReportErrorLink.astro";
 import EventsInRange from "../../../components/charts/EventsInRange.astro";
 import RateChart from "../../../components/charts/RateChart.astro";
 import EventSheet from "../../../components/events/EventSheet.astro";
@@ -29,6 +32,7 @@ import type { Rate } from "../../../lib/data/schemas";
 import { loadSiteData } from "../../../lib/data/load";
 import { inlineSlice } from "../../../lib/data/slice";
 import { currencyPath } from "../../../lib/routes";
+import { absoluteUrl } from "../../../lib/seo";
 import type { Locale } from "../../../../site.config";
 
 export const getStaticPaths = (() => {
@@ -93,4 +97,5 @@ const events = entry ? eventSlice(await getPublishedEvents(lang), pair, lang) : 
       </>
     )
   }
+  <ReportErrorLink lang={lang} pageUrl={absoluteUrl(Astro.url.pathname)} />
 </Base>

@@ -28,6 +28,10 @@
 //   - Calculations (Story 3.5): each built Sources & Method page has the #calculations section, a
 //     [data-peg-row] for every pegged Launch Currency and a [data-ecb-row] for every Launch Currency
 //     (src/lib/currencies.ts).
+//   - Report an error (Story 3.7): every built Home ({lang}/index.html), Currency page
+//     ({lang}/currency/*/) and Event Summary page ({lang}/events/*/) of an enabled language has exactly
+//     one a[data-report-error], inside <main> and outside the site footer, whose href is a mailto: link
+//     whose decoded body names that page's own absolute address (siteConfig.url + its path).
 // Warnings (printed, never failing; `npm run check:launch` fails on them): contact placeholders in
 // site.config.ts, and a trust page with no built page for an enabled locale.
 // Later stories add more built-page checks here.
@@ -38,7 +42,7 @@ import { join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { siteConfig } from "../site.config.ts";
-import { contactPlaceholderFields, siteContact } from "../src/lib/contact.ts";
+import { contactPlaceholderFields, mailtoHref, siteContact } from "../src/lib/contact.ts";
 import { TRUST_PAGE_IDS } from "../src/lib/content/page-items.ts";
 import { launchCurrencies } from "../src/lib/currencies.ts";
 import { SOURCE_IDS } from "../src/lib/sources.ts";
@@ -328,6 +332,62 @@ export function policySectionErrors(html) {
   const expected = SOURCES_SECTION_ORDER.filter((id) => found.includes(id));
   if (found.join(" ") !== expected.join(" ")) {
     errors.push(`the Sources & Method sections are in the order ${found.map((id) => `#${id}`).join(", ")}; expected ${expected.map((id) => `#${id}`).join(", ")}`);
+  }
+  return errors;
+}
+
+/**
+ * Whether a dist-relative file must carry the "Report an error" link (Story 3.7): Home, a Currency
+ * page or an Event Summary page of an enabled language (not the Events list).
+ * @param {string} file
+ * @param {readonly string[]} [enabled]
+ */
+export function needsReportError(file, enabled = siteConfig.locales.enabled) {
+  const m = /^([^/]+)\/(?:index\.html|currency\/[^/]+\/index\.html|events\/[^/]+\/index\.html)$/.exec(file);
+  return m !== null && enabled.includes(m[1]);
+}
+
+/**
+ * The "Report an error" problems of one built page (Story 3.7): it needs exactly one
+ * a[data-report-error], inside <main> and not inside a <footer>, whose href is `mailto` (the
+ * configured contact address, `mailtoHref(siteContact().email)`) followed by a non-empty `subject` and a
+ * `body` parameter that, percent-decoded, names `pageUrl` (the page's own absolute address) as a
+ * whole address.
+ * @param {string} html
+ * @param {string} pageUrl
+ * @param {string} [mailto] the expected `mailto:{address}` part
+ * @returns {string[]}
+ */
+export function reportErrorErrors(html, pageUrl, mailto = mailtoHref(siteContact().email)) {
+  const links = [...descendants(parseHtml(html))].filter((n) => n.tag === "a" && Object.hasOwn(n.attrs, "data-report-error"));
+  if (links.length !== 1) return [`expected exactly one "Report an error" link a[data-report-error], found ${links.length}`];
+  const [link] = links;
+  const errors = [];
+  /** @type {string[]} */
+  const ancestors = [];
+  for (let n = link.parent; n !== null; n = n.parent) ancestors.push(n.tag);
+  if (!ancestors.includes("main")) errors.push("the \"Report an error\" link is not inside <main>");
+  if (ancestors.includes("footer")) errors.push("the \"Report an error\" link is inside a <footer>");
+  const href = decodeEntities(link.attrs.href ?? "").trim();
+  if (!href.startsWith("mailto:")) return [...errors, `the "Report an error" link ${JSON.stringify(href)} is not a mailto: link`];
+  const q = href.indexOf("?");
+  const recipient = q === -1 ? href : href.slice(0, q);
+  if (recipient !== mailto) errors.push(`the "Report an error" link is addressed to ${JSON.stringify(recipient)}, expected ${JSON.stringify(mailto)}`);
+  const query = q === -1 ? "" : href.slice(q + 1);
+  const subject = query.split("&").find((part) => part.startsWith("subject="));
+  if (subject === undefined || subject === "subject=") errors.push('the "Report an error" link has no subject');
+  const raw = query.split("&").find((part) => part.startsWith("body="));
+  let body = null;
+  try {
+    body = raw === undefined ? null : decodeURIComponent(raw.slice("body=".length));
+  } catch {
+    body = null;
+  }
+  // The page's own address as a whole token: `/en/` must not pass on a body naming `/en/currency/usd/`.
+  // Trailing sentence punctuation ("Sayfa: {url}.") is not part of the address.
+  const urls = (body?.match(/https?:\/\/\S+/g) ?? []).map((u) => u.replace(/[.,;:!?)]+$/, ""));
+  if (body === null || !urls.includes(pageUrl)) {
+    errors.push(`the "Report an error" link's body does not name the page's own address ${pageUrl}`);
   }
   return errors;
 }
@@ -700,6 +760,7 @@ export function checkDist(
     add(file, h1Errors(html));
     add(file, budgetErrors(html, pagePathFor(file), readAsset, { origin, sizeOf }));
     if (isMisplacedNotFound(file)) add(file, ["a not-found page must be built as {lang}/404.html"]);
+    if (needsReportError(file, enabled)) add(file, reportErrorErrors(html, origin.replace(/\/+$/, "") + pagePathFor(file)));
   }
   for (const [file, list] of titleErrors(pages, origin)) add(file, list);
 
@@ -766,5 +827,5 @@ if (isMain) {
     for (const { file, errors } of failures) for (const error of errors) console.error(`  ${file}: ${error}`);
     process.exit(1);
   }
-  console.log(`check-dist: all ${files} built pages pass (Disclaimer, footer, links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources, calculations, editorial rules and corrections)`);
+  console.log(`check-dist: all ${files} built pages pass (Disclaimer, footer, links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources, calculations, editorial rules and corrections, Report an error links)`);
 }

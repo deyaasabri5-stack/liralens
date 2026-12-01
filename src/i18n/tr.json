@@ -205,5 +205,8 @@
   "Sources.ecbNone": "Yedek yok: güncelliğini yitirir",
   "Sources.editorialRules": "Yayın ilkeleri",
   "Sources.corrections": "Düzeltmeler",
-  "Seo.sourcesDescription": "Lira Lens'teki rakamların nereden geldiği: her Veri Kaynağı, ne için kullanıldığı, nasıl kaynak gösterildiği ve lisansı."
+  "Seo.sourcesDescription": "Lira Lens'teki rakamların nereden geldiği: her Veri Kaynağı, ne için kullanıldığı, nasıl kaynak gösterildiği ve lisansı.",
+  "ReportError.label": "Hata bildir",
+  "ReportError.subject": "Hata bildirimi",
+  "ReportError.body": "Sayfa: {url}"
 }

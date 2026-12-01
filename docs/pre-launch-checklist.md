@@ -130,9 +130,16 @@ The gate only sees that a value is no longer a marked placeholder; it cannot tel
   `src/content/fixed/sources-corrections/{tr,en}.md` (TR is an agent translation): report by e-mail to
   the footer address, checked against the official source, a corrected text keeps its address and says
   what changed and when, and its facts, sources and each language's wording are checked again; Rate data is fixed from the Data Source, never
-  by hand (`pipeline/README.md`). Stories 3.7 and 3.8 must first update it to name the "Report an
-  error" link and the dated correction note. It is optional: until it is reviewed, the `#corrections`
+  by hand (`pipeline/README.md`). Story 3.7 is done: the text names the "Report an error" link
+  (`{reportError}`, filled from the `ReportError.label` label) near the bottom of Rate pages and Event
+  Summaries, and says the e-mail it opens already holds the page address. Story 3.8 must still update
+  it to name the dated correction note. It is optional: until it is reviewed, the `#corrections`
   section is absent.
+- **"Report an error" labels.** Language-review `ReportError.label` ("Hata bildir"),
+  `ReportError.subject` ("Hata bildirimi") and `ReportError.body` ("Sayfa: {url}") in
+  `src/i18n/tr.json` (agent translations, not gated by review flags). The link sits at the bottom of
+  Home, every Currency page and every Event Summary (and inside the Event sheet); its address is
+  `contact.email` from `site.config.ts`, so that inbox must be monitored.
 - **Sources & Method: editorial and corrections labels.** Language-review `Sources.editorialRules`
   ("Yayın ilkeleri") and `Sources.corrections` ("Düzeltmeler") in `src/i18n/tr.json` (agent
   translations, not gated by review flags).

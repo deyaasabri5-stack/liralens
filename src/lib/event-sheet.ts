@@ -66,15 +66,23 @@ export interface EventContent {
   readonly summary: string;
   /** The page's `[data-share]` block, or null when it has none. */
   readonly share: string | null;
+  /**
+   * The page's "Report an error" paragraph (`.report-error`, holding `a[data-report-error]`, Story 3.7),
+   * or null when it has none: its link names the Event page's own address.
+   */
+  readonly reportError: string | null;
   /** The page's `<title>` text. */
   readonly title: string;
 }
 
+/** The Event page's "Report an error" paragraph (src/components/ReportErrorLink.astro). */
+export const REPORT_ERROR_SELECTOR = "p.report-error";
+
 const parseHtml = (html: string): ParsedPage => new DOMParser().parseFromString(html, "text/html");
 
 /**
- * The parts of a fetched Event page the sheet shows: its summary block (re-levelled), its Share block
- * and its title. Null when the page has no summary block or no title, or (with `id`) when the
+ * The parts of a fetched Event page the sheet shows: its summary block (re-levelled), its Share block,
+ * its "Report an error" paragraph and its title. Null when the page has no summary block or no title, or (with `id`) when the
  * block is another Event's.
  */
 export function extractEventContent(html: string, id?: string, parse: (html: string) => ParsedPage = parseHtml): EventContent | null {
@@ -87,7 +95,12 @@ export function extractEventContent(html: string, id?: string, parse: (html: str
   const summary = page.querySelector(id === undefined ? "[data-event-summary]" : `[data-event-summary][data-event-id="${id}"]`);
   const title = page.querySelector("title")?.textContent?.trim() ?? "";
   if (!summary || title === "") return null;
-  return { summary: relevelHeadings(summary.outerHTML), share: page.querySelector("[data-share]")?.outerHTML ?? null, title };
+  return {
+    summary: relevelHeadings(summary.outerHTML),
+    share: page.querySelector("[data-share]")?.outerHTML ?? null,
+    reportError: page.querySelector(REPORT_ERROR_SELECTOR)?.outerHTML ?? null,
+    title,
+  };
 }
 
 /**

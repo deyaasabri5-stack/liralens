@@ -4,7 +4,7 @@ factChecked: false
 languageReviewed: false
 ---
 
-Herkes bir hatayı bildirebilir. Her sayfanın altındaki iletişim adresine e-posta gönderin ve hangi sayfayı ve hangi bilgiyi kastettiğinizi yazın.
+Herkes bir hatayı bildirebilir. Ana sayfanın, kur ve olay sayfalarının altındaki "{reportError}" bağlantısını kullanın ya da her sayfanın altındaki iletişim adresine e-posta gönderin. Bağlantı, sayfa adresini içeren bir e-posta açar; hangi bilgiyi kastettiğinizi yazın.
 
 Site sahibi her bildirimi resmî kaynakla karşılaştırarak kontrol eder.
 

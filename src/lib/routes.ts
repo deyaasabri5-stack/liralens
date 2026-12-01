@@ -5,8 +5,9 @@
  * disabled locale or an unknown currency code.
  */
 import type { Locale } from "../../site.config";
-import type { MessageKey } from "../i18n/t";
+import { t, type MessageKey } from "../i18n/t";
 import { assertEnabledLocale, isEnabledLocale } from "../i18n/locales";
+import { mailtoHref, siteContact } from "./contact";
 import { byCode } from "./currencies";
 import { EVENT_TYPES, type EventTypeName } from "./content/event-types";
 
@@ -49,6 +50,30 @@ export function termsPath(lang: Locale): string {
 /** `/{lang}/sources/`: the Sources & Method page (Story 3.4). */
 export function sourcesPath(lang: Locale): string {
   return `/${assertEnabledLocale(lang)}/sources/`;
+}
+
+/**
+ * The "Report an error" link (Story 3.7, FR-40, AD-16): `mailto:{contact.email}?subject={s}&body={b}`.
+ * The address comes from site.config.ts `contact` (src/lib/contact.ts); the subject is
+ * `ReportError.subject` and the body `ReportError.body` with `{url}` = `pageUrl`, both in `lang`, each
+ * `encodeURIComponent`-encoded (RFC 6068: a space is `%20`, never `+`). `pageUrl` is the absolute
+ * address of the page being viewed (`absoluteUrl` in src/lib/seo.ts), used verbatim, query included;
+ * throws unless it parses as an absolute `http:` or `https:` URL (and for a disabled locale).
+ */
+export function reportErrorHref(lang: Locale, pageUrl: string): string {
+  const locale = assertEnabledLocale(lang);
+  let protocol: string;
+  try {
+    protocol = new URL(pageUrl).protocol;
+  } catch {
+    throw new Error(`reportErrorHref: ${JSON.stringify(pageUrl)} is not an absolute URL`);
+  }
+  if (protocol !== "http:" && protocol !== "https:") {
+    throw new Error(`reportErrorHref: ${JSON.stringify(pageUrl)} is not an http(s) URL`);
+  }
+  const subject = encodeURIComponent(t(locale, "ReportError.subject"));
+  const body = encodeURIComponent(t(locale, "ReportError.body", { url: pageUrl }));
+  return `${mailtoHref(siteContact().email)}?subject=${subject}&body=${body}`;
 }
 
 /** A kebab-case Event id (the same rule as src/lib/content/event-schemas.ts KEBAB_ID). */

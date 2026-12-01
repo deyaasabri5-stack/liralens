@@ -6,7 +6,8 @@
  * no numbers: `{markerTargetDays}` is filled from MARKER_TARGET_DAYS (the same constant the pipeline's
  * marker alerts use) and `{noExplanation}` and `{causeUnclear}` with the site's own labels (Chart.noExplanation,
  * Events.causeUnclear), in the language the prose is
- * shown in. Anything else in braces fails the build.
+ * shown in. `{reportError}` (Story 3.7) is the "Report an error" link's own label (ReportError.label).
+ * Anything else in braces fails the build.
  */
 import type { Locale } from "../../site.config";
 import { formatWholeNumber } from "../i18n/format";
@@ -15,7 +16,7 @@ import { MARKER_TARGET_DAYS } from "./data/constants";
 import { fillPlaceholders } from "./fill-placeholders";
 
 /** Every placeholder the editorial and corrections prose may use. */
-export const EDITORIAL_PLACEHOLDERS = ["markerTargetDays", "noExplanation", "causeUnclear"] as const;
+export const EDITORIAL_PLACEHOLDERS = ["markerTargetDays", "noExplanation", "causeUnclear", "reportError"] as const;
 export type EditorialPlaceholder = (typeof EDITORIAL_PLACEHOLDERS)[number];
 
 /** The value of every placeholder in `lang` (the language the prose is shown in). */
@@ -24,6 +25,7 @@ export function editorialVars(lang: Locale): Record<EditorialPlaceholder, string
     markerTargetDays: formatWholeNumber(MARKER_TARGET_DAYS, lang),
     noExplanation: t(lang, "Chart.noExplanation"),
     causeUnclear: t(lang, "Events.causeUnclear"),
+    reportError: t(lang, "ReportError.label"),
   };
 }
 

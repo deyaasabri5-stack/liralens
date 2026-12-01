@@ -2343,6 +2343,19 @@ body {
   min-block-size: var(--target-min);
 }
 
+/* ---------- "Report an error" (Story 3.7): the last element of a page's main content ---------- */
+
+.report-error {
+  margin-block: var(--space-6) 0;
+}
+
+.report-error__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+}
+
 /* ---------- Toast (Story 2.6): a short status message, above the bottom Navigation bar on phones ---------- */
 
 .toast {

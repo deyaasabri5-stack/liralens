@@ -4,12 +4,14 @@
 // part renders only when it has content: with no USD/TRY Rate there is no Rate header (the
 // Converter's "no rate yet" text covers it), and with no teasers or section links there is no
 // wrapper or heading for them. Budgets: scripts/check-budgets.ts.
+// Story 3.7: the "Report an error" link closes the .home content (outside the Rate header link).
 import type { GetStaticPaths } from "astro";
 import Base from "../../layouts/Base.astro";
 import Converter from "../../components/Converter.astro";
 import HomeTeaser from "../../components/HomeTeaser.astro";
 import InlineSlice from "../../components/InlineSlice.astro";
 import RateHeader from "../../components/RateHeader.astro";
+import ReportErrorLink from "../../components/ReportErrorLink.astro";
 import StaleBanner from "../../components/StaleBanner.astro";
 import { enabledLocales } from "../../i18n/locales";
 import { t } from "../../i18n/t";
@@ -19,6 +21,7 @@ import { loadSiteData } from "../../lib/data/load";
 import { inlineSlice } from "../../lib/data/slice";
 import { homeTeasers } from "../../lib/home";
 import { currencyPath, homeSectionLinks } from "../../lib/routes";
+import { absoluteUrl } from "../../lib/seo";
 import type { Locale } from "../../../site.config";
 
 export const getStaticPaths = (() =>
@@ -78,6 +81,7 @@ const sectionLinks = homeSectionLinks(lang);
         </ul>
       )
     }
+    <ReportErrorLink lang={lang} pageUrl={absoluteUrl(Astro.url.pathname)} />
   </div>
   <InlineSlice slice={slice} />
 </Base>

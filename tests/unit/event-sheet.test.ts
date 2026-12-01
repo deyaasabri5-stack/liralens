@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractEventContent, nextFocusTarget, rangeForDate, relevelHeadings, type ParsedPage } from "../../src/lib/event-sheet";
+import { REPORT_ERROR_SELECTOR, extractEventContent, nextFocusTarget, rangeForDate, relevelHeadings, type ParsedPage } from "../../src/lib/event-sheet";
 
 // Story 2.10: the pure helpers of the Event sheet and side panel.
 
@@ -27,23 +27,27 @@ const page = (els: Record<string, { outerHTML?: string; textContent?: string | n
 describe("extractEventContent", () => {
   const summary = '<article data-event-summary data-event-id="a"><h1 id="event-a-title">A</h1><h2>Sources</h2></article>';
   const share = '<div class="share" data-share data-share-path="/en/events/a/"></div>';
+  const reportError =
+    '<p class="report-error"><a class="report-error__link" href="mailto:x@example.org?subject=Error%20report&amp;body=Page%3A%20https%3A%2F%2Fx%2Fen%2Fevents%2Fa%2F" data-report-error>Report an error</a></p>';
 
-  it("takes the summary (re-levelled), the Share block and the title", () => {
+  it("takes the summary (re-levelled), the Share block, the Report an error paragraph and the title", () => {
     const parsed = page({
       '[data-event-summary][data-event-id="a"]': { outerHTML: summary },
       "[data-share]": { outerHTML: share },
+      [REPORT_ERROR_SELECTOR]: { outerHTML: reportError },
       title: { textContent: "  A · Lira Lens \n" },
     });
     expect(extractEventContent("<html>", "a", () => parsed)).toEqual({
       summary: '<article data-event-summary data-event-id="a"><h2 id="event-a-title">A</h2><h3>Sources</h3></article>',
       share,
+      reportError,
       title: "A · Lira Lens",
     });
   });
 
   it("without an id, any summary block; a page without Share gives share null", () => {
     const parsed = page({ "[data-event-summary]": { outerHTML: summary }, title: { textContent: "A" } });
-    expect(extractEventContent("", undefined, () => parsed)).toEqual({ summary: expect.stringContaining("<h2"), share: null, title: "A" });
+    expect(extractEventContent("", undefined, () => parsed)).toEqual({ summary: expect.stringContaining("<h2"), share: null, reportError: null, title: "A" });
   });
 
   it("null with no summary, another Event's summary, no or an empty title, or a parse error", () => {

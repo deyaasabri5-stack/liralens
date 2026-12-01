@@ -95,7 +95,19 @@ export default defineConfig({
   // The CSP allows script-src 'self' only: Astro inlines small processed <script>s below Vite's
   // assetsInlineLimit, so the limit is 0 and every script ships as a file.
   vite: {
-    build: { assetsInlineLimit: 0 },
+    build: {
+      assetsInlineLimit: 0,
+      // Story 3.7: src/lib/routes.ts (imported by browser code, e.g. the Events list controller) uses
+      // the i18n labels and the validated contact details for `reportErrorHref`. Their modules only
+      // run checks at import (key parity, the Zod schema), so a bundle that uses nothing from them may
+      // drop them: this keeps Zod and the dictionaries out of pages' initial JS. Any page that calls
+      // them still evaluates them (and the build-time checks still run).
+      rolldownOptions: {
+        treeshake: {
+          moduleSideEffects: [{ test: /[\\/]src[\\/](?:lib[\\/]contact|i18n[\\/]t)\.ts$/, sideEffects: false }],
+        },
+      },
+    },
   },
   integrations: [
     notFoundPages(),

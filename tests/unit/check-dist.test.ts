@@ -37,6 +37,8 @@ import {
   calculationsErrors,
   CALCULATION_ROWS,
   policySectionErrors,
+  needsReportError,
+  reportErrorErrors,
   SOURCES_SECTION_ORDER,
   titleErrors,
   titleOf,
@@ -51,6 +53,10 @@ const page = (footer: string, extra = "") =>
   `<!doctype html><html lang="en"><head><title>x</title><script type="module" src="/a.js"></script></head><body>` +
   `<header><nav><svg><path d="M0 0" /></svg></nav></header><main><p>Hi<br>there</p><img src="/x.png">${extra}</main>` +
   `<footer class="site-footer">${footer}</footer></body></html>`;
+
+/** The "Report an error" paragraph naming `url` (Story 3.7), as ReportErrorLink.astro writes it. */
+const REPORT = (url: string, to = siteContact().email) =>
+  `<p class="report-error"><a class="report-error__link" href="mailto:${to}?subject=Error%20report&amp;body=Page%3A%20${encodeURIComponent(url)}" data-report-error>Report an error</a></p>`;
 
 /** The footer links block of an `en` page with no trust page built (Story 3.1). */
 const FOOTER_NAV = `<div data-footer-links><p><a href="mailto:a@b.example" data-footer-email>a@b.example</a></p></div>`;
@@ -423,9 +429,12 @@ describe("checkDist() and the CLI", () => {
     return dir;
   }
 
-  /** A page that passes every check: one h1, its own title and canonical, assets that exist. */
+  /**
+   * A page that passes every check: one h1, its own title and canonical, assets that exist, and the
+   * "Report an error" link naming its own address (Story 3.7; only Home, Currency and Event pages need it).
+   */
   const good = (title: string, path: string | null, extra = "") =>
-    page(`${FOOTER_NAV}${DISCLAIMER}`, `<h1>${title}</h1>${extra}`)
+    page(`${FOOTER_NAV}${DISCLAIMER}`, `<h1>${title}</h1>${extra}${path === null ? "" : REPORT(`${siteUrl}${path}`)}`)
       .replace("<title>x</title>", `<title>${title}</title>${path === null ? `<meta name="robots" content="noindex">` : `<link rel="canonical" href="${siteUrl}${path}">`}`);
   const siteUrl = "https://lira-lens.workers.dev";
   const sitemapFiles = (...paths: string[]) => ({
@@ -851,6 +860,105 @@ describe("budgets (Story 1.14)", () => {
       expect(run.stderr).toMatch(/en\/index\.html: inline data is [\d.]+ KB gzip, over the 20\.0 KB budget/);
       expect(run.stderr).toMatch(/tr\/index\.html: initial JS is/);
       expect(run.stderr).not.toMatch(/tr\/index\.html: inline data/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("Report an error (Story 3.7)", () => {
+  const url = "https://lira-lens.workers.dev/en/currency/usd/";
+  // checkDist uses the configured address; the cases pass it explicitly.
+  const TO = `mailto:${siteContact().email}`;
+  const withLink = (link: string, footer = "") => page(`${footer}${FOOTER_NAV}${DISCLAIMER}`, `<h1>x</h1>${link}`);
+
+  it("which pages need the link: Home, Currency and Event pages of an enabled language", () => {
+    for (const file of ["en/index.html", "tr/index.html", "en/currency/usd/index.html", "tr/currency/basket/index.html", "en/events/2023-06-x/index.html"]) {
+      expect(needsReportError(file, ["tr", "en"])).toBe(true);
+    }
+    for (const file of ["index.html", "404.html", "en/404.html", "en/events/index.html", "en/sources/index.html", "en/currencies/index.html", "ar/index.html", "en/currency/usd/x/index.html"]) {
+      expect(needsReportError(file, ["tr", "en"])).toBe(false);
+    }
+  });
+
+  it("passes with one mailto: link in <main> naming the page's own address (query kept, TR)", () => {
+    expect(reportErrorErrors(withLink(REPORT(url)), url, TO)).toEqual([]);
+    const tr = "https://lira-lens.workers.dev/tr/currency/usd/";
+    expect(reportErrorErrors(withLink(REPORT(tr).replace("Page%3A%20", "Sayfa%3A%20")), tr, TO)).toEqual([]);
+  });
+
+  it("fails with no link, two links, a link outside <main> or in the footer", () => {
+    expect(reportErrorErrors(withLink(""), url, TO)).toEqual(['expected exactly one "Report an error" link a[data-report-error], found 0']);
+    expect(reportErrorErrors(withLink(REPORT(url) + REPORT(url)), url, TO)).toEqual([
+      'expected exactly one "Report an error" link a[data-report-error], found 2',
+    ]);
+    expect(reportErrorErrors(withLink("", REPORT(url)), url, TO)).toEqual([
+      'the "Report an error" link is not inside <main>',
+      'the "Report an error" link is inside a <footer>',
+    ]);
+    const header = withLink("").replace("<header>", `<header>${REPORT(url)}`);
+    expect(reportErrorErrors(header, url, TO)).toEqual(['the "Report an error" link is not inside <main>']);
+  });
+
+  it("fails on a non-mailto href, no body, or a body naming another address", () => {
+    expect(reportErrorErrors(withLink(REPORT(url).replace(/href="[^"]*"/, 'href="/en/about/"')), url, TO)).toEqual([
+      'the "Report an error" link "/en/about/" is not a mailto: link',
+    ]);
+    expect(reportErrorErrors(withLink(REPORT(url).replace(/&amp;body=[^"]*/, "")), url, TO)).toEqual([
+      `the "Report an error" link's body does not name the page's own address ${url}`,
+    ]);
+    const home = "https://lira-lens.workers.dev/en/";
+    expect(reportErrorErrors(withLink(REPORT(url)), home, TO)).toEqual([
+      `the "Report an error" link's body does not name the page's own address ${home}`,
+    ]);
+    expect(reportErrorErrors(withLink(REPORT(url).replace("body=", "body=%E0%A4%A")), url, TO)).toHaveLength(1);
+  });
+
+  it("fails on a wrong or empty recipient and on a missing or empty subject", () => {
+    expect(reportErrorErrors(withLink(REPORT(url, "x@y.example")), url, TO)).toEqual([
+      `the "Report an error" link is addressed to "mailto:x@y.example", expected "${TO}"`,
+    ]);
+    expect(reportErrorErrors(withLink(REPORT(url, "")), url, TO)).toEqual([
+      `the "Report an error" link is addressed to "mailto:", expected "${TO}"`,
+    ]);
+    expect(reportErrorErrors(withLink(REPORT(url).replace("subject=Error%20report", "subject=")), url, TO)).toEqual([
+      'the "Report an error" link has no subject',
+    ]);
+    expect(reportErrorErrors(withLink(REPORT(url).replace("subject=Error%20report&amp;", "")), url, TO)).toEqual([
+      'the "Report an error" link has no subject',
+    ]);
+  });
+
+  it("trailing punctuation after the address in the body is ignored", () => {
+    expect(reportErrorErrors(withLink(REPORT(url).replace('" data-report-error', '." data-report-error')), url, TO)).toEqual([]);
+    expect(reportErrorErrors(withLink(REPORT(url).replace('" data-report-error', '%2C" data-report-error')), url, TO)).toEqual([]);
+  });
+
+  it("checkDist: a Currency page without the link fails naming the file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "check-dist-report-"));
+    try {
+      const siteUrl = "https://lira-lens.workers.dev";
+      const pageAt = (title: string, path: string, report: boolean) =>
+        page(`${FOOTER_NAV}${DISCLAIMER}`, `<h1>${title}</h1>${report ? REPORT(`${siteUrl}${path}`) : ""}`).replace(
+          "<title>x</title>",
+          `<title>${title}</title><link rel="canonical" href="${siteUrl}${path}">`,
+        );
+      const files: Record<string, string> = {
+        "a.js": "",
+        "x.png": "",
+        "sitemap-index.xml": `<sitemapindex><sitemap><loc>${siteUrl}/sitemap-0.xml</loc></sitemap></sitemapindex>`,
+        "sitemap-0.xml": `<urlset>${["/en/", "/en/currency/usd/", "/en/events/"].map((p) => `<url><loc>${siteUrl}${p}</loc></url>`).join("")}</urlset>`,
+        "en/index.html": pageAt("En", "/en/", true),
+        "en/currency/usd/index.html": pageAt("Usd", "/en/currency/usd/", false),
+        "en/events/index.html": pageAt("Events", "/en/events/", false),
+      };
+      for (const [path, body] of Object.entries(files)) {
+        mkdirSync(join(dir, path, ".."), { recursive: true });
+        writeFileSync(join(dir, path), body);
+      }
+      expect(checkDist(dir, { enabled: ["en"], dataDir: join(dir, "data") }).failures).toEqual([
+        { file: "en/currency/usd/index.html", errors: ['expected exactly one "Report an error" link a[data-report-error], found 0'] },
+      ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

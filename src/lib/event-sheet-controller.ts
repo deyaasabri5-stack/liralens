@@ -212,7 +212,9 @@ function setUp(sheet: HTMLElement): void {
       location.replace(entry.href);
       return;
     }
-    body!.innerHTML = result.summary + (result.share ?? "");
+    // Story 3.7: the Event page's own "Report an error" link (its body names the Event's address);
+    // the Currency page's link outside the sheet is never rewritten.
+    body!.innerHTML = result.summary + (result.share ?? "") + (result.reportError ?? "");
     const share = body!.querySelector<HTMLElement>("[data-share]");
     if (share) wireShare(share);
     const title = body!.querySelector<HTMLElement>(".event-summary__title");

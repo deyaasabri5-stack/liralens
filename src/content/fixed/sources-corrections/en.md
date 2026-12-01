@@ -4,7 +4,7 @@ factChecked: false
 languageReviewed: false
 ---
 
-Anyone can report an error. Send an e-mail to the contact address at the foot of every page, and say which page and which fact you mean.
+Anyone can report an error. Use the "{reportError}" link near the bottom of the Home page, a Rate page or an Event Summary, or send an e-mail to the contact address at the foot of every page. The link opens an e-mail that already holds the page address; say which fact you mean.
 
 The builder checks each report against the official source.
 

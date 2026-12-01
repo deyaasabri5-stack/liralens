@@ -52,13 +52,14 @@ test.describe("Home (fixture data)", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("The lira today");
     await expect(banner(page)).toHaveCount(0);
 
-    // Order inside main: h1 → Stale banner → Rate header → Converter → teasers (Story 2.11).
+    // Order inside main: h1 → Stale banner → Rate header → Converter → teasers (Story 2.11) → the
+    // "Report an error" link (Story 3.7).
     const order = await home(page).evaluate((el) =>
       [...el.children]
         .filter((c) => !c.matches("script"))
         .map((c) => (c.matches("h1") ? "h1" : (c.getAttribute("class") ?? c.tagName).split(" ")[0])),
     );
-    expect(order).toEqual(["h1", "stale", "rate-header", "converter", "home-teasers"]);
+    expect(order).toEqual(["h1", "stale", "rate-header", "converter", "home-teasers", "report-error"]);
 
     // Two links: the header itself, and the caption's source name (Story 3.4), outside it.
     await expect(header(page).getByRole("link")).toHaveCount(2);
@@ -324,8 +325,9 @@ test.describe("Home, real build (no rates)", () => {
       await expect(page.locator("[data-no-rate]")).toBeVisible();
       await expect(page.locator("main")).not.toContainText(/\d+[.,]\d{2}/);
       await expect(page.locator("[data-home-teasers], .home-teaser, [data-home-links]")).toHaveCount(0);
-      // Every link in the content leads to a built page.
-      const hrefs = await page.locator("main a[href]").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
+      // Every link in the content leads to a built page (the mailto: "Report an error" link aside).
+      const hrefs = await page.locator("main a[href]:not([href^='mailto:'])").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
+      await expect(page.locator("main a[data-report-error][href^='mailto:']")).toHaveCount(1);
       for (const href of hrefs) expect((await page.request.get(href)).status(), href).toBe(200);
       await expect(page).toHaveTitle(`${H1[lang]} · Lira Lens`);
     });

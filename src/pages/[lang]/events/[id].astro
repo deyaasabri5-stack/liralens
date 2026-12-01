@@ -11,9 +11,12 @@
 // No redirect by language.
 // Story 2.7: the centred chart gets its pair's Event slice and marks this Event's marker as the
 // current page; the Event page has no "Events in this range" list.
+// Story 3.7: the "Report an error" link is the last element of div.event-page, naming the address
+// opened; the Currency page's Event sheet copies it (src/lib/event-sheet.ts extractEventContent).
 import type { GetStaticPaths } from "astro";
 import Base from "../../../layouts/Base.astro";
 import RateChart from "../../../components/charts/RateChart.astro";
+import ReportErrorLink from "../../../components/ReportErrorLink.astro";
 import EventSummary from "../../../components/events/EventSummary.astro";
 import ShareButton from "../../../components/events/ShareButton.astro";
 import Toast from "../../../components/Toast.astro";
@@ -28,6 +31,7 @@ import { getPublishedEvents, loadEvents, type ResolvedEvent } from "../../../lib
 import { hasCentredRecords } from "../../../components/charts/range";
 import { loadRatesFile, loadSiteData } from "../../../lib/data/load";
 import { currencyPath, eventPath } from "../../../lib/routes";
+import { absoluteUrl } from "../../../lib/seo";
 import type { Locale } from "../../../../site.config";
 
 export const getStaticPaths = (async () => {
@@ -91,6 +95,7 @@ const events = showChart ? eventSlice(await getPublishedEvents(lang), pair, lang
         </>
       )
     }
+    <ReportErrorLink lang={lang} pageUrl={absoluteUrl(Astro.url.pathname)} />
   </div>
   <Toast />
 </Base>

@@ -109,12 +109,18 @@ test.describe("Event sheet on phones (fixture Events)", () => {
       }
       expect(await inert(page, "[data-event-sheet]")).toBe(false);
 
-      // Tab and Shift+Tab wrap inside the sheet.
+      // Tab and Shift+Tab wrap inside the sheet: Share, then the Event's "Report an error" link
+      // (Story 3.7), then "View on chart".
       const viewOnChart = dialog.getByRole("link", { name: c.viewOnChart });
       const share = dialog.locator("[data-share-button]");
+      const reportError = dialog.locator("a[data-report-error]");
       await share.focus();
       await page.keyboard.press("Tab");
+      await expect(reportError).toBeFocused();
+      await page.keyboard.press("Tab");
       await expect(viewOnChart).toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(reportError).toBeFocused();
       await page.keyboard.press("Shift+Tab");
       await expect(share).toBeFocused();
 

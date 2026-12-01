@@ -1,0 +1,23 @@
+---
+// The "Report an error" link (Story 3.7, FR-40): a plain mailto: link, so it works without JS. The
+// e-mail opens addressed to site.config.ts `contact.email` with a subject and a body that already hold
+// `pageUrl` (reportErrorHref in src/lib/routes.ts). Placed as the last element of a page's main
+// content, never in the footer. On an Event page it is copied into the Currency page's Event sheet
+// (src/lib/event-sheet.ts extractEventContent), so there it names the Event's own address.
+// Learn Articles (Epic 6) reuse it unchanged.
+import type { Locale } from "../../site.config";
+import { t } from "../i18n/t";
+import { reportErrorHref } from "../lib/routes";
+
+interface Props {
+  lang: Locale;
+  /** The absolute address of the page being viewed: `absoluteUrl(Astro.url.pathname)` (src/lib/seo.ts). */
+  pageUrl: string;
+}
+
+const { lang, pageUrl } = Astro.props;
+---
+
+<p class="report-error">
+  <a class="report-error__link" href={reportErrorHref(lang, pageUrl)} data-report-error>{t(lang, "ReportError.label")}</a>
+</p>
