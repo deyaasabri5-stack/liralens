@@ -23,14 +23,15 @@ const teaser = (variant: HomeTeaserData["variant"]): HomeTeaserData => ({
 const render = (lang: "tr" | "en", data: HomeTeaserData) =>
   container.renderToString(HomeTeaser, { props: { lang, teaser: data }, request: new Request(`http://localhost/${lang}/`) });
 
-const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+const text = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
 describe("HomeTeaser.astro", () => {
   it("latest: the whole card is one link, with label, title, date · source and a chevron", async () => {
     const html = await render("en", teaser("latest"));
     expect(html.match(/<a\b/g)).toHaveLength(1);
     expect(html).toMatch(/^\s*<a class="home-teaser home-teaser--latest" href="\/en\/currencies\/" data-teaser="latest"/);
-    expect(html.trim()).toMatch(/<\/a>$/);
+    // The card, then only the (deduplicated, deferred) Story 4.6 script.
+    expect(html.trim()).toMatch(/<\/a><script type="module" src="[^"]*HomeTeaser\.astro\?astro&type=script[^"]*"><\/script>$/);
     expect(text(html)).toBe("Latest event Policy rate decision 27 Nov 2026 · TCMB");
     expect(html).toMatch(/<svg class="icon icon--chevron home-teaser__chevron"[^>]*aria-hidden="true"/);
   });
@@ -41,6 +42,40 @@ describe("HomeTeaser.astro", () => {
     expect(html).not.toContain("home-teaser--latest");
     expect(text(html)).toBe("Sıradaki olay Policy rate decision 27 Kasım 2026 · TCMB");
     expect(html.match(/<a\b/g)).toHaveLength(1);
+  });
+
+  it("Story 4.6 upcoming: one accessible name starting with the label, <time> date, data hooks for the re-pick", async () => {
+    const html = await render("en", {
+      variant: "upcoming",
+      title: "Synthetic CPI release",
+      href: "/en/ahead/#upcoming-cpi-release-2026-12-03",
+      date: "2026-12-03",
+      sourceLabel: "TÜİK",
+      upcomingId: "cpi-release-2026-12-03",
+    });
+    expect(html.match(/<a\b/g)).toHaveLength(1);
+    expect(html).toContain('href="/en/ahead/#upcoming-cpi-release-2026-12-03"');
+    expect(html).toContain('aria-label="Coming up: Synthetic CPI release, 3 Dec 2026 · TÜİK"');
+    expect(html).toMatch(/<time datetime="2026-12-03"><bdi>3 Dec 2026<\/bdi><\/time>/);
+    expect(html).toContain('data-upcoming-id="cpi-release-2026-12-03"');
+    expect(html).toContain('data-label="Coming up"');
+    expect(html).toContain('data-ahead-href="/en/ahead/"');
+    expect(html).toContain('data-lang="en"');
+    expect(html).toContain('data-source-name-tcmb-decision="TCMB"');
+    expect(html).toContain('data-source-name-cpi-release="TÜİK"');
+    expect(text(html)).toBe("Coming up Synthetic CPI release 3 Dec 2026 · TÜİK");
+  });
+
+  it("Story 4.6 upcoming empty state: the empty text, no caption, the link without a fragment", async () => {
+    const html = await render("tr", { variant: "upcoming", title: "Sonraki tarihler henüz duyurulmadı", href: "/tr/ahead/" });
+    expect(html).toContain('href="/tr/ahead/"');
+    expect(html).not.toContain("home-teaser__caption");
+    expect(html).toMatch(/ data-upcoming-id[ >]/);
+    expect(html).toContain('aria-label="Sıradaki olay: Sonraki tarihler henüz duyurulmadı"');
+  });
+
+  it("latest: no aria-label (its visible text is its name)", async () => {
+    expect(await render("en", teaser("latest"))).not.toContain("aria-label");
   });
 
   it("global.css gives the event accent to the latest variant only", () => {

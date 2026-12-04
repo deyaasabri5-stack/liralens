@@ -84,8 +84,10 @@ test.describe("Home (fixture data)", () => {
     expect(chevron!.x).toBeGreaterThan(value!.x + value!.width);
 
     await expect(page.locator("[data-result]")).toHaveText("1.00 USD = 34.71 TRY");
-    // One "Latest event" teaser (Story 2.11); no section links until their pages exist; no heading.
-    await expect(page.locator(".home-teaser")).toHaveCount(1);
+    // The "Latest event" teaser (Story 2.11), then "Coming up" (Story 4.6); no section links until their
+    // pages exist; no heading.
+    await expect(page.locator(".home-teaser")).toHaveCount(2);
+    expect(await page.locator(".home-teaser").evaluateAll((as) => as.map((a) => a.getAttribute("data-teaser")))).toEqual(["latest", "upcoming"]);
     await expect(page.locator("[data-home-links]")).toHaveCount(0);
     await expect(page.locator("main h2")).toHaveText(["Converter"]);
   });
@@ -107,7 +109,7 @@ test.describe("Home (fixture data)", () => {
   ] as const) {
     test(`/${c.lang}/: the Latest event teaser opens the USD page on that Event (panel), axe`, async ({ page }) => {
       await openAt(page, MONDAY_MORNING, `/${c.lang}/`);
-      const teaser = page.locator(".home-teaser");
+      const teaser = page.locator('.home-teaser[data-teaser="latest"]');
       await expect(teaser).toHaveCount(1);
       await expect(teaser).toHaveAttribute("data-teaser", "latest");
       await expect(teaser).toHaveAttribute("href", `/${c.lang}/currency/usd/?event=${LATEST}`);
@@ -127,7 +129,7 @@ test.describe("Home (fixture data)", () => {
   test("the Latest event teaser opens the sheet on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
     await openAt(page, MONDAY_MORNING, "/en/");
-    await page.locator(".home-teaser").click();
+    await page.locator('.home-teaser[data-teaser="latest"]').click();
     const title = "Fixture: a statement on the foreign exchange market";
     await expect(page.getByRole("dialog", { name: title })).toBeVisible();
     await expect(page).toHaveURL(fx(`/en/events/${LATEST}/`));
@@ -309,6 +311,138 @@ test.describe("Home (fixture data)", () => {
     }
   }
 });
+
+// Story 4.6: the "Coming up" card, built from the fixture What's Ahead rows (build clock 30 Nov 2026:
+// next is the 3 Dec CPI release) and re-picked in the browser with the browser clock.
+for (const c of [
+  {
+    lang: "tr",
+    label: "Sıradaki olay",
+    cpiTitle: "Sentetik enflasyon açıklaması (cpi-release-2026-12-03)",
+    cpiDate: "3 Aralık 2026",
+    tcmbTitle: "Sentetik faiz kararı (tcmb-decision-2026-12-10)",
+    tcmbDate: "10 Aralık 2026",
+    empty: "Sonraki tarihler henüz duyurulmadı",
+    // The 3 Feb 2027 CPI release has an EN note only: the TR page shows it in English.
+    fallbackClock: "2027-01-22T09:00:00",
+    fallbackId: "cpi-release-2027-02-03",
+    fallbackTitle: "Synthetic CPI release (cpi-release-2027-02-03)",
+    fallbackLang: "en",
+  },
+  {
+    lang: "en",
+    label: "Coming up",
+    cpiTitle: "Synthetic CPI release (cpi-release-2026-12-03)",
+    cpiDate: "3 Dec 2026",
+    tcmbTitle: "Synthetic rate decision (tcmb-decision-2026-12-10)",
+    tcmbDate: "10 Dec 2026",
+    empty: "The next dates haven't been announced yet",
+    // The 21 Jan 2027 rate decision has a TR note only: the EN page shows it in Turkish.
+    fallbackClock: "2027-01-15T09:00:00",
+    fallbackId: "tcmb-decision-2027-01-21",
+    fallbackTitle: "Sentetik faiz kararı (tcmb-decision-2027-01-21)",
+    fallbackLang: "tr",
+  },
+] as const) {
+  test.describe(`/${c.lang}/ Coming up card (Story 4.6, fixture build)`, () => {
+    const card = (page: Page) => page.locator('.home-teaser[data-teaser="upcoming"]');
+    const ahead = `/${c.lang}/ahead/`;
+
+    test("build clock: the next row after the Latest event card, one accessible name, linking to its row", async ({ page }) => {
+      await openAt(page, MONDAY_MORNING, `/${c.lang}/`);
+      await expect(card(page)).toHaveCount(1);
+      await expect(page.locator(".home-teasers > .home-teaser").nth(1)).toHaveAttribute("data-teaser", "upcoming");
+      await expect(card(page).locator(".home-teaser__label")).toHaveText(c.label);
+      await expect(card(page).locator(".home-teaser__title")).toHaveText(c.cpiTitle);
+      await expect(card(page).locator(".home-teaser__caption")).toHaveText(`${c.cpiDate} · TÜİK`);
+      await expect(card(page).locator("time")).toHaveAttribute("datetime", "2026-12-03");
+      await expect(card(page)).toHaveAccessibleName(`${c.label}: ${c.cpiTitle}, ${c.cpiDate} · TÜİK`);
+      await expect(card(page)).toHaveAttribute("href", `${ahead}#upcoming-cpi-release-2026-12-03`);
+      await expect(card(page).locator("a")).toHaveCount(0);
+      expect((await card(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+
+      await card(page).click();
+      await expect(page).toHaveURL(fx(`${ahead}#upcoming-cpi-release-2026-12-03`));
+      await expect(page.locator("#upcoming-cpi-release-2026-12-03")).toBeVisible();
+      await expect(page.locator("#upcoming-cpi-release-2026-12-03")).toBeInViewport();
+    });
+
+    test("the card has a visible focus ring", async ({ page }) => {
+      await openAt(page, MONDAY_MORNING, `/${c.lang}/`);
+      await card(page).focus();
+      const outline = await card(page).evaluate((el) => getComputedStyle(el).outlineStyle);
+      expect(outline).not.toBe("none");
+    });
+
+    test("browser clock 4 Dec: the 3 Dec row has passed, the card shows the 10 Dec rate decision (same-day tie)", async ({ page }) => {
+      await openAt(page, ist("2026-12-04T09:00:00"), `/${c.lang}/`);
+      await expect(card(page).locator(".home-teaser__title")).toHaveText(c.tcmbTitle);
+      await expect(card(page).locator(".home-teaser__caption")).toHaveText(`${c.tcmbDate} · TCMB`);
+      await expect(card(page).locator("time")).toHaveAttribute("datetime", "2026-12-10");
+      await expect(card(page)).toHaveAccessibleName(`${c.label}: ${c.tcmbTitle}, ${c.tcmbDate} · TCMB`);
+      await expect(card(page)).toHaveAttribute("href", `${ahead}#upcoming-tcmb-decision-2026-12-10`);
+      await expect(card(page).locator(".home-teaser__title")).not.toHaveAttribute("lang", /.*/);
+
+      await card(page).click();
+      await expect(page).toHaveURL(fx(`${ahead}#upcoming-tcmb-decision-2026-12-10`));
+      await expect(page.locator("#upcoming-tcmb-decision-2026-12-10")).toBeInViewport();
+    });
+
+    test("a re-picked fallback-language row: the title carries its own lang", async ({ page }) => {
+      await openAt(page, ist(c.fallbackClock), `/${c.lang}/`);
+      await expect(card(page).locator(".home-teaser__title")).toHaveText(c.fallbackTitle);
+      await expect(card(page).locator(".home-teaser__title")).toHaveAttribute("lang", c.fallbackLang);
+      await expect(card(page)).toHaveAttribute("href", `${ahead}#upcoming-${c.fallbackId}`);
+    });
+
+    test("after every date: the empty text, linking to What's Ahead without a fragment", async ({ page }) => {
+      await openAt(page, ist("2027-04-01T09:00:00"), `/${c.lang}/`);
+      await expect(card(page).locator(".home-teaser__title")).toHaveText(c.empty);
+      await expect(card(page).locator(".home-teaser__caption")).toBeHidden();
+      await expect(card(page)).toHaveAccessibleName(`${c.label}: ${c.empty}`);
+      await expect(card(page)).toHaveAttribute("href", ahead);
+    });
+
+    for (const scheme of ["light", "dark"] as const) {
+      for (const [name, now] of [
+        ["next row", MONDAY_MORNING],
+        ["empty state", ist("2027-04-01T09:00:00")],
+      ] as const) {
+        test(`${name}: no WCAG 2.1 A/AA violations in ${scheme} mode`, async ({ page }) => {
+          await page.emulateMedia({ colorScheme: scheme });
+          await openAt(page, now, `/${c.lang}/`);
+          await expect(card(page)).toBeVisible();
+          await expectNoAxeViolations(page);
+        });
+      }
+    }
+
+    test("320px: no sideways scroll, the card at least 44px tall", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 640 });
+      await openAt(page, MONDAY_MORNING, `/${c.lang}/`);
+      expect((await card(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }));
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+    });
+  });
+
+  test.describe(`/${c.lang}/ Coming up card without JavaScript (Story 4.6)`, () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("the build-time card is a working link to the next row", async ({ page }) => {
+      await page.goto(fx(`/${c.lang}/`));
+      const card = page.locator('.home-teaser[data-teaser="upcoming"]');
+      await expect(card.locator(".home-teaser__title")).toHaveText(c.cpiTitle);
+      await expect(card).toHaveAttribute("href", `/${c.lang}/ahead/#upcoming-cpi-release-2026-12-03`);
+      await card.click();
+      await expect(page).toHaveURL(fx(`/${c.lang}/ahead/#upcoming-cpi-release-2026-12-03`));
+      await expect(page.locator("#upcoming-cpi-release-2026-12-03")).toBeVisible();
+    });
+  });
+}
 
 test.describe("Home, real build (no rates)", () => {
   // Asserts today's empty data/; once the EVDS backfill writes data/latest.json this no longer applies.

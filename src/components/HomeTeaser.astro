@@ -2,11 +2,21 @@
 // A Home teaser card (Story 1.17, UX-DR47): a flat Card that is one link, with a caption label
 // ("Latest event" / "Coming up"), the event title, a "date · source" caption and a trailing chevron.
 // The `latest` variant carries the event accent on its inline-start border; `upcoming` has none.
-// Home renders these only from homeTeasers() (src/lib/home.ts), so there is never an empty card.
+// Home renders these only from homeTeasers() (src/lib/home.ts), so there is never a card without
+// content: the "Coming up" card (Story 4.6) shows either the next What's Ahead row or the empty-state
+// text ("The next dates haven't been announced yet", no caption), and only while that page is built.
+// The "Coming up" card has one accessible name ("Coming up: {title}, {date} · {source}", starting
+// with its visible label and holding all its visible text, WCAG 2.5.3) and carries, as `data-*`, the
+// strings its browser script needs to re-pick the next row (src/lib/home-upcoming-controller.ts):
+// label, empty text, page language, What's Ahead path and the source name per Upcoming Event type.
+// The `{" "}` between label, title and caption keeps the card's text words apart (flex ignores it).
 import type { Locale } from "../../site.config";
 import { formatRateDate } from "../i18n/format";
 import { t } from "../i18n/t";
+import { CALENDARS, UPCOMING_EVENT_TYPES } from "../lib/calendars";
 import type { HomeTeaserData } from "../lib/home";
+import { comingUpAccessibleName, sourceNameAttr } from "../lib/home-upcoming-controller";
+import { aheadPath } from "../lib/routes";
 import Icon from "./Icon.astro";
 
 interface Props {
@@ -16,13 +26,40 @@ interface Props {
 
 const { lang, teaser } = Astro.props;
 const label = t(lang, teaser.variant === "latest" ? "Home.latestEvent" : "Home.comingUp");
+const dateText = teaser.date === undefined ? undefined : formatRateDate(teaser.date, lang);
+const upcomingAttrs =
+  teaser.variant === "upcoming"
+    ? {
+        "aria-label": comingUpAccessibleName(
+          label,
+          teaser.title,
+          dateText === undefined ? undefined : { date: dateText, source: teaser.sourceLabel ?? "" },
+        ),
+        "data-label": label,
+        "data-empty-text": t(lang, "Ahead.empty"),
+        "data-lang": lang,
+        "data-ahead-href": aheadPath(lang),
+        "data-upcoming-id": teaser.upcomingId ?? "",
+        ...Object.fromEntries(UPCOMING_EVENT_TYPES.map((type) => [sourceNameAttr(type), t(lang, CALENDARS[type].sourceNameKey)])),
+      }
+    : {};
 ---
 
-<a class:list={["home-teaser", `home-teaser--${teaser.variant}`]} href={teaser.href} data-teaser={teaser.variant}>
+<a class:list={["home-teaser", `home-teaser--${teaser.variant}`]} href={teaser.href} data-teaser={teaser.variant} {...upcomingAttrs}>
   <span class="home-teaser__body">
-    <span class="home-teaser__label">{label}</span>
+    <span class="home-teaser__label">{label}</span>{" "}
     <span class="home-teaser__title" lang={teaser.titleLang}>{teaser.title}</span>
-    <span class="home-teaser__caption">{formatRateDate(teaser.date, lang)} · {teaser.sourceLabel}</span>
+    {
+      teaser.date !== undefined && (
+        <>{" "}<span class="home-teaser__caption"><time datetime={teaser.date}><bdi>{dateText}</bdi></time> · <span data-teaser-source>{teaser.sourceLabel}</span></span></>
+      )
+    }
   </span>
   <Icon name="chevron" class="home-teaser__chevron" />
 </a>
+
+<script>
+  import { setUpHomeUpcoming } from "../lib/home-upcoming-controller";
+
+  setUpHomeUpcoming(document);
+</script>

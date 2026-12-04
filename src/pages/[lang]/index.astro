@@ -5,6 +5,9 @@
 // Converter's "no rate yet" text covers it), and with no teasers or section links there is no
 // wrapper or heading for them. Budgets: scripts/check-budgets.ts.
 // Story 3.7: the "Report an error" link closes the .home content (outside the Rate header link).
+// Story 4.6: the "Coming up" teaser follows the "Latest event" one, exactly while What's Ahead is built
+// (D1); its rows are inlined as `{id, type, date, title}` in their own
+// <script type="application/json" data-upcoming-slice> so the browser re-picks the next one.
 import type { GetStaticPaths } from "astro";
 import Base from "../../layouts/Base.astro";
 import Converter from "../../components/Converter.astro";
@@ -16,10 +19,11 @@ import StaleBanner from "../../components/StaleBanner.astro";
 import { enabledLocales } from "../../i18n/locales";
 import { t } from "../../i18n/t";
 import { getPublishedEvents } from "../../lib/content/events";
+import { getAheadPage } from "../../lib/content/upcoming-load";
 import { DEFAULT_CONVERTER_PAIR, HOME_RATE_CODE, supportedCurrencies } from "../../lib/currencies";
 import { loadSiteData } from "../../lib/data/load";
-import { inlineSlice } from "../../lib/data/slice";
-import { homeTeasers } from "../../lib/home";
+import { inlineJson, inlineSlice } from "../../lib/data/slice";
+import { homeTeasers, homeUpcomingItems } from "../../lib/home";
 import { currencyPath, homeSectionLinks } from "../../lib/routes";
 import { absoluteUrl } from "../../lib/seo";
 import type { Locale } from "../../../site.config";
@@ -42,8 +46,11 @@ const header = Object.hasOwn(data.latest, headerPair) ? data.latest[headerPair] 
 // The Stale banner judges the Rate header's pair plus the Converter's pair (at build, the default
 // pair's non-TRY sides); in the browser it follows the Converter.
 const defaultPairs = [DEFAULT_CONVERTER_PAIR.from, DEFAULT_CONVERTER_PAIR.to].filter((c) => c !== "TRY").map((c) => `${c}/TRY`);
-// The "Latest event" teaser (Story 2.11): the published Event with the latest Rate Date, if any.
-const teasers = homeTeasers(lang, await getPublishedEvents(lang));
+// The "Latest event" teaser (Story 2.11): the published Event with the latest Rate Date, if any; then
+// the "Coming up" teaser (Story 4.6) from the What's Ahead rows, only when that page is built (null).
+const aheadPage = await getAheadPage(lang);
+const upcomingItems = aheadPage === null ? null : homeUpcomingItems(aheadPage.rows);
+const teasers = homeTeasers(lang, await getPublishedEvents(lang), upcomingItems);
 const sectionLinks = homeSectionLinks(lang);
 ---
 
@@ -84,4 +91,5 @@ const sectionLinks = homeSectionLinks(lang);
     <ReportErrorLink lang={lang} pageUrl={absoluteUrl(Astro.url.pathname)} />
   </div>
   <InlineSlice slice={slice} />
+  {upcomingItems !== null && <script is:inline type="application/json" data-upcoming-slice set:html={inlineJson(upcomingItems)} />}
 </Base>

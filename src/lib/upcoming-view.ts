@@ -19,6 +19,7 @@ import type { ContentLang, TranslationItem } from "./content/translation";
 import { resolveUpcomingNote, type UpcomingNoteText } from "./content/upcoming";
 import type { UpcomingEventEntry } from "./data/schemas";
 import { currencyPath } from "./routes";
+import { compareUpcoming, upcomingRowId } from "./upcoming-filter";
 
 /** The pair every past-effects link goes to (UX: always USD/TRY at range All). */
 export const PAST_EFFECTS_CODE = "USD";
@@ -57,10 +58,8 @@ export interface UpcomingRow {
   readonly pastEffectsLabelKey: MessageKey;
 }
 
-/** `upcoming-{id}`: the row's element id (the Home teaser links to it in Story 4.6). */
-export function upcomingRowId(id: string): string {
-  return `upcoming-${id}`;
-}
+/** `upcoming-{id}`: the row's element id (hosted in upcoming-filter.ts for the Home card's script). */
+export { upcomingRowId } from "./upcoming-filter";
 
 /** `upcoming-{id}-src-{srcId}`: a row's source item id, unique on the page (D3). */
 export function upcomingSourceId(id: string, srcId: string): string {
@@ -72,16 +71,7 @@ export function rewriteCitations(html: string, id: string): string {
   return html.replace(/href=(["'])#src-([^"']*)\1/g, (_m, q: string, srcId: string) => `href=${q}#${upcomingSourceId(id, srcId)}${q}`);
 }
 
-/** Same-day order: a rate decision before a CPI release. */
-const SAME_DAY_RANK: Readonly<Record<UpcomingEventEntry["type"], number>> = { "tcmb-decision": 0, "cpi-release": 1 };
-
-/** Calendar order: date ascending, then `tcmb-decision` before `cpi-release`, then id. */
-export function compareUpcoming(a: Pick<UpcomingEventEntry, "id" | "type" | "date">, b: Pick<UpcomingEventEntry, "id" | "type" | "date">): number {
-  if (a.date !== b.date) return a.date < b.date ? -1 : 1;
-  const rank = SAME_DAY_RANK[a.type] - SAME_DAY_RANK[b.type];
-  if (rank !== 0) return rank;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-}
+export { compareUpcoming } from "./upcoming-filter";
 
 /** The entries dated `today` or later (string comparison of `YYYY-MM-DD`, never a local `Date`). */
 export function futureEntries(entries: readonly UpcomingEventEntry[], today: string): UpcomingEventEntry[] {

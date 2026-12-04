@@ -24,6 +24,8 @@ export interface CalendarFacts {
   readonly calendarUrl: string;
   /** Label of the official source link ("Source: TCMB calendar"). */
   readonly sourceLabelKey: MessageKey;
+  /** Story 4.6: the source's short name in the Home "Coming up" caption ("TCMB", "TÜİK"). */
+  readonly sourceNameKey: MessageKey;
   /** Label of the past-effects link ("Past rate decisions on the chart"). */
   readonly pastEffectsLabelKey: MessageKey;
   /** The Event type highlighted by the past-effects link (the type itself, D4). */
@@ -42,6 +44,7 @@ export const CALENDARS: Readonly<Record<UpcomingEventType, CalendarFacts>> = {
   "tcmb-decision": {
     calendarUrl: "https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular/takvim",
     sourceLabelKey: "Calendar.sourceTcmb",
+    sourceNameKey: "Calendar.nameTcmb",
     pastEffectsLabelKey: "Calendar.pastTcmb",
     pastEffectsType: "tcmb-decision",
     highlightStatusKey: "Chart.highlightTcmb",
@@ -52,6 +55,7 @@ export const CALENDARS: Readonly<Record<UpcomingEventType, CalendarFacts>> = {
   "cpi-release": {
     calendarUrl: "https://www.tuik.gov.tr/Kurumsal/Veri_Takvimi",
     sourceLabelKey: "Calendar.sourceTuik",
+    sourceNameKey: "Calendar.nameTuik",
     pastEffectsLabelKey: "Calendar.pastTuik",
     pastEffectsType: "cpi-release",
     highlightStatusKey: "Chart.highlightTuik",

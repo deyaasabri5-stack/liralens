@@ -156,6 +156,13 @@ describe("src/lib/calendars.ts", () => {
     }
   });
 
+  it("Story 4.6: the source name in the Home card is the same short name in en and tr", () => {
+    expect(en[CALENDARS["tcmb-decision"].sourceNameKey]).toBe("TCMB");
+    expect(tr[CALENDARS["tcmb-decision"].sourceNameKey]).toBe("TCMB");
+    expect(en[CALENDARS["cpi-release"].sourceNameKey]).toBe("TÜİK");
+    expect(tr[CALENDARS["cpi-release"].sourceNameKey]).toBe("TÜİK");
+  });
+
   it.each(UPCOMING_EVENT_TYPES)("%s: Story 4.5 highlight keys in en and tr, distinct, count key with {n}", (type) => {
     const facts = calendarFor(type);
     const keys = [facts.highlightStatusKey, facts.highlightNoneKey, facts.highlightCountOneKey, facts.highlightCountKey];

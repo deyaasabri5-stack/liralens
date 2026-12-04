@@ -221,6 +221,8 @@
   "Correction.note": "Corrected on {date}: {note}",
   "Calendar.sourceTcmb": "Source: TCMB calendar",
   "Calendar.sourceTuik": "Source: TÜİK release calendar",
+  "Calendar.nameTcmb": "TCMB",
+  "Calendar.nameTuik": "TÜİK",
   "Calendar.pastTcmb": "Past rate decisions on the chart",
   "Calendar.pastTuik": "Past inflation releases on the chart",
   "Nav.ahead": "Ahead",

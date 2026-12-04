@@ -335,6 +335,33 @@ for (const c of CASES) {
     });
   });
 
+  // Story 4.6: a link to a row the filter hid (a Home "Coming up" card followed late) lands on the
+  // first shown row, or the empty state; focus stays where it was.
+  test.describe(`/${c.lang}/ahead/ stale anchor (Story 4.6)`, () => {
+    test("a passed row's anchor: the first shown row is scrolled into view", async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 300 });
+      await page.clock.setFixedTime(ist("2026-12-04T09:00:00"));
+      await page.goto(fx(`/${c.lang}/ahead/#upcoming-cpi-release-2026-12-03`));
+      await page.waitForLoadState("load");
+      await expect(page.locator("#upcoming-cpi-release-2026-12-03")).toBeHidden();
+      await expect(page.locator("#upcoming-tcmb-decision-2026-12-10")).toBeInViewport();
+      // Scrolled to it (it starts below the h1 and the header in this short viewport).
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    });
+
+    test("every row passed: the empty state is scrolled into view", async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 300 });
+      await page.clock.setFixedTime(ist("2027-02-04T00:01:00"));
+      await page.goto(fx(`/${c.lang}/ahead/#upcoming-cpi-release-2027-02-03`));
+      await page.waitForLoadState("load");
+      await expect(page.locator("[data-ahead-empty]")).toBeVisible();
+      await expect(page.locator("[data-ahead-empty] .ahead-empty__text")).toBeInViewport();
+      expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+      expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
+    });
+  });
+
   test.describe(`/${c.lang}/ahead/ without JavaScript (Story 4.4)`, () => {
     test.use({ javaScriptEnabled: false });
 

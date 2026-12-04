@@ -49,7 +49,15 @@ export function inlineSlice(data: SiteData, codes: Iterable<string>): InlineSlic
  * so no value can close the element early.
  */
 export function sliceJson(slice: InlineSlice): string {
-  return JSON.stringify(slice).replace(/</g, "\\u003c");
+  return inlineJson(slice);
+}
+
+/**
+ * Any JSON value as the text of a `<script type="application/json">` element, with every `<`
+ * escaped (the `sliceJson` rule; Story 4.6 reuses it for Home's upcoming slice).
+ */
+export function inlineJson(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
 /** The selector of the page's one inline slice element. */

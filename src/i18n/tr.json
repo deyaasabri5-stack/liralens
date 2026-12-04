@@ -221,6 +221,8 @@
   "Correction.note": "{date} tarihinde düzeltildi: {note}",
   "Calendar.sourceTcmb": "Kaynak: TCMB takvimi",
   "Calendar.sourceTuik": "Kaynak: TÜİK veri yayımlama takvimi",
+  "Calendar.nameTcmb": "TCMB",
+  "Calendar.nameTuik": "TÜİK",
   "Calendar.pastTcmb": "Grafikte geçmiş faiz kararları",
   "Calendar.pastTuik": "Grafikte geçmiş enflasyon açıklamaları",
   "Nav.ahead": "Yaklaşanlar",
