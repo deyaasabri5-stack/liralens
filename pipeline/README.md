@@ -159,6 +159,21 @@ at most 10 pages, so a hanging GitHub cannot outlast the refresh job.
   `GITHUB_REPOSITORY`. The token goes only in the `Authorization` header and is never logged.
 - **A GitHub failure never fails the refresh:** it is logged and the exit code is unchanged.
 
+**Passed calendar events (Story 4.7).** On the same paths (after a write or an unchanged run), after
+the Large Move step and in its own try/catch, the pipeline reads `data/calendar/events.json` (never
+writes it) and opens one `marker-owed` issue per TCMB rate decision or TÜİK CPI release dated before
+today (Istanbul) and at most 30 days old (`CALENDAR_WINDOW_DAYS`; exactly 30 days old still counts,
+today's date does not yet) that has no published Event whose id equals the calendar id
+(`openCalendarMarkerIssues`). A published Event with the calendar id only stops the pipeline from
+opening the issue; an issue already open is closed by the Event PR's `Closes #<n>` as usual. The title is `Marker owed: {id}` (e.g.
+`Marker owed: tcmb-decision-2026-12-10`), so its last date is the event date and the overdue check
+below reads it unchanged. The body gives the type, the date, the official URL, the target date
+(event date + 7 calendar days), the folder to use (`src/content/events/{id}/`, the calendar id) and
+the same checklist. Same dedup, cap and stop-on-first-failure rules as above. It is **independent of
+`MARKER_ALERTS_FROM`** (its own 30-day window keeps it from filing old dates). A missing or invalid
+calendar means the step does nothing (one log line); no client means one skip line; a GitHub failure
+is logged and never changes the exit code. The published Events are read once for both steps.
+
 The checklist is `MARKER_CHECKLIST` (`marker-alerts.ts`), the same list as the **Marker owed** issue
 template (`.github/ISSUE_TEMPLATE/marker-owed.md`); the routine around it is in
 [`docs/marker-routine.md`](../docs/marker-routine.md).
@@ -176,8 +191,6 @@ never retried. At most `MAX_MARKER_ISSUES_PER_RUN` (20) issues per run; the firs
 run and the rest are handled on the next one. The check ignores `MARKER_ALERTS_FROM` (it only touches
 issues that already exist), is skipped with one log line without a GitHub client, and never changes
 the exit code.
-
-TCMB/TÜİK calendar alerts (Story 4.7) are not part of these steps.
 
 ### Interrupted write
 

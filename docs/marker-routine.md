@@ -8,12 +8,24 @@ Fact-Checked Event within 7 calendar days of its Rate Date (FR-11, FR-12a). This
 - **Large Move:** the data pipeline opens a `marker-owed` issue by itself for each Large Move after
   `MARKER_ALERTS_FROM` that no published Event explains (`pipeline/README.md`, "Large Moves and
   marker-owed issues").
-- **TCMB rate decision or TÜİK CPI release:** the builder opens an issue for each one from the
-  **Marker owed** issue template (`.github/ISSUE_TEMPLATE/marker-owed.md`), which adds the
-  `marker-owed` label.
+- **TCMB rate decision or TÜİK CPI release:** the data pipeline also opens these by itself (Story
+  4.7). Each entry of `data/calendar/events.json` dated before today (Istanbul) and at most 30 days
+  old with no published Event whose id equals the calendar id gets one issue titled
+  `Marker owed: {id}`, e.g. `Marker owed: tcmb-decision-2026-12-10`. This does not wait for
+  `MARKER_ALERTS_FROM`.
+- **Same-id convention:** the Event Summary of a passed calendar event uses the calendar id as its
+  folder name (`src/content/events/tcmb-decision-2026-12-10/`). A published Event with that id stops the
+  pipeline from opening the issue (a draft does not); an issue already open is closed by the Event
+  PR's `Closes #<n>` as usual.
+- **Exceptions:** the **Marker owed** issue template (`.github/ISSUE_TEMPLATE/marker-owed.md`, which
+  adds the `marker-owed` label) remains for anything the pipeline does not cover, such as an event
+  missing from the calendar or older than 30 days. For an event that is in the calendar, title it
+  exactly `Marker owed: {calendar id}` (e.g. `Marker owed: tcmb-decision-2026-12-10`) so the
+  pipeline sees it as filed.
 
-Every issue is titled `Marker owed: {what} {YYYY-MM-DD}`, ending with the Rate Date, so manual and
-pipeline issues look the same: `Marker owed: USD/TRY 2026-11-27`, `Marker owed: TCMB rate decision
+Every issue is titled `Marker owed: {what} {YYYY-MM-DD}`, ending with the Rate Date (for a calendar
+issue, the event date), so manual and pipeline issues look the same: `Marker owed: USD/TRY
+2026-11-27`, `Marker owed: tcmb-decision-2026-12-10`, `Marker owed: TCMB rate decision
 2027-01-22`. The Rate Date is the first TCMB publishing day on or after the Event, or the next one
 for an Event after 15:30 Istanbul (`docs/editorial-checklist.md`, "Dates and scope").
 

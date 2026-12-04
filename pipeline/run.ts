@@ -5,8 +5,8 @@
  *    the `data/.pipeline.lock` lock and refuses if an interrupted write left a `data/.staging-*` dir.
  * 2. (a) Reads (never writes) the hand-edited `calendar/events.json` (Story 4.1). A missing or
  *    invalid one only logs a warning naming the file (and the bad entry): the rates do not depend on
- *    it, and the build and CI validate it. (b) Loads the stored `rates/{CODE}.json` series (an
- *    invalid one refuses the run).
+ *    it, and the build and CI validate it. The entries (or `null`) go to step 8. (b) Loads the
+ *    stored `rates/{CODE}.json` series (an invalid one refuses the run).
  * 3. Fetches every direct series from TCMB EVDS (unit divisor applied, values rounded, pre-2005
  *    dropped). Any one series unavailable (network, timeout, 5xx, truncated or empty) → all of EVDS
  *    counts as unavailable for this run, later series are not requested, and the stored EVDS
@@ -33,7 +33,12 @@
  *    dated after `MARKER_ALERTS_FROM` that no published Event explains gets one `marker-owed` GitHub
  *    issue (deduplicated by title, at most `MAX_MARKER_ISSUES_PER_RUN` per run). Off while the
  *    cut-off is `null`; skipped without `GITHUB_TOKEN` and `GITHUB_REPOSITORY`. A GitHub failure is
- *    logged and never changes the exit code.
+ *    logged and never changes the exit code. Then, on the same paths and independent of
+ *    `MARKER_ALERTS_FROM`, the calendar step (Story 4.7): every entry of `calendar/events.json`
+ *    dated before today (Istanbul) and at most 30 days old with no published Event whose id equals
+ *    the calendar id gets one `marker-owed` issue titled `Marker owed: {id}` (same dedup and cap).
+ *    Nothing without a valid calendar; skipped (one log line) without a GitHub client; a GitHub
+ *    failure is logged and never changes the exit code.
  * 9. Overdue marker-owed issues (Story 2.16), once per run on every path after the lock is taken
  *    (written, unchanged, nothing new, rejected, failed), independent of `MARKER_ALERTS_FROM`: each
  *    open `marker-owed` issue more than 7 days past its Rate Date gets the `overdue` label and one
@@ -48,7 +53,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { derivePeg } from "../src/lib/analytics/derive.ts";
 import { assertVerifiedSeries, launchCurrencies } from "../src/lib/currencies.ts";
-import { missedPublishingDates } from "../src/lib/analytics/freshness.ts";
+import { missedPublishingDates, todayIstanbul } from "../src/lib/analytics/freshness.ts";
 import { largeMoves } from "../src/lib/analytics/largeMoves.ts";
 import { parseDataFile } from "../src/lib/data/load.ts";
 import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, RatesFile, type Rate, type SourceId, type UpcomingCalendarFile } from "../src/lib/data/schemas.ts";
@@ -58,7 +63,7 @@ import { EcbClientError, fetchEcbRates, type EcbRate } from "./fetch-ecb.ts";
 import { readPublishedEvents } from "./events.ts";
 import { istanbulToday } from "./evds.ts";
 import { fetchEvdsSeries, roundValue } from "./fetch-evds.ts";
-import { githubClient, openMarkerOwedIssues, type GitHubClient } from "./marker-alerts.ts";
+import { githubClient, openCalendarMarkerIssues, openMarkerOwedIssues, type GitHubClient } from "./marker-alerts.ts";
 import { markOverdueIssues } from "./marker-overdue.ts";
 import { loadReviewedMoves } from "./reviewed-moves.ts";
 import { formatError, validateSeries, type ValidationError } from "./validate.ts";
@@ -138,9 +143,10 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
 
     // 2a. The hand-edited Upcoming Event calendar (Story 4.1): read and validated, never written.
     //     Rates do not depend on it, so a missing or invalid file is a warning and the run goes on
-    //     (the build and CI fail on an invalid one). Story 4.7 will use the entries.
+    //     (the build and CI fail on an invalid one). Step 8 uses the entries (Story 4.7).
+    let upcoming: UpcomingCalendarFile | null = null;
     try {
-      loadUpcomingCalendar(deps.dataDir, log);
+      upcoming = loadUpcomingCalendar(deps.dataDir, log);
     } catch (e) {
       log(`pipeline: warning: ${e instanceof Error ? e.message : String(e)}\n  continuing: the rates do not depend on calendar/events.json.`);
     }
@@ -290,7 +296,7 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
       const candidate = new Map(files).set("meta.json", serialize({ generatedAt: previousGeneratedAt, pairs }));
       if (isUnchanged(deps.dataDir, candidate)) {
         log("pipeline: no new data; data/ is unchanged.");
-        await markerAlerts(moves, deps, log);
+        await markerAlerts(moves, upcoming, deps, log);
         return exitCode;
       }
     }
@@ -303,7 +309,7 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
 
     writeDataAtomic(deps.dataDir, files);
     log(`pipeline: wrote ${files.size} files to data/ (${Object.keys(pairs).length} pairs, latest EVDS date ${maxDate(pairs, "TCMB_EVDS") || "none"}${ecbSummary(pairs)}, ${moves.length} Large Moves).`);
-    await markerAlerts(moves, deps, log);
+    await markerAlerts(moves, upcoming, deps, log);
     return exitCode;
   } catch (e) {
     error(`pipeline: failed: ${e instanceof Error ? e.message : String(e)}. data/ is unchanged.`);
@@ -325,22 +331,43 @@ async function overdueCheck(deps: PipelineDeps, log: (s: string) => void): Promi
 }
 
 /**
- * Step 8: the marker-owed alerts. Reads the published Events only when the alerts are on and a
- * client exists. Never throws: anything unexpected is logged and the exit code stays as it was.
+ * Step 8: the marker-owed alerts for Large Moves (Story 2.5), then for passed calendar events
+ * (Story 4.7, independent of `MARKER_ALERTS_FROM`), each in its own try/catch. The published Events
+ * are read once, only when a client exists and either step needs them. Never throws: anything
+ * unexpected is logged and the exit code stays as it was.
  */
-async function markerAlerts(moves: readonly LargeMovesFile[number][], deps: PipelineDeps, log: (s: string) => void): Promise<void> {
-  try {
-    const cutoff = deps.markerAlertsFrom === undefined ? MARKER_ALERTS_FROM : deps.markerAlertsFrom;
-    const client = deps.github ?? null;
-    let events: ReturnType<typeof readPublishedEvents>["events"] = [];
-    if (cutoff !== null && client !== null) {
+async function markerAlerts(
+  moves: readonly LargeMovesFile[number][],
+  upcoming: UpcomingCalendarFile | null,
+  deps: PipelineDeps,
+  log: (s: string) => void,
+): Promise<void> {
+  const cutoff = deps.markerAlertsFrom === undefined ? MARKER_ALERTS_FROM : deps.markerAlertsFrom;
+  const client = deps.github ?? null;
+  let events: ReturnType<typeof readPublishedEvents>["events"] | null = null;
+  const publishedEvents = () => {
+    if (events === null) {
       const read = readPublishedEvents(deps.eventsDir ?? DEFAULT_EVENTS_DIR);
       for (const p of read.problems) log(`pipeline: marker-owed alerts ignore an invalid Event: ${p}`);
       events = read.events;
     }
-    await openMarkerOwedIssues(moves, events, { cutoff, client, log, max: MAX_MARKER_ISSUES_PER_RUN });
+    return events;
+  };
+  try {
+    const needed = cutoff !== null && client !== null;
+    await openMarkerOwedIssues(moves, needed ? publishedEvents() : [], { cutoff, client, log, max: MAX_MARKER_ISSUES_PER_RUN });
   } catch (e) {
     log(`pipeline: marker-owed alerts failed (the refresh is unaffected): ${e instanceof Error ? e.message : String(e)}`);
+  }
+  try {
+    if (upcoming === null) {
+      log("pipeline: calendar marker-owed alerts skipped: calendar/events.json is missing or invalid.");
+      return;
+    }
+    const ids = new Set(client !== null ? publishedEvents().map((e) => e.id) : []);
+    await openCalendarMarkerIssues(upcoming, ids, { today: todayIstanbul(deps.now()), client, log, max: MAX_MARKER_ISSUES_PER_RUN });
+  } catch (e) {
+    log(`pipeline: calendar marker-owed alerts failed (the refresh is unaffected): ${e instanceof Error ? e.message : String(e)}`);
   }
 }
 

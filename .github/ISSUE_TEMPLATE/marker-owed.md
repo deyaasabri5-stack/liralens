@@ -9,6 +9,10 @@ labels: marker-owed
 Title: `Marker owed: {what} {YYYY-MM-DD}`, ending with the Rate Date, e.g.
 `Marker owed: TCMB rate decision 2027-01-22` or `Marker owed: TÜİK CPI release 2027-02-03`.
 The pipeline reads the last date in the title to flag the issue `overdue` after the target date.
+The pipeline already opens `Marker owed: {calendar id}` issues for passed calendar events
+(data/calendar/events.json, last 30 days); use this template only for exceptions.
+For an event that is in the calendar, title it exactly `Marker owed: {calendar id}` (e.g.
+`Marker owed: tcmb-decision-2026-12-10`) so the pipeline sees it as filed.
 Routine: docs/marker-routine.md
 -->
 

@@ -3,13 +3,20 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { MARKER_ALERTS_FROM } from "../../pipeline/config";
 import { IsoDate } from "../../src/lib/data/schemas";
+import { issueRateDate, isOverdue } from "../../pipeline/marker-overdue";
+import { UPCOMING_EVENT_TYPES } from "../../src/lib/calendars";
 import {
+  CALENDAR_WINDOW_DAYS,
   GITHUB_API,
   MARKER_CHECKLIST,
+  UPCOMING_TYPE_NAME_EN,
   addDays,
+  calendarIssueBody,
+  calendarIssueTitle,
   githubClient,
   issueBody,
   issueTitle,
+  openCalendarMarkerIssues,
   openMarkerOwedIssues,
   type GitHubClient,
 } from "../../pipeline/marker-alerts";
@@ -244,6 +251,136 @@ describe("openMarkerOwedIssues", () => {
     expect(summary.deferred).toEqual(["Marker owed: USD/TRY 2026-11-27", "Marker owed: EUR/TRY 2026-11-27"]);
     expect(log.join("\n")).toMatch(/could not open issue "Marker owed: USD\/TRY 2026-11-27".*HTTP 403/);
     expect(log.at(-1)).toBe("pipeline: marker-owed alerts: 3 owed, 0 already filed, 1 opened, 2 deferred.");
+  });
+});
+
+describe("openCalendarMarkerIssues (Story 4.7)", () => {
+  const TCMB_URL = "https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular/takvim";
+  const TUIK_URL = "https://www.tuik.gov.tr/Kurumsal/Veri_Takvimi";
+  const entry = (type: "tcmb-decision" | "cpi-release", date: string) => ({
+    id: `${type}-${date}`,
+    type,
+    date,
+    officialUrl: type === "tcmb-decision" ? TCMB_URL : TUIK_URL,
+  });
+  const TODAY = "2026-12-12";
+
+  async function cal(
+    entries: ReturnType<typeof entry>[],
+    client: GitHubClient | null,
+    opts: { published?: string[]; today?: string; max?: number } = {},
+  ) {
+    const log: string[] = [];
+    const summary = await openCalendarMarkerIssues(entries, new Set(opts.published ?? []), {
+      today: opts.today ?? TODAY,
+      client,
+      log: (s) => log.push(s),
+      max: opts.max ?? 20,
+    });
+    return { summary, log };
+  }
+
+  it("has an English name for every Upcoming Event type", () => {
+    expect(Object.keys(UPCOMING_TYPE_NAME_EN).sort()).toEqual([...UPCOMING_EVENT_TYPES].sort());
+    expect(UPCOMING_TYPE_NAME_EN["tcmb-decision"]).toBe("TCMB rate decision");
+    expect(UPCOMING_TYPE_NAME_EN["cpi-release"]).toBe("TÜİK CPI release");
+  });
+
+  it("passed without a published summary: one labelled issue with type, date, URL, target date, folder and checklist", async () => {
+    const { client, created, listCalls } = fakeClient();
+    const e = entry("tcmb-decision", "2026-12-10");
+    const { summary } = await cal([e], client);
+    expect(created.map((c) => c.title)).toEqual(["Marker owed: tcmb-decision-2026-12-10"]);
+    expect(created[0]!.labels).toEqual(["marker-owed"]);
+    const body = created[0]!.body;
+    expect(body).toBe(calendarIssueBody(e));
+    expect(body).toContain("`tcmb-decision` (TCMB rate decision)");
+    expect(body).toContain("**Event date:** 2026-12-10");
+    expect(body).toContain(TCMB_URL);
+    expect(body).toContain("**Target date:** 2026-12-17 (event date + 7 calendar days)");
+    expect(body).toContain("Create the Event Summary in `src/content/events/tcmb-decision-2026-12-10/` (the calendar id)");
+    expect(body).toContain(`## Checklist\n\n${MARKER_CHECKLIST.join("\n")}\n`);
+    expect(body).toContain("docs/marker-routine.md");
+    expect(calendarIssueBody(entry("cpi-release", "2026-12-03"))).toContain("`cpi-release` (TÜİK CPI release)");
+    expect(listCalls).toEqual(["marker-owed"]);
+    expect(summary).toEqual({ status: "ran", owed: [calendarIssueTitle(e)], opened: [calendarIssueTitle(e)], deferred: [] });
+  });
+
+  it("the title's last date is the event date, so the overdue check reads it", () => {
+    const title = calendarIssueTitle(entry("cpi-release", "2026-12-03"));
+    const rateDate = issueRateDate({ title, createdAt: "2026-12-05T08:00:00Z" });
+    expect(rateDate).toBe("2026-12-03");
+    expect(isOverdue(rateDate!, "2026-12-11")).toBe(true);
+    expect(isOverdue(rateDate!, "2026-12-10")).toBe(false);
+  });
+
+  it("a published Event with the calendar id clears the debt; another id does not", async () => {
+    const { client, created } = fakeClient();
+    await cal([entry("tcmb-decision", "2026-12-10"), entry("cpi-release", "2026-12-03")], client, { published: ["tcmb-decision-2026-12-10", "other"] });
+    expect(created.map((c) => c.title)).toEqual(["Marker owed: cpi-release-2026-12-03"]);
+  });
+
+  it("today and future entries are not owed yet (no API call)", async () => {
+    const { client, created, listCalls } = fakeClient();
+    const { summary, log } = await cal([entry("tcmb-decision", TODAY), entry("cpi-release", "2027-01-05")], client);
+    expect(created).toEqual([]);
+    expect(listCalls).toEqual([]);
+    expect(summary.status).toBe("ran");
+    expect(log.join("\n")).toMatch(/no passed calendar event in the last 30 days/);
+  });
+
+  it("an entry exactly 30 days old is owed; 31 days old is skipped", async () => {
+    expect(CALENDAR_WINDOW_DAYS).toBe(30);
+    const { client, created } = fakeClient();
+    await cal([entry("cpi-release", addDays(TODAY, -31)), entry("cpi-release", addDays(TODAY, -30))], client);
+    expect(created.map((c) => c.title)).toEqual(["Marker owed: cpi-release-2026-11-12"]);
+  });
+
+  it("dedups by exact title against existing (open or closed) issues; a rerun opens none", async () => {
+    const { client, created } = fakeClient(["Marker owed: tcmb-decision-2026-12-10"]);
+    const e = [entry("cpi-release", "2026-12-03"), entry("tcmb-decision", "2026-12-10")];
+    const { log } = await cal(e, client);
+    expect(created.map((c) => c.title)).toEqual(["Marker owed: cpi-release-2026-12-03"]);
+    expect(log.at(-1)).toBe("pipeline: calendar marker-owed alerts: 2 owed, 1 already filed, 1 opened, 0 deferred.");
+    const again = await cal(e, client);
+    expect(created).toHaveLength(1);
+    expect(again.summary.opened).toEqual([]);
+  });
+
+  it("no client: skipped with one log line", async () => {
+    const { summary, log } = await cal([entry("tcmb-decision", "2026-12-10")], null);
+    expect(summary.status).toBe("no-client");
+    expect(log).toEqual(["pipeline: calendar marker-owed alerts skipped: no GitHub client (GITHUB_TOKEN or GITHUB_REPOSITORY is not set)."]);
+  });
+
+  it("a failing list never throws: logged, nothing created, everything deferred", async () => {
+    const { client, created } = fakeClient([], { list: true });
+    const { summary, log } = await cal([entry("tcmb-decision", "2026-12-10")], client);
+    expect(summary.status).toBe("failed");
+    expect(summary.deferred).toEqual(["Marker owed: tcmb-decision-2026-12-10"]);
+    expect(created).toEqual([]);
+    expect(log.join("\n")).toMatch(/calendar marker-owed alerts failed \(the refresh is unaffected\): GitHub GET .*HTTP 502/);
+  });
+
+  it("a failing create never throws: logged, and it stops the run, deferring the rest", async () => {
+    const { client, created } = fakeClient([], { create: (t) => t.includes("2026-12-03") });
+    const e = [entry("cpi-release", "2026-12-03"), entry("tcmb-decision", "2026-12-10")];
+    const { summary, log } = await cal(e, client);
+    expect(created).toEqual([]);
+    expect(summary.status).toBe("ran");
+    expect(summary.deferred).toEqual(["Marker owed: cpi-release-2026-12-03", "Marker owed: tcmb-decision-2026-12-10"]);
+    expect(log.join("\n")).toMatch(/could not open issue "Marker owed: cpi-release-2026-12-03".*HTTP 403/);
+  });
+
+  it("opens at most `max` issues per run; the rest open on the next run", async () => {
+    const many = Array.from({ length: 5 }, (_, i) => entry("cpi-release", addDays("2026-12-01", i)));
+    const { client, created } = fakeClient();
+    const first = await cal(many, client, { max: 3 });
+    expect(created).toHaveLength(3);
+    expect(first.summary.deferred).toHaveLength(2);
+    expect(first.log.join("\n")).toMatch(/2 more issue\(s\) over the cap of 3/);
+    await cal(many, client, { max: 3 });
+    expect(new Set(created.map((c) => c.title)).size).toBe(5);
   });
 });
 

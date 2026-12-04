@@ -5,12 +5,18 @@
  * exact title against every issue (open and closed) carrying that label. At most `max` new issues
  * per run; the rest are logged and opened on a later run.
  *
+ * Story 4.7 adds the calendar step (`openCalendarMarkerIssues`): every TCMB rate decision or TÜİK
+ * CPI release in `data/calendar/events.json` dated before today (Istanbul) and at most
+ * `CALENDAR_WINDOW_DAYS` old, with no published Event whose id equals the calendar id, gets one
+ * issue titled `Marker owed: {id}`. It does not wait for `MARKER_ALERTS_FROM`.
+ *
  * Nothing here throws: a GitHub failure is logged and the refresh's exit code never changes. The
  * token goes only in the `Authorization` header and is never logged. Plain, erasable TypeScript only.
  */
 import { explainingEvent, type LargeMove, type MatchableEvent } from "../src/lib/analytics/largeMoves.ts";
 import { formatPercent } from "../src/i18n/format.ts";
 import { MARKER_TARGET_DAYS } from "../src/lib/data/constants.ts";
+import type { UpcomingEventType } from "../src/lib/calendars.ts";
 import { MARKER_ISSUE_LABEL } from "./config.ts";
 
 /** An open issue as the overdue check (Story 2.16) reads it. */
@@ -256,6 +262,134 @@ export async function openMarkerOwedIssues(
     log(`pipeline: marker-owed alerts: ${missing.length - max} more issue(s) over the cap of ${max}; they open on a later run.`);
   }
   log(`pipeline: marker-owed alerts: ${owed.length} owed, ${owed.length - missing.length} already filed, ${opened.length} opened, ${deferred.length} deferred.`);
+  return { status: "ran", owed, opened, deferred };
+}
+
+/** How far back (calendar days) a passed calendar entry still gets a `marker-owed` issue (Story 4.7). */
+export const CALENDAR_WINDOW_DAYS = 30;
+
+/** The English name of each Upcoming Event type, for calendar issue bodies (Story 4.7). */
+export const UPCOMING_TYPE_NAME_EN: Readonly<Record<UpcomingEventType, string>> = {
+  "tcmb-decision": "TCMB rate decision",
+  "cpi-release": "TÜİK CPI release",
+};
+
+/** What the calendar step needs of a `data/calendar/events.json` entry. */
+export interface CalendarAlertEntry {
+  readonly id: string;
+  readonly type: UpcomingEventType;
+  readonly date: string;
+  readonly officialUrl: string;
+}
+
+/** `Marker owed: tcmb-decision-2026-12-10`: the title ends with the event date (Story 2.16 reads it). */
+export function calendarIssueTitle(entry: Pick<CalendarAlertEntry, "id">): string {
+  return `Marker owed: ${entry.id}`;
+}
+
+/** The English issue body of a passed calendar entry: type, date, official URL, target date, folder and checklist. */
+export function calendarIssueBody(entry: CalendarAlertEntry): string {
+  const target = addDays(entry.date, TARGET_DAYS);
+  return [
+    `A ${UPCOMING_TYPE_NAME_EN[entry.type]} on ${entry.date} has passed and has no published Event Summary yet.`,
+    "",
+    `- **Event type:** \`${entry.type}\` (${UPCOMING_TYPE_NAME_EN[entry.type]})`,
+    `- **Event date:** ${entry.date}`,
+    `- **Official source:** ${entry.officialUrl}`,
+    `- **Target date:** ${target} (event date + ${TARGET_DAYS} calendar days)`,
+    "",
+    `Create the Event Summary in \`src/content/events/${entry.id}/\` (the calendar id).`,
+    "",
+    "## Checklist",
+    "",
+    ...MARKER_CHECKLIST,
+    "",
+    `The routine is in \`${MARKER_ROUTINE_DOC}\`. One Event PR may close several issues.`,
+    "",
+  ].join("\n");
+}
+
+export interface CalendarAlertOptions {
+  /** Today in Istanbul (`todayIstanbul(now)`), `YYYY-MM-DD`. */
+  readonly today: string;
+  /** `null` when there is no token or repository: the step is skipped. */
+  readonly client: GitHubClient | null;
+  readonly log: (line: string) => void;
+  /** The most new issues to open in this run. */
+  readonly max: number;
+}
+
+export interface CalendarAlertSummary {
+  /** As `MarkerAlertSummary`, without `off`: the calendar step has no cut-off. */
+  readonly status: "no-client" | "ran" | "failed";
+  readonly owed: readonly string[];
+  readonly opened: readonly string[];
+  readonly deferred: readonly string[];
+}
+
+/**
+ * The calendar entries that owe a marker on `today`: dated before today, at most
+ * `CALENDAR_WINDOW_DAYS` old (inclusive), and with no published Event of the same id.
+ * Plain `YYYY-MM-DD` string comparison.
+ */
+export function owedCalendarEntries<T extends CalendarAlertEntry>(entries: readonly T[], publishedIds: ReadonlySet<string>, today: string): T[] {
+  const oldest = addDays(today, -CALENDAR_WINDOW_DAYS);
+  return entries.filter((e) => e.date < today && e.date >= oldest && !publishedIds.has(e.id));
+}
+
+/**
+ * Opens one `marker-owed` issue per passed calendar entry (Story 4.7) whose title does not exist yet,
+ * at most `max` of them; the same dedup, cap and stop-on-first-failure rules as
+ * `openMarkerOwedIssues`. Never throws; every GitHub failure is logged.
+ */
+export async function openCalendarMarkerIssues(
+  entries: readonly CalendarAlertEntry[],
+  publishedIds: ReadonlySet<string>,
+  opts: CalendarAlertOptions,
+): Promise<CalendarAlertSummary> {
+  const { today, client, log, max } = opts;
+  const none = { owed: [], opened: [], deferred: [] };
+  if (client === null) {
+    log("pipeline: calendar marker-owed alerts skipped: no GitHub client (GITHUB_TOKEN or GITHUB_REPOSITORY is not set).");
+    return { status: "no-client", ...none };
+  }
+  const owedEntries = owedCalendarEntries(entries, publishedIds, today);
+  const owed = owedEntries.map(calendarIssueTitle);
+  if (owedEntries.length === 0) {
+    log(`pipeline: calendar marker-owed alerts: no passed calendar event in the last ${CALENDAR_WINDOW_DAYS} days without a published Event.`);
+    return { status: "ran", ...none };
+  }
+  let existing: Set<string>;
+  try {
+    existing = new Set(await client.listIssueTitles(MARKER_ISSUE_LABEL));
+  } catch (e) {
+    log(`pipeline: calendar marker-owed alerts failed (the refresh is unaffected): ${message(e)}`);
+    return { status: "failed", owed, opened: [], deferred: owed };
+  }
+  const missing = owedEntries.filter((e) => !existing.has(calendarIssueTitle(e)));
+  const opened: string[] = [];
+  const deferred: string[] = [];
+  let stopped = false;
+  for (const [i, entry] of missing.entries()) {
+    const title = calendarIssueTitle(entry);
+    if (stopped || i >= max) {
+      deferred.push(title);
+      continue;
+    }
+    try {
+      await client.createIssue({ title, body: calendarIssueBody(entry), labels: [MARKER_ISSUE_LABEL] });
+      opened.push(title);
+      log(`pipeline: opened issue "${title}".`);
+    } catch (e) {
+      deferred.push(title);
+      stopped = true;
+      log(`pipeline: could not open issue "${title}" (the refresh is unaffected); the rest open on a later run: ${message(e)}`);
+    }
+  }
+  if (missing.length > max) {
+    log(`pipeline: calendar marker-owed alerts: ${missing.length - max} more issue(s) over the cap of ${max}; they open on a later run.`);
+  }
+  log(`pipeline: calendar marker-owed alerts: ${owed.length} owed, ${owed.length - missing.length} already filed, ${opened.length} opened, ${deferred.length} deferred.`);
   return { status: "ran", owed, opened, deferred };
 }
 

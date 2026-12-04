@@ -152,5 +152,10 @@ run `scripts/check-upcoming.ts`.
 - **New calendar entry.** Add a note folder named exactly its calendar id
   (`src/content/upcoming/{type}-{date}/`), or the build fails.
 - **Past dates.** A note folder for a passed date may stay (an orphan only warns) or be deleted.
+- **Passed event → Event Summary with the same id.** Once a calendar date has passed, its Event
+  Summary uses the calendar id as its folder name, e.g. `src/content/events/tcmb-decision-2026-12-10/`.
+  A published Event with that exact id stops the pipeline from opening a `marker-owed` issue for that
+  date (`Marker owed: tcmb-decision-2026-12-10`); an issue already open is closed by the Event PR's
+  `Closes #<n>` as usual (`docs/marker-routine.md`).
 - **Numbers.** Avoid thousands separators ("1,000") and dotted times ("14.00"): the rate-level
   number rule flags any digit-dot-digit or digit-comma-digit.

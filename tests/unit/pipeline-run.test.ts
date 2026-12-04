@@ -576,3 +576,136 @@ describe("runPipeline: overdue marker-owed issues (Story 2.16)", () => {
     expect(gh.calls).toEqual([]);
   });
 });
+
+describe("runPipeline: marker-owed alerts for passed calendar events (Story 4.7)", () => {
+  // NOW is 2026-11-27 in Istanbul: 2026-11-03 and 2026-11-20 have passed, 2026-11-27 is today, 2026-10-27 is 31 days back.
+  const TCMB_URL = "https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular/takvim";
+  const TUIK_URL = "https://www.tuik.gov.tr/Kurumsal/Veri_Takvimi";
+  const calendar = [
+    { id: "tcmb-decision-2026-10-27", type: "tcmb-decision", date: "2026-10-27", officialUrl: TCMB_URL },
+    { id: "cpi-release-2026-11-03", type: "cpi-release", date: "2026-11-03", officialUrl: TUIK_URL },
+    { id: "tcmb-decision-2026-11-20", type: "tcmb-decision", date: "2026-11-20", officialUrl: TCMB_URL },
+    { id: "tcmb-decision-2026-11-27", type: "tcmb-decision", date: "2026-11-27", officialUrl: TCMB_URL },
+  ];
+  const calendarText = `${JSON.stringify(calendar, null, 2)}\n`;
+  const withCalendar = () => {
+    const dir = dataDir();
+    writeFileSync(join(dir, "calendar", "events.json"), calendarText);
+    return dir;
+  };
+
+  /** An in-memory GitHub remembering created issues; `fail` makes every call throw. */
+  function calendarGitHub(fail = false) {
+    const created: { title: string; body: string }[] = [];
+    const client: GitHubClient = {
+      async listIssueTitles() {
+        if (fail) throw new Error("GitHub GET /repos/o/r/issues: HTTP 503");
+        return created.map((c) => c.title);
+      },
+      async createIssue({ title, body }) {
+        if (fail) throw new Error("GitHub POST /repos/o/r/issues: HTTP 503");
+        created.push({ title, body });
+      },
+      listOpenIssues: async () => [],
+      addLabels: async () => {},
+      createComment: async () => {},
+    };
+    return { client, created };
+  }
+
+  /** An Events dir with `id`: published (EN fact-checked and language-reviewed) or, with `published: false`, a draft. */
+  function publishedEvent(id: string, rateDate: string, published = true): string {
+    const events = tempDir();
+    mkdirSync(join(events, id));
+    writeFileSync(
+      join(events, id, "meta.yaml"),
+      [
+        "type: tcmb-decision",
+        "scope: lira-wide",
+        `date: "${rateDate}"`,
+        `rateDate: "${rateDate}"`,
+        "causeUnclear: true",
+        "sources:",
+        "  - id: off",
+        "    kind: official",
+        '    title: "Synthetic"',
+        `    url: "${TCMB_URL}"`,
+        '    accessed: "2026-11-25"',
+        "",
+      ].join("\n"),
+    );
+    const flag = String(published);
+    writeFileSync(join(events, id, "en.md"), `---\ntitle: "Synthetic"\nfactChecked: ${flag}\nlanguageReviewed: ${flag}\n---\n\nBody.\n`);
+    return events;
+  }
+
+  it("opens one issue per passed entry in the 30-day window while MARKER_ALERTS_FROM is null; a rerun opens none", async () => {
+    const dir = withCalendar();
+    const gh = calendarGitHub();
+    const run = () => runPipeline(ENV, { ...deps(dir, fixtureFetch().fetch), github: gh.client, eventsDir: tempDir(), markerAlertsFrom: null });
+    expect(await run()).toBe(0);
+    expect(gh.created.map((c) => c.title)).toEqual(["Marker owed: cpi-release-2026-11-03", "Marker owed: tcmb-decision-2026-11-20"]);
+    expect(gh.created[1]!.body).toContain("**Target date:** 2026-11-27");
+    expect(out.filter((l) => l.includes("marker-owed alerts are off"))).toHaveLength(1);
+    expect(readFileSync(join(dir, "calendar", "events.json"), "utf8")).toBe(calendarText);
+    out = [];
+    expect(await run()).toBe(0);
+    expect(out.join("\n")).toMatch(/no new data/);
+    expect(gh.created).toHaveLength(2);
+    expect(readFileSync(join(dir, "calendar", "events.json"), "utf8")).toBe(calendarText);
+  });
+
+  it("a published Event with the calendar id clears the debt", async () => {
+    const gh = calendarGitHub();
+    const events = publishedEvent("tcmb-decision-2026-11-20", "2026-11-20");
+    expect(await runPipeline(ENV, { ...deps(withCalendar(), fixtureFetch().fetch), github: gh.client, eventsDir: events, markerAlertsFrom: null })).toBe(0);
+    expect(gh.created.map((c) => c.title)).toEqual(["Marker owed: cpi-release-2026-11-03"]);
+  });
+
+  it("a draft Event with the calendar id does not clear the debt", async () => {
+    const gh = calendarGitHub();
+    const events = publishedEvent("tcmb-decision-2026-11-20", "2026-11-20", false);
+    expect(await runPipeline(ENV, { ...deps(withCalendar(), fixtureFetch().fetch), github: gh.client, eventsDir: events, markerAlertsFrom: null })).toBe(0);
+    expect(gh.created.map((c) => c.title)).toEqual(["Marker owed: cpi-release-2026-11-03", "Marker owed: tcmb-decision-2026-11-20"]);
+  });
+
+  it("runs after an unchanged run too", async () => {
+    const dir = withCalendar();
+    expect(await runPipeline(ENV, { ...deps(dir, fixtureFetch().fetch), github: null, markerAlertsFrom: null })).toBe(0);
+    out = [];
+    const gh = calendarGitHub();
+    expect(await runPipeline(ENV, { ...deps(dir, fixtureFetch().fetch), github: gh.client, eventsDir: tempDir(), markerAlertsFrom: null })).toBe(0);
+    expect(out.join("\n")).toMatch(/no new data/);
+    expect(gh.created.map((c) => c.title)).toEqual(["Marker owed: cpi-release-2026-11-03", "Marker owed: tcmb-decision-2026-11-20"]);
+  });
+
+  it("an invalid calendar: one skip line, no issue, exit 0", async () => {
+    const dir = dataDir();
+    writeFileSync(join(dir, "calendar", "events.json"), '[{"id":"x"}]\n');
+    const gh = calendarGitHub();
+    expect(await runPipeline(ENV, { ...deps(dir, fixtureFetch().fetch), github: gh.client, eventsDir: tempDir(), markerAlertsFrom: null })).toBe(0);
+    expect(gh.created).toEqual([]);
+    expect(out.filter((l) => l.includes("calendar marker-owed alerts skipped: calendar/events.json is missing or invalid"))).toHaveLength(1);
+  });
+
+  it("GitHub throwing: logged, exit 0 and the data still written", async () => {
+    const dir = withCalendar();
+    const gh = calendarGitHub(true);
+    expect(await runPipeline(ENV, { ...deps(dir, fixtureFetch().fetch), github: gh.client, eventsDir: tempDir(), markerAlertsFrom: null })).toBe(0);
+    expect(out.join("\n")).toMatch(/wrote 16 files/);
+    expect(readdirSync(dir).sort()).toEqual(["calendar", "derived", "latest.json", "meta.json", "rates"]);
+    expect(out.join("\n")).toMatch(/calendar marker-owed alerts failed \(the refresh is unaffected\): .*HTTP 503/);
+  });
+
+  it("without a client: one skip line; without a calendar: nothing opened", async () => {
+    expect(await runPipeline(ENV, { ...deps(withCalendar(), fixtureFetch().fetch), github: null, markerAlertsFrom: null })).toBe(0);
+    expect(out.filter((l) => l.includes("calendar marker-owed alerts skipped: no GitHub client"))).toHaveLength(1);
+    out = [];
+    const dir = dataDir();
+    rmSync(join(dir, "calendar", "events.json"));
+    const gh = calendarGitHub();
+    expect(await runPipeline(ENV, { ...deps(dir, fixtureFetch().fetch), github: gh.client, eventsDir: tempDir(), markerAlertsFrom: null })).toBe(0);
+    expect(gh.created).toEqual([]);
+    expect(out.filter((l) => l.includes("calendar marker-owed alerts skipped: calendar/events.json is missing or invalid"))).toHaveLength(1);
+  });
+});
