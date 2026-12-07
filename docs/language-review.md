@@ -73,6 +73,15 @@ Reviews table above.
   `sources-editorial`, `sources-outlook-backtest` and `sources-outlook-method`; and
   `src/content/pages/{id}/ar.md` and `ru.md` for `about`, `privacy`, `sources` and `terms`. The
   Disclaimer and the legal pages also wait for the legal confirmation of their wording (Epic 8).
+- **Story 7.9 Arabic Event Summaries and Upcoming notes (33 files):** `src/content/events/{id}/ar.md`
+  for all 27 Events and `src/content/upcoming/{id}/ar.md` for all 6 Upcoming notes. Each starts with
+  a header comment naming the en.md hash it was translated from; the TR/EN texts are themselves
+  unreviewed drafts, so a review compares against the fact-checked version once it exists. No
+  lint-list word had to be rephrased. For the reviewer: people's names in Arabic script (e.g. ناجي
+  آغبال, حفيظة غاية أركان, محمد شيمشك, أكرم إمام أوغلو, مراد أويسال, مراد تشتين قايا, شهاب قاوجي أوغلو),
+  outlet names kept in Latin script inside `<bdi>` (except Anadolu Agency, written «وكالة الأناضول»
+  everywhere), «سعر الفائدة الرئيسي» for "policy rate" throughout, and present-tense headline titles such as
+  «الليرة تضعف» (2025-03), which pass the lint but should read as headlines, not forecasts.
 - **Story 7.4 translation notice:** `src/content/fixed/translation-notice/ar.md` and `ru.md`.
 - **Story 7.8 word lists (agent draft, Story 7.8, for Claude Language-Review pass and native-speaker
   check):** the `ar` and `ru` entries of `HYPE_WORDS`, `PREDICTION_PHRASES` and

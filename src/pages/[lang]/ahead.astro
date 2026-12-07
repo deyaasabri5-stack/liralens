@@ -26,6 +26,7 @@ import { CALENDARS, UPCOMING_EVENT_TYPES } from "../../lib/calendars";
 import { getAheadPage, type AheadPageData } from "../../lib/content/upcoming-load";
 import { aheadPath } from "../../lib/routes";
 import { upcomingRowId } from "../../lib/upcoming-view";
+import { sourceLangAttrs } from "../../lib/content/event-view";
 import type { Locale } from "../../../site.config";
 
 export const getStaticPaths = (async () => {
@@ -60,6 +61,8 @@ const rows = page.rows.map((row) => {
     shownLang,
     contentLang,
     contentDir: contentLang === undefined ? undefined : dirOf(contentLang),
+    // Story 7.9 (D2): a source title in another language than the page carries its lang (and dir).
+    sources: row.sources.map((s) => ({ ...s, attrs: sourceLangAttrs(s.lang, lang) })),
   };
 });
 const calendars = UPCOMING_EVENT_TYPES.map((type) => ({ type, url: CALENDARS[type].calendarUrl, labelKey: CALENDARS[type].sourceLabelKey }));
@@ -104,8 +107,8 @@ const calendars = UPCOMING_EVENT_TYPES.map((type) => ({ type, url: CALENDARS[typ
                 {row.sources.map((s) => (
                   <li class="event-sources__item" id={s.anchorId} data-source-kind={s.kind}>
                     <a class="event-sources__link" href={s.url} target="_blank" rel="noopener">
-                      <span class="event-sources__title">{s.title}</span>
-                      {s.outlet !== undefined && <span class="event-sources__outlet">{s.outlet}</span>}
+                      <span class="event-sources__title" {...s.attrs}>{s.title}</span>
+                      {s.outlet !== undefined && <span class="event-sources__outlet" {...s.attrs}>{s.outlet}</span>}
                       <Icon name="external" class="event-sources__icon" />
                       <span class="visually-hidden"> ({t(lang, "Ahead.opensNewTab")})</span>
                     </a>

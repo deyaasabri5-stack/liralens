@@ -9,36 +9,42 @@ sources:
   - id: tcmb-press-release
     kind: official
     title: "Interim Monetary Policy Committee Meeting Decision (2025-20)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Decisions/ANO2025-20"
     accessed: "2026-12-01"
   - id: tcmb-press-release-tr
     kind: official
     title: "Para Politikası Kurulu Ara Toplantı Kararı (2025-20)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/PPK/PPK+Toplanti+Kararlari/DUY2025-20"
     accessed: "2026-12-01"
   - id: tcmb-meeting-summary
     kind: official
     title: "Summary of the Interim Monetary Policy Committee Meeting (2025-23)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Summaries/ANO2025-23"
     accessed: "2026-12-01"
   - id: tcmb-meeting-summary-tr
     kind: official
     title: "Para Politikası Kurulu Ara Toplantı Özeti (2025-23)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/PPK/PPK+Toplanti+Ozetleri/DUY2025-23"
     accessed: "2026-12-01"
   - id: daily-sabah
     kind: news
     title: "CBRT pauses policy funding, raises overnight lending rate to 46%"
+    lang: en
     outlet: "Daily Sabah"
     url: "https://www.dailysabah.com/business/economy/cbrt-pauses-policy-funding-raises-overnight-lending-rate-to-46"
     accessed: "2026-12-01"
   - id: the-national
     kind: news
     title: "Arrest of Erdogan rival shakes Turkish stocks while lira slumps and bond yields rise"
+    lang: en
     outlet: "The National"
     url: "https://www.thenationalnews.com/business/markets/2025/03/19/turkey-lira-erdogan/"
     accessed: "2026-12-01"

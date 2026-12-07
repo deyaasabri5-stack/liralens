@@ -10,36 +10,42 @@ sources:
   - id: tuik-bulletin
     kind: official
     title: "Consumer Price Index, November 2017 (Issue 24791)"
+    lang: en
     outlet: "Turkish Statistical Institute (TurkStat)"
     url: "https://veriportali.tuik.gov.tr/en/press/24791"
     accessed: "2026-12-01"
   - id: tuik-bulletin-tr
     kind: official
     title: "Tüketici Fiyat Endeksi, Kasım 2017 (Sayı 24791)"
+    lang: tr
     outlet: "Türkiye İstatistik Kurumu (TÜİK)"
     url: "https://veriportali.tuik.gov.tr/tr/press/24791"
     accessed: "2026-12-01"
   - id: dow-jones
     kind: news
     title: "Turkey's Annual Inflation Rate Rises in November -- Update"
+    lang: en
     outlet: "Dow Jones Newswires (via Fox Business)"
     url: "https://www.foxbusiness.com/features/turkeys-annual-inflation-rate-rises-in-november-update"
     accessed: "2026-12-01"
   - id: capital
     kind: news
     title: "Enflasyon beklentileri aştı"
+    lang: tr
     outlet: "Capital"
     url: "https://www.capital.com.tr/ekonomi/makro-ekonomi/enflasyon-beklentileri-asti"
     accessed: "2026-12-01"
   - id: hurriyet-daily-news
     kind: news
     title: "Turkish annual inflation hits 14-year peak at nearly 13 pct"
+    lang: en
     outlet: "Hürriyet Daily News"
     url: "https://www.hurriyetdailynews.com/turkeys-annual-inflation-hits-14-year-peak-in-november-with-nearly-13-pct-123482"
     accessed: "2026-12-01"
   - id: arab-news
     kind: news
     title: "Turkey inflation hits highest level since 2003"
+    lang: en
     outlet: "Arab News (AFP)"
     url: "https://www.arabnews.com/business/turkey-inflation-hits-highest-level-since-2003-1203821"
     accessed: "2026-12-01"

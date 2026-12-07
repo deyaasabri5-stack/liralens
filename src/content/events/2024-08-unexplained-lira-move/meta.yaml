@@ -10,12 +10,14 @@ sources:
   - id: tcmb-evds
     kind: official
     title: "Electronic Data Delivery System (EVDS)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://evds2.tcmb.gov.tr/"
     accessed: "2026-12-01"
   - id: bnn-bloomberg
     kind: news
     title: "'Mystery move' triggers Turkish lira losses before calm returns"
+    lang: en
     outlet: "BNN Bloomberg"
     url: "https://bnnbloomberg.ca/business/international/2024/08/28/mystery-move-triggers-turkish-lira-losses-before-calm-returns"
     accessed: "2026-12-01"

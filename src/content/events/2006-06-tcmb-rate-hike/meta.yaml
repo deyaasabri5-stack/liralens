@@ -9,24 +9,28 @@ sources:
   - id: tcmb-press-release
     kind: official
     title: "Decision of the Monetary Policy Committee, Meeting Date: 25 June 2006 (2006-30)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/298b408a-8581-40f0-ac50-791b466332d4/ANO2006-30.pdf?MOD=AJPERES"
     accessed: "2026-12-01"
   - id: tcmb-press-release-tr
     kind: official
     title: "Para Politikası Kurulu Kararı, Toplantı Tarihi: 25 Haziran 2006 (2006-46)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/64cf601c-a9ef-4cfc-9a87-fc15a5fe9874/DUY2006-46.pdf?MOD=AJPERES"
     accessed: "2026-12-01"
   - id: dawn-afp-market-turmoil
     kind: news
     title: "Turkey in action to end market turmoil"
+    lang: en
     outlet: "Dawn (AFP)"
     url: "https://www.dawn.com/news/198307"
     accessed: "2026-12-01"
   - id: dawn-afp-lira-steady
     kind: news
     title: "Turkish lira steady after rate hike"
+    lang: en
     outlet: "Dawn (AFP)"
     url: "https://www.dawn.com/news/198734"
     accessed: "2026-12-01"

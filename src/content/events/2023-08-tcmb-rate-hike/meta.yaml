@@ -9,24 +9,28 @@ sources:
   - id: tcmb-press-release
     kind: official
     title: "Press Release on Interest Rates (2023-32)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Decisions/ANO2023-32"
     accessed: "2026-12-01"
   - id: tcmb-press-release-tr
     kind: official
     title: "Faiz Oranlarına İlişkin Basın Duyurusu (2023-32)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/PPK/PPK+Toplanti+Kararlari/DUY2023-32"
     accessed: "2026-12-01"
   - id: reuters-cyprus-mail
     kind: news
     title: "Turkey shocks with big rate hike to 25%, boosting lira"
+    lang: en
     outlet: "Cyprus Mail (Reuters report)"
     url: "https://cyprus-mail.com/2023/08/24/turkey-shocks-with-big-rate-hike-to-25-boosting-lira"
     accessed: "2026-12-01"
   - id: the-national
     kind: news
     title: "Turkey's central bank raises key rate to 25% to counter rising prices"
+    lang: en
     outlet: "The National"
     url: "https://www.thenationalnews.com/business/economy/2023/08/24/turkeys-central-bank-raises-key-rate-to-25-to-counter-rising-prices"
     accessed: "2026-12-01"

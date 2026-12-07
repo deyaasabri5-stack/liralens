@@ -9,24 +9,28 @@ sources:
   - id: tcmb-press-release
     kind: official
     title: "Press Release on Interest Rates (2021-49)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Decisions/ANO2021-49"
     accessed: "2026-12-01"
   - id: tcmb-press-release-tr
     kind: official
     title: "Faiz Oranlarına İlişkin Basın Duyurusu (2021-49)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/PPK/PPK+Toplanti+Kararlari/DUY2021-49"
     accessed: "2026-12-01"
   - id: hurriyet-daily-news
     kind: news
     title: "Central Bank cuts benchmark rate to 15 pct"
+    lang: en
     outlet: "Hürriyet Daily News"
     url: "https://hurriyetdailynews.com/central-bank-cuts-benchmark-rate-to-15-pct-169473"
     accessed: "2026-12-01"
   - id: al-jazeera
     kind: news
     title: "Turkey's central bank cuts rates again, lira sinks to record low"
+    lang: en
     outlet: "Al Jazeera"
     url: "https://www.aljazeera.com/economy/2021/11/18/turkeys-central-bank-cuts-rates-again-lira-sinks-to-record-low"
     accessed: "2026-12-01"

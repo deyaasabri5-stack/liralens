@@ -9,30 +9,35 @@ sources:
   - id: tcmb-press-release
     kind: official
     title: "Press Release on Interest Rates (2026-12)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Decisions/ANO2026-12"
     accessed: "2026-12-01"
   - id: tcmb-press-release-tr
     kind: official
     title: "Faiz Oranlarına İlişkin Basın Duyurusu (2026-12)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/PPK/PPK+Toplanti+Kararlari/DUY2026-12"
     accessed: "2026-12-01"
   - id: daily-sabah
     kind: news
     title: "Turkish central bank halts cuts in face of geopolitical tensions"
+    lang: en
     outlet: "Daily Sabah"
     url: "https://www.dailysabah.com/business/economy/turkish-central-bank-halts-cuts-in-face-of-geopolitical-tensions"
     accessed: "2026-12-01"
   - id: daily-sabah-poll
     kind: news
     title: "Turkish central bank expected to pause rate cuts amid US-Iran war"
+    lang: en
     outlet: "Daily Sabah"
     url: "https://www.dailysabah.com/business/finance/turkish-central-bank-expected-to-pause-rate-cuts-amid-us-iran-war"
     accessed: "2026-12-01"
   - id: hurriyet-daily-news
     kind: news
     title: "Central Bank keeps interest rate constant at 37 percent"
+    lang: en
     outlet: "Hürriyet Daily News"
     url: "https://www.hurriyetdailynews.com/turkiye-keeps-interest-rate-constant-at-37-pct-219885"
     accessed: "2026-12-01"

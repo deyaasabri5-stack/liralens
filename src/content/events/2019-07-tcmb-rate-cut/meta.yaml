@@ -9,24 +9,28 @@ sources:
   - id: tcmb-press-release
     kind: official
     title: "Press Release on Interest Rates (2019-29)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Decisions/ANO2019-29"
     accessed: "2026-12-01"
   - id: tcmb-press-release-tr
     kind: official
     title: "Faiz Oranlarına İlişkin Basın Duyurusu (2019-29)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/PPK/PPK+Toplanti+Kararlari/DUY2019-29"
     accessed: "2026-12-01"
   - id: reuters
     kind: news
     title: "UPDATE 2-Turkish central bank slashes rates below 20% in first shift since crisis"
+    lang: en
     outlet: "Reuters (via Yahoo News)"
     url: "https://www.yahoo.com/news/1-turkish-central-bank-slashes-114749285.html"
     accessed: "2026-12-01"
   - id: hurriyet-daily-news
     kind: news
     title: "Central Bank lowers interest rates 425 bps"
+    lang: en
     outlet: "Hürriyet Daily News"
     url: "https://hurriyetdailynews.com/central-bank-lowers-interest-rates-425-bps-145255"
     accessed: "2026-12-01"

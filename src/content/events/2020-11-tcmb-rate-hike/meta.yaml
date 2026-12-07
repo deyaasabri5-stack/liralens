@@ -9,30 +9,35 @@ sources:
   - id: tcmb-press-release
     kind: official
     title: "Press Release on Interest Rates (2020-68)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Announcements/Press+Releases/2020/ANO2020-68"
     accessed: "2026-12-01"
   - id: tcmb-press-release-tr
     kind: official
     title: "Faiz Oranlarına İlişkin Basın Duyurusu (2020-68)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Duyurular/Basin/2020/DUY2020-68"
     accessed: "2026-12-01"
   - id: al-jazeera-rate-hike
     kind: news
     title: "Turkey: Lira rallies after dramatic interest rate hike"
+    lang: en
     outlet: "Al Jazeera (Reuters)"
     url: "https://www.aljazeera.com/economy/2020/11/19/turkeys-cenbank-decisively-spikes-key-interest-rate-to-15"
     accessed: "2026-12-01"
   - id: al-jazeera-governor
     kind: news
     title: "Turkey's Erdogan replaces central bank governor as lira plummets"
+    lang: en
     outlet: "Al Jazeera (news agencies)"
     url: "https://www.aljazeera.com/economy/2020/11/7/turkeys-erdogan-replaces-central-bank-governor-as-lira-plummets"
     accessed: "2026-12-01"
   - id: anadolu
     kind: news
     title: "Turkey: Central Bank hikes interest rates"
+    lang: en
     outlet: "Anadolu Agency"
     url: "https://aa.com.tr/en/economy/turkey-central-bank-hikes-interest-rates/2049173"
     accessed: "2026-12-01"

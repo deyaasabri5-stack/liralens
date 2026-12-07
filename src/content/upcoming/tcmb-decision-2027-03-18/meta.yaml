@@ -6,36 +6,42 @@ sources:
   - id: tcmb-press-release
     kind: official
     title: "Press Release on Interest Rates (2024-14)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Decisions/ANO2024-14"
     accessed: "2026-12-01"
   - id: tcmb-press-release-tr
     kind: official
     title: "Faiz Oranlarına İlişkin Basın Duyurusu (2024-14)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/PPK/PPK+Toplanti+Kararlari/DUY2024-14"
     accessed: "2026-12-01"
   - id: anadolu-agency
     kind: news
     title: "Turkish Central Bank hikes interest rates by 625 bps"
+    lang: en
     outlet: "Anadolu Agency"
     url: "https://aa.com.tr/en/economy/turkish-central-bank-hikes-interest-rates-by-625-bps/1253857"
     accessed: "2026-12-01"
   - id: ap-fox-business
     kind: news
     title: "Turkish central bank raises rates to stem currency crisis"
+    lang: en
     outlet: "Associated Press (via Fox Business)"
     url: "https://www.foxbusiness.com/markets/turkish-central-bank-raises-rates-to-stem-currency-crisis"
     accessed: "2026-12-01"
   - id: reuters-poll
     kind: news
     title: "Turkey central bank stuns market with 500-point rate hike to 50%"
+    lang: en
     outlet: "Reuters (via RTÉ)"
     url: "https://www.rte.ie/news/business/2024/0321/1439200-turkey-central-bank-hikes-rates-again"
     accessed: "2026-12-01"
   - id: reuters-markets
     kind: news
     title: "UPDATE 1-Surprise Turkey rate hike shores up lira, boosts bonds and stocks"
+    lang: en
     outlet: "Reuters (via Yahoo Finance)"
     url: "https://sg.finance.yahoo.com/news/1-surprise-turkey-rate-hike-121940949.html"
     accessed: "2026-12-01"

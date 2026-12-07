@@ -10,36 +10,42 @@ sources:
   - id: tcmb-press-release
     kind: official
     title: "Press Release on Financial Markets - 17/07/2016, (2016-27)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Announcements/Press+Releases/2016/ANO2016-27"
     accessed: "2026-12-01"
   - id: tcmb-press-release-tr
     kind: official
     title: "Finansal Piyasalara İlişkin Basın Duyurusu - 17/07/2016, (2016-32)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Duyurular/Basin/2016/DUY2016-32"
     accessed: "2026-12-01"
   - id: the-star-bloomberg
     kind: news
     title: "Lira rises after failed coup"
+    lang: en
     outlet: "The Star (Bloomberg report)"
     url: "https://www.thestar.com.my/business/business-news/2016/07/19/lira-rises-after-failed-coup"
     accessed: "2026-12-01"
   - id: hurriyet-daily-news
     kind: news
     title: "Turkish Central Bank reveals measures to ensure financial stability after coup attempt"
+    lang: en
     outlet: "Hürriyet Daily News"
     url: "https://hurriyetdailynews.com/turkish-central-bank-reveals-measures-to-ensure-financial-stability-after-coup-attempt--101718"
     accessed: "2026-12-01"
   - id: anadolu
     kind: news
     title: "Turks protect currency by selling $10.8B to lira"
+    lang: en
     outlet: "Anadolu Agency"
     url: "https://www.aa.com.tr/en/economy/turks-protect-currency-by-selling-108b-to-lira/621715"
     accessed: "2026-12-01"
   - id: hurriyet-daily-news-timeline
     kind: news
     title: "Timeline of Turkey's failed coup attempt"
+    lang: en
     outlet: "Hürriyet Daily News"
     url: "https://www.hurriyetdailynews.com/timeline-of-turkeys-failed-coup-attempt-101711"
     accessed: "2026-12-01"

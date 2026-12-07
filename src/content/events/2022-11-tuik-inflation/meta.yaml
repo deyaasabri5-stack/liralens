@@ -9,30 +9,35 @@ sources:
   - id: hmb-inflation-update
     kind: official
     title: "Update on Turkish Economy: Inflation, October 2022 Figures (TURKSTAT)"
+    lang: en
     outlet: "Ministry of Treasury and Finance of the Republic of Türkiye"
     url: "https://ms.hmb.gov.tr/uploads/sites/2/2022/11/idi-03112022_-Inflation_-October-2022-Figures_TURKSTAT.pdf"
     accessed: "2026-12-01"
   - id: sbb-fiyat-gelismeleri-tr
     kind: official
     title: "2022 yılı Ekim ayı Tüketici ve Üretici Fiyat Gelişmeleri açıklandı"
+    lang: tr
     outlet: "T.C. Cumhurbaşkanlığı Strateji ve Bütçe Başkanlığı"
     url: "https://www.sbb.gov.tr/2022-yili-ekim-ayi-tuketici-ve-uretici-fiyat-gelismeleri/"
     accessed: "2026-12-01"
   - id: rte-reuters
     kind: news
     title: "Turkey's inflation hits 24-year high of 85.5% after rate cuts"
+    lang: en
     outlet: "RTÉ News (Reuters)"
     url: "https://www.rte.ie/news/business/2022/1103/1332934-turkeys-inflation-rate"
     accessed: "2026-12-01"
   - id: cyprus-mail-reuters
     kind: news
     title: "Turkey's inflation hits 24-year high of 85.5 per cent after rate cuts"
+    lang: en
     outlet: "Cyprus Mail (Reuters News Service)"
     url: "https://cyprus-mail.com/2022/11/03/turkeys-inflation-hits-24-year-high-of-85-5-per-cent-after-rate-cuts"
     accessed: "2026-12-01"
   - id: jakarta-post-afp
     kind: news
     title: "Turkish inflation tops 85%, highest since 1997"
+    lang: en
     outlet: "The Jakarta Post (AFP)"
     url: "https://www.thejakartapost.com/business/2022/11/03/turkish-inflation-tops-85-highest-since-1997"
     accessed: "2026-12-01"

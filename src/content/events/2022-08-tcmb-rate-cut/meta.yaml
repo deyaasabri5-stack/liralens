@@ -9,24 +9,28 @@ sources:
   - id: tcmb-press-release
     kind: official
     title: "Press Release on Interest Rates (2022-35)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Decisions/ANO2022-35"
     accessed: "2026-12-01"
   - id: tcmb-press-release-tr
     kind: official
     title: "Faiz Oranlarına İlişkin Basın Duyurusu (2022-35)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/PPK/PPK+Toplanti+Kararlari/DUY2022-35"
     accessed: "2026-12-01"
   - id: cyprus-mail-reuters
     kind: news
     title: "Turkey's cenbank shocks with 100 basis point rate cut despite soaring inflation"
+    lang: en
     outlet: "Cyprus Mail (Reuters News Service)"
     url: "https://cyprus-mail.com/2022/08/19/turkeys-cenbank-shocks-with-100-basis-point-rate-cut-despite-soaring-inflation"
     accessed: "2026-12-01"
   - id: daily-sabah
     kind: news
     title: "Turkish central bank surprises with 100-basis-point rate cut"
+    lang: en
     outlet: "Daily Sabah"
     url: "https://www.dailysabah.com/business/finance/turkish-central-bank-surprises-with-100-basis-point-rate-cut"
     accessed: "2026-12-01"

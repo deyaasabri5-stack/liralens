@@ -9,42 +9,49 @@ sources:
   - id: tcmb-press-release
     kind: official
     title: "Press Release on Interest Rates (2021-59)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Decisions/ANO2021-59"
     accessed: "2026-12-01"
   - id: tcmb-press-release-tr
     kind: official
     title: "Faiz Oranlarına İlişkin Basın Duyurusu (2021-59)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/PPK/PPK+Toplanti+Kararlari/DUY2021-59"
     accessed: "2026-12-01"
   - id: tcmb-annual-report-2021
     kind: official
     title: "A Glance at 2021 (Annual Report 2021)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www3.tcmb.gov.tr/yillikrapor/2021/en/m-0-4.html"
     accessed: "2026-12-01"
   - id: resmi-gazete-teblig
     kind: official
     title: "Türk Lirası Mevduat ve Katılma Hesaplarına Dönüşümün Desteklenmesi Hakkında Tebliğ (Sayı: 2021/14)"
+    lang: tr
     outlet: "Resmî Gazete (21 Aralık 2021, Sayı 31696 Mükerrer)"
     url: "https://www.resmigazete.gov.tr/eskiler/2021/12/20211221M1-1.htm"
     accessed: "2026-12-01"
   - id: al-jazeera
     kind: news
     title: "Turkish lira rockets after Erdogan's promise to protect deposits"
+    lang: en
     outlet: "Al Jazeera"
     url: "https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan"
     accessed: "2026-12-01"
   - id: reuters-2021-year-end
     kind: news
     title: "Turkey's lira logs worst year in two decades under Erdogan"
+    lang: en
     outlet: "Investing.com (Reuters)"
     url: "https://www.investing.com/news/economy/turkeys-lira-logs-worst-year-in-two-decades-under-erdogan-2728253"
     accessed: "2026-12-07"
   - id: bloomberght
     kind: news
     title: "TL'yi özendirme paketi"
+    lang: tr
     outlet: "Bloomberg HT"
     url: "https://www.bloomberght.com/erdogandan-ekonomik-onlem-paketi-aciklamasi-2294809"
     accessed: "2026-12-01"

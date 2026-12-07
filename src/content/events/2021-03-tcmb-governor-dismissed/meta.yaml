@@ -9,36 +9,42 @@ sources:
   - id: resmi-gazete-decision
     kind: official
     title: "Cumhurbaşkanlığı Tarafından Yapılan Atamalar Hakkında Kararlar (Karar: 2021/152), Resmî Gazete 20 Mart 2021, Sayı 31429"
+    lang: tr
     outlet: "T.C. Resmî Gazete"
     url: "https://www.resmigazete.gov.tr/eskiler/2021/03/20210320-50.pdf"
     accessed: "2026-12-01"
   - id: tcmb-press-release
     kind: official
     title: "Press Release on Interest Rates (2021-13)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Announcements/Press+Releases/2021/ANO2021-13"
     accessed: "2026-12-01"
   - id: tcmb-press-release-tr
     kind: official
     title: "Faiz Oranlarına İlişkin Basın Duyurusu (2021-13)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Duyurular/Basin/2021/DUY2021-13"
     accessed: "2026-12-01"
   - id: aa-rate-hike
     kind: news
     title: "Turkish Central Bank hikes interest rates, surprising markets"
+    lang: en
     outlet: "Anadolu Agency"
     url: "https://aa.com.tr/en/economy/turkish-central-bank-hikes-interest-rates-surprising-markets/2180384"
     accessed: "2026-12-01"
   - id: aljazeera-sacking
     kind: news
     title: "Turkey's Erdogan sacks central bank governor after rate hike"
+    lang: en
     outlet: "Al Jazeera"
     url: "https://www.aljazeera.com/news/2021/3/20/turkeys-erdogan-sacks-central-bank-governor-after-rate-hike"
     accessed: "2026-12-01"
   - id: aljazeera-lira
     kind: news
     title: "Turkish lira plunges after Erdogan sacks central bank chief"
+    lang: en
     outlet: "Al Jazeera"
     url: "https://www.aljazeera.com/economy/2021/3/22/turkish-lira-plunges-after-erdogan-sacks-central-bank-chief"
     accessed: "2026-12-01"

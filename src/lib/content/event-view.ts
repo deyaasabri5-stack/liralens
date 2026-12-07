@@ -4,7 +4,7 @@
  * pair of the small chart, and the languages an Event is published in natively. No `astro:` import,
  * so they are unit-tested directly (tests/unit/event-view.test.ts).
  */
-import { LOCALES } from "../../i18n/locales.ts";
+import { LOCALES, localeInfo, type Dir } from "../../i18n/locales.ts";
 import { byCode } from "../currencies.ts";
 import type { EventMeta, EventSource } from "./event-schemas.ts";
 import type { ContentLang, TranslationItem } from "./translation.ts";
@@ -15,6 +15,38 @@ export const SOURCE_KIND_ORDER: readonly EventSource["kind"][] = ["official", "n
 /** `sources` ordered official → news → data, keeping their file order within a kind. */
 export function orderedSources(sources: readonly EventSource[]): EventSource[] {
   return SOURCE_KIND_ORDER.flatMap((kind) => sources.filter((s) => s.kind === kind));
+}
+
+/** The `lang`/`dir` attributes of a source's title and outlet (Story 7.9, D2). */
+export interface SourceLangAttrs {
+  readonly lang?: string;
+  readonly dir?: Dir;
+}
+
+/** Right-to-left primary subtags outside the locale table (Persian, Hebrew, Urdu, Pashto, Sorani, Yiddish, Dhivehi). */
+const RTL_SUBTAGS: ReadonlySet<string> = new Set(["fa", "he", "ur", "ps", "ckb", "yi", "dv"]);
+
+/**
+ * Writing direction of a language code: the locale table's, else its primary subtag's in the table,
+ * else `rtl` for a known right-to-left primary subtag, else `ltr`.
+ */
+function dirOfCode(code: string): Dir {
+  const primary = code.split("-")[0] ?? "";
+  const info = localeInfo(code) ?? localeInfo(primary);
+  if (info) return info.dir;
+  return RTL_SUBTAGS.has(primary) ? "rtl" : "ltr";
+}
+
+/**
+ * The attributes a source's title and outlet carry on a page in `pageLang` (Story 7.9, D2): none when
+ * the source has no `lang` or it is the page's language; else its `lang`, plus its `dir` when that
+ * direction differs from the page's (an unknown code reads as `ltr`). So an English or Turkish title
+ * on an Arabic page is announced in its own language and laid out left to right.
+ */
+export function sourceLangAttrs(sourceLang: string | undefined, pageLang: string): SourceLangAttrs {
+  if (sourceLang === undefined || sourceLang === pageLang) return {};
+  const dir = dirOfCode(sourceLang);
+  return dir === dirOfCode(pageLang) ? { lang: sourceLang } : { lang: sourceLang, dir };
 }
 
 export interface ChartPair {

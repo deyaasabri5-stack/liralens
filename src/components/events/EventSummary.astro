@@ -8,13 +8,15 @@
 // citations in the body (`#src-{id}`) jump to the source row with that id. When the text fell back
 // to another language, the title and body carry that language's `lang` and `dir`. Dated correction
 // notes (Story 3.8) sit directly under the title, in the shown language; none, no element at all.
+// A source whose `lang` differs from the page's marks its title and outlet with it (Story 7.9, D2);
+// the hidden "opens in a new tab" stays in the Interface Language.
 import type { Locale } from "../../../site.config";
 import CorrectionNote from "../CorrectionNote.astro";
 import Icon from "../Icon.astro";
 import { formatRateDate } from "../../i18n/format";
 import { assertEnabledLocale, localeInfo } from "../../i18n/locales";
 import { t } from "../../i18n/t";
-import { orderedSources } from "../../lib/content/event-view";
+import { orderedSources, sourceLangAttrs } from "../../lib/content/event-view";
 import type { ResolvedEvent } from "../../lib/content/events";
 
 interface Props {
@@ -33,7 +35,7 @@ const Title = headingLevel === 1 ? "h1" : "h2";
 const SourcesTitle = headingLevel === 1 ? "h2" : "h3";
 const titleId = `event-${event.id}-title`;
 const sourcesId = `event-${event.id}-sources`;
-const sources = orderedSources(meta.sources);
+const sources = orderedSources(meta.sources).map((s) => ({ ...s, attrs: sourceLangAttrs(s.lang, lang) }));
 const shownLang = assertEnabledLocale(resolved.shownLang);
 ---
 
@@ -59,8 +61,8 @@ const shownLang = assertEnabledLocale(resolved.shownLang);
         sources.map((s) => (
           <li class="event-sources__item" id={`src-${s.id}`} data-source-kind={s.kind}>
             <a class="event-sources__link" href={s.url} target="_blank" rel="noopener">
-              <span class="event-sources__title">{s.title}</span>
-              {s.outlet !== undefined && <span class="event-sources__outlet">{s.outlet}</span>}
+              <span class="event-sources__title" {...s.attrs}>{s.title}</span>
+              {s.outlet !== undefined && <span class="event-sources__outlet" {...s.attrs}>{s.outlet}</span>}
               <Icon name="external" class="event-sources__icon" />
               <span class="visually-hidden"> ({t(lang, "Event.opensNewTab")})</span>
             </a>

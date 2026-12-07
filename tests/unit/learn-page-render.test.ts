@@ -9,7 +9,8 @@ const OK: Flags = { factChecked: true, languageReviewed: true };
 const NO: Flags = { factChecked: false, languageReviewed: false };
 
 const SOURCES = [
-  { id: "off", kind: "official", title: "Official report", outlet: "Bank", url: "https://example.org/off", accessed: "2026-11-02" },
+  // Story 7.9 (D2): a source with `lang` marks its title and outlet on pages in another language.
+  { id: "off", kind: "official", title: "Official report", outlet: "Bank", lang: "en", url: "https://example.org/off", accessed: "2026-11-02" },
   { id: "data", kind: "data", title: "Data series", url: "https://example.org/data?a=1&b=2", accessed: "2026-11-03" },
 ];
 const meta = (order: number, corrections: { id: string; date: string }[] = [], charts?: { series: string; range: string }[]) => ({
@@ -166,6 +167,7 @@ describe("Learn Article page", () => {
     expect(rows).toEqual(["off", "data"]);
     expect(html).toContain("Accessed 2 Nov 2026");
     expect(html).toContain('<span class="event-sources__outlet"><bdi>Bank</bdi></span>');
+    expect(html).toContain('<span class="event-sources__title"><bdi>Official report</bdi></span>');
     expect(html).not.toContain("data-translation-notice");
     expect(html).toContain(`<link rel="canonical" href="${SITE}/en/learn/both/">`);
     expect(html).toMatch(/hreflang="tr" href="https:\/\/lira-lens\.workers\.dev\/tr\/learn\/both\/"/);
@@ -180,6 +182,10 @@ describe("Learn Article page", () => {
     expect(html).toContain("Erişim: 2 Kasım 2026");
     expect(html).toContain("(yeni sekmede açılır)");
     expect(html).toContain("Bir cümle düzeltildi.");
+    // Story 7.9 (D2): the English source's title and outlet carry lang="en" (same direction: no dir).
+    expect(html).toContain('<span class="event-sources__title" lang="en"><bdi>Official report</bdi></span>');
+    expect(html).toContain('<span class="event-sources__outlet" lang="en"><bdi>Bank</bdi></span>');
+    expect(html).toContain('<span class="event-sources__title"><bdi>Data series</bdi></span>');
   });
 
   it("TR falling back to EN: notice, lang/dir on the content, canonical to EN, no hreflang", async () => {

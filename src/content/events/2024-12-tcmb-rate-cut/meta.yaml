@@ -9,24 +9,28 @@ sources:
   - id: tcmb-press-release
     kind: official
     title: "Press Release on Interest Rates (2024-69)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Announcements/Press+Releases/2024/ANO2024-69"
     accessed: "2026-12-01"
   - id: tcmb-press-release-tr
     kind: official
     title: "Faiz Oranlarına İlişkin Basın Duyurusu (2024-70)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Duyurular/Basin/2024/DUY2024-70"
     accessed: "2026-12-01"
   - id: anadolu
     kind: news
     title: "Türkiye lowers interest rates for first time in 2 years"
+    lang: en
     outlet: "Anadolu Agency"
     url: "https://aa.com.tr/en/economy/turkiye-lowers-interest-rates-for-first-time-in-2-years/3434945"
     accessed: "2026-12-01"
   - id: reuters-gulf-times
     kind: news
     title: "Turkiye begins cutting rates after inflation-fighting drive"
+    lang: en
     outlet: "Reuters (republished by Gulf Times)"
     url: "https://www.gulf-times.com/article/697430/business/turkiye-begins-cutting-rates-after-inflation-fighting-drive/amp"
     accessed: "2026-12-01"

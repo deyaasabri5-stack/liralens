@@ -6,24 +6,28 @@ sources:
   - id: tcmb-consumer-prices
     kind: official
     title: "Consumer Prices"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Statistics/Inflation+Data/Consumer+Prices"
     accessed: "2026-12-01"
   - id: tcmb-consumer-prices-tr
     kind: official
     title: "Tüketici Fiyatları"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Istatistikler/Enflasyon+Verileri/Tuketici+Fiyatlari"
     accessed: "2026-12-01"
   - id: euronews-reuters
     kind: news
     title: "Turkey inflation surges to nearly 25 percent in September, highest in 15 years"
+    lang: en
     outlet: "Euronews (Reuters)"
     url: "https://www.euronews.com/2018/10/03/turkey-inflation-surges-to-nearly-25-percent-in-september-highest-in-15-years"
     accessed: "2026-12-01"
   - id: daily-sabah
     kind: news
     title: "Turkey's annual inflation rate hits 24.52 percent in September"
+    lang: en
     outlet: "Daily Sabah"
     url: "https://www.dailysabah.com/economy/2018/10/03/turkeys-annual-inflation-rate-hits-2452-percent-in-september"
     accessed: "2026-12-01"

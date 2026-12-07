@@ -9,9 +9,13 @@ built into dist/ (src/content.config.ts refuses `LL_UPCOMING_DIR` without anothe
 | Calendar id                | Notes                          | On the page                                   |
 |----------------------------|--------------------------------|-----------------------------------------------|
 | `tcmb-decision-2026-11-19` | TR + EN published              | absent: the date has passed                   |
-| `cpi-release-2026-12-03`   | TR + EN published              | first row                                     |
-| `tcmb-decision-2026-12-10` | TR + EN published              | second row (same day: rate decision first)    |
+| `cpi-release-2026-12-03`   | TR + EN + fixture AR published | first row                                     |
+| `tcmb-decision-2026-12-10` | TR + EN + fixture AR published | second row (same day: rate decision first)    |
 | `cpi-release-2026-12-10`   | TR + EN published              | third row                                     |
 | `tcmb-decision-2027-01-21` | TR published, EN draft         | EN page shows the TR text with a notice       |
 | `cpi-release-2027-02-03`   | EN published, TR draft         | TR page shows the EN text with a notice       |
 | `tcmb-decision-2027-03-18` | TR + EN drafts                 | absent: no publishable note (D1)              |
+
+Story 7.9: the two fixture `ar.md` notes are agent-written fixture translations, marked reviewed only so
+`/ar/ahead/` shows native Arabic rows; their sources carry `lang: en`. Every other row falls back on
+`/ar/ahead/` (English, with the notice).

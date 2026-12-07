@@ -20,6 +20,8 @@ export const KEBAB_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 export { EVENT_TYPES };
 export const EVENT_SCOPES = ["lira-wide", "pairs"] as const;
 export const SOURCE_KINDS = ["official", "news", "data"] as const;
+/** A BCP 47 language tag: a 2-3 letter primary subtag, then optional subtags (Story 7.9, D2). */
+export const SOURCE_LANG = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/;
 
 const DATE_HINT = "Expected a quoted calendar date as \"YYYY-MM-DD\"";
 /** An ISO date string. Quote it in YAML: an unquoted date is parsed as a timestamp and fails here. */
@@ -49,6 +51,12 @@ export const eventSourceSchema = z
     kind: z.enum(SOURCE_KINDS),
     title: z.string().trim().min(1),
     outlet: z.string().trim().min(1).optional(),
+    /**
+     * The language of `title` (and `outlet`), a BCP 47 code such as `en` or `tr` (Story 7.9, D2). A
+     * page in another language marks the source's title and outlet with it, so screen readers read
+     * them in the right language. Optional in the schema; every real Event and Upcoming source has it.
+     */
+    lang: z.string().regex(SOURCE_LANG, "Expected a BCP 47 language code such as en or tr").optional(),
     url: z.string().refine(isHttpsUrl, { message: "Expected an https:// URL" }),
     accessed: EventDate,
   })

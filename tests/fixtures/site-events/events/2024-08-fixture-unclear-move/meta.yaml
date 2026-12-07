@@ -8,12 +8,14 @@ sources:
   - id: fixture-official
     kind: official
     title: "Fixture official market note"
+    lang: en
     outlet: "Fixture Central Bank"
     url: "https://example.org/fixture/unclear-official"
     accessed: "2026-12-01"
   - id: fixture-news
     kind: news
     title: "Fixture market report"
+    lang: en
     outlet: "Fixture News"
     url: "https://example.org/fixture/unclear-news"
     accessed: "2026-12-01"

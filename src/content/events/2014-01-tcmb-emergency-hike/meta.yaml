@@ -10,30 +10,35 @@ sources:
   - id: tcmb-press-release
     kind: official
     title: "Press Release on Interest Rates (2014-06)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Announcements/Press+Releases/2014/ANO2014-06"
     accessed: "2026-12-01"
   - id: tcmb-press-release-tr
     kind: official
     title: "Faiz Oranlarına İlişkin Basın Duyurusu (2014-07)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Duyurular/Basin/2014/DUY2014-07"
     accessed: "2026-12-01"
   - id: tcmb-interim-notice
     kind: official
     title: "Press Release on the Interim Monetary Policy Committee Meeting (2014-03)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Announcements/Press+Releases/2014/ANO2014-03"
     accessed: "2026-12-01"
   - id: tcmb-interim-notice-tr
     kind: official
     title: "Para Politikası Kurulu Ara Toplantısına İlişkin Basın Duyurusu (2014-04)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/Main+Menu/Duyurular/Basin/2014/DUY2014-04"
     accessed: "2026-12-01"
   - id: hurriyet-daily-news
     kind: news
     title: "Turkey's Central Bank makes massive rate hikes to stem Lira fall"
+    lang: en
     outlet: "Hürriyet Daily News"
     url: "https://www.hurriyetdailynews.com/turkeys-central-bank-makes-massive-rate-hikes-to-stem-lira-fall-61699"
     accessed: "2026-12-01"

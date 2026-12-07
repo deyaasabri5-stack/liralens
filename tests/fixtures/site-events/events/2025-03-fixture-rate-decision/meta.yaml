@@ -11,12 +11,14 @@ sources:
   - id: fixture-official
     kind: official
     title: "Fixture official statement"
+    lang: en
     outlet: "Fixture Central Bank"
     url: "https://example.org/fixture/2025-03-fixture-rate-decision-official"
     accessed: "2026-12-01"
   - id: fixture-news
     kind: news
     title: "Fixture news report"
+    lang: en
     outlet: "Fixture News"
     url: "https://example.org/fixture/2025-03-fixture-rate-decision-news"
     accessed: "2026-12-01"

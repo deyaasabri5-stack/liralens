@@ -11,30 +11,35 @@ sources:
   - id: tcmb-press-release
     kind: official
     title: "Press Release on Interest Rates (2018-18)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Decisions/ANO2018-18"
     accessed: "2026-12-01"
   - id: tcmb-press-release-tr
     kind: official
     title: "Faiz Oranlarına İlişkin Basın Duyurusu (2018-18)"
+    lang: tr
     outlet: "Türkiye Cumhuriyet Merkez Bankası"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/TR/TCMB+TR/PPK/PPK+Toplanti+Kararlari/DUY2018-18"
     accessed: "2026-12-01"
   - id: anadolu-agency
     kind: news
     title: "Turkish Central Bank hikes interest rates"
+    lang: en
     outlet: "Anadolu Agency"
     url: "https://aa.com.tr/en/economy/turkish-central-bank-hikes-interest-rates/1154961"
     accessed: "2026-12-01"
   - id: hurriyet-daily-news
     kind: news
     title: "Turkish Central Bank vows tight policy, warns about risks"
+    lang: en
     outlet: "Hürriyet Daily News"
     url: "https://www.hurriyetdailynews.com/turkish-central-bank-vows-tight-policy-warns-about-risks-132659"
     accessed: "2026-12-01"
   - id: bloomberg-ht
     kind: news
     title: "Dolar/TL 4.54'e gevşedi"
+    lang: tr
     outlet: "Bloomberg HT"
     url: "https://www.bloomberght.com/dolartl-454-e-gevsedi-2123125"
     accessed: "2026-12-01"
