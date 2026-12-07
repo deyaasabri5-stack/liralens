@@ -7,6 +7,9 @@
 // not, and no published file in a language without a word list). It also lints every `Calendar.*`
 // and `Ahead.*` UI string (and `Home.comingUp*`) in each src/i18n/{lang}.json with lintUpcomingText.
 //
+// Street-rate lint (Story 6.8): no note title, body or meta.yaml source title/outlet may give a street-rate figure for a
+// restricted currency (src/lib/content/street-rate-lint.ts), reported as `{id}/{file}:{line}: …`.
+//
 // Then it joins the notes to data/calendar/events.json, with today = todayIstanbul(buildNow()):
 //   - a calendar entry dated today or later with no TR or EN note file at all: error;
 //   - such an entry whose TR/EN files are all unpublished drafts: warning here (D1), and an error in
@@ -26,6 +29,7 @@ import { todayIstanbul } from "../src/lib/analytics/freshness.ts";
 import { hasUpcomingWordList, lintUpcomingText } from "../src/lib/content/editorial-lint.ts";
 import { KEBAB_ID } from "../src/lib/content/event-schemas.ts";
 import { isPublishable } from "../src/lib/content/gate.ts";
+import { lintStreetRateFile, lintStreetRateMeta, sourcesOf } from "../src/lib/content/street-rate-lint.ts";
 import { upcomingNoteChecks, upcomingSourceErrors } from "../src/lib/content/upcoming.ts";
 import { UPCOMING_LANGS, upcomingMetaSchema, upcomingTextSchema, type UpcomingMeta } from "../src/lib/content/upcoming-schemas.ts";
 import { buildNow, parseDataFile } from "../src/lib/data/load.ts";
@@ -87,7 +91,11 @@ function checkNoteDir(id: string, noteDir: string, errors: string[]): UpcomingNo
     err("meta.yaml", "missing");
   } else {
     try {
-      const result = upcomingMetaSchema.safeParse(parseYaml(readFileSync(join(noteDir, "meta.yaml"), "utf8")));
+      const metaRaw = readFileSync(join(noteDir, "meta.yaml"), "utf8");
+      const parsedMeta = parseYaml(metaRaw);
+      // Street-rate lint (Story 6.8): the source titles and outlets the page renders.
+      errors.push(...lintStreetRateMeta(`${id}/meta.yaml`, metaRaw, sourcesOf(parsedMeta)));
+      const result = upcomingMetaSchema.safeParse(parsedMeta);
       if (result.success) meta = result.data;
       else for (const issue of issuesOf(result.error.issues)) err("meta.yaml", issue);
     } catch (e) {
@@ -128,6 +136,8 @@ function checkNoteDir(id: string, noteDir: string, errors: string[]): UpcomingNo
       err(file, `frontmatter is not valid YAML (${(e as Error).message})`);
     }
     langs.set(lang, publishable);
+    // Street-rate lint (Story 6.8), on every file whatever its review flags.
+    errors.push(...lintStreetRateFile(`${id}/${file}`, raw, body, { title: title === "" ? undefined : title }));
     for (const m of upcomingNoteChecks({ lang, title, body, publishable }, meta)) err(file, m);
   }
   if (langs.size === 0) err("", "has no {lang}.md text");

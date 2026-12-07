@@ -54,6 +54,17 @@ const EXPECTED: Record<string, string> = {
   "raw-link-www": '/en.md: raw external link "www.example.org"',
   "unused-source": '/tr.md: source "fixture-data": listed in meta.yaml but never cited in this language',
   "zero-sources": "/meta.yaml: sources: An Article needs at least one source",
+  // Story 6.8: the legal gate's id rule, the street-rate lint and the streetPremiums schema.
+  "official-vs-street-rates": '/meta.yaml: Article "official-vs-street-rates" must set requiresLegal: true',
+  "street-figure": '/en.md:11: street-rate figure for a restricted currency: "The Syrian pound\'s street rate was 15,000."',
+  "street-figure-title": '/en.md:3: street-rate figure for a restricted currency: "Suriye lirasının sokak kuru 2025\'te"',
+  "premium-syp": "/meta.yaml: streetPremiums.0.currency: SYP: Lira Lens never shows a street figure for this currency",
+  "premium-not-news": '/meta.yaml: streetPremiums.0.sourceId: street premium EGP 2026-11-01: source "fixture-official" has kind "official"; a street premium needs a news source',
+  "premium-stale": '/meta.yaml: streetPremiums.0.checkedOn: street premium EGP 2026-11-01: checkedOn 2026-11-02 is older than source "fixture-news" accessed 2026-11-03',
+  "premium-no-checked-on": '/meta.yaml: streetPremiums.0.checkedOn: Expected a quoted calendar date as "YYYY-MM-DD"',
+  "street-figure-description": '/en.md:4: street-rate figure for a restricted currency: "The Iranian rial\'s open-market rate was 42 in a synthetic report."',
+  "street-source-title": '/meta.yaml:12: street-rate figure for a restricted currency: "The Syrian pound street rate hit 15,000"',
+  "street-correction-note": '/en.md:7: street-rate figure for a restricted currency: "Corrected the Syrian pound\'s street rate to 15,000."',
 };
 
 describe("check-learn", () => {
@@ -72,6 +83,9 @@ describe("check-learn", () => {
     expect(res.stderr).not.toContain("unused-source/en.md");
     // A known key in a reference definition ([m]: #page-sources) is fine.
     expect(res.stderr).not.toContain("#page-sources");
+    // Story 6.8: a sentence naming the Syrian pound with no figure passes; only the figure sentence is named.
+    expect(res.stderr).not.toContain("Lira Lens shows no street rate");
+    expect(res.stderr.match(/street-rate figure/g)).toHaveLength(5);
   });
 
   it("falls back to LL_LEARN_DIR when LEARN_DIR is unset", () => {

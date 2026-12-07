@@ -1,0 +1,18 @@
+# Synthetic test fixture (Story 6.8); not a real Event.
+type: other
+scope: lira-wide
+date: "2026-11-27"
+rateDate: "2026-11-27"
+causeUnclear: false
+sources:
+  - id: off
+    kind: official
+    title: "Synthetic official source"
+    url: "https://example.org/official"
+    accessed: "2026-12-01"
+  - id: news
+    kind: news
+    title: "Synthetic news source"
+    outlet: "Example News"
+    url: "https://example.org/news"
+    accessed: "2026-12-01"

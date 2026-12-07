@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-// Story 6.3 (and 6.6, 6.7): the five real Learn Articles, through their reviewed copies in the fixture build
+// Story 6.3 (and 6.6, 6.7, 6.8): the six real Learn Articles, through their reviewed copies in the fixture build
 // (tests/fixtures/site-learn/learn, kept identical to src/content/learn by
 // tests/unit/learn-articles.test.ts). The real build publishes neither (learn-index.spec.ts checks its
 // empty Learn index). The fixture build has the Outlook pages (LL_FIXED_DIR) and Sources & Method
@@ -19,6 +19,7 @@ const REAL = [
   "what-is-inflation",
   "how-tcmb-rates-affect-the-lira",
   "lira-in-2018-and-2021",
+  "official-vs-street-rates",
 ];
 const PREDICT = "why-cant-anyone-predict-the-dollar";
 
@@ -56,10 +57,10 @@ const CASES = [
 
 test.describe("The real Learn Articles (fixture build, reviewed copies)", () => {
   for (const c of CASES) {
-    test(`/${c.lang}/learn/: the five real Articles come first, in order 1–5`, async ({ page }) => {
+    test(`/${c.lang}/learn/: the six real Articles come first, in order 1–6`, async ({ page }) => {
       await page.goto(fx(`/${c.lang}/learn/`));
       const hrefs = await page.locator("a.learn-card").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-      expect(hrefs.slice(0, 5)).toEqual(REAL.map((id) => `/${c.lang}/learn/${id}/`));
+      expect(hrefs.slice(0, 6)).toEqual(REAL.map((id) => `/${c.lang}/learn/${id}/`));
     });
 
     const path = `/${c.lang}/learn/${PREDICT}/`;
@@ -289,4 +290,87 @@ test.describe("The 2018 and 2021 Article (fixture build, reviewed copy)", () => 
       }
     }
   }
+});
+
+// Story 6.8: the street-rates Article. It requires a legal review; its copy in the fixture build adds
+// `legalReviewed: true` (tests/unit/learn-articles.test.ts), so the legal-reviewed path is built there.
+// The real Article (no legalReviewed) has no page; the synthetic legal-pending fixture stays a 404.
+const STREET = "official-vs-street-rates";
+const LEGAL_PENDING = "fixture-legal-pending";
+/** `wrangler dev` serving the real dist/ (playwright.config.ts WRANGLER_PORT). */
+const WRANGLER_ORIGIN = "http://127.0.0.1:8788";
+/** The public origin the build writes into canonical and hreflang links (site.config.ts). */
+const SITE = "https://lira-lens.workers.dev";
+
+const STREET_CASES = [
+  { lang: "en", title: "Official vs street exchange rates: what's the difference?", sentence: "Nobody can reliably predict exchange rates, official or street." },
+  { lang: "tr", title: "Resmî kur ve sokak kuru: fark nedir?", sentence: "Hiç kimse döviz kurlarını, resmî ya da sokak kuru olsun, güvenilir biçimde tahmin edemez." },
+] as const;
+
+test.describe("The street-rates Article (fixture build, legally reviewed copy)", () => {
+  for (const c of STREET_CASES) {
+    const path = `/${c.lang}/learn/${STREET}/`;
+
+    test(`${path}: one h1, no chart, no premium list, external citations; listed 6th, after the five`, async ({ page }) => {
+      await page.goto(fx(path));
+      await expect(page).toHaveTitle(`${c.title} · Lira Lens`);
+      await expect(page.locator("h1")).toHaveCount(1);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(c.title);
+      await expect(page.locator("[data-translation-notice]")).toHaveCount(0);
+      await expect(charts(page)).toHaveCount(0);
+      // The Article declares no streetPremiums: no "Street-rate premiums" list.
+      await expect(page.locator("[data-learn-premiums]")).toHaveCount(0);
+      const body = page.locator("[data-learn-body]");
+      await expect(body).toContainText(c.sentence);
+      await expect(body.locator('a[href^="#"]')).toHaveCount(0);
+      const cites = body.locator("a.cite");
+      expect(await cites.count()).toBeGreaterThan(0);
+      for (const cite of await cites.all()) {
+        await expect(cite).toHaveAttribute("href", /^https:\/\//);
+        await expect(cite).toHaveAttribute("target", "_blank");
+      }
+
+      await page.goto(fx(`/${c.lang}/learn/`));
+      const hrefs = await page.locator("a.learn-card").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+      expect(hrefs.indexOf(path)).toBe(5);
+      expect(hrefs.slice(0, 5)).toEqual(REAL.slice(0, 5).map((id) => `/${c.lang}/learn/${id}/`));
+    });
+
+    for (const scheme of ["light", "dark"] as const) {
+      for (const v of [
+        { name: "320px", width: 320, height: 640 },
+        { name: "desktop", width: 1280, height: 800 },
+      ]) {
+        test(`${path}: axe clean at ${v.name} in ${scheme} mode`, async ({ page }) => {
+          await page.setViewportSize({ width: v.width, height: v.height });
+          await page.emulateMedia({ colorScheme: scheme });
+          await page.goto(fx(path));
+          await expectNoAxeViolations(page);
+          await noSidewaysScroll(page);
+        });
+      }
+    }
+  }
+
+  test("the reviewed Article is in the sitemap; the legal-pending fixture is a 404, not listed and not in the sitemap", async ({ page, request }) => {
+    const sitemap = await (await request.get(fx("/sitemap-0.xml"))).text();
+    for (const lang of ["tr", "en"]) {
+      expect(sitemap).toContain(`<loc>${SITE}/${lang}/learn/${STREET}/</loc>`);
+      expect((await request.get(fx(`/${lang}/learn/${LEGAL_PENDING}/`))).status()).toBe(404);
+      await page.goto(fx(`/${lang}/learn/`));
+      await expect(page.locator(`a[href*="/learn/${LEGAL_PENDING}/"]`)).toHaveCount(0);
+    }
+    expect(sitemap).not.toContain(`/learn/${LEGAL_PENDING}/`);
+  });
+});
+
+test.describe("The street-rates Article (real build)", () => {
+  test("the real Article is not legally reviewed: no page (404) in either language, not in the sitemap", async ({ request }) => {
+    for (const lang of ["tr", "en"]) {
+      expect((await request.get(`${WRANGLER_ORIGIN}/${lang}/learn/${STREET}/`)).status(), lang).toBe(404);
+    }
+    const sitemap = await request.get(`${WRANGLER_ORIGIN}/sitemap-0.xml`);
+    expect(sitemap.status()).toBe(200);
+    expect(await sitemap.text()).not.toContain(`/learn/${STREET}/`);
+  });
 });

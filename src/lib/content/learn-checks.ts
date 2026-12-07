@@ -144,3 +144,17 @@ export function linkedEventIds(body: string): string[] {
   }
   return [...ids];
 }
+
+/** The Article that must carry the legal gate (Story 6.8): it publishes nothing until a recorded legal review. */
+export const LEGAL_ARTICLE_ID = "official-vs-street-rates";
+
+/**
+ * The id rule of the legal gate (Story 6.8): the Article `official-vs-street-rates` must set
+ * `requiresLegal: true` in its meta.yaml. Returns the error, or `null` when the rule holds (or does
+ * not apply). Called by scripts/check-learn.ts and by the loader (`buildLearnItems`), so the build
+ * fails either way.
+ */
+export function legalRequirementError(id: string, meta: { readonly requiresLegal?: boolean }): string | null {
+  if (id !== LEGAL_ARTICLE_ID || meta.requiresLegal === true) return null;
+  return `Article "${id}" must set requiresLegal: true in meta.yaml (legal gate: it publishes nothing until legalReviewed: true is recorded)`;
+}

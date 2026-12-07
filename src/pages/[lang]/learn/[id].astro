@@ -14,6 +14,8 @@
 // body, before "Sources", in the page's language. Only the official series (`cpi-yoy`,
 // `policy-rate`) can be drawn; any other series fails the build. A series file missing at build time
 // is not checked here: the browser fetch fails and the chart shows its load-failure state.
+// Story 6.8: when meta.yaml declares `streetPremiums`, a "Street-rate premiums" list follows the body,
+// before the charts and "Sources" (src/lib/learn-street-premiums.ts).
 import type { GetStaticPaths } from "astro";
 import Base from "../../../layouts/Base.astro";
 import CorrectionNote from "../../../components/CorrectionNote.astro";
@@ -28,6 +30,7 @@ import { t } from "../../../i18n/t";
 import { nativeLanguages } from "../../../lib/content/event-view";
 import { getPublishedLearn, learnPageHrefs, loadLearn, type ResolvedLearn } from "../../../lib/content/learn";
 import { LEARN_PAGE_LINKS_TEXT, renderCitations, renderPageLinks } from "../../../lib/learn-citations";
+import { renderStreetPremiums } from "../../../lib/learn-street-premiums";
 import { learnPath } from "../../../lib/routes";
 import { absoluteUrl } from "../../../lib/seo";
 import type { Locale } from "../../../../site.config";
@@ -77,6 +80,8 @@ if (/href\s*=\s*["']?#page-/i.test(body)) {
   throw new Error(`Learn ${article.id} (${resolved.shownLang}): a #page- link was not resolved (known keys: ${LEARN_PAGE_LINKS_TEXT})`);
 }
 const sourcesId = `learn-${article.id}-sources`;
+// Story 6.8: declared street-rate premiums (never SYP/IRR: the schema rejects them), after the body.
+const premiums = renderStreetPremiums(meta.streetPremiums, meta.sources, lang, `learn-${article.id}-premiums`);
 const charts = (meta.charts ?? []).map((chart, i) => {
   const { series, range } = chart;
   if (!isChartSeries(series)) throw new Error(`Learn ${article.id}: charts.${i}: "${series}" is not a series a Learn chart can draw (cpi-yoy, policy-rate)`);
@@ -91,6 +96,7 @@ const charts = (meta.charts ?? []).map((chart, i) => {
       <h1 class="learn-article__title" lang={shownLang} dir={contentDir}>{title}</h1>
       <CorrectionNote corrections={resolved.value.corrections} lang={textLang} />
       <div class="learn-article__body" lang={shownLang} dir={contentDir} data-learn-body set:html={body} />
+      {premiums !== "" && <Fragment set:html={premiums} />}
       {charts.map((c) => <SeriesChart lang={lang} series={c.series} range={c.range} id={c.id} />)}
       <section class="learn-article__sources" aria-labelledby={sourcesId}>
         <h2 class="learn-article__sources-title" id={sourcesId}>{t(lang, "Learn.sources")}</h2>

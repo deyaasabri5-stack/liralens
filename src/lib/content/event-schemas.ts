@@ -22,7 +22,7 @@ export const SOURCE_KINDS = ["official", "news", "data"] as const;
 
 const DATE_HINT = "Expected a quoted calendar date as \"YYYY-MM-DD\"";
 /** An ISO date string. Quote it in YAML: an unquoted date is parsed as a timestamp and fails here. */
-const EventDate = z.string({ error: DATE_HINT }).pipe(IsoDate);
+export const EventDate = z.string({ error: DATE_HINT }).pipe(IsoDate);
 
 /** `CODE/TRY` where CODE is an upper-case registry code other than TRY. */
 export const EventPair = z.string().refine(

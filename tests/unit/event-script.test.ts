@@ -49,6 +49,10 @@ const EXPECTED: Record<string, string> = {
   "src-news-first": '/meta.yaml: sources: the first source must be official (it is "news", kind news)',
   "src-no-news": "/meta.yaml: sources: needs at least one news source",
   "src-no-official": "/meta.yaml: sources: needs at least one official source",
+  // Story 6.8: the street-rate lint (EN and TR, a figure in a sentence over two lines).
+  "street-figure-en": '/en.md:9: street-rate figure for a restricted currency: "The Iranian rial\'s black-market rate was 1 million per dollar in 2025."',
+  "street-figure-title": '/en.md:2: street-rate figure for a restricted currency: "The Syrian lira\'s unofficial exchange rate passed 15,000"',
+  "street-figure-tr": '/tr.md:7: street-rate figure for a restricted currency: "Suriye lirasının sokak kuru 15.000 oldu."',
 };
 
 describe("check-events", () => {

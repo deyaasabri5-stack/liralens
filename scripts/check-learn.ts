@@ -23,6 +23,12 @@
 // that language too (its {lang}.md review flags, through the same fallback chain), so a published
 // Article never links to an unpublished Event Summary.
 //
+// Legal gate and street rates (Story 6.8): the Article `official-vs-street-rates` must set
+// `requiresLegal: true` (legalRequirementError), and no title, description, correction note, body
+// or meta.yaml source title/outlet may give a
+// street-rate figure for a restricted currency (src/lib/content/street-rate-lint.ts), reported as
+// `{id}/{file}:{line}: street-rate figure for a restricted currency: "{sentence}"`.
+//
 // LEARN_DIR overrides the directory, then LL_LEARN_DIR (the directory the build reads), then the
 // default src/content/learn. A missing or empty directory passes.
 import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
@@ -32,9 +38,18 @@ import { todayIstanbul } from "../src/lib/analytics/freshness.ts";
 import { correctionErrors } from "../src/lib/content/corrections.ts";
 import { isPublishable } from "../src/lib/content/gate.ts";
 import { eventTextSchema } from "../src/lib/content/event-schemas.ts";
-import { checkCitations, checkNoH1, checkPageLinks, checkRawLinks, checkUnusedSources, linkedEventIds } from "../src/lib/content/learn-checks.ts";
+import {
+  checkCitations,
+  checkNoH1,
+  checkPageLinks,
+  checkRawLinks,
+  checkUnusedSources,
+  legalRequirementError,
+  linkedEventIds,
+} from "../src/lib/content/learn-checks.ts";
 import { KEBAB_ID, LEARN_LANGS, learnMetaSchema, learnTextSchema, type LearnMeta } from "../src/lib/content/learn-schemas.ts";
 import { enabledLocales } from "../src/i18n/locales.ts";
+import { lintStreetRateFile, lintStreetRateMeta, notesOf, sourcesOf } from "../src/lib/content/street-rate-lint.ts";
 import { resolveTranslation, type ContentLang, type TranslationItem } from "../src/lib/content/translation.ts";
 import { buildNow, dataDir } from "../src/lib/data/load.ts";
 
@@ -100,10 +115,16 @@ function checkArticle(id: string, articleDir: string): void {
     err("meta.yaml", "missing");
   } else {
     try {
-      const result = learnMetaSchema.safeParse(parseYaml(readFileSync(join(articleDir, "meta.yaml"), "utf8")));
+      const metaRaw = readFileSync(join(articleDir, "meta.yaml"), "utf8");
+      const parsedMeta = parseYaml(metaRaw);
+      // Street-rate lint (Story 6.8): the source titles and outlets the page renders.
+      errors.push(...lintStreetRateMeta(`${id}/meta.yaml`, metaRaw, sourcesOf(parsedMeta)));
+      const result = learnMetaSchema.safeParse(parsedMeta);
       if (result.success) {
         meta = result.data;
         orders.set(meta.order, [...(orders.get(meta.order) ?? []), id]);
+        const legal = legalRequirementError(id, meta);
+        if (legal !== null) err("meta.yaml", legal);
       } else for (const issue of issuesOf(result.error.issues)) err("meta.yaml", issue);
     } catch (e) {
       err("meta.yaml", `not valid YAML (${(e as Error).message})`);
@@ -140,8 +161,17 @@ function checkArticle(id: string, articleDir: string): void {
     }
     const contentLang = lang as ContentLang;
     langs[contentLang] = { publishable: false, file, events };
+    /** The frontmatter's title and description, for the street-rate lint (when the YAML parses). */
+    const fields: Record<string, string | undefined> = {};
+    let notes: string[] = [];
     try {
-      const result = learnTextSchema.safeParse(parseYaml(fm[1] ?? ""));
+      const parsed = parseYaml(fm[1] ?? "");
+      notes = notesOf(parsed);
+      for (const key of ["title", "description"]) {
+        const v = typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>)[key] : undefined;
+        if (typeof v === "string") fields[key] = v;
+      }
+      const result = learnTextSchema.safeParse(parsed);
       if (result.success) {
         if (meta) {
           const publishable = isPublishable(result.data, meta);
@@ -154,6 +184,8 @@ function checkArticle(id: string, articleDir: string): void {
     } catch (e) {
       err(file, `frontmatter is not valid YAML (${(e as Error).message})`);
     }
+    // Street-rate lint (Story 6.8): title, description and body, whatever the review flags.
+    errors.push(...lintStreetRateFile(`${id}/${file}`, raw, body, fields, notes));
     if (body.trim() === "") err(file, "empty body");
     if (meta) {
       for (const m of checkCitations(body, meta)) err(file, m);

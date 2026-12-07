@@ -37,6 +37,9 @@ const EXPECTED: Record<string, string> = {
   "src-duplicate-id": '/meta.yaml: sources.2.id: Duplicate source id "official-page"',
   "src-news-first": '/meta.yaml: sources: the first source must be official (it is "news-report", kind news)',
   "src-no-official": "/meta.yaml: sources: needs at least one official source",
+  // Story 6.8: the street-rate lint (an ISO code in the body; a suffixed TR name in the title, on its own line).
+  "street-figure-en": '/en.md:7: street-rate figure for a restricted currency: "In 2025 the IRR parallel market rate passed 1 million per dollar."',
+  "street-figure-tr": '/tr.md:2: street-rate figure for a restricted currency: "Suriye lirasının karaborsa kuru 2025\'te"',
 };
 
 describe("check-upcoming", () => {

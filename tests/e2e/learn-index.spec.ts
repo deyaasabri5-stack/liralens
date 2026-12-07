@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 // Story 6.2: the Learn index and its entry points (nav Learn item, Home Learn link). The fixture build
-// (tests/fixtures/site-learn/learn, LL_LEARN_DIR in playwright.config.ts) lists seven Articles: the
-// reviewed copies of the five real ones (Stories 6.3, 6.6 and 6.7, orders 1–5), then two synthetic ones; the real build has none, so its index shows the empty state and neither the nav
+// (tests/fixtures/site-learn/learn, LL_LEARN_DIR in playwright.config.ts) lists eight Articles: the
+// reviewed copies of the six real ones (Stories 6.3, 6.6, 6.7 and 6.8, orders 1–6), then two synthetic ones; the real build has none, so its index shows the empty state and neither the nav
 // nor Home links to it. The empty state's Sources & Method link appears only while that page is built.
 
 /** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */
@@ -18,6 +18,7 @@ const REAL = [
   "what-is-inflation",
   "how-tcmb-rates-affect-the-lira",
   "lira-in-2018-and-2021",
+  "official-vs-street-rates",
 ];
 const BOTH = "fixture-both-languages";
 const EN_ONLY = "fixture-english-only";
@@ -49,6 +50,7 @@ const CASES = [
       "What is inflation and why is Türkiye's so high?",
       "How do TCMB interest rates affect the lira?",
       "What happened to the lira in 2018 and 2021?",
+      "Official vs street exchange rates: what's the difference?",
       "Fixture: what moves a currency",
       "Fixture: an English-only article",
     ],
@@ -66,6 +68,7 @@ const CASES = [
       "Enflasyon nedir ve Türkiye'de neden bu kadar yüksek?",
       "TCMB faizleri lirayı nasıl etkiler?",
       "2018 ve 2021'de liraya ne oldu?",
+      "Resmî kur ve sokak kuru: fark nedir?",
       "Test verisi: Bir para birimini ne etkiler",
       "Fixture: an English-only article",
     ],
@@ -85,7 +88,7 @@ test.describe("Learn index (fixture build)", () => {
       await expect(page.locator("h1")).toHaveCount(1);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(c.h1);
       await expect(page.locator("[data-learn-empty]")).toHaveCount(0);
-      await expect(cards(page)).toHaveCount(7);
+      await expect(cards(page)).toHaveCount(8);
       expect(await cards(page).evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
         ...REAL.map((id) => `/${c.lang}/learn/${id}/`),
         `/${c.lang}/learn/${BOTH}/`,

@@ -44,13 +44,13 @@ export interface LintHit {
 const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /** A regex matching any of `terms` at a word start; spaces in a term match any whitespace. */
-function termsRegex(terms: readonly string[]): RegExp {
+export function termsRegex(terms: readonly string[]): RegExp {
   const alts = terms.map((t) => t.split(/\s+/).map(escape).join("\\s+"));
   return new RegExp(`(?<![\\p{L}\\p{N}])(?:${alts.join("|")})`, "gu");
 }
 
 /** NFC-normalises and lower-cases with the language's casing rules (Turkish İ/I), used only for matching. */
-const lower = (text: string, lang: string): string => {
+export const lower = (text: string, lang: string): string => {
   const nfc = text.normalize("NFC");
   return lang === "tr" ? nfc.toLocaleLowerCase("tr") : nfc.toLowerCase();
 };

@@ -15,6 +15,7 @@ import { aheadPath, currencyPath, eventPath, eventsPath, outlookPath, sourcesPat
 import { getPublishedEvents } from "./events";
 import { correctionErrors, sortedCorrections, type Correction } from "./corrections";
 import { isPublishable } from "./gate";
+import { legalRequirementError } from "./learn-checks";
 import type { LearnMeta, LearnText } from "./learn-schemas";
 import { getPage } from "./pages";
 import { getAheadPage } from "./upcoming-load";
@@ -61,7 +62,7 @@ const isContentLang = (code: string): code is ContentLang => LOCALES.some((l) =>
 
 /**
  * Joins texts to their meta, gating each language (`isPublishable` with the meta's legal flags).
- * Throws, naming the id, for a text with no meta.yaml, an empty or unrendered body, and any
+ * Throws, naming the id, for an Article breaking the legal gate's id rule (Story 6.8), a text with no meta.yaml, an empty or unrendered body, and any
  * correction problem, so the build fails. `today` is the Istanbul date of the build's clock.
  */
 export function buildLearnItems(
@@ -70,7 +71,12 @@ export function buildLearnItems(
   today: string = todayIstanbul(buildNow()),
 ): LearnItem[] {
   const items = new Map<string, { id: string; meta: LearnMeta; item: Record<string, unknown> }>();
-  for (const m of metas) items.set(m.id, { id: m.id, meta: m.data, item: {} });
+  for (const m of metas) {
+    // The legal gate's id rule (Story 6.8): also enforced here, so `astro build` alone fails.
+    const legal = legalRequirementError(m.id, m.data);
+    if (legal !== null) throw new Error(`src/content/learn/${m.id}/meta.yaml: ${legal}`);
+    items.set(m.id, { id: m.id, meta: m.data, item: {} });
+  }
   for (const text of texts) {
     const [id = "", lang = ""] = text.id.split("/");
     const owner = items.get(id);

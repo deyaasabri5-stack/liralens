@@ -6,9 +6,10 @@
  */
 import { z } from "astro/zod";
 import { LOCALES } from "../../i18n/locales.ts";
+import { byCode, isStreetRestricted } from "../currencies.ts";
 import { SeriesId } from "../data/schemas.ts";
 import { correctionMetaSchema, correctionTextSchema } from "./corrections.ts";
-import { KEBAB_ID, eventSourceSchema } from "./event-schemas.ts";
+import { EventDate, KEBAB_ID, eventSourceSchema } from "./event-schemas.ts";
 
 export const LEARN_LANGS: readonly string[] = LOCALES.map((l) => l.code);
 export { KEBAB_ID };
@@ -28,6 +29,37 @@ export const learnChartSchema = z
   .strict();
 export type LearnChart = z.infer<typeof learnChartSchema>;
 
+/**
+ * One declared street-rate premium (Story 6.8): how far a currency's street rate stood above its
+ * official rate, in percent, on `date`, as reported by the `news` source `sourceId`, last checked on
+ * `checkedOn`. Never for a currency the registry marks `streetFigures: "never"` (SYP, IRR).
+ */
+export const streetPremiumSchema = z
+  .object({
+    currency: z
+      .string()
+      .refine((c) => byCode(c)?.code === c, { message: "Expected an upper-case currency code from src/lib/currencies.ts" })
+      .superRefine((c, ctx) => {
+        if (byCode(c)?.kind === "base") {
+          ctx.addIssue({ code: "custom", message: `${c}: the base currency has no street premium against itself` });
+        }
+        if (isStreetRestricted(c)) {
+          ctx.addIssue({
+            code: "custom",
+            message: `${c}: Lira Lens never shows a street figure for this currency (streetFigures: "never" in src/lib/currencies.ts)`,
+          });
+        }
+      }),
+    /** The premium over the official rate, in percent (12.5 = 12.5 %), at least 0.1; finite (zod 4 numbers reject Infinity). */
+    premium: z.number().min(0.1, "Expected a premium of at least 0.1 percent (it is shown with 1 decimal)"),
+    date: EventDate,
+    sourceId: z.string().regex(KEBAB_ID, "Expected a kebab-case source id"),
+    /** When the premium was last checked against its source; never before the source's `accessed`. */
+    checkedOn: EventDate,
+  })
+  .strict();
+export type StreetPremium = z.infer<typeof streetPremiumSchema>;
+
 /** `src/content/learn/{id}/meta.yaml`. */
 export const learnMetaSchema = z
   .object({
@@ -42,6 +74,8 @@ export const learnMetaSchema = z
     legalReviewed: z.boolean().default(false),
     /** Dated corrections (Story 3.8 format): `[{id, date}]`, the notes live in each `{lang}.md`. */
     corrections: correctionMetaSchema,
+    /** Declared street-rate premiums (Story 6.8), rendered after the body; none for SYP or IRR. */
+    streetPremiums: z.array(streetPremiumSchema).optional(),
   })
   .strict()
   .superRefine((meta, ctx) => {
@@ -49,6 +83,40 @@ export const learnMetaSchema = z
     meta.sources.forEach((s, i) => {
       if (ids.has(s.id)) ctx.addIssue({ code: "custom", path: ["sources", i, "id"], message: `Duplicate source id "${s.id}"` });
       ids.add(s.id);
+    });
+    // A street premium is shown only behind the legal gate (Story 6.8).
+    if ((meta.streetPremiums?.length ?? 0) > 0 && meta.requiresLegal !== true) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["streetPremiums"],
+        message: "an Article with streetPremiums must set requiresLegal: true (street figures publish only after a legal review)",
+      });
+    }
+    meta.streetPremiums?.forEach((p, i) => {
+      const name = `street premium ${p.currency} ${p.date}`;
+      if (p.date > p.checkedOn) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["streetPremiums", i, "date"],
+          message: `${name}: date ${p.date} is after checkedOn ${p.checkedOn}`,
+        });
+      }
+      const source = meta.sources.find((s) => s.id === p.sourceId);
+      if (source === undefined) {
+        ctx.addIssue({ code: "custom", path: ["streetPremiums", i, "sourceId"], message: `${name}: "${p.sourceId}" is not a listed source id` });
+      } else if (source.kind !== "news") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["streetPremiums", i, "sourceId"],
+          message: `${name}: source "${p.sourceId}" has kind "${source.kind}"; a street premium needs a news source`,
+        });
+      } else if (p.checkedOn < source.accessed) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["streetPremiums", i, "checkedOn"],
+          message: `${name}: checkedOn ${p.checkedOn} is older than source "${p.sourceId}" accessed ${source.accessed}`,
+        });
+      }
     });
   });
 export type LearnMeta = z.infer<typeof learnMetaSchema>;

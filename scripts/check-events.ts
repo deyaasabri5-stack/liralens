@@ -6,6 +6,8 @@
 // title and body. All errors are collected, each naming the Event id and file; any error exits 1.
 // Corrections (Story 3.8): every correction date is on or before today (Istanbul, LL_BUILD_NOW when
 // set), every note id is in meta.yaml, and a published language file has a note for every correction.
+// Street-rate lint (Story 6.8): no title, correction note, body or meta.yaml source title/outlet may give a street-rate figure for a restricted
+// currency (src/lib/content/street-rate-lint.ts), reported as `{id}/{file}:{line}: …`.
 // A rateDate that cannot be verified (no calendar year and no rates/USD.json) prints a warning only.
 //
 // EVENTS_DIR overrides the events directory (default src/content/events); LL_DATA_DIR the data
@@ -19,6 +21,7 @@ import { lintEventText } from "../src/lib/content/editorial-lint.ts";
 import { checkCitations, checkRateDate, checkSources, type CalendarEntry } from "../src/lib/content/event-checks.ts";
 import { EVENT_LANGS, KEBAB_ID, eventMetaSchema, eventTextSchema, type EventMeta } from "../src/lib/content/event-schemas.ts";
 import { isPublishable } from "../src/lib/content/gate.ts";
+import { lintStreetRateFile, lintStreetRateMeta, notesOf, sourcesOf } from "../src/lib/content/street-rate-lint.ts";
 import { buildNow, dataDir, parseDataFile } from "../src/lib/data/load.ts";
 import type { RatesFile } from "../src/lib/data/schemas.ts";
 
@@ -71,7 +74,11 @@ function checkEvent(id: string, eventDir: string, dates: RateData | null): void 
     err("meta.yaml", "missing");
   } else {
     try {
-      const result = eventMetaSchema.safeParse(parseYaml(readFileSync(join(eventDir, "meta.yaml"), "utf8")));
+      const metaRaw = readFileSync(join(eventDir, "meta.yaml"), "utf8");
+      const parsedMeta = parseYaml(metaRaw);
+      // Street-rate lint (Story 6.8): the source titles and outlets the page renders.
+      errors.push(...lintStreetRateMeta(`${id}/meta.yaml`, metaRaw, sourcesOf(parsedMeta)));
+      const result = eventMetaSchema.safeParse(parsedMeta);
       if (result.success) meta = result.data;
       else for (const issue of issuesOf(result.error.issues)) err("meta.yaml", issue);
     } catch (e) {
@@ -110,8 +117,11 @@ function checkEvent(id: string, eventDir: string, dates: RateData | null): void 
     }
     const body = fm[2] ?? "";
     let title: string | undefined;
+    let notes: string[] = [];
     try {
-      const result = eventTextSchema.safeParse(parseYaml(fm[1] ?? ""));
+      const parsed = parseYaml(fm[1] ?? "");
+      notes = notesOf(parsed);
+      const result = eventTextSchema.safeParse(parsed);
       if (result.success) {
         title = result.data.title;
         if (meta) {
@@ -132,6 +142,8 @@ function checkEvent(id: string, eventDir: string, dates: RateData | null): void 
       for (const h of lintEventText(title, lang)) err(file, `title: editorial lint: ${h.rule}: "${h.match}"`);
     }
     for (const h of lintEventText(body, lang)) err(file, `body: editorial lint: ${h.rule}: "${h.match}"`);
+    // Street-rate lint (Story 6.8), on every file whatever its review flags.
+    errors.push(...lintStreetRateFile(`${id}/${file}`, raw, body, { title }, notes));
   }
   if (texts === 0) err("", "has no {lang}.md text");
 }

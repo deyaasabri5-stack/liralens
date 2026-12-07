@@ -2,12 +2,23 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { HYPE_WORDS, PREDICTION_PHRASES, lintEventText } from "../../src/lib/content/editorial-lint";
-import { checkCitations, checkNoH1, checkPageLinks, checkRawLinks, checkUnusedSources, linkedEventIds } from "../../src/lib/content/learn-checks";
+import {
+  checkCitations,
+  checkNoH1,
+  checkPageLinks,
+  checkRawLinks,
+  checkUnusedSources,
+  legalRequirementError,
+  linkedEventIds,
+} from "../../src/lib/content/learn-checks";
+import { lintStreetRates } from "../../src/lib/content/street-rate-lint";
 import { learnMetaSchema, learnTextSchema } from "../../src/lib/content/learn-schemas";
 
-// Story 6.3 (and 6.6, 6.7): the five real, agent-written Learn Articles. They stay unreviewed (so the real build
+// Story 6.3 (and 6.6, 6.7, 6.8): the six real, agent-written Learn Articles. They stay unreviewed (so the real build
 // publishes nothing) and pass every check-learn rule; their reviewed copies in the fixture build
-// (tests/fixtures/site-learn/learn) are the same meta.yaml and text, marked reviewed.
+// (tests/fixtures/site-learn/learn) are the same meta.yaml and text, marked reviewed. Story 6.8: the
+// street-rates Article carries `requiresLegal: true` (never `legalReviewed` in src/content); its
+// copy's meta.yaml adds `legalReviewed: true`.
 
 const ARTICLES = [
   { id: "what-moves-a-currency", order: 1, charted: false },
@@ -15,7 +26,11 @@ const ARTICLES = [
   { id: "what-is-inflation", order: 3, charted: true },
   { id: "how-tcmb-rates-affect-the-lira", order: 4, charted: true },
   { id: "lira-in-2018-and-2021", order: 5, charted: false },
+  { id: "official-vs-street-rates", order: 6, charted: false },
 ] as const;
+
+/** Story 6.8: the one Article behind the legal gate. */
+const LEGAL = "official-vs-street-rates";
 
 /**
  * Story 6.7 (D1): the fixture copy of lira-in-2018-and-2021 links fixture Events (the real ones are
@@ -53,7 +68,10 @@ describe.each(ARTICLES)("src/content/learn/$id (the real draft)", ({ id, order, 
     else expect(meta.charts ?? []).toEqual([]);
     const raw = parse(read(realUrl(id, "meta.yaml"))) as Record<string, unknown>;
     expect(raw).not.toHaveProperty("legalReviewed");
-    expect(raw).not.toHaveProperty("requiresLegal");
+    if (id === LEGAL) expect(raw.requiresLegal).toBe(true);
+    else expect(raw).not.toHaveProperty("requiresLegal");
+    expect(raw).not.toHaveProperty("streetPremiums");
+    expect(legalRequirementError(id, meta)).toBeNull();
   });
 
   for (const lang of LANGS) {
@@ -79,6 +97,8 @@ describe.each(ARTICLES)("src/content/learn/$id (the real draft)", ({ id, order, 
       expect(HYPE_WORDS[lang]!.length).toBeGreaterThan(0);
       expect(PREDICTION_PHRASES[lang]!.length).toBeGreaterThan(0);
       expect(lintEventText(text, lang)).toEqual([]);
+      // Story 6.8: no street-rate figure for a restricted currency, in any real Article.
+      expect(lintStreetRates(text)).toEqual([]);
     });
 
     it(`${lang}.md: the fixture copy is the same title, description and body, marked reviewed`, () => {
@@ -89,8 +109,9 @@ describe.each(ARTICLES)("src/content/learn/$id (the real draft)", ({ id, order, 
     });
   }
 
-  it("the fixture copy has the same meta.yaml", () => {
-    expect(parse(read(fixtureUrl(id, "meta.yaml")))).toEqual(parse(read(realUrl(id, "meta.yaml"))));
+  it(`the fixture copy has the same meta.yaml${id === LEGAL ? ", plus legalReviewed: true" : ""}`, () => {
+    const real = parse(read(realUrl(id, "meta.yaml"))) as Record<string, unknown>;
+    expect(parse(read(fixtureUrl(id, "meta.yaml")))).toEqual(id === LEGAL ? { ...real, legalReviewed: true } : real);
   });
 });
 
@@ -168,4 +189,39 @@ describe("lira-in-2018-and-2021", () => {
       }
     });
   }
+});
+
+// Story 6.8: the street-rates Article, behind the legal gate.
+describe("official-vs-street-rates", () => {
+  const realMeta = () => learnMetaSchema.parse(parse(read(realUrl(LEGAL, "meta.yaml"))));
+  const body = (lang: string) => split(read(realUrl(LEGAL, `${lang}.md`))).body;
+
+  it("requires the legal review, has none, no charts and no streetPremiums", () => {
+    const meta = realMeta();
+    expect(meta.requiresLegal).toBe(true);
+    expect(meta.legalReviewed).toBe(false);
+    expect(meta.charts ?? []).toEqual([]);
+    expect(meta.streetPremiums).toBeUndefined();
+  });
+
+  it("the fixture copy is legally reviewed (so the fixture build publishes it)", () => {
+    const copy = learnMetaSchema.parse(parse(read(fixtureUrl(LEGAL, "meta.yaml"))));
+    expect(copy).toMatchObject({ requiresLegal: true, legalReviewed: true });
+    expect(copy.streetPremiums).toBeUndefined();
+  });
+
+  for (const lang of LANGS) {
+    it(`${lang}.md: no figure at all in the text (no street figure for any currency), and it links Sources & Method`, () => {
+      const { fm } = split(read(realUrl(LEGAL, `${lang}.md`)));
+      // Link targets (source ids) may hold digits; the prose may not.
+      const prose = `${String(fm.title)}\n${String(fm.description)}\n${body(lang).replace(/\]\([^)]*\)/g, "]")}`;
+      expect(prose).not.toMatch(/\p{Nd}/u);
+      expect(body(lang)).toContain("](#page-sources)");
+    });
+  }
+
+  it("states that nobody can reliably predict exchange rates", () => {
+    expect(body("en")).toContain("Nobody can reliably predict exchange rates");
+    expect(body("tr")).toContain("Hiç kimse döviz kurlarını, resmî ya da sokak kuru olsun, güvenilir biçimde tahmin edemez.");
+  });
 });

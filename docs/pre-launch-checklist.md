@@ -203,3 +203,30 @@ The gate only sees that a value is no longer a marked placeholder; it cannot tel
 - **Learn charts: TR texts.** Language-review the `TUIK_EVDS` `usedFor`, `attribution` and `license`
   texts and the new TR `usedFor` sentence of `TCMB_EVDS` (policy rate chart) in `src/lib/sources.ts`
   (agent drafts).
+- **Learn: "Official vs street exchange rates" lawyer review (FR-23a, NFR-L7).** The Article in
+  `src/content/learn/official-vs-street-rates/` has `requiresLegal: true`; no language of it
+  publishes until `legalReviewed: true` is set in its `meta.yaml`, and the build fails if
+  `requiresLegal` is removed. It is agent-written (flags `false`), gives no street or parallel figure
+  for any currency, and declares no `streetPremiums`. Fact-check and language-review it first, then
+  ask the lawyer, and record the date and reviewer in the PR description before setting
+  `legalReviewed: true`:
+  - whether explaining parallel ("street", "black-market") exchange markets on a site run from
+    Türkiye raises any issue under Turkish currency rules (for example Law No. 1567 and Decree No. 32
+    on the protection of the value of the Turkish currency) or the rules for exchange offices;
+  - whether the closing advice ("the rate you get will be the one quoted by the bank or exchange
+    office you use; you can compare that quote with the official rate") could be read as investment
+    advice under capital-markets rules, or needs different wording;
+  - whether naming the Syrian pound or the Iranian rial anywhere on the site (Phase-2 currencies;
+    the site never shows their street figures, and a content lint fails the build if a sentence pairs
+    either currency with a number and a street/parallel term) creates risk for the site or for
+    readers: Syria's Decree 4/2020 on "false news" about the pound had no repeal found in research,
+    and EU and Turkish sanctions rules were not checked;
+  - whether the policy for any other currency (a street premium only with its date, a `news` source
+    and a `checkedOn` date not older than that source) is acceptable at all, or whether Lira Lens
+    should show no street premium for any currency (today's state);
+  - whether the paraphrases of the IMF Working Paper 2021/025 and the World Bank blog and data
+    story (with one verbatim quotation from the IMF paper, "a reasonable indication of the
+    market-clearing rate at a given point in time") are fine to publish with the attribution given
+    (each is cited and linked), and whether cited text that is a paraphrase should be marked as one;
+  - whether the closing advice should say "licensed" or "authorised" bank or exchange office, and
+    whether the Article should say anything about the lira itself (it does not today).

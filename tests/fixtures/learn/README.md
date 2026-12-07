@@ -1,8 +1,15 @@
-# Learn check fixtures (Story 6.1, Story 6.6, Story 6.7)
+# Learn check fixtures (Story 6.1, Story 6.6, Story 6.7, Story 6.8)
 
 Synthetic, for tests/unit/learn-script.test.ts only. Nothing here is a real Learn Article.
 
 - `invalid/`: each Article breaks one rule, named by its id (`LEARN_DIR=invalid`: exit 1).
+  Story 6.8: `official-vs-street-rates` is that id without `requiresLegal: true` (the legal gate's id
+  rule); `street-figure` (body, a sentence over two lines; its other sentence names the Syrian pound
+  with no figure and passes) and `street-figure-title` (a suffixed TR name in the title) give
+  synthetic street-rate figures; `premium-syp`, `premium-not-news`, `premium-stale` and
+  `premium-no-checked-on` break the `streetPremiums` rules (each sets `requiresLegal: true`, which a
+  premium needs). `street-figure-description`, `street-source-title` (a meta.yaml source title) and
+  `street-correction-note` (a frontmatter correction note) cover the other linted strings. Every premium value is synthetic.
 - The valid tree is the e2e fixture tree, tests/fixtures/site-learn/learn (exit 0).
 - `series/` (Story 6.6): the chart series-file check, run with `LL_DATA_DIR=series-data` (which
   holds only `series/policy-rate.json`, a copy of the fixture build's file).

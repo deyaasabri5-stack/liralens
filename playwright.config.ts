@@ -25,7 +25,8 @@ const FIXTURE_PORT = 4323;
 // build's explanation is a draft, so it has none.
 // LL_LEARN_DIR (Story 6.1) points the Learn collections at synthetic reviewed Articles
 // (tests/fixtures/site-learn/learn), so the fixture build has Learn Article pages
-// (tests/e2e/learn-article.spec.ts); the real build has none yet.
+// (tests/e2e/learn-article.spec.ts); the real build has none yet. Story 6.8: the copy of
+// official-vs-street-rates there adds `legalReviewed: true`, so the legal-reviewed path is built.
 const FIXTURE_ENV = {
   LL_DATA_DIR: "tests/fixtures/site-data",
   LL_EVENTS_DIR: "tests/fixtures/site-events/events",

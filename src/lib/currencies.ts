@@ -59,6 +59,17 @@ export interface Currency {
    * carry one, and the weights sum to 1. This registry is the only place the weights are stated.
    */
   readonly basketWeight?: number;
+  /**
+   * `"never"`: Lira Lens never shows a street, parallel or black-market figure for this currency
+   * (Story 6.8). Content lints (src/lib/content/street-rate-lint.ts) fail on such a figure, and a Learn
+   * `streetPremiums` entry may not name it.
+   */
+  readonly streetFigures?: "never";
+  /**
+   * Other names people use for this currency when quoting street rates (Story 6.8), matched by the
+   * street-rate lint next to the names in src/i18n/currency-names.json.
+   */
+  readonly streetAliases?: readonly string[];
 }
 
 /** Researched EVDS pattern `TP.DK.{CODE}.A`, unit 1. Unverified until the live probe runs. */
@@ -66,8 +77,13 @@ function evds(code: string): EvdsSeries {
   return { code: `TP.DK.${code}.A`, unit: 1, verified: false };
 }
 
-function phase2<C extends string>(code: C, order: number, nativeLang: string): Currency & { readonly code: C } {
-  return { code, kind: "phase2", evdsSeries: null, peg: null, ecbFallback: "none", outlook: false, order, nativeLang };
+function phase2<C extends string>(
+  code: C,
+  order: number,
+  nativeLang: string,
+  extra: Pick<Currency, "streetFigures" | "streetAliases"> = {},
+): Currency & { readonly code: C } {
+  return { code, kind: "phase2", evdsSeries: null, peg: null, ecbFallback: "none", outlook: false, order, nativeLang, ...extra };
 }
 
 export const CURRENCIES = [
@@ -125,8 +141,10 @@ export const CURRENCIES = [
     nativeLang: "ar",
   },
   phase2("TMT", 16, "tk"),
-  phase2("SYP", 17, "ar"),
-  phase2("IRR", 18, "fa"),
+  // No street or parallel figure is ever shown for these (Story 6.8).
+  phase2("SYP", 17, "ar", { streetFigures: "never", streetAliases: ["Syrian lira", "Suriye poundu"] }),
+  // The toman (10 rials) is how prices and street rates are commonly quoted in Iran.
+  phase2("IRR", 18, "fa", { streetFigures: "never", streetAliases: ["toman", "tümen", "تومان"] }),
   phase2("UZS", 19, "uz"),
   phase2("AFN", 20, "ps"),
   phase2("IQD", 21, "ar"),
@@ -180,6 +198,19 @@ export function supportedCurrencies(): readonly Currency[] {
 /** Convertible currencies: TRY plus the Launch Currencies, in display order. The Lira Basket is never convertible. */
 export function convertibleCurrencies(): readonly Currency[] {
   return supportedCurrencies().filter((c) => c.code !== BASKET_CODE);
+}
+
+/**
+ * The currencies for which no street, parallel or black-market figure may ever appear (Story 6.8:
+ * `streetFigures: "never"`), in display order.
+ */
+export function streetRestrictedCurrencies(): readonly Currency[] {
+  return allCurrencies().filter((c) => c.streetFigures === "never");
+}
+
+/** True when `code` is a registry code (as `byCode`) whose street figures are never shown. */
+export function isStreetRestricted(code: string): boolean {
+  return byCode(code)?.streetFigures === "never";
 }
 
 const CODE_SHAPE = /^[A-Za-z]{3}$/;

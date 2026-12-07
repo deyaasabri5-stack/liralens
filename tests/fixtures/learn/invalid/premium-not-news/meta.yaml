@@ -1,0 +1,22 @@
+# Synthetic test fixture (Story 6.8); not a real Learn Article. See ../../README.md.
+order: 44
+requiresLegal: true
+sources:
+  - id: fixture-official
+    kind: official
+    title: "Fixture official report"
+    outlet: "Fixture Central Bank"
+    url: "https://example.org/fixture/learn-official"
+    accessed: "2026-11-02"
+  - id: fixture-news
+    kind: news
+    title: "Fixture news report"
+    outlet: "Fixture Newspaper"
+    url: "https://example.org/fixture/learn-news"
+    accessed: "2026-11-03"
+streetPremiums:
+  - currency: EGP
+    premium: 12.5
+    date: "2026-11-01"
+    sourceId: fixture-official
+    checkedOn: "2026-11-05"

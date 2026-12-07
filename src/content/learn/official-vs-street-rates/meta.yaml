@@ -1,0 +1,33 @@
+# Learn Article (Story 6.8). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+# requiresLegal: true is mandatory for this id (the build fails without it). legalReviewed is set
+# only by a human after a lawyer's review is recorded (date and reviewer in the PR description);
+# until then no language of this Article is published.
+# This Article declares no streetPremiums: Lira Lens shows no street or parallel rate figures.
+order: 6
+requiresLegal: true
+sources:
+  - id: tcmb-indicative-rates
+    kind: official
+    title: "Indicative Exchange Rates"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Statistics/Exchange+Rates/Indicative+Exchange+Rates"
+    accessed: "2026-12-07"
+  - id: imf-wp-21-25
+    kind: official
+    title: "Recognizing Reality—Unification of Official and Parallel Market Exchange Rates (IMF Working Paper 2021/025, Simon T. Gray)"
+    outlet: "International Monetary Fund"
+    url: "https://www.imf.org/en/Publications/WP/Issues/2021/02/06/Recognizing-Reality-Unification-of-Official-and-Parallel-Market-Exchange-Rates-50047"
+    accessed: "2026-12-07"
+  - id: wb-parallel-pitfalls-2022
+    kind: official
+    title: "The pitfalls of parallel currency markets: higher inflation and lower growth"
+    outlet: "World Bank, Let's Talk Development blog"
+    url: "https://blogs.worldbank.org/developmenttalk/pitfalls-parallel-currency-markets-higher-inflation-and-lower-growth"
+    accessed: "2026-12-07"
+  - id: wb-income-classification-2021
+    kind: official
+    title: "Accounting for parallel exchange rates in World Bank classifications of countries by income level"
+    outlet: "World Bank, World Development Indicators"
+    url: "https://datatopics.worldbank.org/world-development-indicators/stories/accounting-for-parallel-exchange-rates-in-world-bank-classifications-of-countries-by-income-level.html"
+    accessed: "2026-12-07"

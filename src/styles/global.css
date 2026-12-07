@@ -2838,8 +2838,27 @@ body {
   text-decoration-line: none;
 }
 
-.learn-article__sources {
+.learn-article__sources,
+.learn-article__premiums {
   margin-block-start: var(--space-5);
+}
+
+/* Story 6.8: declared street-rate premiums, one row each, with the source as an inline citation. */
+.learn-premiums {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line-height);
+  overflow-wrap: anywhere;
+}
+
+.learn-premiums__caveat {
+  margin-block: 0 var(--space-2);
+}
+
+.learn-premiums__item + .learn-premiums__item {
+  margin-block-start: var(--space-2);
 }
 
 .learn-article__sources-title {

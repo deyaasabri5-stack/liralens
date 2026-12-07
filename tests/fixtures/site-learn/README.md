@@ -1,10 +1,10 @@
-# Learn Article e2e fixtures (Story 6.1, Story 6.3, Story 6.6, Story 6.7)
+# Learn Article e2e fixtures (Story 6.1, Story 6.3, Story 6.6, Story 6.7, Story 6.8)
 
 For the Playwright fixture build only (`LL_LEARN_DIR=tests/fixtures/site-learn/learn` in
 playwright.config.ts). The review flags are set only so the templates can be tested. Never copy
 anything here into src/content/learn.
 
-Reviewed copies of the real Articles (Story 6.3, Story 6.6, Story 6.7), for the fixture build only. Each has the same
+Reviewed copies of the real Articles (Story 6.3, Story 6.6, Story 6.7, Story 6.8), for the fixture build only. Each has the same
 `meta.yaml` and the same title, description and body as src/content/learn/{id}/, with
 `factChecked: true` and `languageReviewed: true` so the fixture build publishes them;
 tests/unit/learn-articles.test.ts keeps them identical. The real Articles stay unreviewed and
@@ -27,12 +27,18 @@ unpublished until the human review steps.
   `2018-09-tcmb-rate-decision` → `2023-06-fixture-rate-decision`, `2021-11-tcmb-rate-cut` →
   `2025-03-fixture-rate-decision`, `2021-12-fx-protected-deposits` → `2025-03-fixture-other`.
 
-Synthetic Articles (Story 6.1; renumbered after the real ones in Story 6.6 and Story 6.7), not real ones:
+- `official-vs-street-rates` (order 6, Story 6.8): no charts; `requiresLegal: true`. The copy's
+  meta.yaml is the real one plus `legalReviewed: true` (a synthetic flag, so the legal-reviewed path
+  is tested); the texts are identical apart from the review flags. Like the real Article it declares no
+  `streetPremiums` and gives no street figure: `streetPremiums` is exercised only in unit tests and
+  tests/fixtures/learn/.
 
-- `fixture-both-languages` (order 6): published in TR and EN, with one dated correction, and (Story 6.5)
+Synthetic Articles (Story 6.1; renumbered after the real ones in Story 6.6, Story 6.7 and Story 6.8), not real ones:
+
+- `fixture-both-languages` (order 7): published in TR and EN, with one dated correction, and (Story 6.5)
   two charts, `cpi-yoy` and `policy-rate` (range `all`), drawn from tests/fixtures/site-data/series.
-- `fixture-english-only` (order 7): EN published, TR unreviewed, so `/tr/learn/fixture-english-only/`
+- `fixture-english-only` (order 8): EN published, TR unreviewed, so `/tr/learn/fixture-english-only/`
   shows the EN text with the Translation notice.
-- `fixture-unpublished` (order 8): no reviewed language, so no page (Not found).
-- `fixture-legal-pending` (order 9): both languages reviewed but `requiresLegal: true` without
+- `fixture-unpublished` (order 9): no reviewed language, so no page (Not found).
+- `fixture-legal-pending` (order 10): both languages reviewed but `requiresLegal: true` without
   `legalReviewed`, so no page (Not found).

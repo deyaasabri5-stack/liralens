@@ -70,6 +70,21 @@ describe("Learn loader", () => {
     expect((await getPublishedLearn("en")).map((a) => a.id)).toEqual(["street"]);
   });
 
+  // Story 6.8: the legal gate on the street-rates Article.
+  it("official-vs-street-rates: legal pending is not built, legal reviewed is built, no requiresLegal throws", async () => {
+    const ID = "official-vs-street-rates";
+    store.texts = [text(`${ID}/tr`, true), text(`${ID}/en`, true)];
+    store.metas = [{ id: ID, data: meta(6, { requiresLegal: true }) }];
+    expect(await loadLearn()).toEqual([]);
+    expect(await getPublishedLearn("tr")).toEqual([]);
+    store.metas = [{ id: ID, data: meta(6, { requiresLegal: true, legalReviewed: true }) }];
+    expect((await getPublishedLearn("tr")).map((a) => [a.id, a.resolved.shownLang])).toEqual([[ID, "tr"]]);
+    store.metas = [{ id: ID, data: meta(6) }];
+    await expect(loadLearn()).rejects.toThrow(/src\/content\/learn\/official-vs-street-rates\/meta\.yaml: Article "official-vs-street-rates" must set requiresLegal: true/);
+    // Even with no text at all, the meta alone fails the build.
+    expect(() => buildLearnItems([{ id: ID, data: meta(6) }], [], "2026-12-01")).toThrow(/must set requiresLegal: true/);
+  });
+
   it("joins corrections newest first and throws on a published language missing a note", () => {
     const m = meta(1, {
       corrections: [
