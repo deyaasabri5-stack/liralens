@@ -21,6 +21,9 @@ import {
   dataSourceValues,
   defaultDataDir,
   disclaimerErrors,
+  needsUnofficialLine,
+  unofficialLineErrors,
+  UNOFFICIAL_LINE_LANGS as DIST_UNOFFICIAL_LINE_LANGS,
   distFileFor,
   FOOTER_ORDER as DIST_FOOTER_ORDER,
   footerErrors,
@@ -154,6 +157,94 @@ describe("launchWarnings() (Story 3.1)", () => {
   it("is empty for real details and every page built", () => {
     const real = { ...contact, name: "Ad Soyad", email: "a@lira-lens.com.tr" };
     expect(launchWarnings(() => true, { enabled: ["tr", "en"], contact: real })).toEqual([]);
+  });
+});
+
+describe("unofficialLineErrors() (Story 7.4)", () => {
+  const LINE = `<div class="unofficial-line shell-width" data-unofficial-translation lang="en" dir="ltr"><p>Translations…</p></div>`;
+  const MISPLACED = "the not-an-official-translation line is not the <footer> element just before the Disclaimer";
+
+  it("knows which files need the line", () => {
+    for (const f of ["ar/index.html", "ru/index.html", "ar/404.html", "ru/events/x/index.html"]) expect(needsUnofficialLine(f)).toBe(true);
+    for (const f of ["index.html", "404.html", "tr/index.html", "en/404.html", "ar.html", "arx/index.html"]) {
+      expect(needsUnofficialLine(f)).toBe(false);
+    }
+  });
+
+  it("passes on an AR/RU page with one line just before the Disclaimer", () => {
+    for (const file of ["ar/index.html", "ru/currency/usd/index.html", "ar/404.html"]) {
+      expect(unofficialLineErrors(page(`${FOOTER_NAV}${LINE}${DISCLAIMER}`), file)).toEqual([]);
+    }
+  });
+
+  it("fails on an AR/RU page without the line", () => {
+    expect(unofficialLineErrors(page(`${FOOTER_NAV}${DISCLAIMER}`), "ar/index.html")).toEqual([
+      "expected exactly one [data-unofficial-translation] (the not-an-official-translation line), found 0",
+    ]);
+  });
+
+  it("fails when the line is duplicated", () => {
+    expect(unofficialLineErrors(page(`${FOOTER_NAV}${LINE}${LINE}${DISCLAIMER}`), "ru/index.html")).toEqual([
+      "expected exactly one [data-unofficial-translation] (the not-an-official-translation line), found 2",
+    ]);
+    expect(unofficialLineErrors(page(`${FOOTER_NAV}${LINE}${DISCLAIMER}`, LINE), "ru/index.html")).toEqual([
+      "expected exactly one [data-unofficial-translation] (the not-an-official-translation line), found 2",
+    ]);
+  });
+
+  it("fails when the line is misplaced", () => {
+    // Before the footer links, not directly before the Disclaimer.
+    expect(unofficialLineErrors(page(`${LINE}${FOOTER_NAV}${DISCLAIMER}`), "ar/index.html")).toEqual([MISPLACED]);
+    // In <main>, outside the footer.
+    expect(unofficialLineErrors(page(`${FOOTER_NAV}${DISCLAIMER}`, LINE), "ar/index.html")).toEqual([MISPLACED]);
+    // Nested in another footer block.
+    expect(unofficialLineErrors(page(`${FOOTER_NAV}<div>${LINE}</div>${DISCLAIMER}`), "ar/index.html")).toEqual([MISPLACED]);
+    // After the Disclaimer.
+    expect(unofficialLineErrors(page(`${FOOTER_NAV}${DISCLAIMER}${LINE}`), "ru/index.html")).toEqual([MISPLACED]);
+  });
+
+  it("fails when the line is empty or has no lang", () => {
+    const empty = `<div class="unofficial-line" data-unofficial-translation lang="en" dir="ltr"><p> </p></div>`;
+    expect(unofficialLineErrors(page(`${FOOTER_NAV}${empty}${DISCLAIMER}`), "ar/index.html")).toEqual([
+      "the not-an-official-translation line is empty",
+    ]);
+    const bare = `<div data-unofficial-translation></div>`;
+    expect(unofficialLineErrors(page(`${FOOTER_NAV}${bare}${DISCLAIMER}`), "ru/index.html")).toEqual([
+      "the not-an-official-translation line has no lang attribute",
+      "the not-an-official-translation line is empty",
+    ]);
+    const noLang = LINE.replace(' lang="en"', "");
+    expect(unofficialLineErrors(page(`${FOOTER_NAV}${noLang}${DISCLAIMER}`), "ar/index.html")).toEqual([
+      "the not-an-official-translation line has no lang attribute",
+    ]);
+  });
+
+  it("shares its languages with src/i18n/locales.ts", async () => {
+    const { UNOFFICIAL_LINE_LANGS } = await import("../../src/i18n/locales");
+    expect(DIST_UNOFFICIAL_LINE_LANGS).toBe(UNOFFICIAL_LINE_LANGS);
+  });
+
+  it("fails when a TR/EN or root page has the line", () => {
+    for (const file of ["tr/index.html", "en/events/x/index.html", "index.html", "404.html"]) {
+      expect(unofficialLineErrors(page(`${FOOTER_NAV}${LINE}${DISCLAIMER}`), file)).toEqual([
+        "a page outside /ar/ and /ru/ has 1 [data-unofficial-translation] element(s); expected none",
+      ]);
+      expect(unofficialLineErrors(page(`${FOOTER_NAV}${DISCLAIMER}`), file)).toEqual([]);
+    }
+  });
+
+  it("checkDist() reports a missing line naming the file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "check-dist-line-"));
+    try {
+      mkdirSync(join(dir, "ar"), { recursive: true });
+      writeFileSync(join(dir, "ar", "index.html"), page(`${FOOTER_NAV}${DISCLAIMER}`, "<h1>A</h1>"));
+      const failure = checkDist(dir, { enabled: ["tr", "en"] }).failures.find((f) => f.file === "ar/index.html");
+      expect(failure?.errors).toContain(
+        "expected exactly one [data-unofficial-translation] (the not-an-official-translation line), found 0",
+      );
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

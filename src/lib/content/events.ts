@@ -11,7 +11,7 @@ import { buildNow } from "../data/load";
 import { correctionErrors, sortedCorrections, type Correction } from "./corrections";
 import type { EventMeta, EventText } from "./event-schemas";
 import { isPublishable } from "./gate";
-import { resolveTranslation, type ContentLang, type ResolvedTranslation, type TranslationItem } from "./translation";
+import { hasPublishableBase, resolveTranslation, type ContentLang, type ResolvedTranslation, type TranslationItem } from "./translation";
 
 /** One language of an Event. */
 export interface EventTextPayload {
@@ -85,11 +85,10 @@ export function buildEventItems(
   return [...items.values()] as EventItem[];
 }
 
-/** True when at least one language of `item` passed review. */
-const hasPublishedLanguage = (item: TranslationItem): boolean =>
-  Object.values(item).some((entry) => entry?.publishable === true);
+/** True when `item` may be shown: its English or Turkish passed review (Story 7.4). */
+const hasPublishedLanguage = (item: TranslationItem): boolean => hasPublishableBase(item);
 
-/** Only the Events with at least one publishable language, by date then id. */
+/** Only the Events with a publishable English or Turkish text, by date then id. */
 export function publishedEvents(items: readonly EventItem[]): EventItem[] {
   return items
     .filter((e) => hasPublishedLanguage(e.item))

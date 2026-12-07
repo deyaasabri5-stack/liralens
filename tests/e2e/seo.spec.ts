@@ -159,6 +159,26 @@ test("the sitemap lists each language's Home, Currencies list and the Currency p
   for (const lang of ["tr", "en"]) expect(locs).not.toContain(`${SITE}/${lang}/learn/`);
 });
 
+// Story 7.4: the real build stays TR/EN: no Arabic or Russian sitemap entry or hreflang, and no
+// not-an-official-translation line (it belongs to /ar/ and /ru/ pages only).
+test("the real build has no ar/ru sitemap <loc>, hreflang or not-an-official-translation line", async ({ page, request }) => {
+  const index = await request.get("/sitemap-index.xml");
+  const locs: string[] = [];
+  for (const loc of [...(await index.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!)) {
+    const sitemap = await request.get(new URL(loc).pathname);
+    locs.push(...[...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!));
+  }
+  expect(locs.length).toBeGreaterThan(0);
+  expect(locs.filter((l) => /\/(ar|ru)(\/|$)/.test(new URL(l).pathname))).toEqual([]);
+  for (const path of ["/", "/tr/", "/en/", "/tr/currencies/", "/en/currency/usd/", "/404.html", "/en/404.html"]) {
+    await page.goto(path);
+    const hreflangs = await page.locator("head link[rel=alternate][hreflang]").evaluateAll((els) => els.map((el) => el.getAttribute("hreflang")));
+    expect(hreflangs.filter((h) => h === "ar" || h === "ru"), path).toEqual([]);
+    await expect(page.locator("[data-unofficial-translation]"), path).toHaveCount(0);
+    await expect(page.locator("[data-disclaimer]"), path).toHaveCount(1);
+  }
+});
+
 test("robots.txt allows everything and names the sitemap", async ({ request }) => {
   const response = await request.get("/robots.txt");
   expect(response.status()).toBe(200);

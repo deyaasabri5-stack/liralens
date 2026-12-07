@@ -6,7 +6,7 @@
 import { getCollection, type CollectionEntry } from "astro:content";
 import { LOCALES, enabledLocales } from "../../i18n/locales";
 import { isPublishable, type ItemMeta } from "./gate";
-import { resolveTranslation, type ContentLang, type ResolvedTranslation, type TranslationItem } from "./translation";
+import { hasPublishableBase, resolveTranslation, type ContentLang, type ResolvedTranslation, type TranslationItem } from "./translation";
 
 /** One language of a fixed text: its rendered Markdown body. */
 export interface FixedTextPayload {
@@ -86,9 +86,14 @@ export async function getFixedText(id: string, lang: ContentLang): Promise<Resol
   return resolved;
 }
 
-/** The fixed text `id` in exactly `lang` when that language is publishable, else `null`; no fallback. */
+/**
+ * The fixed text `id` in exactly `lang` when that language is publishable, else `null`; no fallback.
+ * Also `null` when the item has neither publishable English nor publishable Turkish (Story 7.4).
+ */
 export async function getFixedTextExact(id: string, lang: ContentLang): Promise<FixedTextPayload | null> {
-  const entry = (await itemOf(id)).item[lang];
+  const { item } = await itemOf(id);
+  if (!hasPublishableBase(item)) return null;
+  const entry = item[lang];
   return entry?.publishable === true ? { lang: entry.lang, html: entry.html } : null;
 }
 

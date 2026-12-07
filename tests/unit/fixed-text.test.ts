@@ -75,4 +75,16 @@ describe("TranslationNotice", () => {
     expect(attrsOf(html, /<a[^>]*>/)).toMatchObject({ href: "/tr/", hreflang: "tr", lang: "tr" });
     expect(html).toContain("Türkçe</a>");
   });
+
+  it.each(["ar", "ru"] as const)("on a %s page showing English, links to Turkish (Story 7.4)", async (lang) => {
+    const html = await container.renderToString(TranslationNotice, {
+      props: { lang: lang as never, shownLang: "en", pagePath: `/${lang}/events/x/` },
+    });
+    expect(attrsOf(html, /<p[^>]*data-translation-notice[^>]*>/)).toMatchObject({ role: "status" });
+    // AR/RU are disabled in unit tests, so routes.ts maps the path to Turkish Home; the e2e fixture
+    // build (tests/e2e/translation-fallback.spec.ts) checks the full /tr/events/{id}/ address.
+    expect(attrsOf(html, /<a[^>]*>/)).toMatchObject({ hreflang: "tr", lang: "tr", dir: "ltr" });
+    expect(attrsOf(html, /<a[^>]*>/).href).toMatch(/^\/tr\//);
+    expect(html).toContain("Türkçe</a>");
+  });
 });

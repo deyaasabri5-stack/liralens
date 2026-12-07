@@ -1,0 +1,8 @@
+# Fixed text (Story 7.4, NFR-L8, EVDS terms): the line saying translations of TCMB data and texts are
+# not official, rendered by src/components/UnofficialTranslationLine.astro on every /ar/… and /ru/…
+# page, as the footer element just before the Disclaimer. Never on TR/EN pages.
+# required: false, so the unreviewed TR/EN drafts never break the TR/EN build; instead every /ar/ or
+# /ru/ page fails the build, naming this id, when no publishable text resolves for that language
+# (translation fallback included). Each {lang}.md publishes only when factChecked and
+# languageReviewed are both true. All four files are agent drafts: never set their flags here.
+required: false

@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { isPublishable } from "../../src/lib/content/gate";
 
 // The review gate and getFixedText/getFixedTextExact (Story 1.11), with astro:content mocked.
@@ -96,6 +98,13 @@ describe("getFixedTextExact()", () => {
     expect(await getFixedTextExact("note", "tr")).toEqual({ lang: "tr", html: "<p>note/tr</p>" });
     expect(await getFixedTextExact("note", "en")).toBeNull();
   });
+  it("returns null for a reviewed ar or ru text when neither English nor Turkish is publishable (Story 7.4)", async () => {
+    store.texts = [text("note/tr", { factChecked: false, languageReviewed: false }), text("note/ar"), text("note/ru")];
+    expect(await getFixedTextExact("note", "ar")).toBeNull();
+    expect(await getFixedTextExact("note", "ru")).toBeNull();
+    store.texts = [text("note/en"), text("note/ar")];
+    expect(await getFixedTextExact("note", "ar")).toEqual({ lang: "ar", html: "<p>note/ar</p>" });
+  });
 });
 
 describe("assertRequiredFixedTexts()", () => {
@@ -122,8 +131,15 @@ describe("assertRequiredFixedTexts()", () => {
   });
 
   it("checks each language it is given", async () => {
-    store.texts = [text("note/ru")];
+    store.texts = [text("note/en")];
     await expect(assertRequiredFixedTexts(["ru"])).resolves.toBeUndefined();
+    store.texts = [text("note/en", { factChecked: false, languageReviewed: true })];
+    await expect(assertRequiredFixedTexts(["ru"])).rejects.toThrow(/"note" has no publishable text for "ru"/);
+  });
+
+  it("a reviewed ar or ru text alone resolves for no language: English or Turkish must be publishable (Story 7.4)", async () => {
+    store.texts = [text("note/ru"), text("note/ar")];
+    await expect(assertRequiredFixedTexts(["ru"])).rejects.toThrow(/"note" has no publishable text for "ru"/);
     await expect(assertRequiredFixedTexts(["tr"])).rejects.toThrow(/"note" has no publishable text for "tr"/);
   });
 });
@@ -162,5 +178,42 @@ describe("the LL_FIXED_DIR overlay (Story 5.5)", () => {
   it("an overlay text without its overlay meta.yaml fails, naming the overlay directory", async () => {
     store.overlayTexts = [text("note/en")];
     await expect(getFixedText("note", "en")).rejects.toThrow(/has no LL_FIXED_DIR\/note\/meta\.yaml/);
+  });
+});
+
+describe("translation-notice drafts (Story 7.4)", () => {
+  // Agent-written drafts are never marked reviewed (Epic 7 rule); only the fixture overlay's TR/EN
+  // copies are, so the fixture build has the line.
+  const flagsOf = (path: string) => {
+    const front = readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8").split("---")[1] ?? "";
+    return {
+      factChecked: /^factChecked:\s*true\s*$/m.test(front),
+      languageReviewed: /^languageReviewed:\s*true\s*$/m.test(front),
+    };
+  };
+
+  it.each(["tr", "en", "ar", "ru"])("src/content/fixed/translation-notice/%s.md is an unreviewed draft", (lang) => {
+    expect(flagsOf(`src/content/fixed/translation-notice/${lang}.md`)).toEqual({ factChecked: false, languageReviewed: false });
+  });
+
+  it.each(["ar", "ru"])("the fixture overlay's %s.md stays unreviewed", (lang) => {
+    expect(flagsOf(`tests/fixtures/site-fixed/translation-notice/${lang}.md`)).toEqual({
+      factChecked: false,
+      languageReviewed: false,
+    });
+  });
+
+  it.each(["tr", "en", "ar", "ru"])("the fixture overlay's %s.md body equals the draft's", (lang) => {
+    const body = (path: string) =>
+      readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8")
+        .replace(/^---\n[\s\S]*?\n---\n/, "")
+        .trim();
+    expect(body(`tests/fixtures/site-fixed/translation-notice/${lang}.md`)).toBe(body(`src/content/fixed/translation-notice/${lang}.md`));
+    expect(body(`src/content/fixed/translation-notice/${lang}.md`)).not.toBe("");
+  });
+
+  it("is optional, so the unreviewed drafts never break the TR/EN build", () => {
+    const meta = readFileSync(fileURLToPath(new URL("../../src/content/fixed/translation-notice/meta.yaml", import.meta.url)), "utf8");
+    expect(meta).toMatch(/^required:\s*false\s*$/m);
   });
 });

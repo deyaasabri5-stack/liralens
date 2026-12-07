@@ -500,6 +500,23 @@ body {
   margin-block-end: 0;
 }
 
+/* The not-an-official-translation line (Story 7.4), just before the Disclaimer on AR/RU pages. */
+.unofficial-line {
+  padding-block-start: var(--space-4);
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-line-height);
+}
+
+.unofficial-line > :first-child {
+  margin-block-start: 0;
+}
+
+.unofficial-line > :last-child {
+  margin-block-end: 0;
+}
+
 /* ---------- Missing-translation notice (Story 1.11): before content that fell back ---------- */
 
 .translation-notice {

@@ -19,7 +19,7 @@ import { legalRequirementError } from "./learn-checks";
 import type { LearnMeta, LearnText } from "./learn-schemas";
 import { getPage } from "./pages";
 import { getAheadPage } from "./upcoming-load";
-import { resolveTranslation, type ContentLang, type ResolvedTranslation, type TranslationItem } from "./translation";
+import { hasPublishableBase, resolveTranslation, type ContentLang, type ResolvedTranslation, type TranslationItem } from "./translation";
 
 /** One language of an Article. */
 export interface LearnTextPayload {
@@ -103,11 +103,10 @@ export function buildLearnItems(
   return [...items.values()] as LearnItem[];
 }
 
-/** True when at least one language of `item` passed review. */
-const hasPublishedLanguage = (item: TranslationItem): boolean =>
-  Object.values(item).some((entry) => entry?.publishable === true);
+/** True when `item` may be shown: its English or Turkish passed review (Story 7.4). */
+const hasPublishedLanguage = (item: TranslationItem): boolean => hasPublishableBase(item);
 
-/** Only the Articles with at least one publishable language, by `order` then id. */
+/** Only the Articles with a publishable English or Turkish text, by `order` then id. */
 export function publishedLearn(items: readonly LearnItem[]): LearnItem[] {
   return items
     .filter((a) => hasPublishedLanguage(a.item))

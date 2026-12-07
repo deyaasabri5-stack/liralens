@@ -4,6 +4,9 @@
 //   - Disclaimer (Story 1.11): every built page (dist/**/*.html) ends with exactly one
 //     [data-disclaimer] element, containing a lang="tr" block, as the last element of the page's site
 //     <footer> (the one directly inside <body>).
+//   - Not-an-official-translation line (Story 7.4, NFR-L8, EVDS terms): every page under ar/ or ru/
+//     (404.html included) has exactly one [data-unofficial-translation] element, the site <footer>
+//     element just before the Disclaimer; every other page (TR/EN, root /index.html and /404.html) has none.
 //   - Links (Story 1.12): every internal a[href], link[href], script[src] and img[src] (relative,
 //     root-relative or on the siteConfig.url origin; fragment and query stripped) maps to a file in
 //     dist (`/x/` → `x/index.html`).
@@ -44,6 +47,7 @@ import { join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { siteConfig } from "../site.config.ts";
+import { UNOFFICIAL_LINE_LANGS } from "../src/i18n/locales.ts";
 import { contactPlaceholderFields, mailtoHref, siteContact } from "../src/lib/contact.ts";
 import { TRUST_PAGE_IDS } from "../src/lib/content/page-items.ts";
 import { launchCurrencies, quotedCurrencies } from "../src/lib/currencies.ts";
@@ -59,7 +63,9 @@ const TAG = /<(\/?)([A-Za-z][A-Za-z0-9:-]*)((?:\s+[^\s"'>/=]+(?:\s*=\s*(?:"[^"]*
 const ATTR = /([^\s"'>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g;
 
 /**
- * @typedef {{ tag: string, attrs: Record<string, string>, children: Node[], parent: Node | null }} Node
+ * @typedef {{ tag: string, attrs: Record<string, string>, children: Node[], parent: Node | null, start?: number, end?: number, src?: string }} Node
+ * `start`/`end` bound the element's content in the parsed source (`end` only once its end tag is
+ * seen); the root carries that source as `src` (see textOf).
  */
 
 /** Parses an attribute string into a lowercase-keyed map (a bare attribute has the value ""). */
@@ -78,8 +84,8 @@ function parseAttrs(text) {
  */
 export function parseHtml(html) {
   /** @type {Node} */
-  const root = { tag: "#root", attrs: {}, children: [], parent: null };
   const src = html.replace(/<!--[\s\S]*?-->/g, "");
+  const root = { tag: "#root", attrs: {}, children: [], parent: null, src };
   let current = root;
   TAG.lastIndex = 0;
   let m;
@@ -89,11 +95,14 @@ export function parseHtml(html) {
     if (closing) {
       let node = current;
       while (node !== root && node.tag !== tag) node = /** @type {Node} */ (node.parent);
-      if (node !== root) current = /** @type {Node} */ (node.parent);
+      if (node !== root) {
+        node.end = m.index;
+        current = /** @type {Node} */ (node.parent);
+      }
       continue;
     }
     /** @type {Node} */
-    const node = { tag, attrs: parseAttrs(attrText), children: [], parent: current };
+    const node = { tag, attrs: parseAttrs(attrText), children: [], parent: current, start: TAG.lastIndex };
     current.children.push(node);
     if (VOID.has(tag) || selfClosing) continue;
     if (RAW_TEXT.has(tag)) {
@@ -108,6 +117,19 @@ export function parseHtml(html) {
     current = node;
   }
   return root;
+}
+
+/**
+ * The text content of `node` (tags stripped, entities decoded, whitespace collapsed); "" when its
+ * end tag was never seen.
+ * @param {Node} node
+ * @returns {string}
+ */
+export function textOf(node) {
+  let root = node;
+  while (root.parent) root = root.parent;
+  if (root.src === undefined || node.start === undefined || node.end === undefined) return "";
+  return decodeEntities(root.src.slice(node.start, node.end).replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
 }
 
 /** Every element under `node` (depth first, document order). */
@@ -139,6 +161,44 @@ export function disclaimerErrors(html) {
     errors.push(`expected exactly one site <footer> (a child of <body>), found ${footers.length}`);
   } else if (disclaimer.parent !== footers[0] || footers[0].children.at(-1) !== disclaimer) {
     errors.push("the Disclaimer is not the last element of the <footer>");
+  }
+  return errors;
+}
+
+/** The languages whose pages carry the not-an-official-translation line (Story 7.4; src/i18n/locales.ts). */
+export { UNOFFICIAL_LINE_LANGS };
+
+/** Whether the dist-relative `file` is an /ar/… or /ru/… page, which needs the line. */
+export const needsUnofficialLine = (file) => UNOFFICIAL_LINE_LANGS.includes(file.split("/")[0] ?? "") && file.includes("/");
+
+/**
+ * The not-an-official-translation line problems in one built page (Story 7.4); empty when it passes.
+ * `file` is the page's dist-relative path: under ar/ or ru/ the line is required (exactly one, the
+ * site footer's element just before the Disclaimer), anywhere else it is forbidden.
+ * @param {string} html
+ * @param {string} file
+ * @returns {string[]}
+ */
+export function unofficialLineErrors(html, file) {
+  const all = [...descendants(parseHtml(html))];
+  const lines = all.filter((n) => Object.hasOwn(n.attrs, "data-unofficial-translation"));
+  if (!needsUnofficialLine(file)) {
+    return lines.length === 0 ? [] : [`a page outside /ar/ and /ru/ has ${lines.length} [data-unofficial-translation] element(s); expected none`];
+  }
+  if (lines.length !== 1) {
+    return [`expected exactly one [data-unofficial-translation] (the not-an-official-translation line), found ${lines.length}`];
+  }
+  const errors = [];
+  const [line] = lines;
+  if (!(line.attrs.lang ?? "").trim()) errors.push("the not-an-official-translation line has no lang attribute");
+  if (!textOf(line)) errors.push("the not-an-official-translation line is empty");
+  const footers = all.filter((n) => n.tag === "footer" && n.parent?.tag === "body");
+  if (footers.length !== 1) return errors; // disclaimerErrors reports it
+  const children = footers[0].children;
+  const at = children.indexOf(lines[0]);
+  const next = at === -1 ? undefined : children[at + 1];
+  if (at === -1 || !next || !Object.hasOwn(next.attrs, "data-disclaimer")) {
+    errors.push("the not-an-official-translation line is not the <footer> element just before the Disclaimer");
   }
   return errors;
 }
@@ -779,6 +839,7 @@ export function checkDist(
 
   for (const { file, html } of pages) {
     add(file, disclaimerErrors(html));
+    add(file, unofficialLineErrors(html, file));
     add(file, footerErrors(html, exists));
     add(file, brokenLinkErrors(html, pagePathFor(file), exists, origin));
     add(file, h1Errors(html));
@@ -856,5 +917,5 @@ if (isMain) {
     for (const { file, errors } of failures) for (const error of errors) console.error(`  ${file}: ${error}`);
   }
   if (missingPages.length > 0 || failures.length > 0) process.exit(1);
-  console.log(`check-dist: all ${files} built pages pass (Disclaimer, footer, links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources, calculations, editorial rules and corrections, Report an error links)`);
+  console.log(`check-dist: all ${files} built pages pass (Disclaimer, not-an-official-translation line, footer, links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources, calculations, editorial rules and corrections, Report an error links)`);
 }

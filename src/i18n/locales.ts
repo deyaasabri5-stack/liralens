@@ -21,6 +21,12 @@ export const LOCALES = [
   { code: "ru", dir: "ltr", nativeName: "Русский" },
 ] as const satisfies readonly LocaleInfo[];
 
+/**
+ * The languages whose pages carry the not-an-official-translation line (Story 7.4, NFR-L8): Base.astro
+ * renders it and scripts/check-dist.mjs enforces it for exactly these.
+ */
+export const UNOFFICIAL_LINE_LANGS: readonly string[] = ["ar", "ru"];
+
 /** Every language the table describes, enabled or not (the same four codes as `Locale`). */
 export type LocaleCode = (typeof LOCALES)[number]["code"];
 

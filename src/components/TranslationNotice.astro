@@ -1,9 +1,12 @@
 ---
 // The missing-translation notice (Story 1.11): shown before content that fell back to another
 // language. Written in the Interface Language, not dismissible, with a one-tap link to the same page
-// in the language actually shown. Distinct from the switch-suggestion LanguageNotice (Story 1.10).
+// in the language actually shown (TR/EN), or, on an Arabic or Russian page showing English, in the
+// next language of the fallback chain, Turkish (Story 7.4, noticeSwitchTarget). Distinct from the
+// switch-suggestion LanguageNotice (Story 1.10).
 import type { Locale } from "../../site.config";
-import { localeInfo } from "../i18n/locales";
+import { assertEnabledLocale, localeInfo } from "../i18n/locales";
+import { noticeSwitchTarget } from "../lib/content/translation";
 import { t } from "../i18n/t";
 import { alternatePath } from "../lib/routes";
 
@@ -17,8 +20,9 @@ interface Props {
 }
 
 const { lang, shownLang, pagePath } = Astro.props;
-const shown = localeInfo(shownLang);
-if (!shown) throw new Error(`TranslationNotice: ${JSON.stringify(shownLang)} is not in the locale table`);
+const target = assertEnabledLocale(noticeSwitchTarget(lang, shownLang));
+const targetInfo = localeInfo(target);
+if (!targetInfo) throw new Error(`TranslationNotice: ${JSON.stringify(target)} is not in the locale table`);
 ---
 
 <p class="translation-notice" role="status" data-translation-notice>
@@ -26,7 +30,7 @@ if (!shown) throw new Error(`TranslationNotice: ${JSON.stringify(shownLang)} is 
     {t(lang, "TranslationNotice.notYet", { language: t(lang, `LanguageName.${lang}`) })}{" "}
     {t(lang, "TranslationNotice.showOther", { language: t(lang, `LanguageName.${shownLang}`) })}
   </span>
-  <a class="translation-notice__link" href={alternatePath(pagePath, shownLang)} hreflang={shownLang} lang={shownLang} dir={shown.dir}>
-    {shown.nativeName}
+  <a class="translation-notice__link" href={alternatePath(pagePath, target)} hreflang={target} lang={target} dir={targetInfo.dir}>
+    {targetInfo.nativeName}
   </a>
 </p>

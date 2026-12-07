@@ -1,0 +1,6 @@
+# Test-only copy of src/content/fixed/translation-notice (tests/fixtures/site-fixed/README.md), used
+# only by the e2e fixture build (LL_FIXED_DIR). tr.md and en.md are marked reviewed on purpose, so the
+# fixture build has the not-an-official-translation line (Story 7.4) on every /ar/ and /ru/ page;
+# ar.md and ru.md stay unreviewed drafts. The bodies must equal the drafts in src/content/fixed/
+# (tests/unit/fixed-content.test.ts).
+required: false

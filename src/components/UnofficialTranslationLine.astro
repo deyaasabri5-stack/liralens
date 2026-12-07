@@ -1,0 +1,33 @@
+---
+// The not-an-official-translation line (Story 7.4, NFR-L8, EVDS terms): says that translations of
+// TCMB data and texts on this site are not official. Base.astro renders it on every /ar/… and /ru/…
+// page (404 pages included) as the footer element just before the Disclaimer, never on TR/EN pages
+// or the root pages. The fixed text `translation-notice` is optional (meta.yaml `required: false`)
+// so its unreviewed drafts never break a TR/EN build, but rendering it fails the build, naming the
+// id, when no publishable text resolves for `lang` (fallback ar/ru → en → tr included). The block
+// carries the language it is actually shown in. scripts/check-dist.mjs enforces its place.
+import type { Locale } from "../../site.config";
+import { dirOf } from "../i18n/locales";
+import { getFixedText } from "../lib/content/fixed";
+
+interface Props {
+  /** The Interface Language: `ar` or `ru`. */
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const text = await getFixedText("translation-notice", lang);
+if (text === null) {
+  throw new Error(
+    `Fixed text "translation-notice" has no publishable text for "${lang}" or its fallbacks (src/content/fixed/translation-notice/): every /${lang}/ page needs the not-an-official-translation line`,
+  );
+}
+---
+
+<div
+  class="unofficial-line shell-width"
+  data-unofficial-translation
+  lang={text.shownLang}
+  dir={dirOf(text.shownLang)}
+  set:html={text.value.html}
+/>
