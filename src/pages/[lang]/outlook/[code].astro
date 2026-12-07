@@ -14,14 +14,19 @@
 // "View as table"), the explanation (with the Translation notice when it falls back), then "How
 // this is calculated →" to Sources & Method #outlook-method (only while that page is built, so
 // never a dead link). The title is "USD/TRY Outlook · Lira Lens".
+//
+// Story 5.6: the explanation is filled once per visible horizon on the server; the selected one is
+// shown and the Horizon chips swap them (outlook-chart-controller.ts), so the browser never fills a
+// slot. With every horizon held, one explanation (the default horizon) follows the all-held line.
+// The chips' caution and held notes link to Sources & Method #outlook-backtest under the same rule.
 import type { GetStaticPaths } from "astro";
 import Base from "../../../layouts/Base.astro";
 import BasketCaption from "../../../components/BasketCaption.astro";
-import FixedText from "../../../components/FixedText.astro";
+import TranslationNotice from "../../../components/TranslationNotice.astro";
 import InlineSlice from "../../../components/InlineSlice.astro";
 import StaleBanner from "../../../components/StaleBanner.astro";
 import OutlookChart from "../../../components/charts/OutlookChart.astro";
-import { assertEnabledLocale, enabledLocales } from "../../../i18n/locales";
+import { assertEnabledLocale, dirOf, enabledLocales } from "../../../i18n/locales";
 import { t } from "../../../i18n/t";
 import { BASKET_CODE } from "../../../lib/currencies";
 import { getFixedText, type ResolvedFixedText } from "../../../lib/content/fixed";
@@ -36,6 +41,8 @@ import type { Locale } from "../../../../site.config";
 
 /** The Sources & Method section the explanation links to. */
 const METHOD_ANCHOR = "outlook-method";
+/** The Sources & Method section the caution and held notes link to. */
+const BACKTEST_ANCHOR = "outlook-backtest";
 
 export const getStaticPaths = (async () => {
   const langs: { lang: Locale; explanation: ResolvedFixedText }[] = [];
@@ -70,12 +77,15 @@ const slice = data.latest[view.pair] ? inlineSlice(data, [code]) : null;
 const pagePath = outlookPath(lang, code);
 // The explanation's placeholders are filled in the language it is shown in.
 const shownLang = assertEnabledLocale(explanation.shownLang);
-const explanationHtml = outlookExplanationHtml(
-  explanation.value.html,
-  outlookExplanationVars(view.pair, view.selectedDays, shownLang),
-  shownLang,
-);
-const methodHref = (await getPage("sources", lang)) === null ? null : `${sourcesPath(lang)}#${METHOD_ANCHOR}`;
+// One prepared explanation per visible horizon (only the selected one shown); one when all are held.
+const explanationDays: (number | null)[] = view.allHeld ? [null] : view.horizons.map((h) => h.days);
+const explanations = explanationDays.map((days) => ({
+  days,
+  html: outlookExplanationHtml(explanation.value.html, outlookExplanationVars(view.pair, days, shownLang), shownLang),
+}));
+const sourcesBuilt = (await getPage("sources", lang)) !== null;
+const methodHref = sourcesBuilt ? `${sourcesPath(lang)}#${METHOD_ANCHOR}` : null;
+const backtestHref = sourcesBuilt ? `${sourcesPath(lang)}#${BACKTEST_ANCHOR}` : null;
 const explanationId = `outlook-explanation-${code.toLowerCase()}`;
 ---
 
@@ -84,10 +94,23 @@ const explanationId = `outlook-explanation-${code.toLowerCase()}`;
   <h1>{view.title}</h1>
   {code === BASKET_CODE && <BasketCaption lang={lang} />}
   {slice && <InlineSlice slice={slice} />}
-  <OutlookChart lang={lang} view={view} />
-  <section class="outlook-explanation" aria-labelledby={`${explanationId}-title`} data-outlook-explanation>
+  <OutlookChart lang={lang} view={view} backtestHref={backtestHref} explanationId={explanationId} />
+  <section class="outlook-explanation" id={explanationId} aria-labelledby={`${explanationId}-title`} data-outlook-explanation>
     <h2 class="outlook-explanation__title" id={`${explanationId}-title`}>{t(lang, "Outlook.explanationTitle")}</h2>
-    <FixedText lang={lang} pagePath={pagePath} text={explanation} html={explanationHtml} />
+    {view.allHeldText !== null && <p data-outlook-all-held>{view.allHeldText}</p>}
+    {explanation.fallback && <TranslationNotice lang={lang} shownLang={shownLang} pagePath={pagePath} />}
+    {
+      explanations.map((e) => (
+        <div
+          class="fixed-text"
+          lang={shownLang}
+          dir={dirOf(shownLang)}
+          hidden={e.days !== view.selectedDays}
+          data-outlook-explanation-days={e.days ?? undefined}
+          set:html={e.html}
+        />
+      ))
+    }
     {
       methodHref !== null && (
         <p>

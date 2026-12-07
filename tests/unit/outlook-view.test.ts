@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { satteri } from "@astrojs/markdown-satteri";
 import { describe, expect, it } from "vitest";
-import { formatRate, formatRateDate } from "../../src/i18n/format";
+import { formatPercent, formatRate, formatRateDate } from "../../src/i18n/format";
 import { BAND_CONFIG } from "../../src/lib/analytics/outlook";
 import { HYPE_WORDS, lintEventText } from "../../src/lib/content/editorial-lint";
 import { loadOutlookFile, loadRatesFile } from "../../src/lib/data/load";
@@ -15,11 +15,12 @@ import {
   outlookExplanationHtml,
   outlookExplanationVars,
   outlookHistory,
+  cautionText,
   outlookView,
   selectHorizon,
 } from "../../src/lib/outlook-view";
 
-// Story 5.5: the Outlook page's view model (from the fixture Outlook and rates files and synthetic
+// Stories 5.5 and 5.6: the Outlook page's view model (from the fixture Outlook and rates files and synthetic
 // variants of them) and the explanation drafts.
 
 const FIXTURES = "tests/fixtures/site-data";
@@ -94,14 +95,32 @@ describe("outlookView: all pass (fixture USD)", () => {
     expect(view.caption).toBe("TCMB EVDS · 27 Nov 2026");
   });
 
-  it("chart data: values as in the file, the selected band labelled, the line to the furthest end date", () => {
+  it("chart data: values as in the file, every band labelled, 20 selected by default, the line to the furthest end date", () => {
     const d = view.chartData;
     expect(d.asOf).toBe(file.asOf);
     expect(d.noChange).toBe(file.noChange);
     expect(d.lineEnd).toBe("2027-02-22");
+    expect(d.selectedDays).toBe(20);
     expect(d.bands.map((b) => [b.lower, b.upper])).toEqual(file.horizons.map((h) => [h.lower, h.upper]));
-    expect(d.bands.filter((b) => b.label !== null)).toHaveLength(1);
-    expect(d.bands[1]!.label).toBe(`20 trading days: ${formatRate(file.horizons[1]!.lower!, "en")}–${formatRate(file.horizons[1]!.upper!, "en")}`);
+    expect(d.bands.map((b) => b.label)).toEqual(
+      file.horizons.map((h) => `${h.days} trading days: ${formatRate(h.lower!, "en")}–${formatRate(h.upper!, "en")}`),
+    );
+  });
+
+  it("chips: 5, 20, 60, all enabled, 20 checked, each with its prepared summary; no notes", () => {
+    expect(view.chips.map((c) => [c.days, c.text, c.name, c.status, c.checked, c.noteId])).toEqual([
+      [5, "5", "5 trading days", "pass", false, null],
+      [20, "20", "20 trading days", "pass", true, null],
+      [60, "60", "60 trading days", "pass", false, null],
+    ]);
+    expect(view.chips[1]!.summary).toBe(view.summary);
+    const h60 = file.horizons[2]!;
+    expect(view.chips[2]!.summary).toBe(
+      `No-Change Line at 34.7140. Over 60 trading days, past moves stayed between ${formatRate(h60.lower!, "en")} and ${formatRate(h60.upper!, "en")} in 8 of 10 cases.`,
+    );
+    expect(view.notes).toEqual([]);
+    expect(view.allHeld).toBe(false);
+    expect(view.allHeldText).toBeNull();
   });
 
   it("history: the last 120 records dated on or before asOf", () => {
@@ -142,8 +161,93 @@ describe("outlookView: one held (fixture GBP, 60 held)", () => {
     expect(view.selectedDays).toBe(20);
   });
 
+  it("chips: 20 checked (caution), 60 held with no summary; each described by its note", () => {
+    expect(view.chips.map((c) => [c.days, c.status, c.checked, c.noteId, c.summary === null])).toEqual([
+      [5, "pass", false, null, false],
+      [20, "caution", true, "outlook-note-gbp-20", false],
+      [60, "held", false, "outlook-note-gbp-60", true],
+    ]);
+  });
+
+  it("notes in horizon order: the caution names 2021 and its hit rate as on Sources & Method; the held note", () => {
+    const p2021 = file.horizons[1]!.hitRate.find((p) => p.period === "2021")!;
+    expect(view.notes).toEqual([
+      {
+        days: 20,
+        id: "outlook-note-gbp-20",
+        kind: "caution",
+        label: "20 trading days",
+        text: `Shown with a caution: in the 2021 test this range held ${formatPercent(p2021.hitRate!, "en", { signed: false })} of the time (target 80%).`,
+        linkText: "See the test results →",
+      },
+      {
+        days: 60,
+        id: "outlook-note-gbp-60",
+        kind: "held",
+        label: "60 trading days",
+        text: "Not shown: didn't pass our accuracy check.",
+        linkText: "See why →",
+      },
+    ]);
+    expect(view.notes[0]!.text).toContain("64.8%");
+  });
+
+  it("TR: the caution and held notes in Turkish", () => {
+    const tr = outlookView("GBP", file, rates("GBP"), "tr");
+    expect(tr.notes.map((n) => [n.label, n.text, n.linkText])).toEqual([
+      ["20 işlem günü", "Uyarıyla gösteriliyor: 2021 testinde bu aralık zamanın %64,8 kadarında tuttu (hedef %80).", "Test sonuçlarını gör →"],
+      ["60 işlem günü", "Gösterilmiyor: doğruluk kontrolümüzden geçmedi.", "Nedenini gör →"],
+    ]);
+    expect(tr.chips.map((c) => c.name)).toEqual(["5 işlem günü", "20 işlem günü", "60 işlem günü"]);
+  });
+
   it("history ends at asOf, before the ECB-backup days", () => {
     expect(view.chartData.history.at(-1)?.[0]).toBe("2026-11-25");
+  });
+});
+
+describe("outlookView: 20 held (fixture EUR)", () => {
+  const view = outlookView("EUR", fixture("EUR"), rates("EUR"), "en");
+
+  it("falls back to 5; a held note for 20; the 20 chip held", () => {
+    expect(view.selectedDays).toBe(5);
+    expect(view.chartData.selectedDays).toBe(5);
+    expect(view.chips.map((c) => [c.days, c.status, c.checked])).toEqual([
+      [5, "pass", true],
+      [20, "held", false],
+      [60, "pass", false],
+    ]);
+    expect(view.notes.map((n) => [n.days, n.kind, n.id])).toEqual([[20, "held", "outlook-note-eur-20"]]);
+    expect(view.summary).toMatch(/Over 5 trading days/);
+    expect(view.table.rows.map((r) => r.days)).toEqual([5, 60]);
+  });
+});
+
+describe("cautionText", () => {
+  const h = fixture("GBP").horizons[1]!;
+  const failing = (periods: readonly string[]): OutlookHorizon => ({
+    ...h,
+    hitRate: h.hitRate.map((p) => (periods.includes(p.period) ? { ...p, passed: false } : { ...p, passed: true })),
+  });
+  const rate = (period: string, lang: "en" | "tr") => formatPercent(h.hitRate.find((p) => p.period === period)!.hitRate!, lang, { signed: false });
+
+  it("two failed periods: one note naming both, list-joined, each with its hit rate", () => {
+    expect(cautionText("GBP/TRY", failing(["2018", "2021"]), "en")).toBe(
+      `Shown with a caution: in the tests this range held ${rate("2018", "en")} of the time in 2018 and ${rate("2021", "en")} of the time in 2021 (target 80%).`,
+    );
+    expect(cautionText("GBP/TRY", failing(["2018", "2021"]), "tr")).toBe(
+      `Uyarıyla gösteriliyor: testlerde bu aralık 2018 döneminde zamanın ${rate("2018", "tr")} kadarında ve 2021 döneminde zamanın ${rate("2021", "tr")} kadarında tuttu (hedef %80).`,
+    );
+  });
+
+  it("an open-ended period is named by its date range", () => {
+    const text = cautionText("GBP/TRY", failing(["post-2023"]), "en");
+    expect(text).toMatch(/^Shown with a caution: in the .+2023.+ test this range held /);
+    expect(text).not.toContain("post-2023");
+  });
+
+  it("throws, naming the pair, when no tested period failed", () => {
+    expect(() => cautionText("GBP/TRY", failing([]), "en")).toThrow(/GBP\/TRY 20 trading days/);
   });
 });
 
@@ -172,6 +276,27 @@ describe("outlookView: synthetic held states", () => {
     // The No-Change Line still runs to the furthest horizon end date; the explanation keeps a horizon.
     expect(view.chartData.lineEnd).toBe("2027-02-22");
     expect(view.explanationVars.days).toBe("20");
+  });
+
+  it("all held: no chip checked, every chip held, three held notes, the all-held line (EN and TR)", () => {
+    const file = holding(fixture("USD"), [5, 20, 60]);
+    const view = outlookView("USD", file, rates("USD"), "en");
+    expect(view.allHeld).toBe(true);
+    expect(view.chips.map((c) => [c.status, c.checked, c.summary])).toEqual([
+      ["held", false, null],
+      ["held", false, null],
+      ["held", false, null],
+    ]);
+    expect(view.notes.map((n) => [n.days, n.kind])).toEqual([
+      [5, "held"],
+      [20, "held"],
+      [60, "held"],
+    ]);
+    expect(view.chartData.selectedDays).toBeNull();
+    expect(view.allHeldText).toBe("No shaded area is shown for USD/TRY right now: none of the ranges passed our accuracy check.");
+    expect(outlookView("USD", file, rates("USD"), "tr").allHeldText).toBe(
+      "USD/TRY için şu an gölgeli alan gösterilmiyor: aralıkların hiçbiri doğruluk kontrolümüzden geçmedi.",
+    );
   });
 
   it("no rates file: no history", () => {

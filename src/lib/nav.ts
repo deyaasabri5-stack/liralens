@@ -8,7 +8,7 @@ import type { MessageKey } from "../i18n/t";
 import { aheadPath, currenciesPath, currencyPathPrefix, homePath } from "./routes";
 
 /** Icons the shell can draw (src/components/Icon.astro). */
-export type IconName = "home" | "chart" | "globe" | "close" | "error" | "warning" | "chevron" | "external" | "share" | "calendar";
+export type IconName = "home" | "chart" | "globe" | "close" | "error" | "warning" | "chevron" | "external" | "share" | "calendar" | "info";
 
 /** Items shown only while their page is built; the caller says which are (`navItems` `shown`). */
 export type NavGate = "ahead";

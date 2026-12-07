@@ -288,5 +288,14 @@
   "Outlook.colNoChange": "No-Change Line",
   "Outlook.explanationTitle": "What the shaded area shows",
   "Outlook.methodLink": "How this is calculated →",
+  "Outlook.horizonLegend": "Horizon",
+  "Outlook.chipUnit": "trading days",
+  "Outlook.cautionOne": "Shown with a caution: in the {period} test this range held {hitRate} of the time (target {target}).",
+  "Outlook.cautionMany": "Shown with a caution: in the tests this range held {results} (target {target}).",
+  "Outlook.cautionResult": "{hitRate} of the time in {period}",
+  "Outlook.cautionLink": "See the test results →",
+  "Outlook.held": "Not shown: didn't pass our accuracy check.",
+  "Outlook.heldLink": "See why →",
+  "Outlook.allHeld": "No shaded area is shown for {pair} right now: none of the ranges passed our accuracy check.",
   "Seo.outlookDescription": "The {pair} Outlook: the No-Change Line and how far the rate has moved in the past. A description of past variability, not a forecast."
 }

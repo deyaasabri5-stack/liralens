@@ -1241,7 +1241,8 @@ body {
 
 /* Read by assistive technology, never shown; anchored inside its positioned chip, fieldset or
    table cell (the table's th/td are position: relative for this). */
-.rate-chart__hidden {
+.rate-chart__hidden,
+.outlook-chart__hidden {
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
@@ -1250,8 +1251,10 @@ body {
   pointer-events: none;
 }
 
-/* Range chips: a radio group of pills. Logical properties only, so the order mirrors in RTL. */
-.rate-chart__ranges {
+/* Range chips (and the Outlook's Horizon chips, Story 5.6): a radio group of pills. Logical
+   properties only, so the order mirrors in RTL. */
+.rate-chart__ranges,
+.outlook-chart__chips {
   position: relative;
   display: flex;
   flex-wrap: wrap;
@@ -1261,7 +1264,8 @@ body {
   border: 0;
 }
 
-.rate-chart__chip {
+.rate-chart__chip,
+.outlook-chart__chip {
   position: relative;
   box-sizing: border-box;
   display: inline-flex;
@@ -1282,7 +1286,8 @@ body {
 }
 
 /* The native radio covers its pill (so it keeps its keyboard and pointer behaviour) but is not seen. */
-.rate-chart__radio {
+.rate-chart__radio,
+.outlook-chart__radio {
   position: absolute;
   inset: 0;
   margin: 0;
@@ -1290,13 +1295,15 @@ body {
   cursor: pointer;
 }
 
-.rate-chart__chip:has(.rate-chart__radio:checked) {
+.rate-chart__chip:has(.rate-chart__radio:checked),
+.outlook-chart__chip:not(.outlook-chart__chip--held):has(.outlook-chart__radio:checked) {
   border-color: var(--color-brand);
   background-color: var(--color-brand);
   color: var(--color-on-brand);
 }
 
-.rate-chart__chip:has(.rate-chart__radio:focus-visible) {
+.rate-chart__chip:has(.rate-chart__radio:focus-visible),
+.outlook-chart__chip:has(.outlook-chart__radio:focus-visible) {
   outline: var(--focus-ring-width) solid var(--color-focus-ring);
   outline-offset: var(--focus-ring-offset);
 }
@@ -1716,7 +1723,8 @@ body {
 /* Forced colors: the brand fill is replaced and the radio is invisible, so mark the checked chip
    with the system selection colors and keep a border on every chip. */
 @media (forced-colors: active) {
-  .rate-chart__chip {
+  .rate-chart__chip,
+  .outlook-chart__chip {
     border-color: CanvasText;
   }
 
@@ -1786,7 +1794,8 @@ body {
     border-inline-start-color: LinkText;
   }
 
-  .rate-chart__chip:has(.rate-chart__radio:checked) {
+  .rate-chart__chip:has(.rate-chart__radio:checked),
+  .outlook-chart__chip:not(.outlook-chart__chip--held):has(.outlook-chart__radio:checked) {
     forced-color-adjust: none;
     border-color: SelectedItem;
     background-color: SelectedItem;
@@ -1961,13 +1970,62 @@ body {
   text-align: start;
 }
 
+/* Horizon chips (Story 5.6): the shared chip look above; the fieldset is a wrapping row with the
+   "trading days" text after the chips. */
+.outlook-chart__chips {
+  align-items: center;
+}
+
+/* A held chip: dashed border, secondary text and an ⓘ mark. Never checked (the controller reverts it). */
+.outlook-chart__chip--held {
+  gap: var(--space-1);
+  border-style: dashed;
+  color: var(--color-text-secondary);
+  cursor: default;
+}
+
+.outlook-chart__chip--held .outlook-chart__radio {
+  cursor: default;
+}
+
+.outlook-chart__chip-icon {
+  flex: none;
+  inline-size: 1em;
+  block-size: 1em;
+}
+
+.outlook-chart__chip-unit {
+  color: var(--color-text-secondary);
+  font-size: var(--type-label-size);
+  line-height: var(--type-label-line-height);
+}
+
+/* Caution and held notes: always shown, one per affected horizon. */
+.outlook-chart__notes > * {
+  margin-block: 0;
+}
+
+.outlook-chart__notes > * + * {
+  margin-block-start: var(--space-2);
+}
+
+.outlook-chart__note-label {
+  font-weight: var(--type-label-weight);
+}
+
+.outlook-chart__note-link {
+  color: var(--color-brand);
+}
+
 .outlook-chart [hidden] {
   display: none;
 }
 
-/* Without JS nothing can draw the plot: hide its area. The summary and the table stay. */
+/* Without JS nothing can draw the plot: hide its area, and (as for the Range chips) the Horizon
+   chips, which could only switch it. The summary, the notes and the table stay. */
 @media (scripting: none) {
-  .outlook-chart__stage {
+  .outlook-chart__stage,
+  .outlook-chart__chips {
     display: none;
   }
 }
@@ -1996,6 +2054,11 @@ body {
   .outlook-chart__toggle {
     border-color: ButtonText;
     color: ButtonText;
+  }
+
+  .outlook-chart__chip--held {
+    border-color: GrayText;
+    color: GrayText;
   }
 
   .outlook-chart__table th,

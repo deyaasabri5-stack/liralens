@@ -72,10 +72,10 @@
           "start": "2021-01-01",
           "end": "2021-12-31",
           "tested": 261,
-          "hits": 209,
-          "hitRate": 80.07662835249042,
+          "hits": 156,
+          "hitRate": 59.77011494252874,
           "separate": 14,
-          "passed": true
+          "passed": false
         },
         {
           "period": "post-2023",
@@ -89,7 +89,7 @@
         }
       ],
       "retry": null,
-      "status": "pass"
+      "status": "held"
     },
     {
       "days": 60,

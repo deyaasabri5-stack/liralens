@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-// Story 5.5: the Outlook pages, against the fixture build (synthetic Outlook and rates files from
+// Stories 5.5 and 5.6: the Outlook pages, against the fixture build (synthetic Outlook and rates files from
 // tests/fixtures/site-data, and the reviewed explanation copy from tests/fixtures/site-fixed). The
 // last test checks the real build, whose explanation is a draft, so it has no Outlook page.
 
@@ -111,7 +111,7 @@ test.describe("Outlook pages (fixture build)", () => {
     await page.goto(fx("/en/outlook/usd/"));
     const explanation = page.locator("[data-outlook-explanation]");
     await expect(explanation).toBeVisible();
-    await expect(explanation.locator(".fixed-text")).toHaveText(
+    await expect(explanation.locator(".fixed-text:visible")).toHaveText(
       "The shaded area shows how far USD/TRY has moved over 20 trading days in the past. It is not a forecast and not a probability. Nobody can reliably predict exchange rates.",
     );
     const link = page.locator("[data-outlook-method-link]");
@@ -249,6 +249,161 @@ test.describe("Outlook pages (fixture build)", () => {
     await expect(table.locator('tbody th[scope="row"]')).toHaveText(["5 trading days", "20 trading days", "60 trading days"]);
     await expect(table.locator("tbody tr").first().locator("td").last()).toHaveText("34.7140");
     await expect(chart(page)).not.toHaveAttribute("aria-busy", /.*/);
+    await context.close();
+  });
+});
+
+test.describe("Horizon chips, caution and held notes (fixture build, Story 5.6)", () => {
+  const chips = (page: Page) => page.getByRole("group", { name: "Horizon" });
+  const radio = (page: Page, days: number) => chips(page).getByRole("radio", { name: `${days} trading days`, exact: true });
+  const summary = (page: Page) => page.locator("[data-outlook-summary]");
+  const shownExplanation = (page: Page) => page.locator("[data-outlook-explanation] .fixed-text:visible");
+
+  test("USD: a Horizon group of three named radios, 20 checked, no notes, right after the h2", async ({ page }) => {
+    await page.goto(fx("/en/outlook/usd/"));
+    await expect(chips(page)).toBeVisible();
+    await expect(chips(page).getByRole("radio")).toHaveCount(3);
+    for (const d of [5, 20, 60]) await expect(radio(page, d)).toBeEnabled();
+    await expect(radio(page, 20)).toBeChecked();
+    await expect(radio(page, 5)).not.toBeChecked();
+    await expect(chips(page).locator("[aria-disabled]")).toHaveCount(0);
+    await expect(page.locator("[data-outlook-note]")).toHaveCount(0);
+    expect(await page.locator("[data-outlook-chips]").evaluate((el) => el.previousElementSibling?.tagName)).toBe("H2");
+    await expect(page.locator(".outlook-chart__chip-unit")).toHaveText("trading days");
+    await expect(page.locator(".outlook-chart__chip-unit")).toHaveAttribute("aria-hidden", "true");
+  });
+
+  test("chips are at least 44px high", async ({ page }) => {
+    await page.goto(fx("/en/outlook/gbp/"));
+    for (const box of await page.locator(".outlook-chart__chip").evaluateAll((els) => els.map((el) => el.getBoundingClientRect()))) {
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  test("GBP: 20 checked with its caution note and link; 60 held, aria-disabled, focusable, with its held note", async ({ page }) => {
+    await page.goto(fx("/en/outlook/gbp/"));
+    await expect(radio(page, 20)).toBeChecked();
+    const caution = page.locator('[data-outlook-note="20"]');
+    await expect(caution).toHaveAttribute("data-note-kind", "caution");
+    await expect(caution).toHaveText(
+      /^20 trading days — Shown with a caution: in the 2021 test this range held 64\.8% of the time \(target 80%\)\. See the test results →$/,
+    );
+    await expect(caution.getByRole("link")).toHaveAttribute("href", "/en/sources/#outlook-backtest");
+    await expect(radio(page, 20)).toHaveAttribute("aria-describedby", (await caution.getAttribute("id")) ?? "");
+
+    const held = page.locator('[data-outlook-note="60"]');
+    await expect(held).toHaveAttribute("data-note-kind", "held");
+    await expect(held).toHaveText("60 trading days — Not shown: didn't pass our accuracy check. See why →");
+    await expect(held.getByRole("link", { name: "See why →" })).toHaveAttribute("href", "/en/sources/#outlook-backtest");
+    await expect(radio(page, 60)).toHaveAttribute("aria-disabled", "true");
+    await expect(radio(page, 60)).not.toHaveAttribute("disabled", /.*/);
+    await expect(radio(page, 60)).toHaveAttribute("aria-describedby", (await held.getAttribute("id")) ?? "");
+    await expect(page.locator(".outlook-chart__chip--held .icon--info")).toHaveCount(1);
+    await radio(page, 60).focus();
+    await expect(radio(page, 60)).toBeFocused();
+
+    await held.getByRole("link").click();
+    await expect(page).toHaveURL(fx("/en/sources/#outlook-backtest"));
+  });
+
+  test("BASKET (TR): the 60 caution note names 2018 in Turkish, with the link", async ({ page }) => {
+    await page.goto(fx("/tr/outlook/basket/"));
+    const caution = page.locator('[data-outlook-note="60"]');
+    await expect(caution).toHaveText(
+      /^60 işlem günü — Uyarıyla gösteriliyor: 2018 testinde bu aralık zamanın %63,6 kadarında tuttu \(hedef %80\)\. Test sonuçlarını gör →$/,
+    );
+    await expect(caution.getByRole("link")).toHaveAttribute("href", "/tr/sources/#outlook-backtest");
+    await expect(page.getByRole("group", { name: "Süre" }).getByRole("radio", { name: "20 işlem günü" })).toBeChecked();
+  });
+
+  test("EUR: 20 held, so 5 is checked and summarised; a held note for 20", async ({ page }) => {
+    await openDrawn(page, "/en/outlook/eur/");
+    await expect(radio(page, 5)).toBeChecked();
+    await expect(radio(page, 20)).toHaveAttribute("aria-disabled", "true");
+    await expect(page.locator("[data-outlook-note]")).toHaveCount(1);
+    await expect(page.locator('[data-outlook-note="20"]')).toHaveText(/^20 trading days — Not shown/);
+    await expect(summary(page)).toContainText("Over 5 trading days");
+    await expect(shownExplanation(page)).toContainText("over 5 trading days");
+    await expect(chart(page)).toHaveAttribute("data-selected-days", "5");
+    await expect(plot(page).locator("g.outlook-chart__label text")).toHaveText(/^5 trading days: /);
+    await expect(page.locator("[data-outlook-row]")).toHaveCount(2);
+  });
+
+  test("USD: clicking 60 swaps the summary, the explanation and the drawn label; focus stays on the chip", async ({ page }) => {
+    await openDrawn(page, "/en/outlook/usd/");
+    const before = await summary(page).textContent();
+    await radio(page, 60).click();
+    await expect(radio(page, 60)).toBeChecked();
+    await expect(radio(page, 60)).toBeFocused();
+    await expect(summary(page)).toHaveText(/^No-Change Line at 34\.7140\. Over 60 trading days, past moves stayed between \d+\.\d{4} and \d+\.\d{4} in 8 of 10 cases\.$/);
+    expect(await summary(page).textContent()).not.toBe(before);
+    await expect(shownExplanation(page)).toHaveCount(1);
+    await expect(shownExplanation(page)).toContainText("over 60 trading days in the past");
+    await expect(chart(page)).toHaveAttribute("data-selected-days", "60");
+    await expect(plot(page).locator("g.outlook-chart__label text")).toHaveText(/^60 trading days: \d+\.\d{4}–\d+\.\d{4}$/);
+    await expect(plot(page).locator("g.outlook-chart__edge--selected")).toHaveCount(1);
+    // The table lists every visible horizon, whatever is selected.
+    await expect(page.locator("[data-outlook-row]")).toHaveCount(3);
+  });
+
+  test("USD: ArrowRight from 20 selects 60 and focus stays on the chip", async ({ page }) => {
+    await openDrawn(page, "/en/outlook/usd/");
+    await radio(page, 20).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(radio(page, 60)).toBeChecked();
+    await expect(radio(page, 60)).toBeFocused();
+    await expect(summary(page)).toContainText("Over 60 trading days");
+    await expect(plot(page).locator("g.outlook-chart__label text")).toHaveText(/^60 trading days: /);
+  });
+
+  test("GBP: ArrowRight onto the held 60 puts the check back on 20; nothing else changes; focus on 60", async ({ page }) => {
+    await openDrawn(page, "/en/outlook/gbp/");
+    const before = await summary(page).textContent();
+    await radio(page, 20).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(radio(page, 60)).toBeFocused();
+    await expect(radio(page, 20)).toBeChecked();
+    await expect(radio(page, 60)).not.toBeChecked();
+    await expect(summary(page)).toHaveText(before ?? "");
+    await expect(chart(page)).toHaveAttribute("data-selected-days", "20");
+    await expect(plot(page).locator("g.outlook-chart__label text")).toHaveText(/^20 trading days: /);
+    // A click on the held chip is reverted too (force: Playwright treats aria-disabled as not enabled).
+    await radio(page, 60).click({ force: true });
+    await expect(radio(page, 20)).toBeChecked();
+    await expect(radio(page, 60)).not.toBeChecked();
+  });
+
+  for (const path of ["/en/outlook/usd/", "/en/outlook/gbp/", "/en/outlook/eur/"]) {
+    test(`${path}: no axe violations, also after a selection change`, async ({ page }) => {
+      await openDrawn(page, path);
+      await expectNoAxeViolations(page);
+      const target = path.includes("eur") ? 60 : 5;
+      await radio(page, target).click();
+      await expect(chart(page)).toHaveAttribute("data-selected-days", String(target));
+      await expectNoAxeViolations(page);
+    });
+  }
+
+  test("no sideways scroll at 320px and 200% zoom with notes (GBP)", async ({ page }) => {
+    for (const [width, height] of [
+      [320, 640],
+      [640, 400],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await openDrawn(page, "/en/outlook/gbp/");
+      await noSidewaysScroll(page);
+    }
+  });
+
+  test("without JS: the chips are hidden; the notes stay", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto(fx("/en/outlook/gbp/"));
+    await expect(page.locator("[data-outlook-chips]")).toBeHidden();
+    await expect(page.locator("[data-outlook-note]")).toHaveCount(2);
+    await expect(page.locator('[data-outlook-note="60"]')).toBeVisible();
+    await expect(page.locator("[data-outlook-explanation] .fixed-text:visible")).toContainText("over 20 trading days");
     await context.close();
   });
 });

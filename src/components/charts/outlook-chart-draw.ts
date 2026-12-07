@@ -9,8 +9,9 @@
  * - the recent history, in chart-line;
  * - the No-Change Line, 2px dashed text-secondary, from (asOf, noChange) to `lineEnd`;
  * - per visible band, the `outlook-band` fill fanning out from (asOf, noChange) to (endDate,
- *   lower/upper), and its two 1.5px chart-line edges. The selected band's edges are solid and
- *   labelled; the others are dashed and dimmed, with no label. No midpoint and no single future line.
+ *   lower/upper), and its two 1.5px chart-line edges. The selected band (`selectedDays`, Story 5.6:
+ *   the chip the visitor chose) has solid edges and its prepared label; the others are dashed and
+ *   dimmed, with no label. No midpoint and no single future line.
  *
  * Colors come from tokens through CSS classes (`currentColor`); no transitions, no transforms.
  */
@@ -43,8 +44,11 @@ export function readOutlookData(root: Element): OutlookChartData | null {
   }
 }
 
-/** Draws `data` into a new SVG sized to `container` (not attached; the caller swaps it in). */
-export function renderOutlook(container: HTMLElement, data: OutlookChartData): SVGSVGElement | HTMLElement {
+/**
+ * Draws `data` into a new SVG sized to `container` (not attached; the caller swaps it in), with the
+ * band of `selectedDays` emphasised (none when `null` or not a visible band).
+ */
+export function renderOutlook(container: HTMLElement, data: OutlookChartData, selectedDays: number | null): SVGSVGElement | HTMLElement {
   const { lang, asOf, noChange, lineEnd, history, bands } = data;
   const width = Math.max(1, Math.floor(container.clientWidth));
   const height = Math.max(1, Math.floor(cssLength(container, "--chart-block-size", container.clientHeight)));
@@ -68,7 +72,7 @@ export function renderOutlook(container: HTMLElement, data: OutlookChartData): S
   const at = isoToUtcDate(asOf);
   const historyData = history.map(([date, value]) => ({ x: isoToUtcDate(date), y: value }));
   const fans = bands.map((b) => ({
-    band: b,
+    band: { ...b, selected: b.days === selectedDays },
     area: [
       { x: at, y1: noChange, y2: noChange },
       { x: isoToUtcDate(b.endDate), y1: b.lower, y2: b.upper },
@@ -80,7 +84,7 @@ export function renderOutlook(container: HTMLElement, data: OutlookChartData): S
       { x: isoToUtcDate(b.endDate), y: b.upper, z: "upper" },
     ],
   }));
-  const selected = bands.find((b) => b.selected && b.label !== null) ?? null;
+  const selected = bands.find((b) => b.days === selectedDays) ?? null;
 
   const svg = Plot.plot({
     width,
@@ -138,7 +142,7 @@ export function renderOutlook(container: HTMLElement, data: OutlookChartData): S
       ...(selected === null
         ? []
         : [
-            Plot.text([{ x: isoToUtcDate(selected.endDate), y: selected.upper, text: selected.label ?? "" }], {
+            Plot.text([{ x: isoToUtcDate(selected.endDate), y: selected.upper, text: selected.label }], {
               x: "x",
               y: "y",
               text: "text",

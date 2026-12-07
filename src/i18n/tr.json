@@ -288,5 +288,14 @@
   "Outlook.colNoChange": "Değişmezlik çizgisi",
   "Outlook.explanationTitle": "Gölgeli alan ne gösteriyor",
   "Outlook.methodLink": "Nasıl hesaplandığı →",
+  "Outlook.horizonLegend": "Süre",
+  "Outlook.chipUnit": "işlem günü",
+  "Outlook.cautionOne": "Uyarıyla gösteriliyor: {period} testinde bu aralık zamanın {hitRate} kadarında tuttu (hedef {target}).",
+  "Outlook.cautionMany": "Uyarıyla gösteriliyor: testlerde bu aralık {results} tuttu (hedef {target}).",
+  "Outlook.cautionResult": "{period} döneminde zamanın {hitRate} kadarında",
+  "Outlook.cautionLink": "Test sonuçlarını gör →",
+  "Outlook.held": "Gösterilmiyor: doğruluk kontrolümüzden geçmedi.",
+  "Outlook.heldLink": "Nedenini gör →",
+  "Outlook.allHeld": "{pair} için şu an gölgeli alan gösterilmiyor: aralıkların hiçbiri doğruluk kontrolümüzden geçmedi.",
   "Seo.outlookDescription": "{pair} Görünümü: değişmezlik çizgisi ve kurun geçmişte ne kadar hareket ettiği. Geçmişteki dalgalanmanın bir tarifi; tahmin değildir."
 }

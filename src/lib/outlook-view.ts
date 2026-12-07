@@ -7,7 +7,11 @@
  *
  * - Held horizons (`status: "held"`) are left out of everything: chart data, summary and table
  *   (Story 5.5 D3: a held band is never published, even for a moment). Caution horizons are shown
- *   like passed ones (their caution text is Story 5.6).
+ *   like passed ones.
+ * - Story 5.6: one Horizon chip per horizon in the file (held ones included, marked held), the
+ *   summary of every visible horizon (the browser swaps them when a chip is selected; it never
+ *   builds one), and a note per caution or held horizon, in horizon order. A caution note names
+ *   every failed period of the reported run with its hit rate, formatted as on Sources & Method.
  * - The selected horizon is the first visible one in `HORIZON_PREFERENCE` (20, then 5, then 60).
  *   With every horizon held there is none: the chart shows history and the No-Change Line only and
  *   the summary is its first sentence.
@@ -15,12 +19,13 @@
  *   on or before `asOf`, plus the visible bands with their labels: the browser only draws it.
  */
 import type { Locale } from "../../site.config";
-import { formatRate, formatRateDate, formatWholeNumber } from "../i18n/format";
+import { formatList, formatPercent, formatRate, formatRateDate, formatWholeNumber, formatWholePercent } from "../i18n/format";
 import { t } from "../i18n/t";
 import { BAND_CONFIG } from "./analytics/outlook";
 import { byCode } from "./currencies";
-import type { OutlookFile, Rate } from "./data/schemas";
+import type { OutlookFile, OutlookHorizon, Rate } from "./data/schemas";
 import { fillPlaceholders } from "./fill-placeholders";
+import { periodLabel } from "./outlook-method-view";
 import { sourceById } from "./sources";
 
 /** The order a horizon is selected in: 20 trading days, else 5, else 60 (Story 5.5). */
@@ -45,6 +50,8 @@ export interface VisibleHorizon {
   readonly endDateText: string;
   readonly lowerText: string;
   readonly upperText: string;
+  /** The text summary while this horizon is selected. */
+  readonly summary: string;
 }
 
 /** One band as the chart draws it. */
@@ -53,9 +60,35 @@ export interface OutlookChartBand {
   readonly endDate: string;
   readonly lower: number;
   readonly upper: number;
-  readonly selected: boolean;
-  /** The edge label ("20 trading days: 33.9000–35.6000"), on the selected band only. */
-  readonly label: string | null;
+  /** The edge label ("20 trading days: 33.9000–35.6000"), drawn while this band is selected. */
+  readonly label: string;
+}
+
+/** One Horizon chip (Story 5.6): a native radio. */
+export interface OutlookChip {
+  readonly days: number;
+  /** The visible text: "20". */
+  readonly text: string;
+  /** The accessible name: "20 trading days". */
+  readonly name: string;
+  readonly status: OutlookHorizon["status"];
+  readonly checked: boolean;
+  /** The id of this horizon's caution or held note (its `aria-describedby`), or `null` (pass). */
+  readonly noteId: string | null;
+  /** The text summary while this chip is selected; `null` for a held chip (never selected). */
+  readonly summary: string | null;
+}
+
+/** A caution or held note under the chips (Story 5.6), always shown. */
+export interface OutlookNote {
+  readonly days: number;
+  readonly id: string;
+  readonly kind: "caution" | "held";
+  /** "20 trading days": the note starts with it. */
+  readonly label: string;
+  readonly text: string;
+  /** The text of the link to the backtest results ("See the test results →", "See why →"). */
+  readonly linkText: string;
 }
 
 /** The chart's inline data (JSON): drawn as is, never recomputed. */
@@ -70,6 +103,8 @@ export interface OutlookChartData {
   readonly history: readonly (readonly [string, number])[];
   /** The visible bands, ascending days. */
   readonly bands: readonly OutlookChartBand[];
+  /** The band selected by default (solid and labelled), or `null` when every horizon is held. */
+  readonly selectedDays: number | null;
 }
 
 /** One row of the "View as table" table. */
@@ -101,6 +136,14 @@ export interface OutlookView {
   /** The selected horizon's days, or `null` when every horizon is held. */
   readonly selectedDays: number | null;
   readonly horizons: readonly VisibleHorizon[];
+  /** One chip per horizon of the file, ascending days (Story 5.6). */
+  readonly chips: readonly OutlookChip[];
+  /** The caution and held notes, in horizon order (Story 5.6). */
+  readonly notes: readonly OutlookNote[];
+  /** Every horizon is held: no band is drawn and the table is not shown. */
+  readonly allHeld: boolean;
+  /** "No shaded area is shown for USD/TRY right now: …" while `allHeld`, else `null`. */
+  readonly allHeldText: string | null;
   readonly noChangeText: string;
   readonly summary: string;
   readonly table: OutlookTable;
@@ -146,31 +189,53 @@ export function outlookView(code: string, file: OutlookFile, rates: readonly Rat
   const shown = file.horizons.filter((h) => h.status !== "held" && h.lower !== null && h.upper !== null);
   const selectedDays = selectHorizon(shown.map((h) => h.days));
   const daysText = (days: number) => t(lang, "Outlook.tradingDays", { days: formatWholeNumber(days, lang) });
-  const horizons: VisibleHorizon[] = shown.map((h) => ({
-    days: h.days,
-    endDate: h.endDate,
-    lower: h.lower as number,
-    upper: h.upper as number,
-    selected: h.days === selectedDays,
-    label: daysText(h.days),
-    endDateText: formatRateDate(h.endDate, lang),
-    lowerText: formatRate(h.lower as number, lang),
-    upperText: formatRate(h.upper as number, lang),
-  }));
-  const selected = horizons.find((h) => h.selected) ?? null;
   const noChangeText = formatRate(file.noChange, lang);
-
   const first = t(lang, "Outlook.summaryNoChange", { noChange: noChangeText });
-  const summary =
-    selected === null
-      ? first
-      : `${first} ${t(lang, "Outlook.summaryBand", {
-          days: formatWholeNumber(selected.days, lang),
-          lower: selected.lowerText,
-          upper: selected.upperText,
-          n: formatWholeNumber(casesInTen(), lang),
-          total: formatWholeNumber(10, lang),
-        })}`;
+  const horizons: VisibleHorizon[] = shown.map((h) => {
+    const lowerText = formatRate(h.lower as number, lang);
+    const upperText = formatRate(h.upper as number, lang);
+    return {
+      days: h.days,
+      endDate: h.endDate,
+      lower: h.lower as number,
+      upper: h.upper as number,
+      selected: h.days === selectedDays,
+      label: daysText(h.days),
+      endDateText: formatRateDate(h.endDate, lang),
+      lowerText,
+      upperText,
+      summary: `${first} ${t(lang, "Outlook.summaryBand", {
+        days: formatWholeNumber(h.days, lang),
+        lower: lowerText,
+        upper: upperText,
+        n: formatWholeNumber(casesInTen(), lang),
+        total: formatWholeNumber(10, lang),
+      })}`,
+    };
+  });
+  const selected = horizons.find((h) => h.selected) ?? null;
+  const summary = selected === null ? first : selected.summary;
+
+  const noteIdOf = (days: number) => `outlook-note-${currency.code.toLowerCase()}-${days}`;
+  const notes: OutlookNote[] = file.horizons.flatMap((h): OutlookNote[] => {
+    if (h.status === "pass") return [];
+    const base = { days: h.days, id: noteIdOf(h.days), label: daysText(h.days) };
+    if (h.status === "held") return [{ ...base, kind: "held", text: t(lang, "Outlook.held"), linkText: t(lang, "Outlook.heldLink") }];
+    return [{ ...base, kind: "caution", text: cautionText(pair, h, lang), linkText: t(lang, "Outlook.cautionLink") }];
+  });
+  const chips: OutlookChip[] = file.horizons.map((h) => {
+    const visible = horizons.find((v) => v.days === h.days) ?? null;
+    return {
+      days: h.days,
+      text: formatWholeNumber(h.days, lang),
+      name: daysText(h.days),
+      status: visible === null ? "held" : h.status,
+      checked: h.days === selectedDays,
+      noteId: notes.find((n) => n.days === h.days)?.id ?? null,
+      summary: visible?.summary ?? null,
+    };
+  });
+  const allHeld = horizons.length === 0;
 
   const furthest = (dates: readonly string[]) => dates.reduce((a, b) => (b > a ? b : a), file.asOf);
   const lineEnd = horizons.length > 0 ? furthest(horizons.map((h) => h.endDate)) : furthest(file.horizons.map((h) => h.endDate));
@@ -183,6 +248,10 @@ export function outlookView(code: string, file: OutlookFile, rates: readonly Rat
     chartName: t(lang, "Outlook.chartName", { pair }),
     selectedDays,
     horizons,
+    chips,
+    notes,
+    allHeld,
+    allHeldText: allHeld ? t(lang, "Outlook.allHeld", { pair }) : null,
     noChangeText,
     summary,
     table: {
@@ -217,13 +286,32 @@ export function outlookView(code: string, file: OutlookFile, rates: readonly Rat
         endDate: h.endDate,
         lower: h.lower,
         upper: h.upper,
-        selected: h.selected,
-        label: h.selected
-          ? t(lang, "Outlook.bandLabel", { days: formatWholeNumber(h.days, lang), lower: h.lowerText, upper: h.upperText })
-          : null,
+        label: t(lang, "Outlook.bandLabel", { days: formatWholeNumber(h.days, lang), lower: h.lowerText, upper: h.upperText }),
       })),
+      selectedDays,
     },
   };
+}
+
+/**
+ * The caution text of horizon `h` (status caution) in `lang`: every period of the reported run
+ * that did not pass, with its hit rate formatted as in the Sources & Method backtest table, and the
+ * target from BAND_CONFIG. Throws, naming the pair, when no tested period failed (nothing to disclose).
+ */
+export function cautionText(pair: string, h: OutlookHorizon, lang: Locale): string {
+  const failed = h.hitRate.filter((p) => !p.passed && p.hitRate !== null);
+  if (failed.length === 0) throw new Error(`cautionText: ${pair} ${h.days} trading days is a caution with no failed tested period`);
+  const target = formatWholePercent(BAND_CONFIG.hitRate.target / 100, lang);
+  const rate = (value: number) => formatPercent(value, lang, { signed: false });
+  const [only] = failed;
+  if (failed.length === 1 && only !== undefined) {
+    return t(lang, "Outlook.cautionOne", { period: periodLabel(only.start, only.end, lang), hitRate: rate(only.hitRate as number), target });
+  }
+  const results = formatList(
+    failed.map((p) => t(lang, "Outlook.cautionResult", { period: periodLabel(p.start, p.end, lang), hitRate: rate(p.hitRate as number) })),
+    lang,
+  );
+  return t(lang, "Outlook.cautionMany", { results, target });
 }
 
 /**

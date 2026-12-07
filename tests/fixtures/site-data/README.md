@@ -57,15 +57,17 @@ It runs the real `buildOutlook()` with `BAND_CONFIG` on the synthetic histories 
 `calendar/tcmb.json`, for every registry entry with `outlook: true`, and checks each file with
 `OutlookFile`. They feed the Sources & Method backtest tables (and its build gate).
 
-One **documented synthetic override**: the synthetic history never yields a period below the held
-threshold, so GBP/TRY 60 trading days, period 2021, has its hits lowered to just below `heldBelow`
-(`passed: false`) and that horizon's status set to `held`. Its retry run is kept as built.
+One **documented synthetic override** (a list, `HELD` in the generator): the synthetic history never
+yields a period below the held threshold, so each listed horizon has the reported run's period 2021
+hits lowered to just below `heldBelow` (`passed: false`) and its status set to `held`. Its retry run is
+kept as built. The list: GBP/TRY 60 trading days (Story 5.4: a pair with caution and held) and EUR/TRY
+20 trading days (Story 5.6: the Outlook page falls back from 20 to 5 trading days).
 
-| Pair       | 5 trading days                     | 20 trading days                  | 60 trading days                                  |
-|------------|------------------------------------|----------------------------------|--------------------------------------------------|
-| USD/TRY    | pass (standard)                    | pass (standard)                  | pass (standard)                                  |
-| EUR/TRY    | pass (standard)                    | pass (standard)                  | pass (standard)                                  |
-| GBP/TRY    | pass with the recent window (the failed standard run is the retry row) | caution (2021 out of range; recent retry shown) | **held** (override: 2021 below `heldBelow`; recent retry not tested) |
-| BASKET/TRY | pass (standard)                    | pass (standard)                  | caution (2018 out of range; recent retry not tested) |
+| Pair       | 5 trading days                                                         | 20 trading days                                           | 60 trading days                                                      |
+|------------|------------------------------------------------------------------------|-----------------------------------------------------------|----------------------------------------------------------------------|
+| USD/TRY    | pass (standard)                                                        | pass (standard)                                           | pass (standard)                                                      |
+| EUR/TRY    | pass (standard)                                                        | **held** (override: 2021 below `heldBelow`; no retry run) | pass (standard)                                                      |
+| GBP/TRY    | pass with the recent window (the failed standard run is the retry row) | caution (2021 out of range; recent retry shown)           | **held** (override: 2021 below `heldBelow`; recent retry not tested) |
+| BASKET/TRY | pass (standard)                                                        | pass (standard)                                           | caution (2018 out of range; recent retry not tested)                 |
 
 GBP/TRY's Outlook is as of 25 Nov 2026, its last EVDS Rate Date (its last two records are ECB-derived).

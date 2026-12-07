@@ -8,9 +8,11 @@
 // derived/outlook-{code}.json (2-space JSON, like the pipeline), validated with `OutlookFile`.
 //
 // One documented synthetic override (the synthetic history never yields a period below the held
-// threshold, so nothing would be held otherwise): GBP/TRY, 60 trading days, period "2021" of the
-// reported run has its hits lowered to just below `heldBelow`, `passed: false`, and the horizon's
-// status set to "held". Its retry run is kept as built. See tests/fixtures/site-data/README.md.
+// threshold, so nothing would be held otherwise), applied to each entry of `HELD`: that pair's
+// horizon, period of the reported run, has its hits lowered to just below `heldBelow`,
+// `passed: false`, and the horizon's status set to "held". Its retry run is kept as built. The
+// entries are GBP/TRY 60 trading days "2021" (Story 5.4: caution + held) and EUR/TRY 20 trading
+// days "2021" (Story 5.6: the 20 → 5 fallback). See tests/fixtures/site-data/README.md.
 //
 // Run after generate-history.mjs: node tests/fixtures/generate-outlook.mjs
 import { readFileSync, writeFileSync } from "node:fs";
@@ -22,17 +24,22 @@ import { OutlookFile } from "../../src/lib/data/schemas.ts";
 const SITE_DATA = fileURLToPath(new URL("./site-data/", import.meta.url));
 const readJson = (rel) => JSON.parse(readFileSync(`${SITE_DATA}${rel}`, "utf8"));
 
-/** The held override: pair code, horizon days and period id. */
-const HELD = { code: "GBP", days: 60, period: "2021" };
+/** The held overrides: pair code, horizon days and period id. */
+const HELD = [
+  { code: "GBP", days: 60, period: "2021" },
+  { code: "EUR", days: 20, period: "2021" },
+];
 
-/** `outlook` with the held override applied to its `HELD.days` horizon. */
-function withHeldOverride(outlook) {
+/** `outlook` with the held override `held` applied to its `held.days` horizon. */
+function withHeldOverride(outlook, held) {
+  if (!outlook.horizons.some((h) => h.days === held.days)) throw new Error(`held override: ${held.code} has no ${held.days}-day horizon`);
   return {
     ...outlook,
     horizons: outlook.horizons.map((h) => {
-      if (h.days !== HELD.days) return h;
+      if (h.days !== held.days) return h;
+      if (!h.hitRate.some((p) => p.period === held.period)) throw new Error(`held override: ${held.code} ${held.days}d has no period ${held.period}`);
       const hitRate = h.hitRate.map((p) => {
-        if (p.period !== HELD.period) return p;
+        if (p.period !== held.period) return p;
         // The largest hit count whose rate is strictly below heldBelow.
         const hits = Math.ceil((BAND_CONFIG.hitRate.heldBelow / 100) * p.tested) - 1;
         if (hits < 0 || p.tested === 0) throw new Error(`held override: period ${p.period} has no tests`);
@@ -48,7 +55,7 @@ for (const c of launchCurrencies().filter((cur) => cur.outlook)) {
   const series = readJson(`rates/${c.code}.json`);
   let outlook = buildOutlook(series, calendar);
   if (outlook === null) throw new Error(`${c.code}: no EVDS record, no Outlook`);
-  if (c.code === HELD.code) outlook = withHeldOverride(outlook);
+  for (const held of HELD.filter((o) => o.code === c.code)) outlook = withHeldOverride(outlook, held);
   const checked = OutlookFile.safeParse(outlook);
   if (!checked.success) throw new Error(`${c.code}: invalid Outlook file: ${checked.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
   const name = `derived/outlook-${c.code.toLowerCase()}.json`;

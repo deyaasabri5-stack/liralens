@@ -9,6 +9,14 @@
  * file only draws the plot. The region is `aria-busy="true"` until the plot is drawn or has failed;
  * a failure (chunk or data) removes the plot area and keeps the text. Resizes redraw at the new
  * width. No fade, no transition.
+ *
+ * Story 5.6, the Horizon chips (native radios): on `change` the summary, the explanation (one
+ * prepared text per visible horizon in the section named by `data-explanation`) and the band
+ * emphasis switch to the chip's horizon. Only values prepared at build time are swapped (the
+ * radio's `data-summary`, the prepared explanations); nothing is recomputed or fetched, and focus
+ * never moves. The plot is redrawn with the new selection when Plot is loaded, else the selection
+ * is used at the first draw. A held chip (`data-held`, aria-disabled) never keeps the check: the
+ * previous chip gets it back (none when there was none) and nothing else changes.
  */
 type DrawModule = typeof import("./outlook-chart-draw");
 
@@ -24,6 +32,12 @@ function setUp(root: HTMLElement): void {
   const plot = root.querySelector<HTMLElement>("[data-outlook-plot]");
   const skeleton = root.querySelector<HTMLElement>("[data-outlook-skeleton]");
   if (!stage || !plot || !skeleton) return;
+
+  let selectedDays: number | null = root.dataset.selectedDays ? Number(root.dataset.selectedDays) : null;
+  setUpChips(root, (days) => {
+    selectedDays = days;
+    draw();
+  });
 
   // Busy from the moment the script runs (never in the markup, so a page without JS is not stuck busy).
   root.setAttribute("aria-busy", "true");
@@ -46,7 +60,7 @@ function setUp(root: HTMLElement): void {
     if (!mod || !data) return;
     let svg: ReturnType<DrawModule["renderOutlook"]>;
     try {
-      svg = mod.renderOutlook(plot!, data);
+      svg = mod.renderOutlook(plot!, data, selectedDays);
     } catch {
       fail();
       return;
@@ -98,5 +112,41 @@ function setUp(root: HTMLElement): void {
     io.observe(root);
   } else {
     void load();
+  }
+}
+
+/**
+ * Wires the Horizon chips of `root`: a held chip's check is put back on the previous chip; any
+ * other chip swaps the prepared summary and explanation and calls `onSelect` with its days.
+ */
+function setUpChips(root: HTMLElement, onSelect: (days: number) => void): void {
+  const radios = [...root.querySelectorAll<HTMLInputElement>("input[data-outlook-horizon]")];
+  if (radios.length === 0) return;
+  const summary = root.querySelector<HTMLElement>("[data-outlook-summary]");
+  const explanationId = root.dataset.explanation;
+  const explanation = explanationId ? root.ownerDocument.getElementById(explanationId) : null;
+  let current = radios.find((r) => r.checked && !r.hasAttribute("data-held")) ?? null;
+
+  for (const radio of radios) {
+    radio.addEventListener("change", () => {
+      if (!radio.checked) return;
+      if (radio.hasAttribute("data-held")) {
+        // Put the check back; focus stays on the held chip (it is still reachable and described).
+        if (current) current.checked = true;
+        else radio.checked = false;
+        return;
+      }
+      current = radio;
+      const days = Number(radio.dataset.outlookHorizon);
+      const text = radio.dataset.summary;
+      if (summary && text !== undefined) summary.textContent = text;
+      if (explanation) {
+        for (const el of explanation.querySelectorAll<HTMLElement>("[data-outlook-explanation-days]")) {
+          el.hidden = el.dataset.outlookExplanationDays !== String(days);
+        }
+      }
+      root.dataset.selectedDays = String(days);
+      onSelect(days);
+    });
   }
 }

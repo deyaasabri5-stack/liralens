@@ -8,7 +8,15 @@
 // roledescription "chart", named "{pair} Outlook chart", described by the summary).
 // The summary and the table are in the HTML, so they work without JS (Story 5.5 D2); the table is a
 // native <details>. Without JS only the plot area is hidden. Held horizons are absent throughout.
+// Story 5.6: right after the h2, the Horizon chips (native radios mirroring the Range chips; the
+// view's selected horizon checked, none when all are held). A held chip is aria-disabled but stays
+// focusable; the controller puts the check back if it gets one. Under the chips, the caution and
+// held notes (server-rendered, always shown, also without JS), each linking to `backtestHref`
+// (#outlook-backtest) when it is not null. Each radio carries its horizon's prepared summary; the
+// explanation section (`explanationId`) holds one prepared explanation per visible horizon. Without
+// JS the chips are hidden, as the Range chips are. With every horizon held there is no table.
 import type { Locale } from "../../../site.config";
+import Icon from "../Icon.astro";
 import { t } from "../../i18n/t";
 import { inlineJson } from "../../lib/data/slice";
 import type { OutlookView } from "../../lib/outlook-view";
@@ -16,14 +24,69 @@ import type { OutlookView } from "../../lib/outlook-view";
 interface Props {
   lang: Locale;
   view: OutlookView;
+  /** The Sources & Method backtest results (`…#outlook-backtest`), or `null` while that page is not built. */
+  backtestHref: string | null;
+  /** The id of the explanation section whose prepared horizon texts the chips swap. */
+  explanationId: string;
 }
 
-const { lang, view } = Astro.props;
+const { lang, view, backtestHref, explanationId } = Astro.props;
 const id = `outlook-chart-${view.code.toLowerCase()}`;
 ---
 
-<section class="outlook-chart" aria-labelledby={`${id}-title`} data-outlook-chart data-selected-days={view.selectedDays ?? undefined}>
+<section
+  class="outlook-chart"
+  aria-labelledby={`${id}-title`}
+  data-outlook-chart
+  data-selected-days={view.selectedDays ?? undefined}
+  data-explanation={explanationId}
+>
   <h2 class="outlook-chart__title" id={`${id}-title`}>{t(lang, "Outlook.chartTitle")}</h2>
+  <fieldset class="outlook-chart__chips" data-outlook-chips>
+    <legend class="outlook-chart__hidden">{t(lang, "Outlook.horizonLegend")}</legend>
+    {
+      view.chips.map((chip) => (
+        <label class:list={["outlook-chart__chip", { "outlook-chart__chip--held": chip.status === "held" }]}>
+          <input
+            class="outlook-chart__radio"
+            type="radio"
+            name={`${id}-horizon`}
+            value={chip.days}
+            checked={chip.checked}
+            autocomplete="off"
+            aria-disabled={chip.status === "held" ? "true" : undefined}
+            aria-describedby={chip.noteId ?? undefined}
+            data-outlook-horizon={chip.days}
+            data-held={chip.status === "held" ? "" : undefined}
+            data-summary={chip.summary ?? undefined}
+          />
+          <span aria-hidden="true">{chip.text}</span>
+          {chip.status === "held" && <Icon name="info" class="outlook-chart__chip-icon" />}
+          <span class="outlook-chart__hidden"> {chip.name}</span>
+        </label>
+      ))
+    }
+    <span class="outlook-chart__chip-unit" aria-hidden="true">{t(lang, "Outlook.chipUnit")}</span>
+  </fieldset>
+  {
+    view.notes.length > 0 && (
+      <div class="outlook-chart__notes" data-outlook-notes>
+        {view.notes.map((note) => (
+          <p class="outlook-chart__note" id={note.id} data-outlook-note={note.days} data-note-kind={note.kind}>
+            <strong class="outlook-chart__note-label">{note.label}</strong> — {note.text}
+            {backtestHref !== null && (
+              <>
+                {" "}
+                <a class="outlook-chart__note-link" href={backtestHref} data-outlook-note-link>
+                  {note.linkText}
+                </a>
+              </>
+            )}
+          </p>
+        ))}
+      </div>
+    )
+  }
   <div class="outlook-chart__stage" data-outlook-stage>
     <div
       class="outlook-chart__plot"
@@ -40,32 +103,36 @@ const id = `outlook-chart-${view.code.toLowerCase()}`;
   </div>
   <p class="outlook-chart__summary" id={`${id}-summary`} data-outlook-summary>{view.summary}</p>
   <p class="outlook-chart__caption" data-outlook-caption>{view.caption}</p>
-  <details class="outlook-chart__details" data-outlook-table>
-    <summary class="outlook-chart__toggle">{t(lang, "Outlook.viewTable")}</summary>
-    <table class="outlook-chart__table">
-      <caption>{view.table.caption}</caption>
-      <thead>
-        <tr>
-          {view.table.headers.map((h) => <th scope="col">{h}</th>)}
-        </tr>
-      </thead>
-      <tbody>
-        {
-          view.table.rows.map((row) => (
-            <tr data-outlook-row={row.days}>
-              <th scope="row">{row.label}</th>
-              <td>
-                <time datetime={row.endDate}>{row.endDateText}</time>
-              </td>
-              <td>{row.lower}</td>
-              <td>{row.upper}</td>
-              <td>{row.noChange}</td>
+  {
+    view.table.rows.length > 0 && (
+      <details class="outlook-chart__details" data-outlook-table>
+        <summary class="outlook-chart__toggle">{t(lang, "Outlook.viewTable")}</summary>
+        <table class="outlook-chart__table">
+          <caption>{view.table.caption}</caption>
+          <thead>
+            <tr>
+              {view.table.headers.map((h) => <th scope="col">{h}</th>)}
             </tr>
-          ))
-        }
-      </tbody>
-    </table>
-  </details>
+          </thead>
+          <tbody>
+            {
+              view.table.rows.map((row) => (
+                <tr data-outlook-row={row.days}>
+                  <th scope="row">{row.label}</th>
+                  <td>
+                    <time datetime={row.endDate}>{row.endDateText}</time>
+                  </td>
+                  <td>{row.lower}</td>
+                  <td>{row.upper}</td>
+                  <td>{row.noChange}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </details>
+    )
+  }
   <script is:inline type="application/json" data-outlook-data set:html={inlineJson(view.chartData)} />
 </section>
 

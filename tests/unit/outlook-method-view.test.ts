@@ -266,7 +266,7 @@ describe("the fixture Outlook files", () => {
       "USD 20 pass standard",
       "USD 60 pass standard",
       "EUR 5 pass standard",
-      "EUR 20 pass standard",
+      "EUR 20 held standard",
       "EUR 60 pass standard",
       "GBP 5 pass recent",
       "GBP 20 caution standard",
@@ -284,6 +284,16 @@ describe("the fixture Outlook files", () => {
     expect(p2021.passed).toBe(false);
     expect(p2021.hitRate).toBe((p2021.hits / p2021.tested) * 100);
     expect(h.retry).not.toBeNull();
+  });
+
+  it("the held override: EUR 20, 2021 below heldBelow, passed false (Story 5.6 fallback)", () => {
+    const h = fixture("EUR").horizons[1]!;
+    expect(h.days).toBe(20);
+    expect(h.status).toBe("held");
+    const p2021 = h.hitRate.find((p) => p.period === "2021")!;
+    expect(p2021.hitRate!).toBeLessThan(BAND_CONFIG.hitRate.heldBelow);
+    expect(p2021.passed).toBe(false);
+    expect(p2021.hitRate).toBe((p2021.hits / p2021.tested) * 100);
   });
 });
 
