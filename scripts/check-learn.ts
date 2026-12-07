@@ -23,6 +23,14 @@
 // that language too (its {lang}.md review flags, through the same fallback chain), so a published
 // Article never links to an unpublished Event Summary.
 //
+// Editorial lint (Story 7.11, D4): every language file's title, description, correction notes and
+// body pass lintEventText (src/lib/content/editorial-lint.ts: no image, long quote, "!", hype word
+// or prediction), whatever its review flags, as in check-events.
+//
+// Per-file legal flag (Story 7.11, D3): an ar/ru file of an Article with `requiresLegal: true` must
+// declare its own `requiresLegal: true` (assertOwnLegalFlag), and is publishable only once its own
+// `legalReviewed` is true too (isPublishable).
+//
 // Legal gate and street rates (Story 6.8): the Article `official-vs-street-rates` must set
 // `requiresLegal: true` (legalRequirementError), and no title, description, correction note, body
 // or meta.yaml source title/outlet may give a
@@ -36,7 +44,8 @@ import { join } from "node:path";
 import { parseDocument } from "yaml";
 import { todayIstanbul } from "../src/lib/analytics/freshness.ts";
 import { correctionErrors } from "../src/lib/content/corrections.ts";
-import { isPublishable } from "../src/lib/content/gate.ts";
+import { lintEventText, stripLinkTargets } from "../src/lib/content/editorial-lint.ts";
+import { assertOwnLegalFlag, isPublishable } from "../src/lib/content/gate.ts";
 import { eventTextSchema } from "../src/lib/content/event-schemas.ts";
 import {
   checkCitations,
@@ -173,7 +182,18 @@ function checkArticle(id: string, articleDir: string): void {
       }
       const result = learnTextSchema.safeParse(parsed);
       if (result.success) {
+        // Editorial lint (Story 7.11, D4), as check-events: correction notes here, title,
+        // description and body below, whatever the review flags.
+        for (const n of result.data.corrections) {
+          for (const h of lintEventText(n.note, lang)) err(file, `correction "${n.id}": editorial lint: ${h.rule}: "${h.match}"`);
+        }
         if (meta) {
+          // Story 7.11 (D3): an ar/ru file of a legal Article declares its own legal flag.
+          try {
+            assertOwnLegalFlag(`${id}/${file}`, lang, result.data, meta);
+          } catch (e) {
+            err(file, (e as Error).message.replace(`${id}/${file}: `, ""));
+          }
           const publishable = isPublishable(result.data, meta);
           langs[contentLang] = { publishable, file, events };
           if (publishable) published = true;
@@ -184,6 +204,13 @@ function checkArticle(id: string, articleDir: string): void {
     } catch (e) {
       err(file, `frontmatter is not valid YAML (${(e as Error).message})`);
     }
+    // Editorial lint (Story 7.11, D4): no image, long quote, "!", hype word or prediction.
+    for (const key of ["title", "description"]) {
+      const v = fields[key];
+      if (v !== undefined) for (const h of lintEventText(v, lang)) err(file, `${key}: editorial lint: ${h.rule}: "${h.match}"`);
+    }
+    // Link targets stripped, so a `#src-`/`#page-event-` id holding a listed stem is no false hit.
+    for (const h of lintEventText(stripLinkTargets(body), lang)) err(file, `body: editorial lint: ${h.rule}: "${h.match}"`);
     // Street-rate lint (Story 6.8): title, description and body, whatever the review flags.
     errors.push(...lintStreetRateFile(`${id}/${file}`, raw, body, fields, notes));
     if (body.trim() === "") err(file, "empty body");

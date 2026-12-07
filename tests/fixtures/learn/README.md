@@ -1,4 +1,4 @@
-# Learn check fixtures (Story 6.1, Story 6.6, Story 6.7, Story 6.8)
+# Learn check fixtures (Story 6.1, Story 6.6, Story 6.7, Story 6.8, Story 7.11)
 
 Synthetic, for tests/unit/learn-script.test.ts only. Nothing here is a real Learn Article.
 
@@ -10,6 +10,10 @@ Synthetic, for tests/unit/learn-script.test.ts only. Nothing here is a real Lear
   `premium-no-checked-on` break the `streetPremiums` rules (each sets `requiresLegal: true`, which a
   premium needs). `street-figure-description`, `street-source-title` (a meta.yaml source title) and
   `street-correction-note` (a frontmatter correction note) cover the other linted strings. Every premium value is synthetic.
+  Story 7.11: `legal-own-flag-missing` sets `requiresLegal: true`; its ar.md lacks its own
+  `requiresLegal: true` (error), its ru.md declares it (ok). `lint-body`, `lint-title-ar`,
+  `lint-description-ru` and `lint-correction-note` each break the editorial lint (a prediction, a
+  hype word, "!") in the body, title, description and a correction note.
 - The valid tree is the e2e fixture tree, tests/fixtures/site-learn/learn (exit 0).
 - `series/` (Story 6.6): the chart series-file check, run with `LL_DATA_DIR=series-data` (which
   holds only `series/policy-rate.json`, a copy of the fixture build's file).

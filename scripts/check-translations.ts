@@ -145,6 +145,7 @@ export function readCollection(dir: string, collection: TextCollection, errors: 
         if (typeof parsed === "object" && parsed !== null) data = parsed as Record<string, unknown>;
         const result = SCHEMAS[collection].safeParse(parsed);
         if (result.success) {
+          // The file's own legal flags too (Story 7.7 fixed/pages, Story 7.11 D3 Learn).
           publishable = isPublishable(result.data, gateMeta);
           reviewedAgainst = result.data.reviewedAgainst;
         }

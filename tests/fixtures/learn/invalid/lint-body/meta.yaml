@@ -1,0 +1,10 @@
+# Synthetic test fixture (Story 7.11); not a real Learn Article. See ../../README.md.
+order: 61
+sources:
+  - id: fixture-official
+    kind: official
+    title: "Fixture official report"
+    lang: en
+    outlet: "Fixture Central Bank"
+    url: "https://example.org/fixture/learn-official"
+    accessed: "2026-11-02"

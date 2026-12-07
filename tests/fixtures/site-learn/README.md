@@ -1,4 +1,4 @@
-# Learn Article e2e fixtures (Story 6.1, Story 6.3, Story 6.6, Story 6.7, Story 6.8)
+# Learn Article e2e fixtures (Story 6.1, Story 6.3, Story 6.6, Story 6.7, Story 6.8, Story 7.11)
 
 For the Playwright fixture build only (`LL_LEARN_DIR=tests/fixtures/site-learn/learn` in
 playwright.config.ts). The review flags are set only so the templates can be tested. Never copy
@@ -7,7 +7,8 @@ anything here into src/content/learn.
 Reviewed copies of the real Articles (Story 6.3, Story 6.6, Story 6.7, Story 6.8), for the fixture build only. Each has the same
 `meta.yaml` and the same title, description and body as src/content/learn/{id}/, with
 `factChecked: true` and `languageReviewed: true` so the fixture build publishes them;
-tests/unit/learn-articles.test.ts keeps them identical. The real Articles stay unreviewed and
+tests/unit/learn-articles.test.ts keeps them identical (Story 7.11: including the source `lang` of
+every meta.yaml source). They have no ar.md or ru.md. The real Articles stay unreviewed and
 unpublished until the human review steps.
 
 - `what-moves-a-currency` (order 1).
@@ -37,6 +38,10 @@ Synthetic Articles (Story 6.1; renumbered after the real ones in Story 6.6, Stor
 
 - `fixture-both-languages` (order 7): published in TR and EN, with one dated correction, and (Story 6.5)
   two charts, `cpi-yoy` and `policy-rate` (range `all`), drawn from tests/fixtures/site-data/series.
+  Story 7.11 (D5): also a reviewed fixture `ar.md` and `ru.md` (agent-written, marked reviewed only
+  so the fixture build renders native Arabic and Russian; `reviewedAgainst` names this en.md), with
+  the correction note translated (tests/e2e/learn-ar-ru.spec.ts). No other fixture Article has an
+  ar.md or ru.md: their /ar/ and /ru/ pages are the fallback cases.
 - `fixture-english-only` (order 8): EN published, TR unreviewed, so `/tr/learn/fixture-english-only/`
   shows the EN text with the Translation notice.
 - `fixture-unpublished` (order 9): no reviewed language, so no page (Not found).

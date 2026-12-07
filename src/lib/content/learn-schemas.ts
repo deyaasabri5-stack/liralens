@@ -129,6 +129,14 @@ export const learnTextSchema = z
     description: z.string().trim().min(1),
     factChecked: z.boolean(),
     languageReviewed: z.boolean(),
+    /**
+     * The file's own legal gate (Story 7.11, D3, as fixed texts and trust pages, Story 7.7): an
+     * `ar`/`ru` file of an Article whose meta.yaml has `requiresLegal: true` must declare
+     * `requiresLegal: true` itself, so a lawyer's review of TR/EN never publishes it.
+     */
+    requiresLegal: z.boolean().default(false),
+    /** Set only by a human after a lawyer reviewed this file; never by an agent. */
+    legalReviewed: z.boolean().default(false),
     /** What each correction in meta.yaml changed, in this language: `[{id, note}]`. */
     corrections: correctionTextSchema,
     /** The source a translation was reviewed against (Story 7.8, D2). */

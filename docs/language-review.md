@@ -120,6 +120,56 @@ Reviews table above.
     («Решение TCMB по процентной ставке»), so none reads as a forecast. In 2006-06 "one of its policy
     rates" is «одна из ставок, которыми центральный банк проводит денежно-кредитную политику», so
     that «ключевая ставка» keeps meaning the single policy rate.
+- **Story 7.11 Arabic and Russian Learn Articles (12 files):** `src/content/learn/{id}/ar.md` and
+  `ru.md` for all 6 Learn Articles (`what-moves-a-currency`, `why-cant-anyone-predict-the-dollar`,
+  `what-is-inflation`, `how-tcmb-rates-affect-the-lira`, `lira-in-2018-and-2021`,
+  `official-vs-street-rates`). Each starts with a header comment naming the en.md hash it was
+  translated from (the Learn hash includes the description); the TR/EN texts are themselves
+  unreviewed drafts, so a review compares against the fact-checked version once it exists. The
+  Learn sources in each `meta.yaml` now carry `lang` (`en`; `tr` for the two Resmî Gazete titles).
+  - **Separate legal review:** `official-vs-street-rates/ar.md` and `ru.md` declare their own
+    `requiresLegal: true` and `legalReviewed: false`. A lawyer must review each translation itself;
+    the meta.yaml `legalReviewed` (a lawyer's review of TR/EN) does not publish them. They give no
+    street or parallel rate figure for any currency.
+  - **Lint-tripped word:** in `lira-in-2018-and-2021/ar.md`, «حلقة» ("episode"; «حلقتين»,
+    «الحلقتان») matches the Arabic hype stem «حلقت» ("soared") at a word start, a false hit on an
+    ordinary word. The draft says «موجة» ("wave"; «موجتين», «الموجتان») instead, which is equally
+    faithful. The reviewer should check whether the `HYPE_WORDS.ar` entry «حلقت» needs narrowing.
+    No Russian word had to be rephrased; the drafts use present or past tense for direction words
+    («куда движется курс») and infinitives after «может».
+  - **New Learn glossary terms (one per concept across all 12 files), for the reviewer to check:**
+    - inflation: AR «التضخم», RU «инфляция»; CPI: AR «مؤشر أسعار المستهلك», RU «индекс
+      потребительских цен (ИПЦ)»; exchange rate: AR «سعر الصرف», RU «валютный курс»; official
+      rate: AR «سعر الصرف الرسمي», RU «официальный курс»;
+    - street rate: AR «سعر الشارع», RU «уличный курс»; parallel rate: AR «سعر الصرف الموازي», RU
+      «параллельный курс»; parallel market: AR «السوق الموازية», RU «параллельный рынок»;
+      black-market rate: AR «سعر السوق السوداء», RU «курс чёрного рынка»; parallel market premium:
+      AR «علاوة السوق الموازية», RU «премия параллельного рынка»; indicative rate: AR «سعر الصرف
+      الاسترشادي», RU «индикативный курс»;
+    - real interest rate: AR «سعر الفائدة الحقيقي», RU «реальная процентная ставка»; nominal rate:
+      AR «سعر الفائدة الاسمي», RU «номинальная ставка»; random walk: AR «المسار العشوائي», RU
+      «случайное блуждание» (without drift: «من دون انجراف» / «без дрейфа»); the "no-change" guess:
+      AR «تخمين عدم التغيّر», RU «допущение «без изменений»»;
+    - one-week repo (auction) rate: AR «سعر (مزاد) إعادة الشراء (الريبو) لأجل أسبوع واحد», RU «ставка
+      недельного (аукциона) репо»; Late Liquidity Window: AR «نافذة السيولة المتأخرة», RU «окно
+      поздней ликвидности»; purchasing power parity: AR «تعادل القوة الشرائية (<bdi>PPP</bdi>)», RU
+      «паритет покупательной способности (ППС)»; floating rate: AR «سعر صرف معوَّم», RU «плавающий
+      валютный курс»; market-clearing rate: AR «سعر توازن السوق», RU «курс, уравновешивающий рынок»;
+    - inflation inertia: AR «جمود التضخم», RU «инерция инфляции»; fiscal consolidation: AR «ضبط
+      مالي», RU «бюджетная консолидация»; money supply: AR «عرض النقود», RU «денежная масса»;
+      Official Gazette: AR «الجريدة الرسمية», RU «Официальная газета (Resmî Gazete)»; Event
+      Summary: AR «ملخص الحدث», RU «обзор события»; percentage point: AR «نقطة مئوية», RU
+      «процентный пункт»; exchange office: AR «مكتب الصرافة», RU «обменный пункт»;
+    - IMF: AR «صندوق النقد الدولي», RU «Международный валютный фонд (МВФ)»; World Bank: AR «البنك
+      الدولي», RU «Всемирный банк»; BIS: AR «بنك التسويات الدولية», RU «Банк международных расчётов
+      (БМР)»;
+    - page link texts as the interface strings: Sources & Method AR «المصادر والمنهجية», RU
+      «Источники и методика»; USD/TRY Outlook AR «نظرة <bdi>USD/TRY</bdi>», RU «Обзор USD/TRY».
+    - Lira Lens: masculine verb agreement in Arabic («يعرض <bdi>Lira Lens</bdi>», «لا يقدّم»), in all
+      six files.
+    The policy rate, TCMB and TÜİK follow the Story 7.9/7.10 glossaries («سعر الفائدة الرئيسي»,
+    «ключевая ставка»; TCMB and TÜİK spelled out on first use). Arabic headings that hold a year or a
+    Latin name wrap it in `<bdi>`.
 - **Story 7.4 translation notice:** `src/content/fixed/translation-notice/ar.md` and `ru.md`.
 - **Story 7.8 word lists (agent draft, Story 7.8, for Claude Language-Review pass and native-speaker
   check):** the `ar` and `ru` entries of `HYPE_WORDS`, `PREDICTION_PHRASES` and

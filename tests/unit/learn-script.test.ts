@@ -65,6 +65,12 @@ const EXPECTED: Record<string, string> = {
   "street-figure-description": '/en.md:4: street-rate figure for a restricted currency: "The Iranian rial\'s open-market rate was 42 in a synthetic report."',
   "street-source-title": '/meta.yaml:12: street-rate figure for a restricted currency: "The Syrian pound street rate hit 15,000"',
   "street-correction-note": '/en.md:7: street-rate figure for a restricted currency: "Corrected the Syrian pound\'s street rate to 15,000."',
+  // Story 7.11: the per-file legal flag (D3) and the editorial lint (D4).
+  "legal-own-flag-missing": "/ar.md: its item requires a legal review of this translation",
+  "lint-body": '/en.md: body: editorial lint: prediction: "will rise"',
+  "lint-title-ar": '/ar.md: title: editorial lint: hype word: "انهيار"',
+  "lint-description-ru": '/ru.md: description: editorial lint: exclamation mark: "!"',
+  "lint-correction-note": '/en.md: correction "fix-a": editorial lint: hype word: "crash"',
 };
 
 describe("check-learn", () => {
@@ -86,6 +92,12 @@ describe("check-learn", () => {
     // Story 6.8: a sentence naming the Syrian pound with no figure passes; only the figure sentence is named.
     expect(res.stderr).not.toContain("Lira Lens shows no street rate");
     expect(res.stderr.match(/street-rate figure/g)).toHaveLength(5);
+    // Story 7.11 (D3): only the ar.md lacking its own flag is named, not the ru.md declaring it or en.md.
+    expect(res.stderr).not.toContain("legal-own-flag-missing/ru.md");
+    expect(res.stderr).not.toContain("legal-own-flag-missing/en.md");
+    expect(res.stderr).toContain("legal-own-flag-missing/ar.md: its item requires a legal review of this translation (meta.yaml requiresLegal or translationsRequireLegal: true), so this ar file must declare requiresLegal: true");
+    // D4: the editorial lint names only the broken fixtures (every other invalid fixture's text is clean).
+    expect(res.stderr.match(/editorial lint/g)).toHaveLength(4);
   });
 
   it("falls back to LL_LEARN_DIR when LEARN_DIR is unset", () => {

@@ -14,7 +14,7 @@ import { outlookPagesBuilt } from "../outlook-links";
 import { aheadPath, currencyPath, eventPath, eventsPath, outlookPath, sourcesPath } from "../routes";
 import { getPublishedEvents } from "./events";
 import { correctionErrors, sortedCorrections, type Correction } from "./corrections";
-import { isPublishable } from "./gate";
+import { assertOwnLegalFlag, isPublishable } from "./gate";
 import { legalRequirementError } from "./learn-checks";
 import type { LearnMeta, LearnText } from "./learn-schemas";
 import { getPage } from "./pages";
@@ -61,8 +61,10 @@ export interface RawLearnText {
 const isContentLang = (code: string): code is ContentLang => LOCALES.some((l) => l.code === code);
 
 /**
- * Joins texts to their meta, gating each language (`isPublishable` with the meta's legal flags).
- * Throws, naming the id, for an Article breaking the legal gate's id rule (Story 6.8), a text with no meta.yaml, an empty or unrendered body, and any
+ * Joins texts to their meta, gating each language (`isPublishable` with the meta's legal flags and the
+ * file's own, Story 7.11 D3). Throws, naming the id, for an Article breaking the legal gate's id rule
+ * (Story 6.8), an ar/ru file of a legal Article without its own `requiresLegal: true` (Story 7.11,
+ * D3), a text with no meta.yaml, an empty or unrendered body, and any
  * correction problem, so the build fails. `today` is the Istanbul date of the build's clock.
  */
 export function buildLearnItems(
@@ -85,6 +87,9 @@ export function buildLearnItems(
     if (text.body !== undefined && text.body.trim() === "") throw new Error(`Learn text "${text.id}" has an empty body`);
     const html = text.rendered?.html;
     if (html === undefined) throw new Error(`Learn text "${text.id}" has no rendered body`);
+    // Story 7.11 (D3): an ar/ru file of a legal Article declares its own requiresLegal, and its own
+    // legalReviewed gates it too (a lawyer's review of TR/EN never publishes a translation).
+    assertOwnLegalFlag(`src/content/learn/${id}/${lang}.md`, lang, text.data, owner.meta);
     const publishable = isPublishable(text.data, owner.meta);
     const meta = owner.meta.corrections;
     const notes = text.data.corrections;

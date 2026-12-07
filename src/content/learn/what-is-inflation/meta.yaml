@@ -8,48 +8,56 @@ sources:
   - id: tcmb-price-stability
     kind: official
     title: "Price Stability and Inflation"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Core+Functions/Monetary+Policy/PRICE+STABILITY+AND+INFLATION"
     accessed: "2026-12-07"
   - id: tcmb-reasons-for-inflation
     kind: official
     title: "Reasons for Inflation"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Core+Functions/Monetary+Policy/PRICE+STABILITY+AND+INFLATION/Reasons+for+Inflation"
     accessed: "2026-12-07"
   - id: tcmb-consumer-prices
     kind: data
     title: "Consumer Prices: monthly and annual inflation rates announced by TÜİK (TURKSTAT)"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Statistics/Inflation+Data"
     accessed: "2026-12-07"
   - id: tcmb-1-week-repo
     kind: data
     title: "Central Bank Interest Rates: 1 Week Repo"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Core+Functions/Monetary+Policy/Central+Bank+Interest+Rates/1+Week+Repo"
     accessed: "2026-12-07"
   - id: imf-inflation
     kind: official
     title: "Inflation: Prices on the Rise (Ceyda Oner)"
+    lang: en
     outlet: "IMF, Finance & Development"
     url: "https://www.imf.org/en/publications/fandd/issues/series/back-to-basics/inflation"
     accessed: "2026-12-07"
   - id: imf-negative-rates
     kind: official
     title: "Back to Basics: What Are Negative Interest Rates? (Vikram Haksar and Emanuel Kopp)"
+    lang: en
     outlet: "IMF, Finance & Development, March 2020"
     url: "https://www.imf.org/en/Publications/fandd/issues/2020/03/what-are-negative-interest-rates-basics"
     accessed: "2026-12-07"
   - id: imf-turkiye-2022
     kind: official
     title: "Republic of Türkiye: 2022 Article IV Consultation (Press Release and Staff Report), IMF Country Report No. 23/303"
+    lang: en
     outlet: "International Monetary Fund"
     url: "https://www.imf.org/en/publications/cr/issues/2023/08/17/republic-of-trkiye-2022-article-iv-consultation-press-release-and-staff-report-538023"
     accessed: "2026-12-07"
   - id: imf-turkiye-2025
     kind: official
     title: "IMF Executive Board Concludes 2025 Article IV Consultation with Türkiye (Press Release No. 26/47), 13 February 2026"
+    lang: en
     outlet: "International Monetary Fund"
     url: "https://www.imf.org/en/news/articles/2026/02/13/pr-26047-turkiye-imf-executive-board-concludes-2025-article-iv-consultation"
     accessed: "2026-12-07"

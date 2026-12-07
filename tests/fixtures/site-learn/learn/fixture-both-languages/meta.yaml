@@ -4,12 +4,14 @@ sources:
   - id: fixture-official
     kind: official
     title: "Fixture official report"
+    lang: en
     outlet: "Fixture Central Bank"
     url: "https://example.org/fixture/learn-official"
     accessed: "2026-11-02"
   - id: fixture-data
     kind: data
     title: "Fixture data series"
+    lang: en
     url: "https://example.org/fixture/learn-data?a=1&b=2"
     accessed: "2026-11-03"
 # A dated correction, on or before the fixture build's LL_BUILD_NOW (2026-11-30).

@@ -121,12 +121,19 @@ test.describe("Learn Article page (fixture build)", () => {
       expect(await report.evaluate((el) => el.closest(".learn-page")?.lastElementChild === el.parentElement)).toBe(true);
       expect(await disclaimerIsLast(page)).toBe(true);
 
-      // hreflang: both native languages plus x-default; canonical is the page itself.
+      // hreflang: every native language plus x-default; canonical is the page itself. Story 7.11:
+      // the Article also has reviewed fixture ar.md and ru.md (tests/e2e/learn-ar-ru.spec.ts).
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${SITE}${path}`);
       const hreflangs = await page.locator('link[rel="alternate"][hreflang]').evaluateAll((els) =>
         els.map((el) => `${el.getAttribute("hreflang")} ${el.getAttribute("href")}`),
       );
-      expect(hreflangs).toEqual([`tr ${SITE}/tr/learn/${BOTH}/`, `en ${SITE}/en/learn/${BOTH}/`, `x-default ${SITE}/`]);
+      expect(hreflangs).toEqual([
+        `tr ${SITE}/tr/learn/${BOTH}/`,
+        `en ${SITE}/en/learn/${BOTH}/`,
+        `ar ${SITE}/ar/learn/${BOTH}/`,
+        `ru ${SITE}/ru/learn/${BOTH}/`,
+        `x-default ${SITE}/`,
+      ]);
     });
 
     for (const scheme of ["light", "dark"] as const) {

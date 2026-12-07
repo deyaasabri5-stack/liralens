@@ -8,24 +8,28 @@ sources:
   - id: tcmb-indicative-rates
     kind: official
     title: "Indicative Exchange Rates"
+    lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Statistics/Exchange+Rates/Indicative+Exchange+Rates"
     accessed: "2026-12-07"
   - id: imf-wp-21-25
     kind: official
     title: "Recognizing Reality—Unification of Official and Parallel Market Exchange Rates (IMF Working Paper 2021/025, Simon T. Gray)"
+    lang: en
     outlet: "International Monetary Fund"
     url: "https://www.imf.org/en/Publications/WP/Issues/2021/02/06/Recognizing-Reality-Unification-of-Official-and-Parallel-Market-Exchange-Rates-50047"
     accessed: "2026-12-07"
   - id: wb-parallel-pitfalls-2022
     kind: official
     title: "The pitfalls of parallel currency markets: higher inflation and lower growth"
+    lang: en
     outlet: "World Bank, Let's Talk Development blog"
     url: "https://blogs.worldbank.org/developmenttalk/pitfalls-parallel-currency-markets-higher-inflation-and-lower-growth"
     accessed: "2026-12-07"
   - id: wb-income-classification-2021
     kind: official
     title: "Accounting for parallel exchange rates in World Bank classifications of countries by income level"
+    lang: en
     outlet: "World Bank, World Development Indicators"
     url: "https://datatopics.worldbank.org/world-development-indicators/stories/accounting-for-parallel-exchange-rates-in-world-bank-classifications-of-countries-by-income-level.html"
     accessed: "2026-12-07"

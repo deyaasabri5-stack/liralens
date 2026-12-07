@@ -54,12 +54,20 @@ describe("learnTextSchema", () => {
     expect(okText({ ...TEXT, corrections: [{ id: "fix-a", note: "Changed." }] })).toBe(true);
   });
 
+  // Story 7.11 (D3): a file's own legal gate, as fixed texts and trust pages (Story 7.7).
+  it("accepts the file's own requiresLegal/legalReviewed, both defaulting to false", () => {
+    expect(okText({ ...TEXT, requiresLegal: true, legalReviewed: false })).toBe(true);
+    expect(learnTextSchema.parse(TEXT)).toMatchObject({ requiresLegal: false, legalReviewed: false });
+  });
+
   it.each([
     ["no description", { title: "T", factChecked: false, languageReviewed: false }],
     ["empty title", { ...TEXT, title: " " }],
     ['factChecked "yes"', { ...TEXT, factChecked: "yes" }],
     ["extra key", { ...TEXT, image: "a.png" }],
-    ["legalReviewed in the text", { ...TEXT, legalReviewed: true }],
+    // Story 7.11 (D3): the file's own legal flags are allowed (below), but only as booleans.
+    ["string legalReviewed in the text", { ...TEXT, legalReviewed: "yes" }],
+    ["string requiresLegal in the text", { ...TEXT, requiresLegal: "yes" }],
   ])("rejects %s", (_name, value) => {
     expect(okText(value)).toBe(false);
   });
