@@ -7,7 +7,8 @@
 // language that falls back shows the Translation notice, marks the content with the shown language's
 // `lang` and `dir`, canonicalises to it and stays out of the sitemap (seo.ts).
 // Order: title, dated "Corrected on…" notes, the body (inline citations rewritten into external
-// links by src/lib/learn-citations.ts), the "Sources" list, then "Report an error" as the last
+// links by src/lib/learn-citations.ts, `#page-{key}` site links resolved through routes.ts), the
+// "Sources" list, then "Report an error" as the last
 // element of the page content. The Disclaimer is the footer's last element (Base).
 // Charts (`meta.charts`) are not rendered yet (Story 6.5).
 import type { GetStaticPaths } from "astro";
@@ -20,8 +21,8 @@ import { formatRateDate } from "../../../i18n/format";
 import { dirOf, enabledLocales, isEnabledLocale } from "../../../i18n/locales";
 import { t } from "../../../i18n/t";
 import { nativeLanguages } from "../../../lib/content/event-view";
-import { getPublishedLearn, loadLearn, type ResolvedLearn } from "../../../lib/content/learn";
-import { renderCitations } from "../../../lib/learn-citations";
+import { getPublishedLearn, learnPageHrefs, loadLearn, type ResolvedLearn } from "../../../lib/content/learn";
+import { LEARN_PAGE_LINKS, renderCitations, renderPageLinks } from "../../../lib/learn-citations";
 import { learnPath } from "../../../lib/routes";
 import { absoluteUrl } from "../../../lib/seo";
 import type { Locale } from "../../../../site.config";
@@ -56,11 +57,19 @@ const textLang: Locale = shownLang ?? lang;
 const contentDir = shownLang === undefined ? undefined : dirOf(shownLang);
 const path = learnPath(lang, article.id);
 const { title, description } = resolved.value;
-const body = renderCitations(resolved.value.html, meta.sources, t(textLang, "Learn.opensNewTab"));
+const cited = renderCitations(resolved.value.html, meta.sources, t(textLang, "Learn.opensNewTab"));
 // Every citation must have become an external link: a leftover in-page #src- anchor (reference-style
 // links, any markup renderCitations does not match) fails the build.
-if (/href=["']?#src-/.test(body)) {
+if (/href\s*=\s*["']?#src-/i.test(cited)) {
   throw new Error(`Learn ${article.id} (${resolved.shownLang}): a #src- citation was not rewritten into a source link`);
+}
+// Site links `[text](#page-{key})` (Story 6.3) resolve for the requested page's language, through
+// routes.ts, only while the target page is built; otherwise they render as plain text.
+const body = renderPageLinks(cited, await learnPageHrefs(lang));
+// Every site link must have been resolved or unwrapped: a leftover #page- (an unknown key, markup
+// renderPageLinks does not match) fails the build.
+if (/href\s*=\s*["']?#page-/i.test(body)) {
+  throw new Error(`Learn ${article.id} (${resolved.shownLang}): a #page- link was not resolved (known keys: ${LEARN_PAGE_LINKS.join(", ")})`);
 }
 const sourcesId = `learn-${article.id}-sources`;
 ---

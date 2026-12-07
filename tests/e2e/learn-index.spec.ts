@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 // Story 6.2: the Learn index and its entry points (nav Learn item, Home Learn link). The fixture build
-// (synthetic Articles from tests/fixtures/site-learn/learn, LL_LEARN_DIR in playwright.config.ts)
-// lists two Articles; the real build has none, so its index shows the empty state and neither the nav
+// (tests/fixtures/site-learn/learn, LL_LEARN_DIR in playwright.config.ts) lists four Articles: the
+// reviewed copies of the two real ones (Story 6.3, orders 1 and 2), then two synthetic ones; the real build has none, so its index shows the empty state and neither the nav
 // nor Home links to it. The empty state's Sources & Method link appears only while that page is built.
 
 /** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */
@@ -12,6 +12,7 @@ const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
 /** The public origin the build writes into canonical and hreflang links (site.config.ts). */
 const SITE = "https://lira-lens.workers.dev";
 
+const REAL = ["what-moves-a-currency", "why-cant-anyone-predict-the-dollar"];
 const BOTH = "fixture-both-languages";
 const EN_ONLY = "fixture-english-only";
 const UNPUBLISHED = ["fixture-unpublished", "fixture-legal-pending"];
@@ -36,7 +37,7 @@ const CASES = [
     nav: "Main",
     tab: "Learn",
     home: "Learn: short, sourced explainers",
-    titles: ["Fixture: what moves a currency", "Fixture: an English-only article"],
+    titles: ["What moves a currency?", "Why can't anyone predict the dollar?", "Fixture: what moves a currency", "Fixture: an English-only article"],
     fallbackTag: null,
   },
   {
@@ -45,7 +46,12 @@ const CASES = [
     nav: "Ana menü",
     tab: "Öğren",
     home: "Öğren: kısa, kaynaklı açıklamalar",
-    titles: ["Test verisi: Bir para birimini ne etkiler", "Fixture: an English-only article"],
+    titles: [
+      "Bir para birimini ne hareket ettirir?",
+      "Neden kimse doları tahmin edemiyor?",
+      "Test verisi: Bir para birimini ne etkiler",
+      "Fixture: an English-only article",
+    ],
     fallbackTag: "In English",
   },
 ] as const;
@@ -62,8 +68,9 @@ test.describe("Learn index (fixture build)", () => {
       await expect(page.locator("h1")).toHaveCount(1);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(c.h1);
       await expect(page.locator("[data-learn-empty]")).toHaveCount(0);
-      await expect(cards(page)).toHaveCount(2);
+      await expect(cards(page)).toHaveCount(4);
       expect(await cards(page).evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
+        ...REAL.map((id) => `/${c.lang}/learn/${id}/`),
         `/${c.lang}/learn/${BOTH}/`,
         `/${c.lang}/learn/${EN_ONLY}/`,
       ]);
@@ -135,8 +142,9 @@ test.describe("Learn index (fixture build)", () => {
       h.setAttribute("tabindex", "-1");
       (h as HTMLElement).focus();
     });
+    const order = [...REAL, BOTH, EN_ONLY];
     const tops: number[] = [];
-    for (let i = 0; i < 2; i++) {
+    for (let i = 0; i < order.length; i++) {
       await page.keyboard.press("Tab");
       const focused = await page.evaluate(() => {
         const el = document.activeElement as HTMLElement;
@@ -144,7 +152,7 @@ test.describe("Learn index (fixture build)", () => {
         return {
           isCard: el.classList.contains("learn-card"),
           href: el.getAttribute("href"),
-          top: el.getBoundingClientRect().top,
+          top: el.getBoundingClientRect().top + window.scrollY,
           style: s.outlineStyle,
           width: parseFloat(s.outlineWidth),
         };
@@ -152,10 +160,10 @@ test.describe("Learn index (fixture build)", () => {
       expect(focused.isCard).toBe(true);
       expect(focused.style).not.toBe("none");
       expect(focused.width).toBeGreaterThan(0);
+      expect(focused.href).toBe(`/en/learn/${order[i]}/`);
+      if (i > 0) expect(focused.top).toBeGreaterThan(tops[i - 1]!);
       tops.push(focused.top);
-      expect(focused.href).toBe(`/en/learn/${i === 0 ? BOTH : EN_ONLY}/`);
     }
-    expect(tops[1]!).toBeGreaterThan(tops[0]!);
   });
 
   for (const scheme of ["light", "dark"] as const) {

@@ -4,8 +4,8 @@
 // strict schemas (src/lib/content/learn-schemas.ts), then the citation rules
 // (src/lib/content/learn-checks.ts) on each body: every `#src-{id}` names a listed source, every
 // listed source is cited in that language, no raw external link (http(s)://, mailto:, `](//`), no
-// h1 in the body. Corrections: every date on or before today (Istanbul, LL_BUILD_NOW when set),
-// every note id in meta.yaml, and a published language file has a note for every correction.
+// h1 in the body, site links only as `[text](#page-{key})` with a known key (Story 6.3).
+// Corrections: every date on or before today (Istanbul, LL_BUILD_NOW when set), every note id in meta.yaml, and a published language file has a note for every correction.
 // The rules run on every language file, whatever its review flags. All errors are collected, each
 // naming the Article id and file; any error exits 1.
 //
@@ -19,7 +19,7 @@ import { parseDocument } from "yaml";
 import { todayIstanbul } from "../src/lib/analytics/freshness.ts";
 import { correctionErrors } from "../src/lib/content/corrections.ts";
 import { isPublishable } from "../src/lib/content/gate.ts";
-import { checkCitations, checkNoH1, checkRawLinks, checkUnusedSources } from "../src/lib/content/learn-checks.ts";
+import { checkCitations, checkNoH1, checkPageLinks, checkRawLinks, checkUnusedSources } from "../src/lib/content/learn-checks.ts";
 import { KEBAB_ID, LEARN_LANGS, learnMetaSchema, learnTextSchema, type LearnMeta } from "../src/lib/content/learn-schemas.ts";
 import { buildNow } from "../src/lib/data/load.ts";
 
@@ -103,6 +103,7 @@ function checkArticle(id: string, articleDir: string): void {
       for (const m of checkUnusedSources(body, meta)) err(file, m);
     }
     for (const m of checkRawLinks(body)) err(file, m);
+    for (const m of checkPageLinks(body)) err(file, m);
     const frontmatterLines = raw.slice(0, raw.length - body.length).split(/\r?\n/).length - 1;
     for (const m of checkNoH1(body, frontmatterLines)) err(file, m);
   }

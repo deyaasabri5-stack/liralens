@@ -1,0 +1,108 @@
+import { expect, test, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+// Story 6.3: the two real Learn Articles, through their reviewed copies in the fixture build
+// (tests/fixtures/site-learn/learn, kept identical to src/content/learn by
+// tests/unit/learn-articles.test.ts). The real build publishes neither (learn-index.spec.ts checks its
+// empty Learn index). The fixture build has the Outlook pages (LL_FIXED_DIR) and Sources & Method
+// (LL_PAGES_DIR), so the prediction Article's `#page-` links resolve to them.
+
+/** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */
+const FIXTURE_ORIGIN = "http://localhost:4323";
+const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
+
+const REAL = ["what-moves-a-currency", "why-cant-anyone-predict-the-dollar"];
+const PREDICT = "why-cant-anyone-predict-the-dollar";
+
+async function expectNoAxeViolations(page: Page) {
+  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(results.violations.map((v) => `${v.id}: ${v.help} (${v.nodes.length} nodes)`)).toEqual([]);
+}
+
+async function noSidewaysScroll(page: Page): Promise<void> {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+    scrollWidth: document.documentElement.scrollWidth,
+    clientWidth: document.documentElement.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+}
+
+const CASES = [
+  {
+    lang: "en",
+    title: "Why can't anyone predict the dollar?",
+    sentence: "Nobody can reliably predict exchange rates.",
+    outlook: "USD/TRY Outlook",
+    sources: "Sources & Method",
+    newTab: " (opens in a new tab)",
+  },
+  {
+    lang: "tr",
+    title: "Neden kimse doları tahmin edemiyor?",
+    sentence: "Kimse döviz kurlarını güvenilir biçimde tahmin edemez.",
+    outlook: "USD/TRY Görünümü",
+    sources: "Kaynaklar ve Yöntem",
+    newTab: " (yeni sekmede açılır)",
+  },
+] as const;
+
+test.describe("The real Learn Articles (fixture build, reviewed copies)", () => {
+  for (const c of CASES) {
+    test(`/${c.lang}/learn/: the two real Articles come first, in order 1, 2`, async ({ page }) => {
+      await page.goto(fx(`/${c.lang}/learn/`));
+      const hrefs = await page.locator("a.learn-card").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+      expect(hrefs.slice(0, 2)).toEqual(REAL.map((id) => `/${c.lang}/learn/${id}/`));
+    });
+
+    const path = `/${c.lang}/learn/${PREDICT}/`;
+
+    test(`${path}: one h1, the "nobody can predict" sentence, same-tab site links, external citations`, async ({ page, request }) => {
+      await page.goto(fx(path));
+      await expect(page).toHaveTitle(`${c.title} · Lira Lens`);
+      await expect(page.locator("h1")).toHaveCount(1);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(c.title);
+      await expect(page.locator("[data-translation-notice]")).toHaveCount(0);
+      const body = page.locator("[data-learn-body]");
+      await expect(body.getByText(c.sentence, { exact: true })).toHaveCount(1);
+
+      // Site links: through routes.ts, same tab, no ↗, and the target page exists.
+      const outlook = body.getByRole("link", { name: c.outlook, exact: true });
+      const sources = body.getByRole("link", { name: c.sources, exact: true });
+      await expect(outlook).toHaveAttribute("href", `/${c.lang}/outlook/usd/`);
+      await expect(sources).toHaveAttribute("href", `/${c.lang}/sources/`);
+      for (const link of [outlook, sources]) {
+        expect(await link.getAttribute("target")).toBeNull();
+        await expect(link.locator(".cite__mark")).toHaveCount(0);
+        expect((await request.get(fx((await link.getAttribute("href"))!))).status()).toBe(200);
+      }
+      await expect(body.locator('a[href^="#"]')).toHaveCount(0);
+
+      // Citations: external, new tab, ↗ hidden from AT plus the visually hidden text.
+      const cites = body.locator("a.cite");
+      expect(await cites.count()).toBeGreaterThan(0);
+      for (const cite of await cites.all()) {
+        await expect(cite).toHaveAttribute("href", /^https:\/\//);
+        await expect(cite).toHaveAttribute("target", "_blank");
+        await expect(cite).toHaveAttribute("rel", "noopener noreferrer");
+        await expect(cite.locator(".cite__mark")).toHaveText("↗");
+        await expect(cite.locator(".cite__mark")).toHaveAttribute("aria-hidden", "true");
+        await expect(cite.locator(".visually-hidden")).toHaveText(c.newTab);
+      }
+    });
+
+    for (const scheme of ["light", "dark"] as const) {
+      for (const v of [
+        { name: "320px", width: 320, height: 640 },
+        { name: "desktop", width: 1280, height: 800 },
+      ]) {
+        test(`${path}: axe clean at ${v.name} in ${scheme} mode`, async ({ page }) => {
+          await page.setViewportSize({ width: v.width, height: v.height });
+          await page.emulateMedia({ colorScheme: scheme });
+          await page.goto(fx(path));
+          await expectNoAxeViolations(page);
+          if (v.width === 320) await noSidewaysScroll(page);
+        });
+      }
+    }
+  }
+});

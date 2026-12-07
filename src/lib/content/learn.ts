@@ -6,11 +6,16 @@
  */
 import { getCollection } from "astro:content";
 import { LOCALES } from "../../i18n/locales";
+import type { Locale } from "../../../site.config";
 import { todayIstanbul } from "../analytics/freshness";
 import { buildNow } from "../data/load";
+import type { LearnPageLink } from "../learn-citations";
+import { outlookPagesBuilt } from "../outlook-links";
+import { outlookPath, sourcesPath } from "../routes";
 import { correctionErrors, sortedCorrections, type Correction } from "./corrections";
 import { isPublishable } from "./gate";
 import type { LearnMeta, LearnText } from "./learn-schemas";
+import { getPage } from "./pages";
 import { resolveTranslation, type ContentLang, type ResolvedTranslation, type TranslationItem } from "./translation";
 
 /** One language of an Article. */
@@ -124,4 +129,19 @@ export async function getPublishedLearn(lang: ContentLang): Promise<ResolvedLear
  */
 export async function learnIndexHasArticles(lang: ContentLang): Promise<boolean> {
   return (await getPublishedLearn(lang)).length > 0;
+}
+
+/**
+ * Where each `[text](#page-{key})` of a Learn Article body points on `lang`'s pages (Story 6.3), from
+ * routes.ts only, or `null` while the target page is not built (the link then renders as plain text):
+ * `outlook-usd-try` is the USD/TRY Outlook (always USD, whatever the Home pair) while
+ * `outlookPagesBuilt(lang)`, `sources` is Sources & Method while `getPage("sources", lang)` resolves. `lang` is the requested page's language, also when
+ * the Article text is shown through the fallback.
+ */
+export async function learnPageHrefs(lang: Locale): Promise<Record<LearnPageLink, string | null>> {
+  const [outlook, sources] = await Promise.all([outlookPagesBuilt(lang), getPage("sources", lang)]);
+  return {
+    "outlook-usd-try": outlook ? outlookPath(lang, "USD") : null,
+    sources: sources === null ? null : sourcesPath(lang),
+  };
 }

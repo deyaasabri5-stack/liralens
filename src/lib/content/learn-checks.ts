@@ -3,6 +3,7 @@
  * error messages (empty = ok); scripts/check-learn.ts prefixes the Article id and file. Unknown
  * citation ids reuse `checkCitations` (event-checks.ts).
  */
+import { LEARN_PAGE_LINKS } from "../learn-citations.ts";
 import { checkCitations as checkInlineCitations } from "./event-checks.ts";
 
 /** Reference definitions that cite a source: `[r]: #src-{id}` (also `<#src-{id}>`). */
@@ -85,5 +86,43 @@ export function checkNoH1(body: string, lineOffset = 0): string[] {
     }
   });
   if (/<h1\b/i.test(body)) errors.push("h1 heading (HTML <h1>); the title is the only h1, use ## for sections");
+  return errors;
+}
+
+/**
+ * Every link target in the body (Story 6.3): inline `](target)` (also `<target>`), reference
+ * definitions `[r]: target` (not footnotes `[^1]:`) and HTML `href=target`, any case.
+ */
+const LINK_TARGET = new RegExp(
+  [
+    String.raw`\]\(\s*<?([^\s)>]*)`,
+    String.raw`^ {0,3}\[(?!\^)[^\]]+\]:[ \t]*<?([^\s>]*)`,
+    String.raw`href\s*=\s*["']?([^\s"'>]*)`,
+  ].join("|"),
+  "gmi",
+);
+
+/**
+ * Links in a Learn body are only citations `#src-{id}` (checkCitations) and site links
+ * `#page-{key}` with a key of `LEARN_PAGE_LINKS`, resolved through routes.ts at build time (Story
+ * 6.3). An unknown key is an error, and so is any other target written by hand: a site path
+ * (`/en/…`, `../sources/`, `sources`), another in-page anchor (`#other`) or an empty target. External
+ * targets are reported once, by checkRawLinks.
+ */
+export function checkPageLinks(body: string): string[] {
+  const keys: readonly string[] = LEARN_PAGE_LINKS;
+  const errors: string[] = [];
+  for (const m of body.matchAll(LINK_TARGET)) {
+    const target = m.slice(1).find((g) => g !== undefined) ?? "";
+    if (/^#src-/i.test(target)) continue;
+    const page = /^#page-(.*)$/i.exec(target);
+    if (page) {
+      const key = page[1] ?? "";
+      if (!keys.includes(key)) errors.push(`page link (#page-${key}): "${key}" is not a known page (${keys.join(", ")})`);
+      continue;
+    }
+    if (checkRawLinks(m[0]).length > 0) continue;
+    errors.push(`site link "${target}" written by hand: use [text](#page-{key}) (${keys.join(", ")})`);
+  }
   return errors;
 }

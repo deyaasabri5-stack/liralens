@@ -1,0 +1,23 @@
+# Learn Article (Story 6.3). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+# The schema has no "academic" kind; peer-reviewed papers are listed as "official" (Story 6.3 decision).
+order: 2
+sources:
+  - id: meese-rogoff-1983
+    kind: official
+    title: "Empirical exchange rate models of the seventies: Do they fit out of sample? (Richard A. Meese and Kenneth Rogoff), Journal of International Economics 14 (1983), 3–24"
+    outlet: "Journal of International Economics"
+    url: "https://doi.org/10.1016/0022-1996(83)90017-X"
+    accessed: "2026-12-07"
+  - id: rossi-2013
+    kind: official
+    title: "Exchange Rate Predictability (Barbara Rossi), Journal of Economic Literature 51(4) (2013), 1063–1119"
+    outlet: "American Economic Association"
+    url: "https://www.aeaweb.org/articles?id=10.1257/jel.51.4.1063"
+    accessed: "2026-12-07"
+  - id: engel-west-2005
+    kind: official
+    title: "Exchange Rates and Fundamentals (Charles Engel and Kenneth D. West), NBER Working Paper 10723; published in the Journal of Political Economy 113(3) (2005), 485–517"
+    outlet: "National Bureau of Economic Research"
+    url: "https://www.nber.org/papers/w10723"
+    accessed: "2026-12-07"

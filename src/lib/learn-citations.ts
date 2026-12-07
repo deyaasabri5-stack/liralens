@@ -37,3 +37,30 @@ export function renderCitations(html: string, sources: readonly CitationSource[]
     );
   });
 }
+
+/**
+ * The site pages a Learn Article body may link to (Story 6.3), as `[text](#page-{key})`: no URL is
+ * written by hand. Each key resolves through routes.ts (`learnPageHrefs`, src/lib/content/learn.ts),
+ * only while its target page is built; scripts/check-learn.ts fails the build on any other key.
+ */
+export const LEARN_PAGE_LINKS = ["outlook-usd-try", "sources"] as const;
+export type LearnPageLink = (typeof LEARN_PAGE_LINKS)[number];
+
+const isLearnPageLink = (key: string): key is LearnPageLink => (LEARN_PAGE_LINKS as readonly string[]).includes(key);
+
+/** `<a href="#page-{key}" …>text</a>`; other attributes after href (a Markdown link title) are dropped. */
+const PAGE_LINK = /<a href=(["'])#page-([^"']*)\1(?:\s[^>]*)?>([\s\S]*?)<\/a>/g;
+
+/**
+ * `html` with every `<a href="#page-{key}">text</a>` of a known key pointed at `hrefs[key]`: a plain
+ * same-tab link (no ↗), the href escaped. A `null` href (the target page is not built) unwraps the
+ * link to its text, so there is never a dead link. An unknown key is left untouched (check-learn fails
+ * the build on it first; the Article page throws on any leftover `#page-`).
+ */
+export function renderPageLinks(html: string, hrefs: Readonly<Record<LearnPageLink, string | null>>): string {
+  return html.replace(PAGE_LINK, (whole, _q: string, key: string, text: string) => {
+    if (!isLearnPageLink(key)) return whole;
+    const href = hrefs[key];
+    return href === null ? text : `<a href="${escapeHtml(href)}">${text}</a>`;
+  });
+}

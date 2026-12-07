@@ -27,16 +27,37 @@ const text = (id: string, flags: Flags, title: string, corrections: { id: string
   rendered: { html: BODY },
 });
 
+/** Story 6.3: whether the Outlook pages (the outlook-explanation fixed text) and Sources & Method are built. */
+const built = vi.hoisted(() => ({ outlook: false, sources: false }));
+const LINKS_BODY =
+  '<p>Claim <a href="#src-off">one</a> and <a href="#src-data">two</a>. The <a href="#page-outlook-usd-try">USD/TRY Outlook</a> ' +
+  'and <a href="#page-sources">Sources &amp; Method</a>.</p>';
+
 vi.mock("astro:content", () => ({
   getCollection: async (name: string) => {
-    if (name === "fixed") return [{ id: "disclaimer/tr", data: OK, rendered: { html: "<p>tr disclaimer</p>" } }];
-    if (name === "fixedMeta") return [{ id: "disclaimer", data: { required: true, requiresLegal: false, legalReviewed: false } }];
+    const fixedMeta = { required: false, requiresLegal: false, legalReviewed: false };
+    if (name === "fixed") {
+      return [
+        { id: "disclaimer/tr", data: OK, rendered: { html: "<p>tr disclaimer</p>" } },
+        ...(built.outlook ? [{ id: "outlook-explanation/en", data: OK, rendered: { html: "<p>explanation</p>" } }] : []),
+      ];
+    }
+    if (name === "fixedMeta") {
+      return [
+        { id: "disclaimer", data: { ...fixedMeta, required: true } },
+        { id: "outlook-explanation", data: fixedMeta },
+      ];
+    }
+    if (name === "pages") return built.sources ? [{ id: "sources/en", data: OK, body: "en", rendered: { html: "<p>Sources</p>" } }] : [];
+    if (name === "pageMeta") return built.sources ? [{ id: "sources", data: { requiresLegal: false, legalReviewed: false } }] : [];
     if (name === "learnMeta") {
       return [
         { id: "both", data: meta(1, [{ id: "fix", date: "2026-11-20" }]) },
         { id: "en-only", data: meta(2) },
         { id: "draft", data: meta(3) },
         { id: "bad-cite", data: meta(4) },
+        { id: "links", data: meta(5) },
+        { id: "bad-page", data: meta(6) },
       ];
     }
     if (name === "learn") {
@@ -47,6 +68,8 @@ vi.mock("astro:content", () => ({
         text("en-only/tr", NO, "Taslak"),
         text("draft/en", NO, "Draft"),
         { ...text("bad-cite/en", OK, "Bad citation"), rendered: { html: '<p><a href="#src-nope">x</a></p>' } },
+        { ...text("links/en", OK, "Page links"), rendered: { html: LINKS_BODY } },
+        { ...text("bad-page/en", OK, "Bad page link"), rendered: { html: '<p><a href="#src-off">x</a> <a href="#page-nope">y</a></p>' } },
       ];
     }
     return [];
@@ -75,11 +98,15 @@ describe("Learn Article page", () => {
     const paths = await getStaticPaths();
     expect(paths.map((p) => `${p.params.lang}/${p.params.id}`).sort()).toEqual([
       "en/bad-cite",
+      "en/bad-page",
       "en/both",
       "en/en-only",
+      "en/links",
       "tr/bad-cite",
+      "tr/bad-page",
       "tr/both",
       "tr/en-only",
+      "tr/links",
     ]);
     expect(paths.find((p) => p.params.id === "both")!.props.natives).toEqual(["tr", "en"]);
     expect(paths.find((p) => p.params.id === "en-only")!.props.natives).toEqual(["en"]);
@@ -133,5 +160,38 @@ describe("Learn Article page", () => {
 
   it("fails the build when a #src- citation was not rewritten, naming the Article and language", async () => {
     await expect(render("tr", "bad-cite")).rejects.toThrow(/Learn bad-cite \(en\): a #src- citation was not rewritten/);
+  });
+
+  it("Story 6.3: page links resolve for the requested language while the target is built, same tab", async () => {
+    built.outlook = true;
+    built.sources = true;
+    try {
+      for (const lang of ["en", "tr"]) {
+        // On /tr/ the text falls back to EN, but the links point at the Turkish pages.
+        const html = await render(lang, "links");
+        expect(html).toContain(`The <a href="/${lang}/outlook/usd/">USD/TRY Outlook</a> and <a href="/${lang}/sources/">Sources &amp; Method</a>.`);
+        expect(html).not.toContain("#page-");
+      }
+    } finally {
+      built.outlook = false;
+      built.sources = false;
+    }
+  });
+
+  it("Story 6.3: a page link whose target is not built renders as plain text", async () => {
+    built.sources = true;
+    try {
+      const html = await render("en", "links");
+      expect(html).toContain('The USD/TRY Outlook and <a href="/en/sources/">Sources &amp; Method</a>.');
+    } finally {
+      built.sources = false;
+    }
+    const none = await render("en", "links");
+    expect(none).toContain("The USD/TRY Outlook and Sources &amp; Method.");
+    expect(none).not.toContain("#page-");
+  });
+
+  it("Story 6.3: fails the build on an unknown #page- key, naming the Article", async () => {
+    await expect(render("en", "bad-page")).rejects.toThrow(/Learn bad-page \(en\): a #page- link was not resolved/);
   });
 });

@@ -43,6 +43,8 @@ const EXPECTED: Record<string, string> = {
   "raw-link-mailto": '/en.md: raw external link "mailto:someone@example.org"',
   "order-dup-a": ", order-dup-b: meta.yaml: order 900 is used by more than one Article (order-dup-a and order-dup-b)",
   "order-dup-b": ": meta.yaml: order 900 is used by more than one Article",
+  "page-link-hand-written": '/en.md: site link "/en/outlook/usd/" written by hand: use [text](#page-{key})',
+  "page-link-unknown": '/en.md: page link (#page-nope): "nope" is not a known page (outlook-usd-try, sources)',
   "raw-link-protocol-relative": '/en.md: raw external link "//example.org/rel"',
   "raw-link-www": '/en.md: raw external link "www.example.org"',
   "unused-source": '/tr.md: source "fixture-data": listed in meta.yaml but never cited in this language',
@@ -63,6 +65,8 @@ describe("check-learn", () => {
     expect(Object.keys(EXPECTED).sort()).toEqual(readdirSync(invalid).filter((f) => !f.startsWith(".")).sort());
     // The unused-source case cites both sources in en.md: only tr.md is named.
     expect(res.stderr).not.toContain("unused-source/en.md");
+    // A known key in a reference definition ([m]: #page-sources) is fine.
+    expect(res.stderr).not.toContain("#page-sources");
   });
 
   it("falls back to LL_LEARN_DIR when LEARN_DIR is unset", () => {
@@ -73,7 +77,7 @@ describe("check-learn", () => {
     expect(res.stderr).toContain("bad-citation/en.md");
   });
 
-  it("passes a missing directory and the real (empty) src/content/learn", () => {
+  it("passes a missing directory and the real src/content/learn", () => {
     expect(run(join(root, "does-not-exist")).status).toBe(0);
     const res = run(join(root, "src", "content", "learn"));
     expect(res.status, res.stderr).toBe(0);

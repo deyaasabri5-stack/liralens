@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkCitations, checkNoH1, checkRawLinks, checkUnusedSources } from "../../src/lib/content/learn-checks";
-import { escapeHtml, renderCitations } from "../../src/lib/learn-citations";
+import { checkCitations, checkNoH1, checkPageLinks, checkRawLinks, checkUnusedSources } from "../../src/lib/content/learn-checks";
+import { escapeHtml, LEARN_PAGE_LINKS, renderCitations, renderPageLinks } from "../../src/lib/learn-citations";
 
 // Story 6.1: the inline citation rewrite and the pure body checks of a Learn Article.
 
@@ -94,5 +94,92 @@ describe("Learn body checks", () => {
     expect(checkNoH1("Intro\n\n---")).toEqual([]);
     // With the frontmatter's line count, the error names the file line.
     expect(checkNoH1("\n# Title", 7)[0]).toMatch(/^line 9: /);
+  });
+});
+
+// Story 6.3: site links `[text](#page-{key})`.
+describe("renderPageLinks", () => {
+  const HREFS = { "outlook-usd-try": "/en/outlook/usd/", sources: "/en/sources/" };
+
+  it("knows exactly the Outlook and Sources keys", () => {
+    expect(LEARN_PAGE_LINKS).toEqual(["outlook-usd-try", "sources"]);
+  });
+
+  it("resolves a known key to a same-tab link, with no ↗ and no target", () => {
+    expect(renderPageLinks('<p>See <a href="#page-sources">Sources &amp; Method</a>.</p>', HREFS)).toBe(
+      '<p>See <a href="/en/sources/">Sources &amp; Method</a>.</p>',
+    );
+    const out = renderPageLinks('<a href="#page-outlook-usd-try" title="t"><em>Outlook</em></a>', HREFS);
+    expect(out).toBe('<a href="/en/outlook/usd/"><em>Outlook</em></a>');
+    expect(out).not.toContain("target");
+    expect(out).not.toContain("↗");
+  });
+
+  it("unwraps a link whose target is not built to its plain text", () => {
+    expect(renderPageLinks('<p>The <a href="#page-outlook-usd-try">USD/TRY Outlook</a> shows</p>', { ...HREFS, "outlook-usd-try": null })).toBe(
+      "<p>The USD/TRY Outlook shows</p>",
+    );
+  });
+
+  it("leaves an unknown key, citations and other links untouched; rewrites every page link", () => {
+    const html = '<a href="#page-nope">x</a> <a href="#src-a">y</a> <a href="#other">z</a> <a href="#page-sources">1</a> <a href="#page-sources">2</a>';
+    const out = renderPageLinks(html, HREFS);
+    expect(out).toContain('<a href="#page-nope">x</a>');
+    expect(out).toContain('<a href="#src-a">y</a>');
+    expect(out).toContain('<a href="#other">z</a>');
+    expect(out.match(/href="\/en\/sources\/"/g)).toHaveLength(2);
+  });
+
+  it("escapes the href", () => {
+    expect(renderPageLinks('<a href="#page-sources">s</a>', { ...HREFS, sources: '/x?a=1&b="2"<' })).toBe(
+      '<a href="/x?a=1&#38;b=&#34;2&#34;&#60;">s</a>',
+    );
+  });
+});
+
+describe("checkPageLinks", () => {
+  it("accepts known keys (inline, reference and HTML) and plain text", () => {
+    const body = "See [the Outlook](#page-outlook-usd-try), [m][r] and <a href=\"#page-sources\">s</a>.\n\n[r]: #page-sources\n";
+    expect(checkPageLinks(body)).toEqual([]);
+    expect(checkPageLinks("No links, a ratio 1/2 and a path-like word a/b.")).toEqual([]);
+  });
+
+  it("names an unknown key, inline and in a reference definition", () => {
+    expect(checkPageLinks("[x](#page-nope)")).toEqual(['page link (#page-nope): "nope" is not a known page (outlook-usd-try, sources)']);
+    expect(checkPageLinks("[x][r]\n\n[r]: <#page-home>\n")).toEqual(['page link (#page-home): "home" is not a known page (outlook-usd-try, sources)']);
+  });
+
+  it("names a site link written by hand", () => {
+    expect(checkPageLinks("[x](/en/outlook/usd/)")).toEqual(['site link "/en/outlook/usd/" written by hand: use [text](#page-{key}) (outlook-usd-try, sources)']);
+    expect(checkPageLinks('<a href="/tr/sources/">s</a>')[0]).toContain('site link "/tr/sources/"');
+    expect(checkPageLinks("[x][r]\n\n[r]: /en/\n")[0]).toContain('site link "/en/"');
+    // Protocol-relative and other external links are raw external links (checkRawLinks), not reported twice.
+    expect(checkPageLinks("[x](//example.org/a)")).toEqual([]);
+    expect(checkPageLinks("[x](https://example.org/a) <a href=\"mailto:a@b.c\">m</a>")).toEqual([]);
+  });
+
+  it("names relative site links, other anchors and empty targets, any href case", () => {
+    const cases: [string, string][] = [
+      ["[x](../sources/)", "../sources/"],
+      ["[x](en/outlook/usd/)", "en/outlook/usd/"],
+      ["[x](sources)", "sources"],
+      ["[x](#other)", "#other"],
+      ["[x]()", ""],
+      ['<a href="../sources/">s</a>', "../sources/"],
+      ['<a HREF = "#other">s</a>', "#other"],
+      ["[x][r]\n\n[r]: sources\n", "sources"],
+    ];
+    for (const [body, link] of cases) expect(checkPageLinks(body), body).toEqual([`site link "${link}" written by hand: use [text](#page-{key}) (outlook-usd-try, sources)`]);
+    expect(checkPageLinks('<a HREF="#page-nope">x</a>')).toEqual(['page link (#page-nope): "nope" is not a known page (outlook-usd-try, sources)']);
+    // Citations and footnote definitions are not site links.
+    expect(checkPageLinks('[c](#src-a) <a href="#src-b">d</a>\n\n[^1]: A footnote.\n')).toEqual([]);
+  });
+
+  it("page links do not trip the citation checks", () => {
+    const body = "[c](#src-a) [d](#src-b) [o](#page-outlook-usd-try) [s][r]\n\n[r]: #page-sources\n";
+    const meta = { sources: [{ id: "a" }, { id: "b" }] };
+    expect(checkCitations(body, meta)).toEqual([]);
+    expect(checkUnusedSources(body, meta)).toEqual([]);
+    expect(checkRawLinks(body)).toEqual([]);
   });
 });

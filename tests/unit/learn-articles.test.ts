@@ -1,0 +1,94 @@
+import { existsSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
+import { HYPE_WORDS, PREDICTION_PHRASES, lintEventText } from "../../src/lib/content/editorial-lint";
+import { checkCitations, checkNoH1, checkPageLinks, checkRawLinks, checkUnusedSources } from "../../src/lib/content/learn-checks";
+import { learnMetaSchema, learnTextSchema } from "../../src/lib/content/learn-schemas";
+
+// Story 6.3: the two real, agent-written Learn Articles. They stay unreviewed (so the real build
+// publishes nothing) and pass every check-learn rule; their reviewed copies in the fixture build
+// (tests/fixtures/site-learn/learn) are the same meta.yaml and text, marked reviewed.
+
+const ARTICLES = [
+  { id: "what-moves-a-currency", order: 1 },
+  { id: "why-cant-anyone-predict-the-dollar", order: 2 },
+] as const;
+const LANGS = ["en", "tr"] as const;
+
+const realUrl = (id: string, f: string) => new URL(`../../src/content/learn/${id}/${f}`, import.meta.url);
+const fixtureUrl = (id: string, f: string) => new URL(`../fixtures/site-learn/learn/${id}/${f}`, import.meta.url);
+const read = (url: URL) => readFileSync(url, "utf8");
+
+/** Frontmatter (parsed) and body of a `{lang}.md`. */
+function split(file: string): { fm: Record<string, unknown>; body: string; fmLines: number } {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/.exec(file);
+  if (!m) throw new Error("no frontmatter");
+  const body = m[2] ?? "";
+  return { fm: parse(m[1] ?? "") as Record<string, unknown>, body, fmLines: file.slice(0, file.length - body.length).split(/\r?\n/).length - 1 };
+}
+
+describe.each(ARTICLES)("src/content/learn/$id (the real draft)", ({ id, order }) => {
+  const meta = learnMetaSchema.parse(parse(read(realUrl(id, "meta.yaml"))));
+
+  it(`has meta.yaml, tr.md and en.md; order ${order}; no charts and no legal flags`, () => {
+    for (const f of ["meta.yaml", "tr.md", "en.md"]) expect(existsSync(realUrl(id, f)), f).toBe(true);
+    expect(meta.order).toBe(order);
+    expect(meta.charts ?? []).toEqual([]);
+    const raw = parse(read(realUrl(id, "meta.yaml"))) as Record<string, unknown>;
+    expect(raw).not.toHaveProperty("legalReviewed");
+    expect(raw).not.toHaveProperty("requiresLegal");
+  });
+
+  for (const lang of LANGS) {
+    it(`${lang}.md: unreviewed, and every check-learn rule passes`, () => {
+      const { fm, body, fmLines } = split(read(realUrl(id, `${lang}.md`)));
+      expect(fm.factChecked).toBe(false);
+      expect(fm.languageReviewed).toBe(false);
+      expect(learnTextSchema.safeParse(fm).success).toBe(true);
+      expect(body.trim()).not.toBe("");
+      expect(checkCitations(body, meta)).toEqual([]);
+      expect(checkUnusedSources(body, meta)).toEqual([]);
+      expect(checkRawLinks(body)).toEqual([]);
+      expect(checkPageLinks(body)).toEqual([]);
+      expect(checkNoH1(body, fmLines)).toEqual([]);
+    });
+
+    it(`${lang}.md: no "!", no hype words or prediction phrases in the title or body`, () => {
+      const { fm, body } = split(read(realUrl(id, `${lang}.md`)));
+      const text = `${String(fm.title)}\n${String(fm.description)}\n${body}`;
+      expect(text).not.toContain("!");
+      // HYPE_WORDS and PREDICTION_PHRASES matched at a word start, as the editorial lint does
+      // (a substring match would flag e.g. TR "gösteriyor" for the hype stem "eriyor").
+      expect(HYPE_WORDS[lang]!.length).toBeGreaterThan(0);
+      expect(PREDICTION_PHRASES[lang]!.length).toBeGreaterThan(0);
+      expect(lintEventText(text, lang)).toEqual([]);
+    });
+
+    it(`${lang}.md: the fixture copy is the same title, description and body, marked reviewed`, () => {
+      const real = split(read(realUrl(id, `${lang}.md`)));
+      const copy = split(read(fixtureUrl(id, `${lang}.md`)));
+      expect(copy.fm).toEqual({ ...real.fm, factChecked: true, languageReviewed: true });
+      expect(copy.body).toBe(real.body);
+    });
+  }
+
+  it("the fixture copy has the same meta.yaml", () => {
+    expect(parse(read(fixtureUrl(id, "meta.yaml")))).toEqual(parse(read(realUrl(id, "meta.yaml"))));
+  });
+});
+
+describe("why-cant-anyone-predict-the-dollar", () => {
+  const body = (lang: string) => split(read(realUrl("why-cant-anyone-predict-the-dollar", `${lang}.md`))).body;
+
+  it("states that nobody can reliably predict exchange rates", () => {
+    expect(body("en")).toContain("Nobody can reliably predict exchange rates.");
+    expect(body("tr")).toContain("Kimse döviz kurlarını güvenilir biçimde tahmin edemez.");
+  });
+
+  for (const lang of LANGS) {
+    it(`${lang}.md links to the USD/TRY Outlook and Sources & Method through #page- links`, () => {
+      expect(body(lang)).toContain("](#page-outlook-usd-try)");
+      expect(body(lang)).toContain("](#page-sources)");
+    });
+  }
+});

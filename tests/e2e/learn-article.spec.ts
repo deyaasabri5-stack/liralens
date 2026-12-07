@@ -2,7 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 // Story 6.1: the Learn Article page. Built only in the fixture build (synthetic Articles from
-// tests/fixtures/site-learn/learn, LL_LEARN_DIR in playwright.config.ts); the real build has no
+// tests/fixtures/site-learn/learn, LL_LEARN_DIR in playwright.config.ts, next to the reviewed copies
+// of the real ones that learn-real-articles.spec.ts checks); the real build has no
 // published Article, so through wrangler dev every Learn address is a 404.
 
 /** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */

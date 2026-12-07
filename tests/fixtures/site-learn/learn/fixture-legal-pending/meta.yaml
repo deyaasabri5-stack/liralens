@@ -1,5 +1,5 @@
 # Synthetic test fixture (Story 6.1); not a real Learn Article. See ../../README.md.
-order: 4
+order: 6
 requiresLegal: true
 sources:
   - id: fixture-official
