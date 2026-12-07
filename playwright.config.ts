@@ -68,7 +68,8 @@ export default defineConfig({
       // Checks the fixture Events, Upcoming notes and Learn Articles (as `npm run build` checks the real ones), builds (with the post-build
       // checks) then previews the fixture build. The env sets astro.config.mjs's outDir, the data dir
       // and the Events dir; check-upcoming reads LL_UPCOMING_DIR, LL_DATA_DIR and LL_BUILD_NOW from it; check-events, check-learn, check-dist and check-budgets get their dirs explicitly.
-      command: `EVENTS_DIR=${FIXTURE_ENV.LL_EVENTS_DIR} node scripts/check-events.ts && node scripts/check-upcoming.ts && LEARN_DIR=${FIXTURE_ENV.LL_LEARN_DIR} node scripts/check-learn.ts && npx astro build && node scripts/check-dist.mjs ${FIXTURE_ENV.LL_OUT_DIR} && node scripts/check-budgets.ts ${FIXTURE_ENV.LL_OUT_DIR} && npx astro preview --port ${FIXTURE_PORT} --ignore-lock`,
+      // check-learn also gets EVENTS_DIR explicitly, for its linked-Event check (Story 6.7).
+      command: `EVENTS_DIR=${FIXTURE_ENV.LL_EVENTS_DIR} node scripts/check-events.ts && node scripts/check-upcoming.ts && LEARN_DIR=${FIXTURE_ENV.LL_LEARN_DIR} EVENTS_DIR=${FIXTURE_ENV.LL_EVENTS_DIR} node scripts/check-learn.ts && npx astro build && node scripts/check-dist.mjs ${FIXTURE_ENV.LL_OUT_DIR} && node scripts/check-budgets.ts ${FIXTURE_ENV.LL_OUT_DIR} && npx astro preview --port ${FIXTURE_PORT} --ignore-lock`,
       url: `http://localhost:${FIXTURE_PORT}/tr/`,
       env: FIXTURE_ENV,
       // Always rebuild: a reused server could be serving a stale fixture build.

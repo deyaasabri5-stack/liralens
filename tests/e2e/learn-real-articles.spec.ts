@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-// Story 6.3 (and 6.6): the four real Learn Articles, through their reviewed copies in the fixture build
+// Story 6.3 (and 6.6, 6.7): the five real Learn Articles, through their reviewed copies in the fixture build
 // (tests/fixtures/site-learn/learn, kept identical to src/content/learn by
 // tests/unit/learn-articles.test.ts). The real build publishes neither (learn-index.spec.ts checks its
 // empty Learn index). The fixture build has the Outlook pages (LL_FIXED_DIR) and Sources & Method
@@ -13,7 +13,13 @@ import AxeBuilder from "@axe-core/playwright";
 const FIXTURE_ORIGIN = "http://localhost:4323";
 const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
 
-const REAL = ["what-moves-a-currency", "why-cant-anyone-predict-the-dollar", "what-is-inflation", "how-tcmb-rates-affect-the-lira"];
+const REAL = [
+  "what-moves-a-currency",
+  "why-cant-anyone-predict-the-dollar",
+  "what-is-inflation",
+  "how-tcmb-rates-affect-the-lira",
+  "lira-in-2018-and-2021",
+];
 const PREDICT = "why-cant-anyone-predict-the-dollar";
 
 async function expectNoAxeViolations(page: Page) {
@@ -50,10 +56,10 @@ const CASES = [
 
 test.describe("The real Learn Articles (fixture build, reviewed copies)", () => {
   for (const c of CASES) {
-    test(`/${c.lang}/learn/: the four real Articles come first, in order 1–4`, async ({ page }) => {
+    test(`/${c.lang}/learn/: the five real Articles come first, in order 1–5`, async ({ page }) => {
       await page.goto(fx(`/${c.lang}/learn/`));
       const hrefs = await page.locator("a.learn-card").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-      expect(hrefs.slice(0, 4)).toEqual(REAL.map((id) => `/${c.lang}/learn/${id}/`));
+      expect(hrefs.slice(0, 5)).toEqual(REAL.map((id) => `/${c.lang}/learn/${id}/`));
     });
 
     const path = `/${c.lang}/learn/${PREDICT}/`;
@@ -201,6 +207,85 @@ test.describe("The inflation and interest-rate Articles (fixture build, reviewed
             if (v.width === 320) await noSidewaysScroll(page);
           });
         }
+      }
+    }
+  }
+});
+
+// Story 6.7: the 2018 and 2021 Article. Its reviewed copy links fixture Events in place of the
+// (unreviewed) real ones (tests/unit/learn-articles.test.ts EVENT_MAP); 2022-03-fixture-euro-move is
+// published in TR only, so the EN page links its EN address, which shows the TR text with the notice.
+const LIRA = "lira-in-2018-and-2021";
+
+const LIRA_CASES = [
+  {
+    lang: "en",
+    title: "What happened to the lira in 2018 and 2021?",
+    events: [
+      ["the August 2018 episode", "2022-03-fixture-euro-move"],
+      ["the September 2018 rate decision", "2023-06-fixture-rate-decision"],
+      ["the November 2021 rate cut", "2025-03-fixture-rate-decision"],
+      ["the December 2021 deposit scheme", "2025-03-fixture-other"],
+    ],
+    usd: "USD/TRY page",
+  },
+  {
+    lang: "tr",
+    title: "2018 ve 2021'de liraya ne oldu?",
+    events: [
+      ["Ağustos 2018 dönemi", "2022-03-fixture-euro-move"],
+      ["Eylül 2018 faiz kararı", "2023-06-fixture-rate-decision"],
+      ["Kasım 2021 faiz indirimi", "2025-03-fixture-rate-decision"],
+      ["Aralık 2021 mevduat düzenlemesi", "2025-03-fixture-other"],
+    ],
+    usd: "USD/TRY sayfasında",
+  },
+] as const;
+
+test.describe("The 2018 and 2021 Article (fixture build, reviewed copy)", () => {
+  for (const c of LIRA_CASES) {
+    const path = `/${c.lang}/learn/${LIRA}/`;
+
+    test(`${path}: one h1, no chart, four same-tab Event links and the USD/TRY Currency link`, async ({ page, request }) => {
+      await page.goto(fx(path));
+      await expect(page).toHaveTitle(`${c.title} · Lira Lens`);
+      await expect(page.locator("h1")).toHaveCount(1);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(c.title);
+      await expect(page.locator("[data-translation-notice]")).toHaveCount(0);
+      await expect(charts(page)).toHaveCount(0);
+
+      const body = page.locator("[data-learn-body]");
+      // What routes.ts eventPath(lang, id) and currencyPath(lang, "USD") return (routes.test.ts pins both).
+      await expect(body.locator('a[href*="/events/"]')).toHaveCount(4);
+      const links = [];
+      for (const [name, id] of c.events) {
+        const link = body.getByRole("link", { name, exact: true });
+        await expect(link).toHaveAttribute("href", `/${c.lang}/events/${id}/`);
+        links.push(link);
+      }
+      const usd = body.getByRole("link", { name: c.usd, exact: true });
+      await expect(usd).toHaveAttribute("href", `/${c.lang}/currency/usd/`);
+      links.push(usd);
+      for (const link of links) {
+        expect(await link.getAttribute("target")).toBeNull();
+        await expect(link.locator(".cite__mark")).toHaveCount(0);
+        expect((await request.get(fx((await link.getAttribute("href"))!))).status()).toBe(200);
+      }
+      await expect(body.locator('a[href^="#"]')).toHaveCount(0);
+    });
+
+    for (const scheme of ["light", "dark"] as const) {
+      for (const v of [
+        { name: "320px", width: 320, height: 640 },
+        { name: "desktop", width: 1280, height: 800 },
+      ]) {
+        test(`${path}: axe clean at ${v.name} in ${scheme} mode`, async ({ page }) => {
+          await page.setViewportSize({ width: v.width, height: v.height });
+          await page.emulateMedia({ colorScheme: scheme });
+          await page.goto(fx(path));
+          await expectNoAxeViolations(page);
+          if (v.width === 320) await noSidewaysScroll(page);
+        });
       }
     }
   }

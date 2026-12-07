@@ -33,7 +33,11 @@ const text = (id: string, flags: Flags, title: string, corrections: { id: string
  * Story 6.6: `ahead` is whether What's Ahead is built (getAheadPage is mocked below); `tcmbDecision`
  * whether a published Event of type tcmb-decision exists (getPublishedEvents is mocked below).
  */
-const built = vi.hoisted(() => ({ outlook: false, sources: false, ahead: false, tcmbDecision: false }));
+/** Story 6.7: `eventLangs`, the page languages the Event "2018-08-fixture-crisis" resolves for (getPublishedEvents(lang)). */
+const built = vi.hoisted(() => ({ outlook: false, sources: false, ahead: false, tcmbDecision: false, eventLangs: [] as string[] }));
+const EVENT_LINKS_BODY =
+  '<p>Claim <a href="#src-off">one</a> and <a href="#src-data">two</a>. See <a href="#page-event-2018-08-fixture-crisis">the crisis</a> ' +
+  'and <a href="#page-event-2021-12-unpublished">the scheme</a> on the <a href="#page-currency-usd">USD/TRY page</a>.</p>';
 const LINKS_BODY =
   '<p>Claim <a href="#src-off">one</a> and <a href="#src-data">two</a>. The <a href="#page-outlook-usd-try">USD/TRY Outlook</a> ' +
   'and <a href="#page-sources">Sources &amp; Method</a>.</p>\n' +
@@ -41,7 +45,10 @@ const LINKS_BODY =
 
 vi.mock("../../src/lib/content/events", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../src/lib/content/events")>()),
-  getPublishedEvents: async () => [{ id: "e", meta: { type: built.tcmbDecision ? "tcmb-decision" : "tuik-inflation" } }],
+  getPublishedEvents: async (lang: string) => [
+    { id: "e", meta: { type: built.tcmbDecision ? "tcmb-decision" : "tuik-inflation" } },
+    ...(built.eventLangs.includes(lang) ? [{ id: "2018-08-fixture-crisis", meta: { type: "market-move" } }] : []),
+  ],
 }));
 
 vi.mock("../../src/lib/content/upcoming-load", () => ({
@@ -76,6 +83,7 @@ vi.mock("astro:content", () => ({
         { id: "bad-page", data: meta(6) },
         { id: "charts", data: meta(7, [], [{ series: "cpi-yoy", range: "all" }, { series: "policy-rate", range: "1y" }]) },
         { id: "bad-chart", data: meta(8, [], [{ series: "survey-usd-try", range: "all" }]) },
+        { id: "event-links", data: meta(9) },
       ];
     }
     if (name === "learn") {
@@ -91,6 +99,7 @@ vi.mock("astro:content", () => ({
         text("charts/en", OK, "With charts"),
         text("charts/tr", OK, "Grafikli"),
         text("bad-chart/en", OK, "Bad chart"),
+        { ...text("event-links/en", OK, "Event links"), rendered: { html: EVENT_LINKS_BODY } },
       ];
     }
     return [];
@@ -124,6 +133,7 @@ describe("Learn Article page", () => {
       "en/both",
       "en/charts",
       "en/en-only",
+      "en/event-links",
       "en/links",
       "tr/bad-chart",
       "tr/bad-cite",
@@ -131,6 +141,7 @@ describe("Learn Article page", () => {
       "tr/both",
       "tr/charts",
       "tr/en-only",
+      "tr/event-links",
       "tr/links",
     ]);
     expect(paths.find((p) => p.params.id === "both")!.props.natives).toEqual(["tr", "en"]);
@@ -232,6 +243,26 @@ describe("Learn Article page", () => {
     } finally {
       built.ahead = false;
       built.tcmbDecision = false;
+    }
+  });
+
+  it("Story 6.7: an Event link resolves while the Event resolves for the page's language, else plain text; the USD Currency link always", async () => {
+    for (const lang of ["en", "tr"]) {
+      const html = await render(lang, "event-links");
+      expect(html).toContain(`See the crisis and the scheme on the <a href="/${lang}/currency/usd/">USD/TRY page</a>.`);
+      expect(html).not.toContain("#page-");
+    }
+    built.eventLangs = ["tr"];
+    try {
+      const tr = await render("tr", "event-links");
+      expect(tr).toContain(
+        'See <a href="/tr/events/2018-08-fixture-crisis/">the crisis</a> and the scheme on the <a href="/tr/currency/usd/">USD/TRY page</a>.',
+      );
+      // The link is per page language: on /en/ this Event does not resolve here.
+      expect(await render("en", "event-links")).toContain("See the crisis and the scheme");
+      expect(tr).not.toMatch(/<a[^>]*target="_blank"[^>]*>the crisis/);
+    } finally {
+      built.eventLangs = [];
     }
   });
 

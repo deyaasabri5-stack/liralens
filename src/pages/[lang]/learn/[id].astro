@@ -27,7 +27,7 @@ import { dirOf, enabledLocales, isEnabledLocale } from "../../../i18n/locales";
 import { t } from "../../../i18n/t";
 import { nativeLanguages } from "../../../lib/content/event-view";
 import { getPublishedLearn, learnPageHrefs, loadLearn, type ResolvedLearn } from "../../../lib/content/learn";
-import { LEARN_PAGE_LINKS, renderCitations, renderPageLinks } from "../../../lib/learn-citations";
+import { LEARN_PAGE_LINKS_TEXT, renderCitations, renderPageLinks } from "../../../lib/learn-citations";
 import { learnPath } from "../../../lib/routes";
 import { absoluteUrl } from "../../../lib/seo";
 import type { Locale } from "../../../../site.config";
@@ -74,7 +74,7 @@ const body = renderPageLinks(cited, await learnPageHrefs(lang));
 // Every site link must have been resolved or unwrapped: a leftover #page- (an unknown key, markup
 // renderPageLinks does not match) fails the build.
 if (/href\s*=\s*["']?#page-/i.test(body)) {
-  throw new Error(`Learn ${article.id} (${resolved.shownLang}): a #page- link was not resolved (known keys: ${LEARN_PAGE_LINKS.join(", ")})`);
+  throw new Error(`Learn ${article.id} (${resolved.shownLang}): a #page- link was not resolved (known keys: ${LEARN_PAGE_LINKS_TEXT})`);
 }
 const sourcesId = `learn-${article.id}-sources`;
 const charts = (meta.charts ?? []).map((chart, i) => {

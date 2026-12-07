@@ -2,10 +2,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { HYPE_WORDS, PREDICTION_PHRASES, lintEventText } from "../../src/lib/content/editorial-lint";
-import { checkCitations, checkNoH1, checkPageLinks, checkRawLinks, checkUnusedSources } from "../../src/lib/content/learn-checks";
+import { checkCitations, checkNoH1, checkPageLinks, checkRawLinks, checkUnusedSources, linkedEventIds } from "../../src/lib/content/learn-checks";
 import { learnMetaSchema, learnTextSchema } from "../../src/lib/content/learn-schemas";
 
-// Story 6.3 (and 6.6): the four real, agent-written Learn Articles. They stay unreviewed (so the real build
+// Story 6.3 (and 6.6, 6.7): the five real, agent-written Learn Articles. They stay unreviewed (so the real build
 // publishes nothing) and pass every check-learn rule; their reviewed copies in the fixture build
 // (tests/fixtures/site-learn/learn) are the same meta.yaml and text, marked reviewed.
 
@@ -14,7 +14,21 @@ const ARTICLES = [
   { id: "why-cant-anyone-predict-the-dollar", order: 2, charted: false },
   { id: "what-is-inflation", order: 3, charted: true },
   { id: "how-tcmb-rates-affect-the-lira", order: 4, charted: true },
+  { id: "lira-in-2018-and-2021", order: 5, charted: false },
 ] as const;
+
+/**
+ * Story 6.7 (D1): the fixture copy of lira-in-2018-and-2021 links fixture Events (the real ones are
+ * unreviewed) in place of the real Event ids, by this fixed map. Every other Article's copy is identical.
+ */
+const EVENT_MAP: Readonly<Record<string, string>> = {
+  "2018-08-currency-crisis": "2022-03-fixture-euro-move",
+  "2018-09-tcmb-rate-decision": "2023-06-fixture-rate-decision",
+  "2021-11-tcmb-rate-cut": "2025-03-fixture-rate-decision",
+  "2021-12-fx-protected-deposits": "2025-03-fixture-other",
+};
+const applyEventMap = (body: string): string =>
+  body.replace(/#page-event-([a-z0-9-]+)(?![a-z0-9-])/g, (whole, id: string) => (Object.hasOwn(EVENT_MAP, id) ? `#page-event-${EVENT_MAP[id]}` : whole));
 const LANGS = ["en", "tr"] as const;
 
 const realUrl = (id: string, f: string) => new URL(`../../src/content/learn/${id}/${f}`, import.meta.url);
@@ -71,7 +85,7 @@ describe.each(ARTICLES)("src/content/learn/$id (the real draft)", ({ id, order, 
       const real = split(read(realUrl(id, `${lang}.md`)));
       const copy = split(read(fixtureUrl(id, `${lang}.md`)));
       expect(copy.fm).toEqual({ ...real.fm, factChecked: true, languageReviewed: true });
-      expect(copy.body).toBe(real.body);
+      expect(copy.body).toBe(applyEventMap(real.body));
     });
   }
 
@@ -119,6 +133,39 @@ describe("how-tcmb-rates-affect-the-lira", () => {
     it(`${lang}.md links to past TCMB decisions and What's Ahead through #page- links`, () => {
       expect(body(lang)).toContain("](#page-events-tcmb-decision)");
       expect(body(lang)).toContain("](#page-ahead)");
+    });
+  }
+});
+
+// Story 6.7: the 2018 and 2021 Article links four Event Summaries and the USD/TRY Currency page.
+describe("lira-in-2018-and-2021", () => {
+  const ID = "lira-in-2018-and-2021";
+  const realBody = (lang: string) => split(read(realUrl(ID, `${lang}.md`))).body;
+  const copyBody = (lang: string) => split(read(fixtureUrl(ID, `${lang}.md`))).body;
+
+  it("has no charts", () => {
+    const meta = learnMetaSchema.parse(parse(read(realUrl(ID, "meta.yaml"))));
+    expect(meta.charts ?? []).toEqual([]);
+  });
+
+  for (const lang of LANGS) {
+    it(`${lang}.md links exactly the four real Events and the USD/TRY Currency page; each Event directory exists`, () => {
+      const body = realBody(lang);
+      expect(linkedEventIds(body)).toEqual(Object.keys(EVENT_MAP));
+      expect(body).toContain("](#page-currency-usd)");
+      for (const id of Object.keys(EVENT_MAP)) {
+        expect(existsSync(new URL(`../../src/content/events/${id}/`, import.meta.url)), id).toBe(true);
+      }
+    });
+
+    it(`${lang}.md: the fixture copy links the mapped fixture Events, which exist in the fixture build`, () => {
+      const body = copyBody(lang);
+      expect(linkedEventIds(body)).toEqual(Object.values(EVENT_MAP));
+      expect(body).toContain("](#page-currency-usd)");
+      expect(body).not.toBe(realBody(lang));
+      for (const id of Object.values(EVENT_MAP)) {
+        expect(existsSync(new URL(`../fixtures/site-events/events/${id}/`, import.meta.url)), id).toBe(true);
+      }
     });
   }
 });

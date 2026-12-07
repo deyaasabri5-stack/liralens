@@ -14,10 +14,12 @@ const valid = join(root, "tests", "fixtures", "site-learn", "learn");
 const BUILD_NOW = "2026-12-01T12:00:00+03:00";
 /** The fixture build's data directory: it has series/cpi-yoy.json and series/policy-rate.json (Story 6.6). */
 const SITE_DATA = join(root, "tests", "fixtures", "site-data");
-const run = (dir: string, dataDir = SITE_DATA) =>
+/** The fixture build's Events directory: the fixture copy of lira-in-2018-and-2021 links to these (Story 6.7). */
+const SITE_EVENTS = join(root, "tests", "fixtures", "site-events", "events");
+const run = (dir: string, dataDir = SITE_DATA, eventsDir = SITE_EVENTS) =>
   spawnSync(process.execPath, [join(root, "scripts", "check-learn.ts")], {
     cwd: root,
-    env: { ...process.env, LEARN_DIR: dir, LL_BUILD_NOW: BUILD_NOW, LL_DATA_DIR: dataDir },
+    env: { ...process.env, LEARN_DIR: dir, LL_BUILD_NOW: BUILD_NOW, LL_DATA_DIR: dataDir, EVENTS_DIR: eventsDir },
     encoding: "utf8",
   });
 
@@ -47,7 +49,7 @@ const EXPECTED: Record<string, string> = {
   "order-dup-a": ", order-dup-b: meta.yaml: order 900 is used by more than one Article (order-dup-a and order-dup-b)",
   "order-dup-b": ": meta.yaml: order 900 is used by more than one Article",
   "page-link-hand-written": '/en.md: site link "/en/outlook/usd/" written by hand: use [text](#page-{key})',
-  "page-link-unknown": '/en.md: page link (#page-nope): "nope" is not a known page (outlook-usd-try, sources, events-tcmb-decision, ahead)',
+  "page-link-unknown": '/en.md: page link (#page-nope): "nope" is not a known page (outlook-usd-try, sources, events-tcmb-decision, ahead, currency-usd, event-{id})',
   "raw-link-protocol-relative": '/en.md: raw external link "//example.org/rel"',
   "raw-link-www": '/en.md: raw external link "www.example.org"',
   "unused-source": '/tr.md: source "fixture-data": listed in meta.yaml but never cited in this language',
@@ -108,9 +110,54 @@ describe("check-learn", () => {
     }
   });
 
-  it("passes a missing directory and the real src/content/learn", () => {
+  it("passes a missing directory and the real src/content/learn (with the real Events)", () => {
     expect(run(join(root, "does-not-exist")).status).toBe(0);
-    const res = run(join(root, "src", "content", "learn"));
+    const res = run(join(root, "src", "content", "learn"), SITE_DATA, join(root, "src", "content", "events"));
     expect(res.status, res.stderr).toBe(0);
+  });
+
+  // Story 6.7: Event Summary links `#page-event-{id}`.
+  describe("linked Events", () => {
+    const linkedDir = join(root, "tests", "fixtures", "learn", "linked-events");
+    const linkedEvents = join(root, "tests", "fixtures", "learn", "linked-events-events");
+
+    it("fails an unknown Event (also in a draft) and a published Article linking an unpublished Event; passes fallback and drafts", () => {
+      const res = run(linkedDir, SITE_DATA, linkedEvents);
+      expect(res.status).toBe(1);
+      expect(res.stderr).toContain(
+        `event-unknown/en.md: page link (#page-event-nope): Event "nope" does not exist (${join(linkedEvents, "nope")})`,
+      );
+      for (const lang of ["en", "tr"]) {
+        expect(res.stderr).toContain(
+          `event-unpublished-published/en.md: page link (#page-event-fixture-unreviewed): Event "fixture-unreviewed" is not published in ${lang} or its fallback`,
+        );
+      }
+      // Only the enabled languages (whose Learn pages are built) are checked.
+      expect(res.stderr).not.toContain("not published in ar");
+      expect(res.stderr).not.toContain("not published in ru");
+      expect(res.stderr).toContain("check-learn: 3 problem(s)");
+      // EN-published Article linking a TR-only Event (resolves for EN through the fallback): ok.
+      expect(res.stderr).not.toContain("event-fallback");
+      // A draft linking an unpublished (but existing) Event: ok.
+      expect(res.stderr).not.toContain("event-unpublished-draft");
+    });
+
+    it("falls back to LL_EVENTS_DIR when EVENTS_DIR is unset", () => {
+      const env: NodeJS.ProcessEnv = { ...process.env, LEARN_DIR: valid, LL_EVENTS_DIR: SITE_EVENTS, LL_BUILD_NOW: BUILD_NOW, LL_DATA_DIR: SITE_DATA };
+      delete env.EVENTS_DIR;
+      const res = spawnSync(process.execPath, [join(root, "scripts", "check-learn.ts")], { cwd: root, env, encoding: "utf8" });
+      expect(res.status, res.stderr).toBe(0);
+    });
+
+    it("defaults to src/content/events, where the fixture Events do not exist", () => {
+      const env: NodeJS.ProcessEnv = { ...process.env, LEARN_DIR: valid, LL_BUILD_NOW: BUILD_NOW, LL_DATA_DIR: SITE_DATA };
+      delete env.EVENTS_DIR;
+      delete env.LL_EVENTS_DIR;
+      const res = spawnSync(process.execPath, [join(root, "scripts", "check-learn.ts")], { cwd: root, env, encoding: "utf8" });
+      expect(res.status).toBe(1);
+      expect(res.stderr).toContain(
+        `lira-in-2018-and-2021/en.md: page link (#page-event-2025-03-fixture-other): Event "2025-03-fixture-other" does not exist (${join("src", "content", "events", "2025-03-fixture-other")})`,
+      );
+    });
   });
 });

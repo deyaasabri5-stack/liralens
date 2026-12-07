@@ -3,7 +3,7 @@
  * error messages (empty = ok); scripts/check-learn.ts prefixes the Article id and file. Unknown
  * citation ids reuse `checkCitations` (event-checks.ts).
  */
-import { LEARN_PAGE_LINKS } from "../learn-citations.ts";
+import { LEARN_PAGE_LINKS, LEARN_PAGE_LINKS_TEXT, eventIdOfPageLink } from "../learn-citations.ts";
 import { checkCitations as checkInlineCitations } from "./event-checks.ts";
 
 /** Reference definitions that cite a source: `[r]: #src-{id}` (also `<#src-{id}>`). */
@@ -104,8 +104,9 @@ const LINK_TARGET = new RegExp(
 
 /**
  * Links in a Learn body are only citations `#src-{id}` (checkCitations) and site links
- * `#page-{key}` with a key of `LEARN_PAGE_LINKS`, resolved through routes.ts at build time (Story
- * 6.3). An unknown key is an error, and so is any other target written by hand: a site path
+ * `#page-{key}` with a key of `LEARN_PAGE_LINKS` or `event-{id}` for a kebab-case Event id (Story
+ * 6.7; scripts/check-learn.ts checks the Event exists), resolved through routes.ts at build time
+ * (Story 6.3). An unknown key is an error, and so is any other target written by hand: a site path
  * (`/en/…`, `../sources/`, `sources`), another in-page anchor (`#other`) or an empty target. External
  * targets are reported once, by checkRawLinks.
  */
@@ -118,11 +119,28 @@ export function checkPageLinks(body: string): string[] {
     const page = /^#page-(.*)$/i.exec(target);
     if (page) {
       const key = page[1] ?? "";
-      if (!keys.includes(key)) errors.push(`page link (#page-${key}): "${key}" is not a known page (${keys.join(", ")})`);
+      if (!keys.includes(key) && eventIdOfPageLink(key) === null) {
+        errors.push(`page link (#page-${key}): "${key}" is not a known page (${LEARN_PAGE_LINKS_TEXT})`);
+      }
       continue;
     }
     if (checkRawLinks(m[0]).length > 0) continue;
-    errors.push(`site link "${target}" written by hand: use [text](#page-{key}) (${keys.join(", ")})`);
+    errors.push(`site link "${target}" written by hand: use [text](#page-{key}) (${LEARN_PAGE_LINKS_TEXT})`);
   }
   return errors;
+}
+
+/**
+ * The Event ids a body links to through `#page-event-{id}` (Story 6.7), each once, in order of first
+ * link. Only kebab-case ids (checkPageLinks reports the others).
+ */
+export function linkedEventIds(body: string): string[] {
+  const ids = new Set<string>();
+  for (const m of body.matchAll(LINK_TARGET)) {
+    const target = m.slice(1).find((g) => g !== undefined) ?? "";
+    const page = /^#page-(.*)$/i.exec(target);
+    const id = page ? eventIdOfPageLink(page[1] ?? "") : null;
+    if (id !== null) ids.add(id);
+  }
+  return [...ids];
 }

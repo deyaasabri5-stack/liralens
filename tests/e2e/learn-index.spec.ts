@@ -2,8 +2,8 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 // Story 6.2: the Learn index and its entry points (nav Learn item, Home Learn link). The fixture build
-// (tests/fixtures/site-learn/learn, LL_LEARN_DIR in playwright.config.ts) lists six Articles: the
-// reviewed copies of the four real ones (Stories 6.3 and 6.6, orders 1–4), then two synthetic ones; the real build has none, so its index shows the empty state and neither the nav
+// (tests/fixtures/site-learn/learn, LL_LEARN_DIR in playwright.config.ts) lists seven Articles: the
+// reviewed copies of the five real ones (Stories 6.3, 6.6 and 6.7, orders 1–5), then two synthetic ones; the real build has none, so its index shows the empty state and neither the nav
 // nor Home links to it. The empty state's Sources & Method link appears only while that page is built.
 
 /** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */
@@ -12,7 +12,13 @@ const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
 /** The public origin the build writes into canonical and hreflang links (site.config.ts). */
 const SITE = "https://lira-lens.workers.dev";
 
-const REAL = ["what-moves-a-currency", "why-cant-anyone-predict-the-dollar", "what-is-inflation", "how-tcmb-rates-affect-the-lira"];
+const REAL = [
+  "what-moves-a-currency",
+  "why-cant-anyone-predict-the-dollar",
+  "what-is-inflation",
+  "how-tcmb-rates-affect-the-lira",
+  "lira-in-2018-and-2021",
+];
 const BOTH = "fixture-both-languages";
 const EN_ONLY = "fixture-english-only";
 const UNPUBLISHED = ["fixture-unpublished", "fixture-legal-pending"];
@@ -42,6 +48,7 @@ const CASES = [
       "Why can't anyone predict the dollar?",
       "What is inflation and why is Türkiye's so high?",
       "How do TCMB interest rates affect the lira?",
+      "What happened to the lira in 2018 and 2021?",
       "Fixture: what moves a currency",
       "Fixture: an English-only article",
     ],
@@ -58,6 +65,7 @@ const CASES = [
       "Neden kimse doları tahmin edemiyor?",
       "Enflasyon nedir ve Türkiye'de neden bu kadar yüksek?",
       "TCMB faizleri lirayı nasıl etkiler?",
+      "2018 ve 2021'de liraya ne oldu?",
       "Test verisi: Bir para birimini ne etkiler",
       "Fixture: an English-only article",
     ],
@@ -77,7 +85,7 @@ test.describe("Learn index (fixture build)", () => {
       await expect(page.locator("h1")).toHaveCount(1);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(c.h1);
       await expect(page.locator("[data-learn-empty]")).toHaveCount(0);
-      await expect(cards(page)).toHaveCount(6);
+      await expect(cards(page)).toHaveCount(7);
       expect(await cards(page).evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
         ...REAL.map((id) => `/${c.lang}/learn/${id}/`),
         `/${c.lang}/learn/${BOTH}/`,

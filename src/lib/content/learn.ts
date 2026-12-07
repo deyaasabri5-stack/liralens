@@ -9,9 +9,9 @@ import { LOCALES } from "../../i18n/locales";
 import type { Locale } from "../../../site.config";
 import { todayIstanbul } from "../analytics/freshness";
 import { buildNow } from "../data/load";
-import type { LearnPageLink } from "../learn-citations";
+import type { LearnPageHrefs } from "../learn-citations";
 import { outlookPagesBuilt } from "../outlook-links";
-import { aheadPath, eventsPath, outlookPath, sourcesPath } from "../routes";
+import { aheadPath, currencyPath, eventPath, eventsPath, outlookPath, sourcesPath } from "../routes";
 import { getPublishedEvents } from "./events";
 import { correctionErrors, sortedCorrections, type Correction } from "./corrections";
 import { isPublishable } from "./gate";
@@ -140,10 +140,13 @@ export async function learnIndexHasArticles(lang: ContentLang): Promise<boolean>
  * `outlookPagesBuilt(lang)`, `sources` is Sources & Method while `getPage("sources", lang)` resolves,
  * `events-tcmb-decision` is the Events list filtered to TCMB decisions while at least one published
  * Event in `lang` has type `tcmb-decision` (so the link never opens an empty list; Story 6.6),
- * `ahead` is What's Ahead while `getAheadPage(lang)` is not `null` (Story 6.6). `lang` is the
+ * `ahead` is What's Ahead while `getAheadPage(lang)` is not `null` (Story 6.6), `currency-usd` is the
+ * USD/TRY Currency page (always built; Story 6.7), and `events[id]` (key `event-{id}`) is that Event
+ * Summary for every Event that resolves for `lang` (published in `lang` or its fallback, as
+ * `getEvent(id, lang) !== null`; Story 6.7). `lang` is the
  * requested page's language, also when the Article text is shown through the fallback.
  */
-export async function learnPageHrefs(lang: Locale): Promise<Record<LearnPageLink, string | null>> {
+export async function learnPageHrefs(lang: Locale): Promise<LearnPageHrefs> {
   const [outlook, sources, ahead, events] = await Promise.all([
     outlookPagesBuilt(lang),
     getPage("sources", lang),
@@ -156,5 +159,7 @@ export async function learnPageHrefs(lang: Locale): Promise<Record<LearnPageLink
     sources: sources === null ? null : sourcesPath(lang),
     "events-tcmb-decision": tcmbDecisions ? eventsPath(lang, { type: "tcmb-decision" }) : null,
     ahead: ahead === null ? null : aheadPath(lang),
+    "currency-usd": currencyPath(lang, "USD"),
+    events: Object.fromEntries(events.map((e) => [e.id, eventPath(lang, e.id)])),
   };
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { checkCitations, checkNoH1, checkPageLinks, checkRawLinks, checkUnusedSources } from "../../src/lib/content/learn-checks";
-import { escapeHtml, LEARN_PAGE_LINKS, renderCitations, renderPageLinks } from "../../src/lib/learn-citations";
+import { checkCitations, checkNoH1, checkPageLinks, checkRawLinks, checkUnusedSources, linkedEventIds } from "../../src/lib/content/learn-checks";
+import { EVENT_PAGE_LINK_PREFIX, escapeHtml, eventIdOfPageLink, LEARN_PAGE_LINKS, renderCitations, renderPageLinks } from "../../src/lib/learn-citations";
 
 // Story 6.1: the inline citation rewrite and the pure body checks of a Learn Article.
 
@@ -104,10 +104,32 @@ describe("renderPageLinks", () => {
     sources: "/en/sources/",
     "events-tcmb-decision": "/en/events/?type=tcmb-decision",
     ahead: "/en/ahead/",
+    "currency-usd": "/en/currency/usd/",
+    events: { "2023-06-fixture-rate-decision": "/en/events/2023-06-fixture-rate-decision/" },
   };
 
-  it("knows exactly the Outlook, Sources, TCMB-decision Events and What's Ahead keys", () => {
-    expect(LEARN_PAGE_LINKS).toEqual(["outlook-usd-try", "sources", "events-tcmb-decision", "ahead"]);
+  it("knows exactly the Outlook, Sources, TCMB-decision Events, What's Ahead and USD Currency keys", () => {
+    expect(LEARN_PAGE_LINKS).toEqual(["outlook-usd-try", "sources", "events-tcmb-decision", "ahead", "currency-usd"]);
+  });
+
+  it("no fixed key starts with the Event prefix, so none is shadowed by the event- family (Story 6.7)", () => {
+    for (const key of LEARN_PAGE_LINKS) expect(key.startsWith(EVENT_PAGE_LINK_PREFIX), key).toBe(false);
+  });
+
+  it("resolves the USD Currency key to a same-tab link (Story 6.7)", () => {
+    expect(renderPageLinks('<a href="#page-currency-usd">USD/TRY page</a>', HREFS)).toBe('<a href="/en/currency/usd/">USD/TRY page</a>');
+  });
+
+  it("resolves an Event key while the Event resolves; otherwise unwraps it to text (Story 6.7)", () => {
+    const html = '<a href="#page-event-2023-06-fixture-rate-decision">the decision</a> and <a href="#page-event-2018-08-currency-crisis">the crisis</a>';
+    expect(renderPageLinks(html, HREFS)).toBe('<a href="/en/events/2023-06-fixture-rate-decision/">the decision</a> and the crisis');
+    // No events map at all: every Event link is plain text.
+    const { events: _events, ...noEvents } = HREFS;
+    expect(renderPageLinks(html, noEvents)).toBe("the decision and the crisis");
+    // An inherited property name is not an Event.
+    expect(renderPageLinks('<a href="#page-event-constructor">c</a>', HREFS)).toBe("c");
+    // A non-kebab Event id is not a known key: left untouched (the page then fails the build).
+    expect(renderPageLinks('<a href="#page-event-Bad_Id">b</a>', HREFS)).toBe('<a href="#page-event-Bad_Id">b</a>');
   });
 
   it("resolves the Events and Ahead keys (Story 6.6); an unbuilt Ahead page unwraps to text", () => {
@@ -156,12 +178,12 @@ describe("checkPageLinks", () => {
   });
 
   it("names an unknown key, inline and in a reference definition", () => {
-    expect(checkPageLinks("[x](#page-nope)")).toEqual(['page link (#page-nope): "nope" is not a known page (outlook-usd-try, sources, events-tcmb-decision, ahead)']);
-    expect(checkPageLinks("[x][r]\n\n[r]: <#page-home>\n")).toEqual(['page link (#page-home): "home" is not a known page (outlook-usd-try, sources, events-tcmb-decision, ahead)']);
+    expect(checkPageLinks("[x](#page-nope)")).toEqual(['page link (#page-nope): "nope" is not a known page (outlook-usd-try, sources, events-tcmb-decision, ahead, currency-usd, event-{id})']);
+    expect(checkPageLinks("[x][r]\n\n[r]: <#page-home>\n")).toEqual(['page link (#page-home): "home" is not a known page (outlook-usd-try, sources, events-tcmb-decision, ahead, currency-usd, event-{id})']);
   });
 
   it("names a site link written by hand", () => {
-    expect(checkPageLinks("[x](/en/outlook/usd/)")).toEqual(['site link "/en/outlook/usd/" written by hand: use [text](#page-{key}) (outlook-usd-try, sources, events-tcmb-decision, ahead)']);
+    expect(checkPageLinks("[x](/en/outlook/usd/)")).toEqual(['site link "/en/outlook/usd/" written by hand: use [text](#page-{key}) (outlook-usd-try, sources, events-tcmb-decision, ahead, currency-usd, event-{id})']);
     expect(checkPageLinks('<a href="/tr/sources/">s</a>')[0]).toContain('site link "/tr/sources/"');
     expect(checkPageLinks("[x][r]\n\n[r]: /en/\n")[0]).toContain('site link "/en/"');
     // Protocol-relative and other external links are raw external links (checkRawLinks), not reported twice.
@@ -180,10 +202,16 @@ describe("checkPageLinks", () => {
       ['<a HREF = "#other">s</a>', "#other"],
       ["[x][r]\n\n[r]: sources\n", "sources"],
     ];
-    for (const [body, link] of cases) expect(checkPageLinks(body), body).toEqual([`site link "${link}" written by hand: use [text](#page-{key}) (outlook-usd-try, sources, events-tcmb-decision, ahead)`]);
-    expect(checkPageLinks('<a HREF="#page-nope">x</a>')).toEqual(['page link (#page-nope): "nope" is not a known page (outlook-usd-try, sources, events-tcmb-decision, ahead)']);
+    for (const [body, link] of cases) expect(checkPageLinks(body), body).toEqual([`site link "${link}" written by hand: use [text](#page-{key}) (outlook-usd-try, sources, events-tcmb-decision, ahead, currency-usd, event-{id})`]);
+    expect(checkPageLinks('<a HREF="#page-nope">x</a>')).toEqual(['page link (#page-nope): "nope" is not a known page (outlook-usd-try, sources, events-tcmb-decision, ahead, currency-usd, event-{id})']);
     // Citations and footnote definitions are not site links.
     expect(checkPageLinks('[c](#src-a) <a href="#src-b">d</a>\n\n[^1]: A footnote.\n')).toEqual([]);
+  });
+
+  it("accepts the USD Currency key and an Event key for any kebab-case id (Story 6.7)", () => {
+    expect(checkPageLinks("[u](#page-currency-usd) [e](#page-event-2018-08-currency-crisis) [n](#page-event-nope)")).toEqual([]);
+    expect(checkPageLinks("[e](#page-event-Bad_Id)")).toEqual(['page link (#page-event-Bad_Id): "event-Bad_Id" is not a known page (outlook-usd-try, sources, events-tcmb-decision, ahead, currency-usd, event-{id})']);
+    expect(checkPageLinks("[e](#page-event-)")[0]).toContain('"event-" is not a known page');
   });
 
   it("page links do not trip the citation checks", () => {
@@ -192,5 +220,25 @@ describe("checkPageLinks", () => {
     expect(checkCitations(body, meta)).toEqual([]);
     expect(checkUnusedSources(body, meta)).toEqual([]);
     expect(checkRawLinks(body)).toEqual([]);
+  });
+});
+
+// Story 6.7: the Event ids a body links to.
+describe("linkedEventIds", () => {
+  it("lists each kebab-case Event id once, inline, reference and HTML, in order of first link", () => {
+    const body =
+      "[a](#page-event-2021-11-tcmb-rate-cut) [b](#page-event-2018-08-currency-crisis) [c][r] <a href=\"#page-event-2021-11-tcmb-rate-cut\">d</a>\n\n[r]: #page-event-x\n";
+    expect(linkedEventIds(body)).toEqual(["2021-11-tcmb-rate-cut", "2018-08-currency-crisis", "x"]);
+  });
+
+  it("ignores other page links, citations and non-kebab ids", () => {
+    expect(linkedEventIds("[s](#page-sources) [t](#page-events-tcmb-decision) [c](#src-a) [u](#page-currency-usd) [b](#page-event-Bad_Id)")).toEqual([]);
+  });
+
+  it("eventIdOfPageLink takes only the event- family", () => {
+    expect(eventIdOfPageLink("event-2018-08-currency-crisis")).toBe("2018-08-currency-crisis");
+    expect(eventIdOfPageLink("events-tcmb-decision")).toBeNull();
+    expect(eventIdOfPageLink("event-")).toBeNull();
+    expect(eventIdOfPageLink("event-../x")).toBeNull();
   });
 });

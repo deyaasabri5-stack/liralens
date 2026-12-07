@@ -16,6 +16,13 @@
 // unpublished Article renders no chart, so it is not checked (the real series files are written
 // only by the live EVDS pipeline).
 //
+// Linked Events (Story 6.7), events directory EVENTS_DIR, then LL_EVENTS_DIR, then src/content/events:
+// in every language file, each `#page-event-{id}` must name an existing Event directory {id}/ (also in
+// drafts). For an Article with at least one publishable language, in each enabled language the
+// Article resolves for (resolveTranslation), every Event linked in the text shown must resolve for
+// that language too (its {lang}.md review flags, through the same fallback chain), so a published
+// Article never links to an unpublished Event Summary.
+//
 // LEARN_DIR overrides the directory, then LL_LEARN_DIR (the directory the build reads), then the
 // default src/content/learn. A missing or empty directory passes.
 import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
@@ -24,11 +31,15 @@ import { parseDocument } from "yaml";
 import { todayIstanbul } from "../src/lib/analytics/freshness.ts";
 import { correctionErrors } from "../src/lib/content/corrections.ts";
 import { isPublishable } from "../src/lib/content/gate.ts";
-import { checkCitations, checkNoH1, checkPageLinks, checkRawLinks, checkUnusedSources } from "../src/lib/content/learn-checks.ts";
+import { eventTextSchema } from "../src/lib/content/event-schemas.ts";
+import { checkCitations, checkNoH1, checkPageLinks, checkRawLinks, checkUnusedSources, linkedEventIds } from "../src/lib/content/learn-checks.ts";
 import { KEBAB_ID, LEARN_LANGS, learnMetaSchema, learnTextSchema, type LearnMeta } from "../src/lib/content/learn-schemas.ts";
+import { enabledLocales } from "../src/i18n/locales.ts";
+import { resolveTranslation, type ContentLang, type TranslationItem } from "../src/lib/content/translation.ts";
 import { buildNow, dataDir } from "../src/lib/data/load.ts";
 
 const learnDir = process.env.LEARN_DIR || process.env.LL_LEARN_DIR || "src/content/learn";
+const eventsDir = process.env.EVENTS_DIR || process.env.LL_EVENTS_DIR || "src/content/events";
 /** Istanbul "today" by the build's clock (LL_BUILD_NOW in the fixture build): no correction may be dated later. */
 const today = todayIstanbul(buildNow());
 const errors: string[] = [];
@@ -40,6 +51,36 @@ function parseYaml(text: string): unknown {
   const doc = parseDocument(text, { customTags: ["timestamp"], merge: true, schema: "core" });
   if (doc.errors.length > 0) throw doc.errors[0];
   return doc.toJS();
+}
+
+/** True when `{eventsDir}/{id}/` is an Event directory. */
+const eventExists = (id: string): boolean => {
+  const full = join(eventsDir, id);
+  return existsSync(full) && !lstatSync(full).isSymbolicLink() && lstatSync(full).isDirectory();
+};
+
+/** Each Event's languages by review gate (no legal review for Events), read once. */
+const eventItems = new Map<string, TranslationItem>();
+function eventItem(id: string): TranslationItem {
+  const cached = eventItems.get(id);
+  if (cached) return cached;
+  const item: Record<string, { publishable: boolean }> = {};
+  for (const lang of LEARN_LANGS) {
+    const file = join(eventsDir, id, `${lang}.md`);
+    if (!existsSync(file) || !lstatSync(file).isFile()) continue;
+    const fm = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(readFileSync(file, "utf8"));
+    let publishable = false;
+    try {
+      const result = eventTextSchema.safeParse(parseYaml(fm?.[1] ?? ""));
+      // An invalid Event text is never published (check-events reports it).
+      publishable = result.success && isPublishable(result.data, { requiresLegal: false, legalReviewed: false });
+    } catch {
+      publishable = false;
+    }
+    item[lang] = { publishable };
+  }
+  eventItems.set(id, item);
+  return item;
 }
 
 const issuesOf = (issues: readonly { path: readonly PropertyKey[]; message: string }[]): string[] =>
@@ -71,6 +112,8 @@ function checkArticle(id: string, articleDir: string): void {
 
   let texts = 0;
   let published = false;
+  /** Each language file's gate and linked Event ids, for the linked-Event rule. */
+  const langs: TranslationItem<{ file: string; events: string[] }> = {};
   for (const file of files) {
     if (file === "meta.yaml") continue;
     const full = join(articleDir, file);
@@ -91,11 +134,18 @@ function checkArticle(id: string, articleDir: string): void {
       continue;
     }
     const body = fm[2] ?? "";
+    const events = linkedEventIds(body);
+    for (const eventId of events) {
+      if (!eventExists(eventId)) err(file, `page link (#page-event-${eventId}): Event "${eventId}" does not exist (${join(eventsDir, eventId)})`);
+    }
+    const contentLang = lang as ContentLang;
+    langs[contentLang] = { publishable: false, file, events };
     try {
       const result = learnTextSchema.safeParse(parseYaml(fm[1] ?? ""));
       if (result.success) {
         if (meta) {
           const publishable = isPublishable(result.data, meta);
+          langs[contentLang] = { publishable, file, events };
           if (publishable) published = true;
           const problems = correctionErrors({ meta: meta.corrections, text: result.data.corrections, publishable, today });
           for (const m of problems) err(file, m);
@@ -120,6 +170,20 @@ function checkArticle(id: string, articleDir: string): void {
       const file = join(dataDir(), "series", `${chart.series}.json`);
       if (!existsSync(file) || !lstatSync(file).isFile()) err("meta.yaml", `charts[${i}].series "${chart.series}" has no data file (${file})`);
     });
+    // Only the languages the Learn pages are built for (src/pages/[lang]/learn/[id].astro).
+    for (const { code: lang } of enabledLocales()) {
+      const shown = resolveTranslation(langs, lang);
+      if (shown === null) continue;
+      for (const eventId of shown.value.events) {
+        if (!eventExists(eventId)) continue; // already reported
+        if (resolveTranslation(eventItem(eventId), lang) === null) {
+          err(
+            shown.value.file,
+            `page link (#page-event-${eventId}): Event "${eventId}" is not published in ${lang} or its fallback, so the ${lang} Article page would link to an unpublished Event Summary`,
+          );
+        }
+      }
+    }
   }
 }
 

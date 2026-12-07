@@ -1,4 +1,4 @@
-# Learn check fixtures (Story 6.1)
+# Learn check fixtures (Story 6.1, Story 6.6, Story 6.7)
 
 Synthetic, for tests/unit/learn-script.test.ts only. Nothing here is a real Learn Article.
 
@@ -9,3 +9,10 @@ Synthetic, for tests/unit/learn-script.test.ts only. Nothing here is a real Lear
   `series-missing-published` charts `cpi-yoy` and is published (error);
   `series-missing-unpublished` charts `cpi-yoy` but is unpublished (not checked);
   `series-present` charts `policy-rate`, whose file exists (ok).
+- `linked-events/` (Story 6.7): the linked-Event check, run with `EVENTS_DIR=linked-events-events`
+  (a tiny events tree, only `{lang}.md` review flags: `fixture-unreviewed` has no reviewed language,
+  `fixture-tr-only` only TR reviewed, `fixture-both` both). `event-unknown` (a draft) links
+  `#page-event-nope`, which has no directory (error); `event-unpublished-published` is published and
+  links `fixture-unreviewed` (error); `event-fallback` is EN-published and links `fixture-tr-only`
+  (resolves for EN through the fallback) and `fixture-both` (ok); `event-unpublished-draft` is a draft
+  linking `fixture-unreviewed` (ok: only existence is checked).
