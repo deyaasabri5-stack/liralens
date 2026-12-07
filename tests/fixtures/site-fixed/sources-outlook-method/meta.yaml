@@ -1,0 +1,3 @@
+# Fixture overlay (Story 7.7, D4): the Outlook bands prose, TR/EN/AR marked reviewed only so the e2e
+# fixture build shows it with every BAND_CONFIG value filled in (Arabic included). RU has no file here.
+required: false

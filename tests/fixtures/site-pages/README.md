@@ -13,3 +13,19 @@ captions link to it. The text is a copy of the drafts in
 `src/content/pages/`; the review flags are `true` only so the gate lets it through in that
 build. `src/content.config.ts` refuses `LL_PAGES_DIR` unless `LL_OUT_DIR` names another output than
 `dist/`, so these files never build into the deployable site.
+
+Story 7.7 adds fixture copies of the agent-drafted Arabic and Russian texts (D4), with the bodies kept
+equal to `src/content/pages/` by tests/unit/translations-ar-ru.test.ts (placeholder marks replaced with
+"(fixture)"), and used by tests/e2e/trust-pages-ar-ru.spec.ts:
+
+| File | Fixture flags | Result in the fixture build |
+|------|---------------|-----------------------------|
+| `about/ar.md`, `about/ru.md` | reviewed | native `/ar/about/`, `/ru/about/` |
+| `sources/ar.md`, `sources/ru.md` | reviewed | native `/ar/sources/`, `/ru/sources/` |
+| `privacy/ar.md` | reviewed, own `requiresLegal: true`, `legalReviewed: true` | native `/ar/privacy/` |
+| `privacy/ru.md` | reviewed, own `requiresLegal: true`, `legalReviewed: false` | `/ru/privacy/` falls back: the file's own legal gate (D1) holds it back although `meta.yaml` is legal-reviewed |
+| `terms/ru.md` | reviewed, own `requiresLegal: true`, `legalReviewed: true` | native `/ru/terms/` |
+| `terms/ar.md` | unreviewed, own `requiresLegal: true`, `legalReviewed: false` | `/ar/terms/` falls back |
+
+The review flags are `true` only so the gate lets them through in that build; the real drafts in
+`src/content/pages/` stay unreviewed.

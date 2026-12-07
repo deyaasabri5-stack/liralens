@@ -1,30 +1,42 @@
 ---
 // The SPK "genel niteliktedir" disclaimer (Tebliğ III-37.1, EK/3; Story 1.11), rendered once by
 // Base.astro as the last element of the footer on every page. The Turkish text is always shown
-// word for word in a lang="tr" block; on other pages the Interface Language translation follows it,
-// or nothing (no notice) when that translation is not publishable. Never collapsed or truncated.
+// word for word first, in a lang="tr" block. On an English page the English translation follows it,
+// or nothing (no notice) when that translation is not publishable. On an Arabic or Russian page
+// (Story 7.7, D2) the Arabic/Russian translation follows when it is publishable; else the English
+// translation, marked lang="en" dir="ltr" and preceded by the missing-translation notice; else the
+// Turkish text alone. An unreviewed translation is never shown. Never collapsed or truncated.
 // scripts/check-dist.mjs fails the build when a page lacks it. Its id="disclaimer" is the target of
 // the Terms page's "not investment advice" link (Story 3.3), which points here instead of rewording it.
 import type { Locale } from "../../site.config";
 import { dirOf } from "../i18n/locales";
 import { t } from "../i18n/t";
 import { assertRequiredFixedTexts, getFixedTextExact } from "../lib/content/fixed";
+import { BASE_LANGS } from "../lib/content/translation";
+import TranslationNotice from "./TranslationNotice.astro";
 
 interface Props {
   lang: Locale;
+  /** The page's own path, for the missing-translation notice's link (default: `Astro.url.pathname`). */
+  pagePath?: string;
 }
 
-const { lang } = Astro.props;
+const { lang, pagePath = Astro.url.pathname } = Astro.props;
 // Every page renders the Disclaimer, so every build checks that each required fixed text resolves.
 await assertRequiredFixedTexts();
 const turkish = await getFixedTextExact("disclaimer", "tr");
 if (!turkish) {
   throw new Error('Required fixed text "disclaimer" has no publishable Turkish text (src/content/fixed/disclaimer/tr.md)');
 }
-const translation = lang === "tr" ? null : await getFixedTextExact("disclaimer", lang);
+const own = lang === "tr" ? null : await getFixedTextExact("disclaimer", lang);
+// A translation (any non-base language) falls back to English, never to an unreviewed text; TR and EN never fall back.
+const english = own === null && !BASE_LANGS.includes(lang) ? await getFixedTextExact("disclaimer", "en") : null;
+const translation = own ?? english;
+const fallback = own === null && english !== null;
 ---
 
 <section id="disclaimer" class="disclaimer" data-disclaimer aria-label={t(lang, "Disclaimer.label")}>
   <div class="disclaimer__text" lang="tr" dir="ltr" set:html={turkish.html} />
-  {translation && <div class="disclaimer__text" lang={lang} dir={dirOf(lang)} set:html={translation.html} />}
+  {fallback && <TranslationNotice lang={lang} shownLang="en" pagePath={pagePath} />}
+  {translation && <div class="disclaimer__text" lang={translation.lang} dir={dirOf(translation.lang)} set:html={translation.html} />}
 </section>

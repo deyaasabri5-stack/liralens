@@ -4,11 +4,18 @@ import { fixedMetaId, fixedMetaSchema, fixedTextId, fixedTextSchema } from "../.
 // The fixed-text schemas and file-name rule used by src/content.config.ts (Story 1.11).
 
 describe("fixedTextSchema", () => {
-  it("accepts both review flags as booleans", () => {
+  it("accepts both review flags as booleans and defaults the file's own legal flags to false (Story 7.7)", () => {
     expect(fixedTextSchema.parse({ factChecked: true, languageReviewed: false })).toEqual({
       factChecked: true,
       languageReviewed: false,
+      requiresLegal: false,
+      legalReviewed: false,
     });
+    expect(fixedTextSchema.parse({ factChecked: true, languageReviewed: true, requiresLegal: true, legalReviewed: false })).toMatchObject({
+      requiresLegal: true,
+      legalReviewed: false,
+    });
+    expect(fixedTextSchema.safeParse({ factChecked: true, languageReviewed: true, requiresLegal: "yes" }).success).toBe(false);
   });
 
   it("rejects a missing flag, a non-boolean and an unknown key", () => {
@@ -20,7 +27,13 @@ describe("fixedTextSchema", () => {
 
 describe("fixedMetaSchema", () => {
   it("defaults the legal flags to false", () => {
-    expect(fixedMetaSchema.parse({ required: true })).toEqual({ required: true, requiresLegal: false, legalReviewed: false });
+    expect(fixedMetaSchema.parse({ required: true })).toEqual({
+      required: true,
+      requiresLegal: false,
+      legalReviewed: false,
+      translationsRequireLegal: false,
+    });
+    expect(fixedMetaSchema.parse({ required: true, translationsRequireLegal: true }).translationsRequireLegal).toBe(true);
   });
 
   it("rejects an unknown key such as a misspelt requireLegal, and a missing required", () => {

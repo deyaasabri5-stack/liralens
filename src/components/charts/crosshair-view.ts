@@ -29,7 +29,7 @@ import {
   crosshairAnnouncement,
   crosshairEventLines,
   crosshairGapLines,
-  crosshairLabel,
+  crosshairLabelLines,
   isEventStepKey,
   isStepKey,
   nearestIndex,
@@ -98,6 +98,7 @@ export function attachCrosshair(
   lang: Locale,
   pegText: string | null,
   openEvent?: (eventId: string) => void,
+  pegLang: Locale | null = null,
 ): Crosshair {
   const { plot, overlay, rule, dot, label, live } = els;
   let chart: CrosshairChart | null = null;
@@ -176,16 +177,17 @@ export function attachCrosshair(
     plot.dataset.crosshairDate = record.date;
 
     const events = dayEvents(chart, i);
-    const texts: { text: string; lang?: string }[] = [
-      ...crosshairLabel(record, lang, pegText).map((text) => ({ text })),
+    const texts: { text: string; lang?: string; dir?: string }[] = [
+      ...crosshairLabelLines(record, lang, pegText, pegLang),
       ...crosshairEventLines(events, lang),
       ...crosshairGapLines(isGap(chart, i, events.length), lang).map((text) => ({ text })),
     ];
-    const lines = texts.map(({ text, lang: textLang }) => {
+    const lines = texts.map(({ text, lang: textLang, dir: textDir }) => {
       const line = plot.ownerDocument.createElement("span");
       line.className = "rate-chart__label-line";
       line.textContent = text;
       if (textLang !== undefined) line.lang = textLang;
+      if (textDir !== undefined) line.dir = textDir;
       return line;
     });
     label.replaceChildren(...lines);

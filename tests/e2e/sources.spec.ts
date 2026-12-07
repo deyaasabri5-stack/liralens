@@ -32,6 +32,7 @@ const CASES = [
     h2: "Veri Kaynakları",
     calc: "Rakamlar nasıl hesaplanıyor",
     outlookMethod: "Görünüm bantları",
+    outlookMethodH3s: ["Değişmezlik çizgisi", "Tarihsel aralık bantları", "Lira Sepeti"],
     outlookBacktest: "Geriye dönük test sonuçları",
     gbpStatuses: ["Geçti", "Uyarıyla gösteriliyor", "Geri tutuldu"],
     outOfRange: "Geçme aralığı dışında",
@@ -50,6 +51,7 @@ const CASES = [
     h2: "Data Sources",
     calc: "How the numbers are calculated",
     outlookMethod: "Outlook bands",
+    outlookMethodH3s: ["The No-Change Line", "Historical Range Bands", "The Lira Basket"],
     outlookBacktest: "Backtest results",
     gbpStatuses: ["Passed", "Shown with a caution", "Held back"],
     outOfRange: "Outside pass range",
@@ -94,7 +96,14 @@ for (const c of CASES) {
       const hreflang = await page
         .locator('link[rel="alternate"][hreflang]')
         .evaluateAll((els) => els.map((el) => `${el.getAttribute("hreflang")} ${el.getAttribute("href")}`));
-      expect(hreflang).toEqual([`tr ${SITE}/tr/sources/`, `en ${SITE}/en/sources/`, `x-default ${SITE}/`]);
+      // Story 7.7: the fixture build also publishes Sources & Method natively in Arabic and Russian.
+      expect(hreflang).toEqual([
+        `tr ${SITE}/tr/sources/`,
+        `en ${SITE}/en/sources/`,
+        `ar ${SITE}/ar/sources/`,
+        `ru ${SITE}/ru/sources/`,
+        `x-default ${SITE}/`,
+      ]);
     });
 
     test("headings: h1, h2 #data-sources with one h3 per Data Source, h2 #calculations, #outlook-method, #outlook-backtest; no unreviewed sections", async ({ page }) => {
@@ -108,6 +117,8 @@ for (const c of CASES) {
         ...SOURCES.map((s) => `h3 ${localizedSourceText(s.label, c.lang)}`),
         `h2 ${c.calc}`,
         `h2 ${c.outlookMethod}`,
+        // Story 7.7 (D4): the reviewed fixture copy of the Outlook bands prose brings its own h3s.
+        ...c.outlookMethodH3s.map((h) => `h3 ${h}`),
         `h2 ${c.outlookBacktest}`,
       ]);
       expect(await page.locator("main section:has(> h2)").evaluateAll((els) => els.map((el) => el.id))).toEqual([
@@ -119,8 +130,12 @@ for (const c of CASES) {
       await expect(page.locator("section#data-sources > h2")).toHaveText(c.h2);
       await expect(page.locator("section#outlook-method > h2")).toHaveText(c.outlookMethod);
       await expect(page.locator("section#outlook-backtest > h2")).toHaveText(c.outlookBacktest);
-      // The Outlook prose is not reviewed yet: tables only.
-      await expect(page.locator("[data-outlook-method-prose], [data-outlook-backtest-prose]")).toHaveCount(0);
+      // Story 7.7 (D4): the fixture overlay marks the Outlook bands prose reviewed, so it shows in the
+      // page language with no notice; the backtest prose is not reviewed yet: tables only.
+      await expect(page.locator("[data-outlook-method-prose] .fixed-text")).toHaveAttribute("lang", c.lang);
+      await expect(page.locator("[data-outlook-method-prose] [data-translation-notice]")).toHaveCount(0);
+      await expect(page.locator("[data-outlook-method-prose]")).not.toContainText(/[{}]/);
+      await expect(page.locator("[data-outlook-backtest-prose]")).toHaveCount(0);
       // Editorial rules and corrections are not reviewed yet: absent, no empty h2, no placeholder text.
       await expect(page.locator("#editorial-rules")).toHaveCount(0);
       await expect(page.locator("#corrections")).toHaveCount(0);

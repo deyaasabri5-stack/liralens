@@ -107,9 +107,12 @@ for (const { code, dir, dict } of LANGS) {
       ]);
     });
 
-    test(`/${code}/about/ (no ${code} text) falls back and shows the TranslationNotice`, async ({ page }) => {
+    // Story 7.7: About is native in AR/RU in the fixture build; /ar/terms/ (unreviewed) and /ru/privacy/
+    // (its own legal review pending) are the fallback trust pages.
+    const fallbackPage = code === "ar" ? "terms" : "privacy";
+    test(`/${code}/${fallbackPage}/ (no publishable ${code} text) falls back and shows the TranslationNotice`, async ({ page }) => {
       const errors = trackErrors(page);
-      await page.goto(`${FIXTURE_ORIGIN}/${code}/about/`);
+      await page.goto(`${FIXTURE_ORIGIN}/${code}/${fallbackPage}/`);
       const notice = page.locator("[data-translation-notice]");
       await expect(notice).toBeVisible();
       await expect(notice).toContainText(dict["TranslationNotice.notYet"]!.replace("{language}", code === "ar" ? `\u2068${dict[`LanguageName.${code}`]!}\u2069` : dict[`LanguageName.${code}`]!));

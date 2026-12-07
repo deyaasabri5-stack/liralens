@@ -5,7 +5,7 @@
  */
 import { getCollection, type CollectionEntry } from "astro:content";
 import { LOCALES, enabledLocales } from "../../i18n/locales";
-import { isPublishable, type ItemMeta } from "./gate";
+import { assertOwnLegalFlag, isPublishable, type ItemMeta } from "./gate";
 import { hasPublishableBase, resolveTranslation, type ContentLang, type ResolvedTranslation, type TranslationItem } from "./translation";
 
 /** One language of a fixed text: its rendered Markdown body. */
@@ -55,6 +55,7 @@ function collectItems(texts: readonly FixedEntry[], metas: readonly FixedMetaEnt
     if (!isContentLang(lang)) throw new Error(`Fixed text "${text.id}": "${lang}" is not a content language`);
     const html = text.rendered?.html;
     if (html === undefined) throw new Error(`Fixed text "${text.id}" has no rendered body`);
+    assertOwnLegalFlag(`${dir}/${id}/${lang}.md`, lang, text.data, owner.meta);
     (owner.item as Record<ContentLang, FixedTextPayload & { publishable: boolean }>)[lang] = {
       publishable: isPublishable(text.data, owner.meta),
       lang,

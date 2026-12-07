@@ -5,8 +5,8 @@ import { isPublishable } from "../../src/lib/content/gate";
 
 // The review gate and getFixedText/getFixedTextExact (Story 1.11), with astro:content mocked.
 
-type Flags = { factChecked: boolean; languageReviewed: boolean };
-type Meta = { required: boolean; requiresLegal: boolean; legalReviewed: boolean };
+type Flags = { factChecked: boolean; languageReviewed: boolean; requiresLegal?: boolean; legalReviewed?: boolean };
+type Meta = { required: boolean; requiresLegal: boolean; legalReviewed: boolean; translationsRequireLegal?: boolean };
 
 const store = vi.hoisted(() => ({
   texts: [] as { id: string; data: Flags; rendered?: { html: string } }[],
@@ -36,6 +36,42 @@ describe("isPublishable()", () => {
   it("needs the legal review when the item requires one", () => {
     expect(isPublishable(OK, { requiresLegal: true, legalReviewed: false })).toBe(false);
     expect(isPublishable(OK, { requiresLegal: true, legalReviewed: true })).toBe(true);
+  });
+  it("needs the file's own legal review when the file declares requiresLegal (Story 7.7, D1)", () => {
+    expect(isPublishable({ ...OK, requiresLegal: true, legalReviewed: false }, plain)).toBe(false);
+    expect(isPublishable({ ...OK, requiresLegal: true, legalReviewed: false }, { requiresLegal: true, legalReviewed: true })).toBe(false);
+    expect(isPublishable({ ...OK, requiresLegal: true, legalReviewed: true }, { requiresLegal: true, legalReviewed: true })).toBe(true);
+    expect(isPublishable({ ...OK, requiresLegal: true, legalReviewed: true }, { requiresLegal: true, legalReviewed: false })).toBe(false);
+  });
+});
+
+describe("the per-file legal flag on load (Story 7.7, D1)", () => {
+  const LEGAL: Meta = { required: false, requiresLegal: true, legalReviewed: true };
+  beforeEach(() => {
+    store.metas = [{ id: "note", data: LEGAL }];
+    store.overlayTexts = [];
+    store.overlayMetas = [];
+  });
+
+  it("throws, naming the file, when an ar/ru file of a legal item lacks its own requiresLegal", async () => {
+    store.texts = [text("note/tr"), text("note/ru")];
+    await expect(getFixedText("note", "tr")).rejects.toThrow(/src\/content\/fixed\/note\/ru\.md: .*must declare requiresLegal: true/);
+  });
+
+  it("translationsRequireLegal: translations need their own gate while TR/EN publish without a legal review", async () => {
+    store.metas = [{ id: "note", data: { required: false, requiresLegal: false, legalReviewed: false, translationsRequireLegal: true } }];
+    store.texts = [text("note/tr"), text("note/en"), text("note/ar")];
+    await expect(getFixedText("note", "tr")).rejects.toThrow(/src\/content\/fixed\/note\/ar\.md: .*must declare requiresLegal: true/);
+    store.texts = [text("note/tr"), text("note/en"), { ...text("note/ar"), data: { ...OK, requiresLegal: true, legalReviewed: false } }];
+    expect(await getFixedText("note", "tr")).toMatchObject({ shownLang: "tr", fallback: false });
+    expect(await getFixedText("note", "ar")).toMatchObject({ shownLang: "en", fallback: true });
+  });
+
+  it("an ar file with its own legal gate falls back until its own legalReviewed is true", async () => {
+    store.texts = [text("note/en"), { ...text("note/ar"), data: { ...OK, requiresLegal: true, legalReviewed: false } as Flags }];
+    expect(await getFixedText("note", "ar")).toMatchObject({ shownLang: "en", fallback: true });
+    store.texts = [text("note/en"), { ...text("note/ar"), data: { ...OK, requiresLegal: true, legalReviewed: true } as Flags }];
+    expect(await getFixedText("note", "ar")).toMatchObject({ shownLang: "ar", fallback: false });
   });
 });
 

@@ -23,6 +23,7 @@ import {
   converterView,
   fillPlaceholders,
   initialState,
+  noteAttrs,
   plainText,
   type ConverterFixedTexts,
 } from "../lib/converter-view";
@@ -42,7 +43,13 @@ const { lang, slice } = Astro.props;
 const pegText = await getFixedText("derived-peg", lang);
 const throughText = await getFixedText("derived-through-try", lang);
 if (pegText === null || throughText === null) throw new Error("Converter: a derived-rate fixed text did not resolve");
-const texts: ConverterFixedTexts = { peg: plainText(pegText.value.html), throughTry: plainText(throughText.value.html) };
+// Story 7.7 (D3): a caption that fell back carries the language it is shown in.
+const texts: ConverterFixedTexts = {
+  peg: plainText(pegText.value.html),
+  throughTry: plainText(throughText.value.html),
+  ...(pegText.fallback ? { pegLang: pegText.shownLang } : {}),
+  ...(throughText.fallback ? { throughTryLang: throughText.shownLang } : {}),
+};
 // Fail the build, not the browser, when the reviewed text has a placeholder the script cannot fill.
 fillPlaceholders(texts.throughTry, { inputA: "A/TRY", inputB: "B/TRY", caption: "caption" });
 
@@ -65,6 +72,8 @@ const sides = [
   data-to={state.to}
   data-text-peg={texts.peg}
   data-text-through-try={texts.throughTry}
+  data-text-peg-lang={texts.pegLang}
+  data-text-through-try-lang={texts.throughTryLang}
 >
   <h2 id="converter-title" class="converter__title">{t(lang, "Converter.title")}</h2>
   {
@@ -113,7 +122,7 @@ const sides = [
   <p class="converter__result" data-result>{view.result}</p>
   <p class="converter__caption" data-caption hidden={view.caption === null}>{view.caption ?? ""}</p>
   <div class="converter__notes" data-notes>
-    {view.notes.map((note) => <p>{note}</p>)}
+    {view.notes.map((note, i) => <p {...noteAttrs(lang, view.noteLangs[i])}>{note}</p>)}
   </div>
   <p class="converter__no-rate" data-no-rate hidden={view.noRate === null}>{view.noRate ?? ""}</p>
   <div class="converter__live" aria-live="polite" data-live></div>
@@ -128,6 +137,7 @@ const sides = [
     amountText,
     chipLabel,
     converterView,
+    noteAttrs,
     otherAmount,
     quoteFor,
     readAmount,
@@ -167,7 +177,14 @@ const sides = [
     }
     const lang: Locale = address;
     const latest: LatestRates = readPageSlice(document).latest;
-    const texts = { peg: root.dataset.textPeg ?? "", throughTry: root.dataset.textThroughTry ?? "" };
+    const pegLang = root.dataset.textPegLang;
+    const throughTryLang = root.dataset.textThroughTryLang;
+    const texts = {
+      peg: root.dataset.textPeg ?? "",
+      throughTry: root.dataset.textThroughTry ?? "",
+      ...(pegLang !== undefined && isEnabledLocale(pegLang) ? { pegLang } : {}),
+      ...(throughTryLang !== undefined && isEnabledLocale(throughTryLang) ? { throughTryLang } : {}),
+    };
     const q = <T extends Element>(scope: ParentNode, sel: string) => scope.querySelector<T>(sel) as T;
 
     const fields = Object.fromEntries(
@@ -249,9 +266,13 @@ const sides = [
       caption.textContent = view.caption ?? "";
       caption.hidden = view.caption === null;
       notes.replaceChildren(
-        ...view.notes.map((note) => {
+        ...view.notes.map((note, i) => {
           const p = document.createElement("p");
           p.textContent = note;
+          // Story 7.7 (D3): a caption that fell back keeps its language (and direction on Arabic pages).
+          const attrs = noteAttrs(lang, view.noteLangs[i]);
+          if (attrs.lang !== undefined) p.lang = attrs.lang;
+          if (attrs.dir !== undefined) p.dir = attrs.dir;
           return p;
         }),
       );

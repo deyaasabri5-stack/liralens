@@ -5,7 +5,7 @@
  * use it too. The Astro side is src/lib/content/pages.ts.
  */
 import { LOCALES } from "../../i18n/locales.ts";
-import { isPublishable } from "./gate.ts";
+import { assertOwnLegalFlag, isPublishable } from "./gate.ts";
 import type { PageMeta, PageText } from "./schemas.ts";
 import { resolveTranslation, type ContentLang, type TranslationItem } from "./translation.ts";
 
@@ -47,8 +47,9 @@ const isContentLang = (code: string): code is ContentLang => LOCALES.some((l) =>
 
 /**
  * Joins texts to their meta, gating each language (factChecked && languageReviewed, plus
- * legalReviewed when the meta requires it). Throws, naming the file, for a text with no meta.yaml,
- * an empty body or no rendered body.
+ * legalReviewed when the meta requires it, plus the file's own legalReviewed when it declares
+ * requiresLegal). Throws, naming the file, for a text with no meta.yaml, an empty body, no rendered
+ * body, or an ar/ru file of a legal page that does not declare its own requiresLegal (Story 7.7, D1).
  */
 export function buildPageItems(metas: readonly RawPageMeta[], texts: readonly RawPageText[]): PageItem[] {
   const items = new Map<string, { id: string; meta: PageMeta; item: Record<string, unknown> }>();
@@ -61,6 +62,7 @@ export function buildPageItems(metas: readonly RawPageMeta[], texts: readonly Ra
     if (text.body !== undefined && text.body.trim() === "") throw new Error(`Page text "${text.id}" has an empty body`);
     const html = text.rendered?.html;
     if (html === undefined) throw new Error(`Page text "${text.id}" has no rendered body`);
+    assertOwnLegalFlag(`src/content/pages/${id}/${lang}.md`, lang, text.data, owner.meta);
     owner.item[lang] = { publishable: isPublishable(text.data, owner.meta), lang, html };
   }
   return [...items.values()] as PageItem[];

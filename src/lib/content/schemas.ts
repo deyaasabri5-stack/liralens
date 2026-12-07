@@ -8,11 +8,17 @@ import { LOCALES } from "../../i18n/locales.ts";
 
 const CONTENT_LANGS: readonly string[] = LOCALES.map((l) => l.code);
 
-/** Frontmatter of `src/content/fixed/{id}/{lang}.md`. */
+/**
+ * Frontmatter of `src/content/fixed/{id}/{lang}.md`. `requiresLegal`/`legalReviewed` (Story 7.7, D1)
+ * are the file's own legal gate: an `ar`/`ru` file of an item whose meta.yaml requires a legal review
+ * must declare `requiresLegal: true` itself, so a lawyer's review of TR/EN never publishes it.
+ */
 export const fixedTextSchema = z
   .object({
     factChecked: z.boolean(),
     languageReviewed: z.boolean(),
+    requiresLegal: z.boolean().default(false),
+    legalReviewed: z.boolean().default(false),
   })
   .strict();
 
@@ -22,6 +28,11 @@ export const fixedMetaSchema = z
     required: z.boolean(),
     requiresLegal: z.boolean().default(false),
     legalReviewed: z.boolean().default(false),
+    /**
+     * Story 7.7 (D1): the item's translations (every non-base language file) need their own legal
+     * review even though the base TR/EN text does not go through `requiresLegal` (the Disclaimer).
+     */
+    translationsRequireLegal: z.boolean().default(false),
   })
   .strict();
 
@@ -46,12 +57,16 @@ export function fixedMetaId({ entry }: { entry: string }): string {
 /**
  * Frontmatter of `src/content/pages/{id}/{lang}.md` (Story 3.1): the trust pages (About & İletişim,
  * later Privacy, Terms, Sources & Method). The title and headings are UI labels in src/i18n; the
- * Markdown body is the page text. A language file publishes only when both flags are true.
+ * Markdown body is the page text. A language file publishes only when both flags are true, and, when
+ * it declares `requiresLegal: true` (Story 7.7, D1: every `ar`/`ru` file of a legal page must), only
+ * once its own `legalReviewed` is true too.
  */
 export const pageTextSchema = z
   .object({
     factChecked: z.boolean(),
     languageReviewed: z.boolean(),
+    requiresLegal: z.boolean().default(false),
+    legalReviewed: z.boolean().default(false),
   })
   .strict();
 
@@ -63,7 +78,7 @@ export const pageMetaSchema = z
   })
   .strict();
 
-export type PageText = z.infer<typeof pageTextSchema>;
+export type PageText = z.input<typeof pageTextSchema>;
 export type PageMeta = z.infer<typeof pageMetaSchema>;
 
 /** `{id}/{lang}.md` → `{id}/{lang}`; throws (failing the build) for a language the table lacks. */

@@ -74,7 +74,8 @@ for (const c of CASES) {
         expect(hreflang).toEqual([]);
       } else {
         await expect(page.locator("[data-translation-notice]")).toHaveCount(0);
-        expect(hreflang).toEqual([`tr ${SITE}/tr/terms/`, `x-default ${SITE}/`]);
+        // Story 7.7: the fixture build also publishes Terms natively in Russian.
+        expect(hreflang).toEqual([`tr ${SITE}/tr/terms/`, `ru ${SITE}/ru/terms/`, `x-default ${SITE}/`]);
       }
     });
 

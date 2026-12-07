@@ -89,7 +89,14 @@ for (const c of CASES) {
       const hreflang = await page
         .locator('link[rel="alternate"][hreflang]')
         .evaluateAll((els) => els.map((el) => `${el.getAttribute("hreflang")} ${el.getAttribute("href")}`));
-      expect(hreflang).toEqual([`tr ${SITE}/tr/about/`, `en ${SITE}/en/about/`, `x-default ${SITE}/`]);
+      // Story 7.7: the fixture build also publishes About natively in Arabic and Russian.
+      expect(hreflang).toEqual([
+        `tr ${SITE}/tr/about/`,
+        `en ${SITE}/en/about/`,
+        `ar ${SITE}/ar/about/`,
+        `ru ${SITE}/ru/about/`,
+        `x-default ${SITE}/`,
+      ]);
       expect(await disclaimerIsLast(page)).toBe(true);
     });
 

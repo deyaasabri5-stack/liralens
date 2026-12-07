@@ -50,6 +50,7 @@
  * rows of that type show their type word. Without a type the status line stays hidden and empty.
  * The address is never rewritten.
  */
+import { isEnabledLocale } from "../../i18n/locales";
 import { parseChartQuery, withoutTypeParam } from "../../lib/chart-query";
 import { rangeForDate, SHOW_DATE_EVENT, type ShowDateDetail } from "../../lib/event-sheet";
 
@@ -91,6 +92,10 @@ function setUp(root: HTMLElement): void {
   if (!plot || !skeleton || !error || !retry || !rangeCaption || !sourceCaption || !summary || !toggle || !tableBox) return;
   if (!keysNote || !overlay || !rule || !dot || !label || !live) return;
   const pegText = root.dataset.pegText ?? null;
+  // Story 7.7 (D3): the language the peg line is shown in when the reviewed text fell back.
+  // Validated like the Converter's caption languages (src/i18n/locales.ts is tiny and pure too).
+  const pegLangRaw = root.dataset.pegLang;
+  const pegLang: Lang | null = pegLangRaw !== undefined && isEnabledLocale(pegLangRaw) ? pegLangRaw : null;
   const center = root.dataset.center || undefined;
   const currentEvent = root.dataset.currentEvent || undefined;
   const markers = root.querySelector<HTMLElement>("[data-chart-markers]");
@@ -228,7 +233,7 @@ function setUp(root: HTMLElement): void {
     const open = mod.openMarkerFor;
     crosshair ??= mod.attachCrosshair({ plot: plot!, overlay: overlay!, rule: rule!, dot: dot!, label: label!, live: live! }, lang, pegText, (id) => {
       if (markers) open(markers, id);
-    });
+    }, pegLang);
     crosshair.update({ ...drawn, unexplained }, range);
     if (markers) mod.placeMarkers(markers, drawn, lang, currentEvent);
     filterList(new Set(drawn.events.map((e) => e.id)));

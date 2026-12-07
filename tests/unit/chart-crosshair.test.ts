@@ -6,6 +6,7 @@ import {
   crosshairEventLines,
   crosshairGapLines,
   crosshairLabel,
+  crosshairLabelLines,
   isEventStepKey,
   isStepKey,
   nearestIndex,
@@ -293,5 +294,30 @@ describe("gap sentence", () => {
   it("announcement: absent when not unexplained", () => {
     expect(crosshairAnnouncement(series, 1, "en", null, [], false)).toBe("25 Nov 2026, 34.5000 lira per USD, up 1.5%, source TCMB EVDS");
     expect(crosshairAnnouncement(series, 1, "en")).not.toContain(EN);
+  });
+});
+
+describe("crosshairLabelLines (Story 7.7, D3)", () => {
+  const peg = "Calculated from USD/TRY and the official USD peg.";
+  const jod: Rate = { pair: "JOD/TRY", date: "2026-11-27", value: 48.96, source: "TCMB_EVDS", method: "derived", inputs: ["TCMB_EVDS:USD/TRY", "peg:JOD"] };
+
+  it("an English peg line on an Arabic page carries lang=en dir=ltr; the other lines carry nothing", () => {
+    const lines = crosshairLabelLines(jod, "ar", peg, "en");
+    expect(lines).toHaveLength(4);
+    expect(lines.slice(0, 3).every((l) => l.lang === undefined && l.dir === undefined)).toBe(true);
+    expect(lines[3]).toEqual({ text: peg, lang: "en", dir: "ltr" });
+  });
+
+  it("on a Russian page only lang; with no fallback, nothing", () => {
+    expect(crosshairLabelLines(jod, "ru", peg, "en")[3]).toEqual({ text: peg, lang: "en" });
+    expect(crosshairLabelLines(jod, "en", peg, null)[3]).toEqual({ text: peg });
+    expect(crosshairLabelLines(jod, "en", peg, "en")[3]).toEqual({ text: peg });
+  });
+
+  it("a direct or ECB-calculated record never gets the peg language", () => {
+    const direct = usd("2026-11-27", 34.7);
+    expect(crosshairLabelLines(direct, "ar", peg, "en").every((l) => l.lang === undefined)).toBe(true);
+    const gbp: Rate = { pair: "GBP/TRY", date: "2026-11-27", value: 43, source: "ECB", method: "derived", inputs: ["ECB:EUR/GBP", "ECB:EUR/TRY"] };
+    expect(crosshairLabelLines(gbp, "ru", peg, "en").every((l) => l.lang === undefined)).toBe(true);
   });
 });

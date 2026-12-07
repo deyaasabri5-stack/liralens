@@ -1,2 +1,5 @@
 # Reviewed fixed text (Story 1.11). required: the build fails when no publishable text resolves for it.
 required: true
+# Story 7.7 (D1): every translation (ar.md, ru.md, …) needs its own legal review: it must declare
+# requiresLegal: true and publishes only once its own legalReviewed is true (NFR-L4, Epic 8).
+translationsRequireLegal: true

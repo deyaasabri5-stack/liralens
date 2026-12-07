@@ -25,7 +25,7 @@ import { fileURLToPath } from "node:url";
 import { parseDocument } from "yaml";
 import { siteConfig } from "../site.config.ts";
 import { contactPlaceholderFields, contactSchema } from "../src/lib/contact.ts";
-import { isPublishable } from "../src/lib/content/gate.ts";
+import { assertOwnLegalFlag, isPublishable } from "../src/lib/content/gate.ts";
 import { requiredNativeErrors, trustPageCoverageErrors } from "../src/lib/content/page-items.ts";
 import { pageMetaSchema, pageTextSchema, type PageMeta } from "../src/lib/content/schemas.ts";
 import type { ContentLang, TranslationItem } from "../src/lib/content/translation.ts";
@@ -86,6 +86,12 @@ export function readPageItems(pagesDir: string, errors: string[]): Map<string, T
         const result = pageTextSchema.safeParse(fm ? parseYaml(fm[1] ?? "") : undefined);
         if (!result.success) {
           errors.push(`${pagesDir}/${id}/${file}: frontmatter ${issues(result.error.issues)}`);
+          continue;
+        }
+        try {
+          assertOwnLegalFlag(`${pagesDir}/${id}/${file}`, lang, result.data, meta);
+        } catch (e) {
+          errors.push((e as Error).message);
           continue;
         }
         item[lang] = { publishable: isPublishable(result.data, meta) };

@@ -21,7 +21,16 @@ const text = (lang: string, factChecked: boolean, languageReviewed = factChecked
 
 describe("page schemas and ids", () => {
   it("requires both review flags as booleans and rejects unknown keys", () => {
-    expect(pageTextSchema.parse({ factChecked: false, languageReviewed: true })).toEqual({ factChecked: false, languageReviewed: true });
+    expect(pageTextSchema.parse({ factChecked: false, languageReviewed: true })).toEqual({
+      factChecked: false,
+      languageReviewed: true,
+      requiresLegal: false,
+      legalReviewed: false,
+    });
+    expect(pageTextSchema.parse({ factChecked: true, languageReviewed: true, requiresLegal: true })).toMatchObject({
+      requiresLegal: true,
+      legalReviewed: false,
+    });
     expect(pageTextSchema.safeParse({ factChecked: true }).success).toBe(false);
     expect(pageTextSchema.safeParse({ factChecked: "yes", languageReviewed: true }).success).toBe(false);
     expect(pageTextSchema.safeParse({ factChecked: true, languageReviewed: true, title: "x" }).success).toBe(false);
@@ -66,6 +75,36 @@ describe("buildPageItems() gate and fallback", () => {
   it("needs legalReviewed when the meta requires it", () => {
     const legal = { id: "about", data: { requiresLegal: true, legalReviewed: false } };
     expect(nativeLanguagesOf(buildPageItems([legal], [text("tr", true)])[0]!.item)).toEqual([]);
+  });
+
+  describe("the per-file legal flag (Story 7.7, D1)", () => {
+    const legal = (legalReviewed: boolean) => ({ id: "about", data: { requiresLegal: true, legalReviewed } });
+    const own = (lang: string, legalReviewed: boolean): RawPageText => ({
+      ...text(lang, true),
+      data: { factChecked: true, languageReviewed: true, requiresLegal: true, legalReviewed },
+    });
+
+    it("an ar/ru file with its own requiresLegal publishes only once its own legalReviewed is true", () => {
+      const [item] = buildPageItems([legal(true)], [text("tr", true), own("ar", false), own("ru", true)]);
+      expect(nativeLanguagesOf(item!.item)).toEqual(["tr", "ru"]);
+      expect(resolveTranslation(item!.item, "ar")).toMatchObject({ shownLang: "tr", fallback: true });
+    });
+
+    it("a lawyer's review of the item (meta.yaml) alone never publishes an ar/ru file", () => {
+      const [item] = buildPageItems([legal(false)], [text("tr", true), own("ar", true)]);
+      expect(nativeLanguagesOf(item!.item)).toEqual([]);
+    });
+
+    it("throws, naming the file, when an ar or ru file of a legal page lacks its own requiresLegal", () => {
+      for (const lang of ["ar", "ru"]) {
+        expect(() => buildPageItems([legal(true)], [text("tr", true), text(lang, true)])).toThrow(
+          new RegExp(`src/content/pages/about/${lang}\\.md: .*must declare requiresLegal: true`),
+        );
+      }
+      // TR/EN files and non-legal pages need no own flag.
+      expect(() => buildPageItems([legal(true)], [text("tr", true), text("en", true)])).not.toThrow();
+      expect(() => buildPageItems([META], [text("tr", true), text("ar", true)])).not.toThrow();
+    });
   });
 
   it("throws, naming the file, for a text without meta.yaml or with an empty body", () => {

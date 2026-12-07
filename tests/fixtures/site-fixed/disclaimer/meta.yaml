@@ -1,0 +1,6 @@
+# Fixture overlay (Story 7.7, D4): the real Disclaimer, plus its AR/RU drafts marked reviewed and
+# legal-reviewed only so the e2e fixture build shows the native AR/RU Disclaimer after the Turkish one.
+required: true
+# Story 7.7 (D1): every translation (ar.md, ru.md, …) needs its own legal review: it must declare
+# requiresLegal: true and publishes only once its own legalReviewed is true (NFR-L4, Epic 8).
+translationsRequireLegal: true

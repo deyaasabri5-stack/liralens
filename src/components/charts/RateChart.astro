@@ -63,6 +63,8 @@ const LABELS: Readonly<Record<Range, readonly [MessageKey, MessageKey]>> = {
 const pegFixed = byCode(code)?.peg ? await getFixedText("derived-peg", lang) : null;
 if (byCode(code)?.peg && pegFixed === null) throw new Error('RateChart: the "derived-peg" fixed text did not resolve');
 const pegText = pegFixed ? plainText(pegFixed.value.html) : undefined;
+// Story 7.7 (D3): when the peg text fell back, the Crosshair marks its line with the language shown.
+const pegLang = pegFixed?.fallback === true ? pegFixed.shownLang : undefined;
 ---
 
 <section
@@ -74,6 +76,7 @@ const pegText = pegFixed ? plainText(pegFixed.value.html) : undefined;
   data-pair={pair}
   data-lang={lang}
   data-peg-text={pegText}
+  data-peg-lang={pegLang}
   data-center={center}
   data-current-event={events.length > 0 ? currentEvent : undefined}
 >

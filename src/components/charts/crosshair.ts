@@ -10,6 +10,7 @@
 import type { Locale } from "../../../site.config";
 import { isolateFor } from "../../i18n/bidi";
 import { formatPercent, formatRate, formatRateDate } from "../../i18n/format";
+import { dirOf } from "../../i18n/locales";
 import { t } from "../../i18n/t";
 import { pctChange, previousRateDate } from "../../lib/analytics/change";
 import type { Rate } from "../../lib/data/schemas";
@@ -119,6 +120,28 @@ export function crosshairLabel(record: Rate, lang: Locale, pegText: string | nul
   const derived = derivedLine(record, lang, pegText);
   if (derived !== null) lines.push(derived);
   return lines;
+}
+
+/** One Crosshair label line, with the language (and direction) it is shown in when it differs from the page. */
+export interface CrosshairLine {
+  readonly text: string;
+  readonly lang?: string;
+  readonly dir?: "ltr" | "rtl";
+}
+
+/**
+ * `crosshairLabel` as lines for the DOM (Story 7.7, D3): the derived-peg line carries `pegLang`, the
+ * language the reviewed `derived-peg` text is shown in when it fell back, plus `dir` when that
+ * language's direction differs from the page's (English on an Arabic page).
+ */
+export function crosshairLabelLines(record: Rate, lang: Locale, pegText: string | null, pegLang: Locale | null = null): CrosshairLine[] {
+  const lines = crosshairLabel(record, lang, pegText);
+  const isPeg = derivedCaption(lang, record)?.kind === "peg" && pegText !== null && pegText.length > 0;
+  return lines.map((text, i) => {
+    if (!isPeg || i !== lines.length - 1 || pegLang === null || pegLang === lang) return { text };
+    const dir = dirOf(pegLang);
+    return dir === dirOf(lang) ? { text, lang: pegLang } : { text, lang: pegLang, dir };
+  });
 }
 
 /**

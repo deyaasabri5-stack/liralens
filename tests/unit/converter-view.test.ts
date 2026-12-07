@@ -8,6 +8,7 @@ import {
   initialState,
   invalidMessage,
   NO_VALUE,
+  noteAttrs,
   otherAmount,
   plainText,
   quoteFor,
@@ -270,11 +271,49 @@ describe("pair changes and labels", () => {
 });
 
 describe("fixed-text helpers", () => {
+  it("plainText keeps a <bdi> isolate as U+2068…U+2069 (Story 7.7), and adds none without one", () => {
+    expect(plainText("<p>محسوب عبر الليرة التركية (<bdi>TRY</bdi>) من {inputA}</p>")).toBe("محسوب عبر الليرة التركية (\u2068TRY\u2069) من {inputA}");
+    expect(plainText('<p>a <bdi dir="ltr">USD/TRY</bdi> b</p>')).toBe("a \u2068USD/TRY\u2069 b");
+    expect(plainText("<p>Calculated from USD/TRY.</p>")).not.toMatch(/[\u2068\u2069]/);
+  });
+
   it("plainText strips tags and decodes entities", () => {
     expect(plainText("<p>A &amp; B &#x27;c&#39; &lt;d&gt;</p>\n")).toBe("A & B 'c' <d>");
   });
   it("fillPlaceholders fills and refuses a missing value", () => {
     expect(fillPlaceholders("{a} and {b}", { a: "1", b: "2" })).toBe("1 and 2");
     expect(() => fillPlaceholders("{a} {c}", { a: "1" })).toThrow(/\{c\}/);
+  });
+});
+
+describe("Story 7.7 (D3): a caption that fell back keeps its language", () => {
+  const fellBack: ConverterFixedTexts = { ...TEXTS.en, pegLang: "en", throughTryLang: "en" };
+
+  it("noteAttrs: none for the page's own language; lang, plus dir only when the direction differs", () => {
+    expect(noteAttrs("ar", undefined)).toEqual({});
+    expect(noteAttrs("ar", "ar")).toEqual({});
+    expect(noteAttrs("ar", "en")).toEqual({ lang: "en", dir: "ltr" });
+    expect(noteAttrs("ru", "en")).toEqual({ lang: "en" });
+  });
+
+  it.each(["ar", "ru"] as const)("%s JOD→USD with English captions: both notes are marked en", (lang) => {
+    const v = converterView(lang, state("JOD", "USD", 1), latest, fellBack);
+    expect(v.notes).toHaveLength(2);
+    expect(v.noteLangs).toEqual(["en", "en"]);
+  });
+
+  it("a page-language caption, and the i18n ECB caption, carry no language", () => {
+    expect(view("en", state("JOD", "USD", 1)).noteLangs).toEqual([undefined, undefined]);
+    // The ECB "calculated" caption comes from the Interface Language strings, never a fallback.
+    expect(converterView("ru", state("GBP", "TRY", 1), latest, fellBack).noteLangs).toEqual([undefined]);
+    // A caption marked with the page's own language is not marked again.
+    expect(converterView("en", state("JOD", "USD", 1), latest, fellBack).noteLangs).toEqual([undefined, undefined]);
+  });
+
+  it("notes and noteLangs always have the same length", () => {
+    for (const [from, to] of [["USD", "TRY"], ["GBP", "SAR"], ["JOD", "TRY"], ["TRY", "TRY"]] as const) {
+      const v = converterView("ar", state(from, to, 1), latest, fellBack);
+      expect(v.noteLangs).toHaveLength(v.notes.length);
+    }
   });
 });

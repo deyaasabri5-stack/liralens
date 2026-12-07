@@ -83,7 +83,8 @@ for (const c of CASES) {
         expect(hreflang).toEqual([]);
       } else {
         await expect(page.locator("[data-translation-notice]")).toHaveCount(0);
-        expect(hreflang).toEqual([`tr ${SITE}/tr/privacy/`, `x-default ${SITE}/`]);
+        // Story 7.7: the fixture build also publishes Privacy natively in Arabic.
+        expect(hreflang).toEqual([`tr ${SITE}/tr/privacy/`, `ar ${SITE}/ar/privacy/`, `x-default ${SITE}/`]);
       }
     });
 

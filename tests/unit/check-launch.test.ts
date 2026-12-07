@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { DEFAULT_PAGES_DIR, launchErrors, placeholderTextErrors } from "../../scripts/check-launch.ts";
+import { DEFAULT_PAGES_DIR, launchErrors, placeholderTextErrors, readPageItems } from "../../scripts/check-launch.ts";
 import { DEFAULT_DATA_DIR } from "../../scripts/check-upcoming.ts";
 import { contactPlaceholderFields, siteContact } from "../../src/lib/contact.ts";
 
@@ -83,8 +83,26 @@ describe("launchErrors()", () => {
     writeFileSync(join(dir, "privacy", "en.md"), "---\nfactChecked: true\nlanguageReviewed: true\n---\n\nx\n");
     writeFileSync(join(dir, "privacy", "tr.md"), "---\nfactChecked: true\nlanguageReviewed: false\n---\n\nx\n");
     expect(launchErrors({ ...NO_UPCOMING, contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toEqual([
-      expect.stringContaining('trust page "privacy" is published in [en] but not natively in "tr"'),
+      // The fixture copy privacy/ar.md (Story 7.7) is published natively too.
+      expect.stringContaining('trust page "privacy" is published in [en, ar] but not natively in "tr"'),
     ]);
+  });
+
+  it("an ar file of a legal page without its own requiresLegal is reported, naming the file, and never counts as native (Story 7.7, D1)", () => {
+    dir = mkdtempSync(join(tmpdir(), "check-launch-"));
+    cpSync(PUBLISHED, dir, { recursive: true });
+    const file = join(dir, "privacy", "ar.md");
+    const original = readFileSync(file, "utf8");
+    expect(original).toMatch(/^requiresLegal: true\n/m);
+    writeFileSync(file, original.replace(/^requiresLegal: true\n/m, ""));
+    const errors: string[] = [];
+    const items = readPageItems(dir, errors);
+    expect(errors).toEqual([expect.stringMatching(new RegExp(`^${dir}/privacy/ar\\.md: .*must declare requiresLegal: true`))]);
+    expect(items.get("privacy")?.ar).toBeUndefined();
+    expect(items.get("privacy")?.tr?.publishable).toBe(true);
+    expect(launchErrors({ ...NO_UPCOMING, contact: REAL, pagesDir: dir, langs: ["tr", "en"] })).toContainEqual(
+      expect.stringContaining("privacy/ar.md: its item requires a legal review"),
+    );
   });
 
   it("the real Privacy drafts are unpublished and still hold [PLACEHOLDER] texts in TR and EN", () => {
