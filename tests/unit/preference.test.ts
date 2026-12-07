@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { siteConfig } from "../../site.config";
 import { browserLocale, rootLocale, suggestedLocale } from "../../src/i18n/preference";
 
@@ -59,5 +59,45 @@ describe("suggestedLocale", () => {
 
   it("is null once dismissed", () => {
     expect(suggestedLocale("en", "tr", ["tr-TR"], true)).toBeNull();
+  });
+});
+
+describe("with four enabled locales (fixture switch, Story 7.3)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  async function fourLocales() {
+    vi.stubEnv("PUBLIC_LL_FIXTURE_LOCALES", "ar,ru");
+    vi.resetModules();
+    const config = await import("../../site.config");
+    expect(config.siteConfig.locales.enabled).toEqual(["tr", "en", "ar", "ru"]);
+    return import("../../src/i18n/preference");
+  }
+
+  it("browserLocale picks Arabic and Russian", async () => {
+    const p = await fourLocales();
+    expect(p.browserLocale(["ar-SA"])).toBe("ar");
+    expect(p.browserLocale(["ru-RU"])).toBe("ru");
+    expect(p.browserLocale(["de-DE", "ru"])).toBe("ru");
+    expect(p.browserLocale(["de-DE"])).toBeNull();
+  });
+
+  it("rootLocale honours a stored ar/ru, then the browser, then tr", async () => {
+    const p = await fourLocales();
+    expect(p.rootLocale("ar", ["tr-TR"])).toBe("ar");
+    expect(p.rootLocale("ru", ["tr-TR"])).toBe("ru");
+    expect(p.rootLocale(null, ["ar-SA"])).toBe("ar");
+    expect(p.rootLocale(null, ["ru-RU"])).toBe("ru");
+    expect(p.rootLocale(null, ["de-DE"])).toBe("tr");
+  });
+
+  it("suggestedLocale suggests Arabic or Russian on another language's page", async () => {
+    const p = await fourLocales();
+    expect(p.suggestedLocale("tr", null, ["ar-SA"], false)).toBe("ar");
+    expect(p.suggestedLocale("en", "ru", ["tr-TR"], false)).toBe("ru");
+    expect(p.suggestedLocale("ar", "ar", ["ru-RU"], false)).toBeNull();
+    expect(p.suggestedLocale("ru", null, ["ar-SA"], true)).toBeNull();
   });
 });

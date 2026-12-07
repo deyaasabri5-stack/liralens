@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { RANGES } from "../../src/components/charts/range";
 import { CURRENCIES } from "../../src/lib/currencies";
 import {
@@ -10,6 +10,7 @@ import {
   sourcesPath,
   termsPath,
   alternatePath,
+  liveAlternateHref,
   currenciesPath,
   currencyPath,
   currencyPathPrefix,
@@ -246,6 +247,48 @@ describe("alternatePath", () => {
 
   it("throws for a disabled target language", () => {
     expect(() => alternatePath("/tr/", "ar" as Locale)).toThrow(/Locale "ar" is not enabled/);
+  });
+});
+
+describe("liveAlternateHref (Story 7.3)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it("follows an open Event sheet's address to the same Event", () => {
+    expect(liveAlternateHref("/tr/events/2023-06-fixture-rate-decision/", "", "", "tr", "en")).toBe(
+      "/en/events/2023-06-fixture-rate-decision/",
+    );
+  });
+
+  it("keeps the query string and hash unchanged", () => {
+    expect(liveAlternateHref("/en/events/", "?type=crisis&pair=usd", "#list", "en", "tr")).toBe("/tr/events/?type=crisis&pair=usd#list");
+    expect(liveAlternateHref("/tr/currency/usd/", "?event=x", "", "tr", "tr")).toBe("/tr/currency/usd/?event=x");
+  });
+
+  it("is null when the address does not start with the page language", () => {
+    expect(liveAlternateHref("/en/currency/usd/", "", "", "tr", "en")).toBeNull();
+    expect(liveAlternateHref("/", "", "", "tr", "en")).toBeNull();
+    expect(liveAlternateHref("/404.html", "", "", "tr", "en")).toBeNull();
+    expect(liveAlternateHref("/tr", "", "", "tr", "en")).toBeNull();
+    expect(liveAlternateHref("/tr/events/e1/", "", "", "en", "tr")).toBeNull();
+  });
+
+  it("is null for an unknown or disabled target", () => {
+    expect(liveAlternateHref("/tr/", "", "", "tr", "de")).toBeNull();
+    expect(liveAlternateHref("/tr/", "", "", "tr", "")).toBeNull();
+    expect(liveAlternateHref("/tr/", "", "", "tr", "ar")).toBeNull();
+  });
+
+  it("covers Arabic and Russian when they are enabled (fixture switch)", async () => {
+    vi.stubEnv("PUBLIC_LL_FIXTURE_LOCALES", "ar,ru");
+    vi.resetModules();
+    const routes = await import("../../src/lib/routes");
+    expect(routes.liveAlternateHref("/tr/events/e1/", "?a=1", "#x", "tr", "ar")).toBe("/ar/events/e1/?a=1#x");
+    expect(routes.liveAlternateHref("/ar/events/e1/", "", "", "ar", "ru")).toBe("/ru/events/e1/");
+    expect(routes.liveAlternateHref("/ru/currency/usd/", "", "", "ru", "en")).toBe("/en/currency/usd/");
+    expect(routes.liveAlternateHref("/ru/currency/usd/", "", "", "ar", "en")).toBeNull();
   });
 });
 

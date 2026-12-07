@@ -3,10 +3,14 @@
 // links work without JS. Each link goes to the same page in another enabled language
 // (alternatePath; pages with no per-language twin go to that language's Home). The script only
 // adds polish: aria-expanded in sync, Esc and click-outside to close, and remembering the choice.
+// Story 7.3: on a page with a per-language twin (data-live-address), the script also points each link
+// at the current address in that language (liveAlternateHref) when the menu opens and on click, so an
+// open Event sheet (/{lang}/events/{id}/) and the address's query and hash carry over. Not-found
+// pages (Base passes "/") keep their Home links.
 import type { Locale } from "../../site.config";
 import { enabledLocales, localeInfo } from "../i18n/locales";
 import { t } from "../i18n/t";
-import { alternatePath } from "../lib/routes";
+import { alternatePath, pathLocale } from "../lib/routes";
 import Icon from "./Icon.astro";
 
 interface Props {
@@ -18,10 +22,12 @@ interface Props {
 const { lang, pagePath } = Astro.props;
 const nativeName = localeInfo(lang)?.nativeName ?? lang;
 const code = lang.toUpperCase();
+// Only a real /{lang}/… page path follows the live address; "/" (not-found pages) never does.
+const liveAddress = pathLocale(pagePath) === lang;
 const links = enabledLocales().map((l) => ({ ...l, href: alternatePath(pagePath, l.code), current: l.code === lang }));
 ---
 
-<details class="lang-switcher" data-lang-switcher>
+<details class="lang-switcher" data-lang-switcher data-page-lang={lang} data-live-address={liveAddress ? "" : undefined}>
   <summary class="lang-switcher__summary" aria-haspopup="true">
     <Icon name="globe" class="lang-switcher__icon" />
     {/*
@@ -54,6 +60,7 @@ const links = enabledLocales().map((l) => ({ ...l, href: alternatePath(pagePath,
 
 <script>
   import { setLang } from "../lib/prefs";
+  import { liveAlternateHref } from "../lib/routes";
 
   for (const details of document.querySelectorAll<HTMLDetailsElement>("details[data-lang-switcher]")) {
     const summary = details.querySelector("summary");
@@ -78,8 +85,31 @@ const links = enabledLocales().map((l) => ({ ...l, href: alternatePath(pagePath,
       }
     });
 
-    for (const link of details.querySelectorAll<HTMLAnchorElement>("a[data-set-lang]")) {
-      link.addEventListener("click", () => setLang(link.dataset.setLang ?? ""));
+    const live = details.hasAttribute("data-live-address");
+    const pageLang = details.dataset.pageLang ?? "";
+    const links = [...details.querySelectorAll<HTMLAnchorElement>("a[data-set-lang]")].map((link) => ({
+      link,
+      staticHref: link.getAttribute("href") ?? "",
+    }));
+    /** Points `link` at the current address in its language, or back at its static href. */
+    const follow = (link: HTMLAnchorElement, staticHref: string) => {
+      if (!live) return;
+      const href = liveAlternateHref(location.pathname, location.search, location.hash, pageLang, link.dataset.setLang ?? "");
+      link.setAttribute("href", href ?? staticHref);
+    };
+    details.addEventListener("toggle", () => {
+      if (details.open) for (const { link, staticHref } of links) follow(link, staticHref);
+    });
+
+    for (const { link, staticHref } of links) {
+      // Before any use of the href: hover, focus, middle-click, the context menu and a click.
+      for (const type of ["pointerenter", "focus", "auxclick", "contextmenu"]) {
+        link.addEventListener(type, () => follow(link, staticHref));
+      }
+      link.addEventListener("click", () => {
+        follow(link, staticHref);
+        setLang(link.dataset.setLang ?? "");
+      });
     }
   }
 </script>

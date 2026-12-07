@@ -2,11 +2,13 @@
 // The switch-suggestion notice (Story 1.10), between the header and main on /{lang}/ pages. One
 // hidden block per other enabled language is rendered at build, each written in that language.
 // The script shows the block for suggestedLocale(...) and remembers a dismissal. Without JS
-// nothing is shown.
+// nothing is shown. Story 7.3: on hover, focus, middle-click, context menu and click the link follows the current address in its language
+// (liveAlternateHref), so an open Event sheet (/{lang}/events/{id}/) carries over; else it keeps its
+// static href.
 import type { Locale } from "../../site.config";
 import { enabledLocales } from "../i18n/locales";
 import { t } from "../i18n/t";
-import { alternatePath } from "../lib/routes";
+import { alternatePath, pathLocale } from "../lib/routes";
 import Icon from "./Icon.astro";
 
 interface Props {
@@ -17,9 +19,11 @@ interface Props {
 
 const { lang, pagePath } = Astro.props;
 const others = enabledLocales().filter((l) => l.code !== lang);
+// Only a real /{lang}/… page path follows the live address (Story 7.3).
+const liveAddress = pathLocale(pagePath) === lang;
 ---
 
-<div class="lang-notices shell-width" data-lang-notices data-address-lang={lang}>
+<div class="lang-notices shell-width" data-lang-notices data-address-lang={lang} data-live-address={liveAddress ? "" : undefined}>
   {
     others.map((l) => (
       <div class="lang-notice" role="status" lang={l.code} dir={l.dir} data-notice-lang={l.code} hidden>
@@ -38,16 +42,31 @@ const others = enabledLocales().filter((l) => l.code !== lang);
   import { isEnabledLocale } from "../i18n/locales";
   import { suggestedLocale } from "../i18n/preference";
   import { dismissLangNotice, getLang, isLangNoticeDismissed, setLang } from "../lib/prefs";
+  import { liveAlternateHref } from "../lib/routes";
 
   for (const container of document.querySelectorAll<HTMLElement>("[data-lang-notices]")) {
     const address = container.dataset.addressLang ?? "";
     if (!isEnabledLocale(address)) continue;
+    const live = container.hasAttribute("data-live-address");
     const languages = typeof navigator !== "undefined" && Array.isArray(navigator.languages) ? navigator.languages : [];
     const target = suggestedLocale(address, getLang(), languages, isLangNoticeDismissed());
 
     for (const block of container.querySelectorAll<HTMLElement>("[data-notice-lang]")) {
       const link = block.querySelector<HTMLAnchorElement>("a[data-set-lang]");
-      link?.addEventListener("click", () => setLang(link.dataset.setLang ?? ""));
+      if (link) {
+        const staticHref = link.getAttribute("href") ?? "";
+        /** Points the link at the current address in its language, or back at its static href. */
+        const follow = () => {
+          if (!live) return;
+          const href = liveAlternateHref(location.pathname, location.search, location.hash, address, link.dataset.setLang ?? "");
+          link.setAttribute("href", href ?? staticHref);
+        };
+        for (const type of ["pointerenter", "focus", "auxclick", "contextmenu"]) link.addEventListener(type, follow);
+        link.addEventListener("click", () => {
+          follow();
+          setLang(link.dataset.setLang ?? "");
+        });
+      }
       block.querySelector("[data-dismiss]")?.addEventListener("click", () => {
         block.hidden = true;
         dismissLangNotice();

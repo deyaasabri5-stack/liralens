@@ -264,6 +264,19 @@ export function alternatePath(path: string, lang: Locale): string {
   return `/${target}/${path.slice(current.length + 2)}`;
 }
 
+/**
+ * The current address in `target` (Story 7.3): `alternatePath(pathname, target)` plus the unchanged
+ * `search` and `hash`, so a Language switcher link follows an address the page changed in the browser
+ * (an open Event sheet's `/{lang}/events/{id}/`, Events-list filters). `null` when `pathname` does not
+ * start with `/{pageLang}/` (an enabled language) or `target` is not enabled: callers then keep their
+ * static link. Pure: callers pass `location.pathname`, `location.search` and `location.hash`.
+ */
+export function liveAlternateHref(pathname: string, search: string, hash: string, pageLang: string, target: string): string | null {
+  const current = pathLocale(pathname);
+  if (current === null || current !== pageLang || !isEnabledLocale(target)) return null;
+  return `${alternatePath(pathname, target)}${search}${hash}`;
+}
+
 /** A link from Home to a whole section (Story 1.17): the Outlook (Epic 5) or Learn (Epic 6). */
 export interface HomeSectionLink {
   readonly id: string;

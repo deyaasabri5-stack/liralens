@@ -438,6 +438,20 @@ test.describe("blocked or corrupt storage", () => {
     expect(errors).toEqual([]);
   });
 
+  test("an Arabic browser (Arabic disabled): / lands on /tr/ and no page suggests Arabic", async ({ page }) => {
+    const errors = trackErrors(page);
+    await browserLanguages(page, ["ar-SA"]);
+    await page.goto("/");
+    await page.waitForURL("/tr/");
+    await page.waitForLoadState("load");
+    await expect(visibleNotices(page)).toHaveCount(0);
+    await expect(page.locator('.lang-notice[lang="ar"]')).toHaveCount(0);
+    await page.goto("/en/");
+    await page.waitForLoadState("load");
+    await expect(visibleNotices(page)).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+
   for (const value of ["xx", "ar"]) {
     test(`ll.lang="${value}" is ignored: root falls back to the browser language`, async ({ page }) => {
       const errors = trackErrors(page);
