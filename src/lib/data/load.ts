@@ -13,7 +13,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import type { z } from "astro/zod";
 import type { Calendars } from "../analytics/freshness.ts";
-import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, RatesFile, UpcomingCalendarFile } from "./schemas.ts";
+import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, OutlookFile, RatesFile, UpcomingCalendarFile } from "./schemas.ts";
 
 export interface SiteData {
   /** Per pair, the latest Rate and the previous one; `{}` when data/latest.json does not exist. */
@@ -42,6 +42,9 @@ export function dataDir(): string {
   return process.env.LL_DATA_DIR || "data";
 }
 
+/** `derived/outlook-{code}.json` (Story 5.3), the code in lowercase. */
+const OUTLOOK_FILE = /^derived\/outlook-([a-z]{3,6})\.json$/;
+
 /**
  * The schema for a data file, by its path relative to the data directory ("/" separators), or
  * `null` when no data file may live at that path.
@@ -50,6 +53,7 @@ function schemaFor(rel: string): z.ZodType | null {
   if (rel === "latest.json") return LatestFile;
   if (rel === "meta.json") return MetaFile;
   if (rel === "derived/large-moves.json") return LargeMovesFile;
+  if (OUTLOOK_FILE.test(rel)) return OutlookFile;
   if (/^rates\/[A-Z]{3,6}\.json$/.test(rel)) return RatesFile;
   // Before the holiday-calendar rule: events.json is the Upcoming Event calendar (Story 4.1).
   if (rel === "calendar/events.json") return UpcomingCalendarFile;
@@ -60,12 +64,13 @@ function schemaFor(rel: string): z.ZodType | null {
 /**
  * Parses and validates the text of the data file at `rel` (relative to the data directory).
  * Throws an error naming `file` (the path shown to the user) when the path has no schema, the text
- * is not JSON, or the value fails its schema. A `rates/{CODE}.json` file must hold `{CODE}/TRY`.
+ * is not JSON, or the value fails its schema. A `rates/{CODE}.json` file must hold `{CODE}/TRY`, and
+ * a `derived/outlook-{code}.json` file `{CODE}/TRY`.
  */
 export function parseDataFile(rel: string, text: string, file: string = rel): unknown {
   const schema = schemaFor(rel);
   if (!schema) {
-    throw new Error(`${file}: not a known data file (expected latest.json, meta.json, rates/{CODE}.json, calendar/events.json, calendar/{name}.json or derived/large-moves.json)`);
+    throw new Error(`${file}: not a known data file (expected latest.json, meta.json, rates/{CODE}.json, calendar/events.json, calendar/{name}.json, derived/large-moves.json or derived/outlook-{code}.json)`);
   }
   let json: unknown;
   try {
@@ -82,6 +87,11 @@ export function parseDataFile(rel: string, text: string, file: string = rel): un
   if (code !== undefined) {
     const pair = (result.data as RatesFile)[0]?.pair;
     if (pair !== `${code}/TRY`) throw new Error(`${file}: holds ${pair} but its name says ${code}/TRY`);
+  }
+  const outlookCode = OUTLOOK_FILE.exec(rel)?.[1]?.toUpperCase();
+  if (outlookCode !== undefined) {
+    const pair = (result.data as OutlookFile).pair;
+    if (pair !== `${outlookCode}/TRY`) throw new Error(`${file}: holds ${pair} but its name says ${outlookCode}/TRY`);
   }
   return result.data;
 }

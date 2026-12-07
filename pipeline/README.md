@@ -49,8 +49,8 @@ is never logged). Then, in order:
    mixed), from 2005-01-03, rounded like the pegs. EVDS dates give an EVDS Basket Rate (counted for
    Large Moves); dates where every component is ECB give an ECB Basket Rate (not counted). The Basket
    is never fetched (EVDS or ECB) and is rebuilt from its components on every run.
-5. Writes `data/rates/{CODE}.json` (one per Launch Currency, plus `BASKET.json`), `data/latest.json`, `data/meta.json`
-   and `data/derived/large-moves.json` all-or-nothing, then runs the marker-owed alerts (below). Output is deterministic (fixed key order, 2-space indent, trailing newline). When
+5. Writes `data/rates/{CODE}.json` (one per Launch Currency, plus `BASKET.json`), `data/latest.json`, `data/meta.json`,
+   `data/derived/large-moves.json` and `data/derived/outlook-{code}.json` (see "Outlook files" below) all-or-nothing, then runs the marker-owed alerts (below). Output is deterministic (fixed key order, 2-space indent, trailing newline). When
    nothing changed, nothing is written, so `meta.json` `generatedAt` changes only with the content.
    Files are replaced one by one; in `data/rates/` only stale files of registry currencies are
    removed. `data/calendar/` and any other file are never touched.
@@ -129,6 +129,36 @@ To allow it, add one entry to `pipeline/reviewed-moves.json` (it starts as `[]`)
   to make the run pass.
 - The file is schema-checked on every run; an invalid file or a duplicate (pair, date) fails the run.
   Only the listed (pair, date) passes; every other jump still fails.
+
+### Outlook files
+
+Every write with fresh EVDS data also builds `data/derived/outlook-{code}.json` (code in lowercase)
+for each registry entry with `outlook: true` (USD, EUR, GBP and the Lira Basket), in registry
+order, with `buildOutlook()` in `src/lib/analytics/outlook.ts`. All numbers (windows, percentiles,
+horizons, minimum sample, minimum separate periods, hit-rate thresholds, test periods) live only in
+`BAND_CONFIG` there. Each file holds `{pair, asOf, noChange, horizons[]}`; per horizon: `days`,
+`endDate` and `calendarIncomplete` (`horizonEndDate()` with `data/calendar/tcmb.json`), `lower` /
+`upper` (or both `null`), the reported `window` and `windowDays`, `sampleSize`, the per-period
+backtest `hitRate[]` (`{period, start, end, tested, hits, hitRate, separate, passed}`), the other
+run as `retry` (or `null`) and `status` (`pass`, `caution` or `held`). Full precision, no midpoint
+or forecast; pages only render these files. An Outlook file's `asOf`/`noChange` can trail
+`latest.json`/`meta.json` (ECB-filled days, or kept files while EVDS is down), so pages must show
+the Outlook's own `asOf`.
+
+- Bands and the backtest use EVDS records only; `asOf` is the latest EVDS Rate Date.
+- Backtest: every EVDS Rate Date in a test period is a start; the band uses only records up to it
+  (no look-ahead) and the outcome is the EVDS record `days` records later. Starts without an
+  outcome or with an insufficient band are skipped.
+- Status: all periods pass on the standard window → `pass`; else all pass on the recent window →
+  `pass` on `recent`; else the standard run is reported, `held` when a period is untested or below
+  the held threshold, `caution` otherwise. No current band → `null` edges and `held`.
+- Each file is validated against `OutlookFile` (`src/lib/data/schemas.ts`) before anything is
+  written; a failure rejects the run, naming the file. A pair with no EVDS data gets no file (one
+  log line).
+- `calendar/tcmb.json` missing or invalid: one warning, and end dates count weekdays only
+  (`calendarIncomplete: true`).
+- EVDS unavailable: no Outlook file is built; the stored ones stay byte-identical (one log line) and
+  the exit code is unaffected.
 
 ### Large Moves and marker-owed issues
 

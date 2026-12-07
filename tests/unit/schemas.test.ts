@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, Rate, RatesFile } from "../../src/lib/data/schemas";
+import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, OutlookFile, Rate, RatesFile } from "../../src/lib/data/schemas";
 
 const direct = { pair: "USD/TRY", date: "2026-11-27", value: 50.71, source: "TCMB_EVDS", method: "direct" } as const;
 const derived = {
@@ -145,5 +145,83 @@ describe("large moves file (Story 2.5)", () => {
     expect(LargeMovesFile.safeParse([{ ...move, pctChange: "2.3" }]).success).toBe(false);
     expect(LargeMovesFile.safeParse([{ ...move, reason: "x" }]).success).toBe(false);
     expect(LargeMovesFile.safeParse({}).success).toBe(false);
+  });
+});
+
+describe("outlook file (Story 5.3)", () => {
+  const period = (over: Record<string, unknown> = {}) => ({
+    period: "2018",
+    start: "2018-01-01",
+    end: "2018-12-31",
+    tested: 250,
+    hits: 200,
+    hitRate: 80,
+    separate: 50,
+    passed: true,
+    ...over,
+  });
+  const horizon = (over: Record<string, unknown> = {}) => ({
+    days: 5,
+    endDate: "2026-12-04",
+    calendarIncomplete: false,
+    lower: 41.2,
+    upper: 43.9,
+    window: "standard",
+    windowDays: 1260,
+    sampleSize: 1255,
+    hitRate: [period(), period({ period: "post-2023", start: "2023-06-01", end: "2026-11-27", hitRate: 66.66666666666667, tested: 3, hits: 2, separate: 1, passed: false })],
+    retry: null,
+    status: "pass",
+    ...over,
+  });
+  const file = (over: Record<string, unknown> = {}) => ({
+    pair: "USD/TRY",
+    asOf: "2026-11-27",
+    noChange: 42.5,
+    horizons: [horizon(), horizon({ days: 20 }), horizon({ days: 60, lower: null, upper: null, status: "held" })],
+    ...over,
+  });
+  const ok = (v: unknown) => OutlookFile.safeParse(v).success;
+
+  it("accepts a valid file, with a retry, an untested period and the Lira Basket", () => {
+    expect(ok(file())).toBe(true);
+    const retry = { window: "recent", windowDays: 504, hitRate: [period({ hitRate: 50, hits: 125, passed: false })] };
+    expect(ok(file({ horizons: [horizon({ window: "recent", windowDays: 504, retry, status: "pass" })] }))).toBe(true);
+    expect(ok(file({ horizons: [horizon({ hitRate: [period({ tested: 0, hits: 0, hitRate: null, separate: 0, passed: false })], status: "held" })] }))).toBe(true);
+    expect(ok(file({ pair: "BASKET/TRY" }))).toBe(true);
+    expect(ok(file({ horizons: [horizon({ lower: 42, upper: 42 })] }))).toBe(true);
+  });
+
+  it("rejects an empty hitRate", () => {
+    expect(ok(file({ horizons: [horizon({ hitRate: [] })] }))).toBe(false);
+  });
+
+  it("rejects lower/upper not both null or both numbers, and lower > upper", () => {
+    expect(ok(file({ horizons: [horizon({ lower: null, status: "held" })] }))).toBe(false);
+    expect(ok(file({ horizons: [horizon({ upper: null, status: "held" })] }))).toBe(false);
+    expect(ok(file({ horizons: [horizon({ lower: 44, upper: 43 })] }))).toBe(false);
+  });
+
+  it("rejects a null band that is not held", () => {
+    expect(ok(file({ horizons: [horizon({ lower: null, upper: null, status: "caution" })] }))).toBe(false);
+    expect(ok(file({ horizons: [horizon({ lower: null, upper: null, status: "pass" })] }))).toBe(false);
+  });
+
+  it("rejects days that are not strictly ascending", () => {
+    expect(ok(file({ horizons: [horizon({ days: 20 }), horizon({ days: 5 })] }))).toBe(false);
+    expect(ok(file({ horizons: [horizon(), horizon()] }))).toBe(false);
+    expect(ok(file({ horizons: [] }))).toBe(false);
+  });
+
+  it("rejects midpoints, unknown keys, statuses and windows, bad pairs and inconsistent periods", () => {
+    expect(ok({ ...file(), midpoint: 42.5 })).toBe(false);
+    expect(ok(file({ horizons: [horizon({ forecast: 42.5 })] }))).toBe(false);
+    expect(ok(file({ horizons: [horizon({ status: "ok" })] }))).toBe(false);
+    expect(ok(file({ horizons: [horizon({ window: "short" })] }))).toBe(false);
+    expect(ok(file({ pair: "XYZ/TRY" }))).toBe(false);
+    expect(ok(file({ asOf: "2026-02-30" }))).toBe(false);
+    expect(ok(file({ horizons: [horizon({ hitRate: [period({ hits: 300 })] })] }))).toBe(false);
+    expect(ok(file({ horizons: [horizon({ hitRate: [period({ hitRate: null })] })] }))).toBe(false);
+    expect(ok(file({ horizons: [horizon({ hitRate: [period({ end: null })] })] }))).toBe(false);
   });
 });

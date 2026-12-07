@@ -85,6 +85,83 @@ export type LargeMove = z.infer<typeof LargeMove>;
 export const LargeMovesFile = z.array(LargeMove);
 export type LargeMovesFile = z.infer<typeof LargeMovesFile>;
 
+/** One backtest period of an Outlook horizon (Story 5.3): the backtest row plus its verdict. Hit rates in percent, unrounded. */
+export const OutlookPeriod = z
+  .object({
+    period: z.string().min(1),
+    start: IsoDate,
+    end: IsoDate,
+    tested: z.number().int().nonnegative(),
+    hits: z.number().int().nonnegative(),
+    hitRate: z.number().min(0).max(100).nullable(),
+    separate: z.number().int().nonnegative(),
+    passed: z.boolean(),
+  })
+  .strict()
+  .superRefine((p, ctx) => {
+    if (p.hits > p.tested) ctx.addIssue({ code: "custom", path: ["hits"], message: "hits cannot exceed tested" });
+    if ((p.tested === 0) !== (p.hitRate === null)) {
+      ctx.addIssue({ code: "custom", path: ["hitRate"], message: "hitRate is null exactly when nothing was tested" });
+    }
+  });
+export type OutlookPeriod = z.infer<typeof OutlookPeriod>;
+
+const BandWindow = z.enum(["standard", "recent"]);
+
+/** One horizon of an Outlook file: the band (or null), its window, its backtest and its status. */
+export const OutlookHorizon = z
+  .object({
+    days: z.number().int().positive(),
+    endDate: IsoDate,
+    calendarIncomplete: z.boolean(),
+    lower: z.number().positive().nullable(),
+    upper: z.number().positive().nullable(),
+    window: BandWindow,
+    windowDays: z.number().int().positive(),
+    sampleSize: z.number().int().nonnegative(),
+    hitRate: z.array(OutlookPeriod).min(1),
+    retry: z
+      .object({ window: BandWindow, windowDays: z.number().int().positive(), hitRate: z.array(OutlookPeriod).min(1) })
+      .strict()
+      .nullable(),
+    status: z.enum(["pass", "caution", "held"]),
+  })
+  .strict()
+  .superRefine((h, ctx) => {
+    if ((h.lower === null) !== (h.upper === null)) {
+      ctx.addIssue({ code: "custom", path: ["upper"], message: "lower and upper must both be numbers or both be null" });
+    } else if (h.lower !== null && h.upper !== null && h.lower > h.upper) {
+      ctx.addIssue({ code: "custom", path: ["upper"], message: "lower must not exceed upper" });
+    }
+    if (h.lower === null && h.status !== "held") {
+      ctx.addIssue({ code: "custom", path: ["status"], message: "a horizon without a band must be held" });
+    }
+  });
+export type OutlookHorizon = z.infer<typeof OutlookHorizon>;
+
+/**
+ * `data/derived/outlook-{code}.json` (Story 5.3, FR-16/FR-19): one pair's No-Change Line and, per
+ * horizon in ascending days, its Historical Range Band, backtest and status. Built only by
+ * `buildOutlook()` (src/lib/analytics/outlook.ts); pages render it and never recompute it.
+ */
+export const OutlookFile = z
+  .object({
+    pair: Pair,
+    asOf: IsoDate,
+    noChange: z.number().positive(),
+    horizons: z.array(OutlookHorizon).min(1),
+  })
+  .strict()
+  .superRefine((f, ctx) => {
+    f.horizons.forEach((h, i) => {
+      const prev = f.horizons[i - 1];
+      if (prev && !(prev.days < h.days)) {
+        ctx.addIssue({ code: "custom", path: ["horizons", i, "days"], message: `Horizon days must be strictly ascending (${prev.days} → ${h.days})` });
+      }
+    });
+  });
+export type OutlookFile = z.infer<typeof OutlookFile>;
+
 /** `data/latest.json`: per pair, the latest Rate and the previous one (null before a second Rate exists). */
 export const LatestFile = z.record(
   Pair,

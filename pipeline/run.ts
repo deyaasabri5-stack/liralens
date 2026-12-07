@@ -10,7 +10,8 @@
  * 3. Fetches every direct series from TCMB EVDS (unit divisor applied, values rounded, pre-2005
  *    dropped). Any one series unavailable (network, timeout, 5xx, truncated or empty) → all of EVDS
  *    counts as unavailable for this run, later series are not requested, and the stored EVDS
- *    records are kept instead. A 4xx (bad key or code) fails the run.
+ *    records are kept instead (and the stored Outlook files too, step 7). A 4xx (bad key or code)
+ *    fails the run.
  * 4. Validates the EVDS series (reviewed moves in reviewed-moves.json pass the 20% rule) and derives
  *    the pegged currencies from USD/TRY with `derivePeg()`. Any rejection prints pair, date and
  *    reason, writes nothing and exits non-zero. So does an EVDS history that would start later or
@@ -28,10 +29,16 @@
  *    Then derives the Lira Basket (Story 5.1) from the merged component series with `deriveBasket()`:
  *    only dates where every component has a Rate from one source, from 2005-01-03, rounded. It is
  *    never fetched and never stored-and-merged: it is rebuilt from its components on every run.
- * 7. Writes `rates/{CODE}.json` (BASKET included), `latest.json`, `meta.json` (latest Rate Date per source) and
- *    `derived/large-moves.json` (the Large Moves of every pair, `largeMoves()`) all-or-nothing. When
- *    nothing changed, nothing is written, so files (including `meta.json` `generatedAt`) stay
- *    byte-identical.
+ * 7. Writes `rates/{CODE}.json` (BASKET included), `latest.json`, `meta.json` (latest Rate Date per source),
+ *    `derived/large-moves.json` (the Large Moves of every pair, `largeMoves()`) and, per registry
+ *    entry with `outlook: true` in registry order, `derived/outlook-{code}.json` (`buildOutlook()`:
+ *    bands, backtest and status, Story 5.3) all-or-nothing. Each Outlook file is checked against
+ *    `OutlookFile`; a failure rejects the run, naming the file. A pair with no EVDS record gets no
+ *    Outlook file (one log line). The end dates use `calendar/tcmb.json`; when it is missing or
+ *    invalid, a warning is logged and every end date counts weekdays only (`calendarIncomplete`).
+ *    When EVDS was unavailable, no Outlook file is built: the stored ones stay byte-identical (one
+ *    log line) and the exit code is unaffected. When nothing changed, nothing is written, so files
+ *    (including `meta.json` `generatedAt`) stay byte-identical.
  * 8. Marker-owed alerts (Story 2.5), after a write and after an unchanged run only: every Large Move
  *    dated after `MARKER_ALERTS_FROM` that no published Event explains gets one `marker-owed` GitHub
  *    issue (deduplicated by title, at most `MAX_MARKER_ISSUES_PER_RUN` per run). Off while the
@@ -58,8 +65,9 @@ import { deriveBasket, derivePeg } from "../src/lib/analytics/derive.ts";
 import { BASKET_CODE, assertVerifiedSeries, basketComponents, launchCurrencies, quotedCurrencies } from "../src/lib/currencies.ts";
 import { missedPublishingDates, todayIstanbul } from "../src/lib/analytics/freshness.ts";
 import { largeMoves } from "../src/lib/analytics/largeMoves.ts";
+import { buildOutlook } from "../src/lib/analytics/outlook.ts";
 import { parseDataFile } from "../src/lib/data/load.ts";
-import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, RatesFile, type Rate, type SourceId, type UpcomingCalendarFile } from "../src/lib/data/schemas.ts";
+import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, OutlookFile, RatesFile, type Rate, type SourceId, type UpcomingCalendarFile } from "../src/lib/data/schemas.ts";
 import { MARKER_ALERTS_FROM, MAX_MARKER_ISSUES_PER_RUN } from "./config.ts";
 import { ECB_DENOMINATOR, baseCode, crossCodes, directCode, seriesId } from "./ecb.ts";
 import { EcbClientError, fetchEcbRates, type EcbRate } from "./fetch-ecb.ts";
@@ -297,6 +305,28 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
     }
     files.set("derived/large-moves.json", serialize(moves));
 
+    // Outlook files (Story 5.3): only from fresh EVDS data; otherwise the stored ones are kept as they are.
+    if (evdsOk) {
+      const calendar = outlookCalendar(deps.dataDir, log);
+      for (const c of launchCurrencies()) {
+        if (!c.outlook) continue;
+        const name = `derived/outlook-${c.code.toLowerCase()}.json`;
+        const outlook = buildOutlook(byPair.get(pairOf(c.code)) ?? [], calendar);
+        if (outlook === null) {
+          log(`pipeline: ${pairOf(c.code)} has no EVDS data; ${name} not built.`);
+          continue;
+        }
+        const checked = OutlookFile.safeParse(outlook);
+        if (!checked.success) {
+          const issue = checked.error.issues[0];
+          return reject([{ pair: pairOf(c.code), date: "-", reason: `${name}: ${issue ? `${issue.path.join(".") || "(root)"}: ${issue.message}` : "invalid"}` }], error);
+        }
+        files.set(name, serialize(outlook));
+      }
+    } else {
+      log("pipeline: EVDS unavailable; the stored Outlook files are kept unchanged.");
+    }
+
     // `generatedAt` changes only when content changes: try the existing timestamp first.
     const previousGeneratedAt = readGeneratedAt(deps.dataDir);
     if (previousGeneratedAt !== null) {
@@ -516,6 +546,19 @@ export function loadUpcomingCalendar(dataDir: string, log: (s: string) => void =
     return null;
   }
   return parseDataFile("calendar/events.json", readFileSync(path, "utf8"), path) as UpcomingCalendarFile;
+}
+
+/**
+ * The TCMB calendar for the Outlook end dates, or `[]` (end dates then count weekdays only and say
+ * `calendarIncomplete`) with one warning when `calendar/tcmb.json` is missing or invalid.
+ */
+function outlookCalendar(dataDir: string, log: (s: string) => void): CalendarFile {
+  try {
+    return loadCalendar(dataDir, "tcmb.json");
+  } catch (e) {
+    log(`pipeline: warning: ${e instanceof Error ? e.message : String(e)}; Outlook end dates count weekdays only (calendarIncomplete).`);
+    return [];
+  }
 }
 
 /** A holiday calendar from `data/calendar/`, checked against its schema. */

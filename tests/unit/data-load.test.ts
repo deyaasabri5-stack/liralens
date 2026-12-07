@@ -168,6 +168,37 @@ describe("parseDataFile", () => {
     );
   });
 
+  it("validates derived/outlook-{code}.json with OutlookFile and checks the pair against the name (Story 5.3)", () => {
+    const outlook = {
+      pair: "BASKET/TRY",
+      asOf: "2026-11-27",
+      noChange: 45.1,
+      horizons: [
+        {
+          days: 5,
+          endDate: "2026-12-04",
+          calendarIncomplete: false,
+          lower: null,
+          upper: null,
+          window: "standard",
+          windowDays: 1260,
+          sampleSize: 4,
+          hitRate: [{ period: "2018", start: "2018-01-01", end: "2018-12-31", tested: 0, hits: 0, hitRate: null, separate: 0, passed: false }],
+          retry: null,
+          status: "held",
+        },
+      ],
+    };
+    expect(parseDataFile("derived/outlook-basket.json", JSON.stringify(outlook))).toEqual(outlook);
+    expect(() => parseDataFile("derived/outlook-usd.json", JSON.stringify(outlook))).toThrow(
+      /derived\/outlook-usd\.json: holds BASKET\/TRY but its name says USD\/TRY/,
+    );
+    expect(() => parseDataFile("derived/outlook-basket.json", JSON.stringify({ ...outlook, horizons: [] }))).toThrow(
+      /derived\/outlook-basket\.json: does not match its schema/,
+    );
+    expect(() => parseDataFile("derived/outlook-USD.json", JSON.stringify(outlook))).toThrow(/not a known data file/);
+  });
+
   it("rejects a file with no schema", () => {
     expect(() => parseDataFile("other.json", "{}")).toThrow(/other\.json: not a known data file/);
   });

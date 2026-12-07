@@ -214,6 +214,8 @@ describe("ECB backup for missed EVDS days", () => {
     await runPipeline(ENV, deps(dir, fixtureFetch().fetch, ist("2026-11-27T18:00:00")));
     const storedSar = readFileSync(join(dir, "rates", "SAR.json"), "utf8");
     const storedUsd = rates(dir, "USD");
+    const storedOutlooks = snapshot(join(dir, "derived"), { accept: (n) => n.startsWith("outlook-") });
+    expect(Object.keys(storedOutlooks).sort()).toEqual(["outlook-basket.json", "outlook-eur.json", "outlook-gbp.json", "outlook-usd.json"]);
 
     const ok = fixtureFetch();
     const evdsDown = (async (input: string | URL | Request, init?: RequestInit) =>
@@ -226,6 +228,9 @@ describe("ECB backup for missed EVDS days", () => {
     expect(usd.slice(0, storedUsd.length)).toEqual(storedUsd);
     expect(usd.slice(storedUsd.length).map((r) => `${r.date} ${r.source}`)).toEqual(["2026-11-30 ECB", "2026-12-01 ECB"]);
     for (const code of FILLED) expect(meta(dir).pairs[`${code}/TRY`]).toEqual({ TCMB_EVDS: "2026-11-27", ECB: "2026-12-01" });
+    // Story 5.3: the stored Outlook files are kept byte-identical, with one log line.
+    expect(snapshot(join(dir, "derived"), { accept: (n) => n.startsWith("outlook-") })).toEqual(storedOutlooks);
+    expect(out.filter((l) => /stored Outlook files are kept unchanged/.test(l))).toHaveLength(1);
   });
 
   it("both down: exit 0, data/ unchanged, reasons logged", async () => {

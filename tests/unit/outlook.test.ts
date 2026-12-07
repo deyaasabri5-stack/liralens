@@ -39,6 +39,7 @@ const small = (over: Partial<BandConfig> = {}): BandConfig => ({
   percentiles: { lower: 0.1, upper: 0.9 },
   horizons: [1],
   minSample: 10,
+  minSeparate: 1,
   ...over,
 });
 
@@ -57,6 +58,7 @@ describe("BAND_CONFIG", () => {
     expect(BAND_CONFIG.horizons).toEqual([5, 20, 60]);
     expect(BAND_CONFIG.windowDays).toBe(1260);
     expect(BAND_CONFIG.minSample).toBe(250);
+    expect(BAND_CONFIG.minSeparate).toBe(20);
   });
 });
 
@@ -114,7 +116,7 @@ describe("computeBands", () => {
 
   it("marks only the horizon with too few moves insufficient", () => {
     const series = synthetic(100);
-    const r = computeBands(series, "2030-01-01", { ...BAND_CONFIG, minSample: 50 });
+    const r = computeBands(series, "2030-01-01", { ...BAND_CONFIG, minSample: 50, minSeparate: 1 });
     expect(r.horizons.map((h) => [h.days, h.kind, h.sampleSize])).toEqual([
       [5, "band", 95],
       [20, "band", 80],
@@ -157,6 +159,22 @@ describe("computeBands", () => {
     expect(Object.keys(h).sort()).toEqual(["days", "kind", "lower", "sampleSize", "upper"]);
   });
 
+  it("needs floor((window − 1) / h) ≥ minSeparate separate periods, even with enough moves", () => {
+    const series = synthetic(BAND_CONFIG.recentWindowDays + 100);
+    const cfg = { ...BAND_CONFIG, windowDays: BAND_CONFIG.recentWindowDays };
+    const r = computeBands(series, "2030-01-01", cfg);
+    // 503 moves each, so minSample passes; 60 days gives floor(503/60) = 8 < 20 separate periods.
+    expect(r.horizons.map((h) => [h.days, h.kind, h.sampleSize])).toEqual([
+      [5, "band", 499],
+      [20, "band", 484],
+      [60, "insufficient", 444],
+    ]);
+    // The rule is inclusive: exactly minSeparate separate periods is enough.
+    const edge = small({ windowDays: 21, horizons: [5], minSample: 1, minSeparate: 4 });
+    expect(computeBands(synthetic(21), "2030-01-01", edge).horizons[0]!.kind).toBe("band");
+    expect(computeBands(synthetic(21), "2030-01-01", { ...edge, minSeparate: 5 }).horizons[0]!.kind).toBe("insufficient");
+  });
+
   it("a horizon longer than the window is insufficient with no moves", () => {
     const r = computeBands(hand, "2026-11-16", small({ windowDays: 5, horizons: [1, 5], minSample: 1 }));
     expect(r.horizons[1]).toEqual({ days: 5, kind: "insufficient", sampleSize: 0 });
@@ -183,6 +201,8 @@ describe("computeBands", () => {
     ["windowDays fractional", { windowDays: 10.5 }],
     ["minSample 0", { minSample: 0 }],
     ["minSample negative", { minSample: -3 }],
+    ["minSeparate 0", { minSeparate: 0 }],
+    ["minSeparate fractional", { minSeparate: 1.5 }],
     ["horizons empty", { horizons: [] }],
     ["horizon 0", { horizons: [5, 0] }],
     ["horizon fractional", { horizons: [2.5] }],

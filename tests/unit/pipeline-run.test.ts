@@ -6,7 +6,9 @@ import { roundValue } from "../../pipeline/fetch-evds";
 import { reviewedMoveKeys } from "../../pipeline/reviewed-moves";
 import { loadUpcomingCalendar, runPipeline, type PipelineDeps } from "../../pipeline/run";
 import { basketComponents, launchCurrencies } from "../../src/lib/currencies";
-import { LargeMovesFile, LatestFile, MetaFile, RatesFile } from "../../src/lib/data/schemas";
+import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, OutlookFile, RatesFile } from "../../src/lib/data/schemas";
+import { horizonEndDate } from "../../src/lib/analytics/outlook";
+import { parseDataFile } from "../../src/lib/data/load";
 import type { GitHubClient } from "../../pipeline/marker-alerts";
 import { dataDirWithCalendars, fixtureFetch, isEcbUrl, snapshot, tempDir } from "./pipeline-helpers";
 
@@ -26,6 +28,21 @@ vi.mock("../../src/lib/currencies.ts", async (importOriginal) => {
   };
 });
 
+// Story 5.3: lets a test break one Outlook file, or make a pair look like it has no EVDS data.
+const outlookMock = vi.hoisted(() => ({ invalid: null as string | null, none: null as string | null }));
+vi.mock("../../src/lib/analytics/outlook.ts", async (importOriginal) => {
+  const orig = await importOriginal<typeof import("../../src/lib/analytics/outlook.ts")>();
+  return {
+    ...orig,
+    buildOutlook: (...args: Parameters<typeof orig.buildOutlook>) => {
+      const o = orig.buildOutlook(...args);
+      if (o?.pair === outlookMock.none) return null;
+      if (o?.pair === outlookMock.invalid) return { ...o, horizons: [] };
+      return o;
+    },
+  };
+});
+
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const KEY = "TESTKEY123";
 const ENV = { EVDS_KEY: KEY };
@@ -34,6 +51,8 @@ let out: string[];
 beforeEach(() => {
   out = [];
   registry.unverified = null;
+  outlookMock.invalid = null;
+  outlookMock.none = null;
 });
 
 /** Default `now`: Fri 2026-11-27 18:00 Istanbul, after the fixtures' last EVDS day was published (no missed days, no ECB). */
@@ -363,6 +382,84 @@ describe("runPipeline", () => {
   });
 });
 
+describe("runPipeline: Outlook files (Story 5.3)", () => {
+  const outlookCodes = () => launchCurrencies().filter((c) => c.outlook).map((c) => c.code);
+  const readOutlook = (dir: string, code: string) => {
+    const rel = `derived/outlook-${code.toLowerCase()}.json`;
+    return OutlookFile.parse(parseDataFile(rel, readFileSync(join(dir, ...rel.split("/")), "utf8")));
+  };
+
+  it("writes one schema-valid Outlook file per outlook: true entry, BASKET included, with the other files", async () => {
+    const dir = dataDir();
+    expect(await runPipeline(ENV, deps(dir, fixtureFetch().fetch))).toBe(0);
+    expect(outlookCodes()).toEqual(["USD", "EUR", "GBP", "BASKET"]);
+    expect(readdirSync(join(dir, "derived")).sort()).toEqual(
+      ["large-moves.json", ...outlookCodes().map((c) => `outlook-${c.toLowerCase()}.json`)].sort(),
+    );
+    const latest = LatestFile.parse(JSON.parse(readFileSync(join(dir, "latest.json"), "utf8")));
+    for (const code of outlookCodes()) {
+      const o = readOutlook(dir, code);
+      const pair = `${code}/TRY`;
+      expect(o.pair).toBe(pair);
+      expect(o.asOf).toBe("2026-11-27");
+      expect(o.noChange).toBe(latest[pair]!.latest.value);
+      expect(o.horizons.map((h) => h.days)).toEqual([5, 20, 60]);
+      // Five fixture records: no band and no backtest, so every horizon is held.
+      for (const h of o.horizons) expect(h).toMatchObject({ lower: null, upper: null, status: "held", calendarIncomplete: false });
+    }
+    const tcmb = CalendarFile.parse(JSON.parse(realCalendar));
+    const usd = readOutlook(dir, "USD");
+    expect(usd.horizons[0]!.endDate).toBe("2026-12-04");
+    expect(usd.horizons.map((h) => h.endDate)).toEqual(usd.horizons.map((h) => horizonEndDate("2026-11-27", h.days, tcmb).date));
+    expect(readFileSync(join(dir, "derived", "outlook-usd.json"), "utf8")).toMatch(/^\{\n {2}"pair": "USD\/TRY",\n {2}"asOf": /);
+  });
+
+  it("is byte-identical on an unchanged re-run", async () => {
+    const dir = dataDir();
+    await runPipeline(ENV, deps(dir, fixtureFetch().fetch));
+    const first = snapshot(dir);
+    out = [];
+    expect(await runPipeline(ENV, deps(dir, fixtureFetch().fetch))).toBe(0);
+    expect(snapshot(dir)).toEqual(first);
+    expect(out.join("\n")).toMatch(/no new data/);
+  });
+
+  it("missing calendar/tcmb.json: still writes, end dates flagged calendarIncomplete, one warning", async () => {
+    const dir = dataDir();
+    rmSync(join(dir, "calendar", "tcmb.json"));
+    expect(await runPipeline(ENV, deps(dir, fixtureFetch().fetch))).toBe(0);
+    for (const code of outlookCodes()) {
+      expect(readOutlook(dir, code).horizons.every((h) => h.calendarIncomplete)).toBe(true);
+    }
+    expect(out.filter((l) => /warning: .*tcmb\.json.*calendarIncomplete/.test(l))).toHaveLength(1);
+  });
+
+  it("an invalid calendar/tcmb.json is a warning too", async () => {
+    const dir = dataDir();
+    writeFileSync(join(dir, "calendar", "tcmb.json"), "{");
+    expect(await runPipeline(ENV, deps(dir, fixtureFetch().fetch))).toBe(0);
+    expect(readOutlook(dir, "EUR").horizons.every((h) => h.calendarIncomplete)).toBe(true);
+  });
+
+  it("an Outlook file failing OutlookFile rejects the run naming the file; nothing is written", async () => {
+    const dir = dataDir();
+    outlookMock.invalid = "EUR/TRY";
+    expect(await runPipeline(ENV, deps(dir, fixtureFetch().fetch))).toBe(1);
+    expect(readdirSync(dir)).toEqual(["calendar"]);
+    expect(out.join("\n")).toMatch(/derived\/outlook-eur\.json: horizons/);
+    expect(out.join("\n")).toMatch(/nothing written/);
+  });
+
+  it("a pair with no EVDS data gets no Outlook file, with a log line", async () => {
+    const dir = dataDir();
+    outlookMock.none = "GBP/TRY";
+    expect(await runPipeline(ENV, deps(dir, fixtureFetch().fetch))).toBe(0);
+    expect(readdirSync(join(dir, "derived"))).not.toContain("outlook-gbp.json");
+    expect(readdirSync(join(dir, "derived"))).toContain("outlook-basket.json");
+    expect(out.join("\n")).toMatch(/GBP\/TRY has no EVDS data; derived\/outlook-gbp\.json not built/);
+  });
+});
+
 describe("runPipeline: Large Moves and marker-owed alerts (Story 2.5)", () => {
   /** Weekdays from 2026-10-01 to 2026-11-27 (41 changes) as EVDS items: +0.1 % a day, −3 % on 2026-11-10 and +5 % on 2026-11-25. */
   const usdHistory = (field: string) => {
@@ -415,7 +512,7 @@ describe("runPipeline: Large Moves and marker-owed alerts (Story 2.5)", () => {
     const text = readFileSync(join(dir, "derived", "large-moves.json"), "utf8");
     expect(text).toBe("[]\n");
     expect(LargeMovesFile.parse(JSON.parse(text))).toEqual([]);
-    expect(out.join("\n")).toMatch(/wrote 17 files .*0 Large Moves/);
+    expect(out.join("\n")).toMatch(/wrote 21 files .*0 Large Moves/);
   });
 
   it("finds the Large Moves over the full series, by registry pair order then date, 4 decimals", async () => {
@@ -570,7 +667,7 @@ describe("runPipeline: overdue marker-owed issues (Story 2.16)", () => {
   it("runs once after a written run (alerts off) without changing the exit code", async () => {
     const gh = overdueGitHub();
     expect(await runPipeline(ENV, { ...deps(dataDir(), fixtureFetch().fetch), github: gh.client })).toBe(0);
-    expect(out.join("\n")).toMatch(/wrote 17 files/);
+    expect(out.join("\n")).toMatch(/wrote 21 files/);
     expect(gh.calls).toEqual(["list marker-owed", "label #1 overdue", "comment #1"]);
   });
 
@@ -739,7 +836,7 @@ describe("runPipeline: marker-owed alerts for passed calendar events (Story 4.7)
     const dir = withCalendar();
     const gh = calendarGitHub(true);
     expect(await runPipeline(ENV, { ...deps(dir, fixtureFetch().fetch), github: gh.client, eventsDir: tempDir(), markerAlertsFrom: null })).toBe(0);
-    expect(out.join("\n")).toMatch(/wrote 17 files/);
+    expect(out.join("\n")).toMatch(/wrote 21 files/);
     expect(readdirSync(dir).sort()).toEqual(["calendar", "derived", "latest.json", "meta.json", "rates"]);
     expect(out.join("\n")).toMatch(/calendar marker-owed alerts failed \(the refresh is unaffected\): .*HTTP 503/);
   });
