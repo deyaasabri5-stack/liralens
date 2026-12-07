@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { ResolvedFixedText } from "../../src/lib/content/fixed";
@@ -20,10 +23,15 @@ vi.mock("astro:content", () => ({
 
 const FIXTURES = "tests/fixtures/site-data";
 const savedDataDir = process.env.LL_DATA_DIR;
+const savedBuildNow = process.env.LL_BUILD_NOW;
 process.env.LL_DATA_DIR = FIXTURES;
+// The fixture build's clock (playwright.config.ts): before the fixture survey's 2026-12-31 target.
+process.env.LL_BUILD_NOW = "2026-11-30T12:00:00Z";
 afterAll(() => {
   if (savedDataDir === undefined) delete process.env.LL_DATA_DIR;
   else process.env.LL_DATA_DIR = savedDataDir;
+  if (savedBuildNow === undefined) delete process.env.LL_BUILD_NOW;
+  else process.env.LL_BUILD_NOW = savedBuildNow;
 });
 
 const { default: OutlookPage } = await import("../../src/pages/[lang]/outlook/[code].astro");
@@ -44,11 +52,11 @@ const explanation = (shownLang: "tr" | "en", fallback: boolean): ResolvedFixedTe
   fallback,
 });
 
-const render = (lang: "tr" | "en", file: OutlookFile, text: ResolvedFixedText) =>
+const render = (lang: "tr" | "en", file: OutlookFile, text: ResolvedFixedText, code = "USD") =>
   container.renderToString(OutlookPage, {
-    props: { lang, code: "USD", file, explanation: text },
-    params: { lang, code: "usd" },
-    request: new Request(`http://localhost/${lang}/outlook/usd/`),
+    props: { lang, code, file, explanation: text },
+    params: { lang, code: code.toLowerCase() },
+    request: new Request(`http://localhost/${lang}/outlook/${code.toLowerCase()}/`),
   });
 
 /** The opening tags of the explanation bodies. */
@@ -91,5 +99,68 @@ describe("Outlook page", () => {
       expect(tag).toContain('lang="tr"');
       expect(tag).toContain('dir="ltr"');
     }
+  });
+});
+
+describe("Outlook page: Survey Marker panel (Story 5.7)", () => {
+  const withDataDir = async <T>(dir: string, fn: () => Promise<T>): Promise<T> => {
+    process.env.LL_DATA_DIR = dir;
+    try {
+      return await fn();
+    } finally {
+      process.env.LL_DATA_DIR = FIXTURES;
+    }
+  };
+
+  it("USD with the fixture survey: the panel between the chart and the explanation, labelled by its h2", async () => {
+    const html = await render("en", usd(), explanation("en", false));
+    expect([...html.matchAll(/data-survey-marker/g)]).toHaveLength(1);
+    expect(html).toMatch(/<section class="survey-marker" aria-labelledby="survey-marker-title" data-survey-marker>/);
+    expect(html).toMatch(/<h2 class="survey-marker__title" id="survey-marker-title">What surveyed professionals expect<\/h2>/);
+    expect(html).toContain("Professionals surveyed by TCMB expect 42.5000 by year-end (survey of 13 Nov 2026).");
+    expect(html).toContain("Target date: 31 Dec 2026");
+    expect(html).toContain("This survey is shown separately and is not used for the shaded ranges.");
+    expect(html).toMatch(/data-survey-caption>TCMB Survey of Market Participants<\/p>/);
+    const panel = html.indexOf("data-survey-marker");
+    expect(html.lastIndexOf("data-outlook-chart", panel)).toBeGreaterThan(-1);
+    expect(panel).toBeLessThan(html.indexOf("data-outlook-explanation"));
+  });
+
+  it("USD with no survey file: no panel element", async () => {
+    const empty = mkdtempSync(join(tmpdir(), "ll-no-survey-"));
+    try {
+      const html = await withDataDir(empty, () => render("en", usd(), explanation("en", false)));
+      expect(html).not.toContain("data-survey-marker");
+      expect(html).not.toContain("survey-marker");
+    } finally {
+      rmSync(empty, { recursive: true, force: true });
+    }
+  });
+
+  it("USD with an expired survey: no panel element", async () => {
+    process.env.LL_BUILD_NOW = "2027-01-02T12:00:00Z";
+    try {
+      const html = await render("en", usd(), explanation("en", false));
+      expect(html).not.toContain("survey-marker");
+    } finally {
+      process.env.LL_BUILD_NOW = "2026-11-30T12:00:00Z";
+    }
+  });
+
+  it("expiry uses the Istanbul build day: 2026-12-31T22:00Z is already 1 Jan in Istanbul, so no panel", async () => {
+    process.env.LL_BUILD_NOW = "2026-12-31T22:00:00Z";
+    try {
+      const html = await render("en", usd(), explanation("en", false));
+      expect(html).not.toContain("data-survey-marker");
+    } finally {
+      process.env.LL_BUILD_NOW = "2026-11-30T12:00:00Z";
+    }
+  });
+
+  it("EUR: no panel even with the survey file present", async () => {
+    const eur = loadOutlookFile("EUR", FIXTURES);
+    if (eur === null) throw new Error("no fixture EUR Outlook file");
+    const html = await render("en", eur, explanation("en", false), "EUR");
+    expect(html).not.toContain("survey-marker");
   });
 });

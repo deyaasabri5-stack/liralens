@@ -2,7 +2,8 @@
  * The one registry of Data Sources (AD-14, NFR-C1).
  *
  * Only licensed sources belong here. Captions and the Sources & Method page read this file;
- * the `source` field of every Rate record must be one of these ids.
+ * the `source` field of every Rate record must be one of `RATE_SOURCE_IDS`, and of every series
+ * Observation one of these ids.
  * Adding an entry requires updating the allow-list test in tests/unit/sources.test.ts.
  *
  * `usedFor`, `attribution` and `license` are shown on the Sources & Method page (Story 3.4) in TR and
@@ -78,12 +79,42 @@ export const SOURCES = [
     termsUrl: "https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html",
     termsCheckedOn: "2026-11-30",
   },
+  {
+    // Story 5.7: the survey is delivered through EVDS, so `url`, `termsUrl` and `termsCheckedOn` are
+    // the EVDS ones. Whether the EVDS terms cover the survey is a pre-launch human check
+    // (docs/pre-launch-checklist.md), as are the TR texts (agent drafts). Never a Rate source.
+    id: "TCMB_SURVEY",
+    label: "TCMB Survey of Market Participants",
+    usedFor: {
+      en: "The USD/TRY value that surveyed professionals expect, shown in its own panel on the USD/TRY Outlook and never used for the shaded ranges.",
+      tr: "Ankete katılan profesyonellerin beklediği USD/TRY değeri; USD/TRY Görünümü'nde ayrı bir panelde gösterilir ve gölgeli aralıklarda hiç kullanılmaz.",
+    },
+    attribution: {
+      en: "Source: Central Bank of the Republic of Türkiye (TCMB), Survey of Market Participants, delivered through the Electronic Data Delivery System (EVDS).",
+      tr: "Kaynak: Türkiye Cumhuriyet Merkez Bankası (TCMB), Elektronik Veri Dağıtım Sistemi (EVDS) üzerinden sunulan Piyasa Katılımcıları Anketi.",
+    },
+    // EVDS terms of use §3 (docId=18): the survey is delivered through EVDS.
+    license: {
+      en: "The survey is delivered through TCMB EVDS, whose terms allow the data to be used and published with TCMB EVDS cited as the source, and no extra charge for the data may be passed on to users.",
+      tr: "Anket TCMB EVDS üzerinden sunulur; EVDS koşullarına göre veriler, kaynak olarak TCMB EVDS gösterilerek kullanılabilir ve yayımlanabilir; veriler için kullanıcılara ek bir ücret yansıtılamaz.",
+    },
+    url: "https://evds3.tcmb.gov.tr/",
+    termsUrl: "https://evds3.tcmb.gov.tr/igmevdsms-dis/documents/showDocument?docId=18",
+    termsCheckedOn: "2026-11-30",
+  },
 ] as const satisfies readonly DataSource[];
 
 export type SourceId = (typeof SOURCES)[number]["id"];
 
 /** Every source id, in registry order. */
 export const SOURCE_IDS = SOURCES.map((s) => s.id) as [SourceId, ...SourceId[]];
+
+/**
+ * The sources a Rate may come from (Story 5.7): `Rate.source`, the `meta.json` source keys and the
+ * holiday calendars. The survey is not one of them.
+ */
+export const RATE_SOURCE_IDS = ["TCMB_EVDS", "ECB"] as const satisfies readonly SourceId[];
+export type RateSourceId = (typeof RATE_SOURCE_IDS)[number];
 
 /** Look up a source by id; throws on an unknown id. */
 export function sourceById(id: SourceId): (typeof SOURCES)[number] {

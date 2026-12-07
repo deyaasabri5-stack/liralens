@@ -10,11 +10,11 @@
  *
  * May import only `../currencies.ts` and types from `../data/schemas.ts` (enforced by scripts/lint.mjs).
  */
-import type { CalendarFile, MetaFile, SourceId } from "../data/schemas.ts";
+import type { CalendarFile, MetaFile, RateSourceId } from "../data/schemas.ts";
 /** One pair's entry in `meta.json`: the latest Rate Date per source. */
 export type PairMeta = MetaFile["pairs"][string];
 /** Holiday calendars by source, e.g. `{ TCMB_EVDS: tcmb.json, ECB: target.json }`. Both are required. */
-export type Calendars = Readonly<Record<SourceId, CalendarFile>>;
+export type Calendars = Readonly<Record<RateSourceId, CalendarFile>>;
 
 /** Number of missed publishing days at which a source counts as stale. */
 export const STALE_AFTER_MISSED_DAYS = 2;
@@ -23,8 +23,8 @@ export const PUBLISH_CUTOFF = { hour: 16, minute: 30 } as const;
 /** `PUBLISH_CUTOFF` in seconds after Istanbul midnight. */
 const PUBLISH_CUTOFF_SECONDS = (PUBLISH_CUTOFF.hour * 60 + PUBLISH_CUTOFF.minute) * 60;
 /** The primary Data Source; ECB is only the backup. */
-const PRIMARY_SOURCE: SourceId = "TCMB_EVDS";
-const BACKUP_SOURCE: SourceId = "ECB";
+const PRIMARY_SOURCE: RateSourceId = "TCMB_EVDS";
+const BACKUP_SOURCE: RateSourceId = "ECB";
 const TIME_ZONE = "Europe/Istanbul";
 const DAY_MS = 24 * 60 * 60 * 1000;
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -75,7 +75,7 @@ export function todayIstanbul(now: Date): string {
  * Today counts only after 16:30 Istanbul. Throws when a year in that span has no calendar entry
  * for `source`, so a forgotten year can never silently mean "no holidays".
  */
-export function missedPublishingDates(latestDate: string, calendar: CalendarFile, now: Date, source: SourceId): string[] {
+export function missedPublishingDates(latestDate: string, calendar: CalendarFile, now: Date, source: RateSourceId): string[] {
   const entries = calendar.filter((e) => e.source === source);
   const holidays = new Set(entries.flatMap((e) => e.holidays));
   const years = new Set(entries.map((e) => e.year));
@@ -99,7 +99,7 @@ export function missedPublishingDates(latestDate: string, calendar: CalendarFile
 }
 
 /** The number of publishing days `source` has missed since `latestDate`: see `missedPublishingDates`. */
-export function missedPublishingDays(latestDate: string, calendar: CalendarFile, now: Date, source: SourceId): number {
+export function missedPublishingDays(latestDate: string, calendar: CalendarFile, now: Date, source: RateSourceId): number {
   return missedPublishingDates(latestDate, calendar, now, source).length;
 }
 
@@ -107,9 +107,9 @@ export function missedPublishingDays(latestDate: string, calendar: CalendarFile,
  * The source in use for a pair: the one with the latest Rate Date. On a tie EVDS wins, since EVDS
  * records overwrite ECB ones. `null` when the pair has no dates at all.
  */
-export function sourceInUse(pairMeta: PairMeta): { source: SourceId; date: string } | null {
-  let best: { source: SourceId; date: string } | null = null;
-  for (const [source, date] of Object.entries(pairMeta) as [SourceId, string | undefined][]) {
+export function sourceInUse(pairMeta: PairMeta): { source: RateSourceId; date: string } | null {
+  let best: { source: RateSourceId; date: string } | null = null;
+  for (const [source, date] of Object.entries(pairMeta) as [RateSourceId, string | undefined][]) {
     if (date === undefined) continue;
     if (best === null || date > best.date || (date === best.date && source === PRIMARY_SOURCE)) best = { source, date };
   }

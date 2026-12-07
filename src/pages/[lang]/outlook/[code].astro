@@ -19,6 +19,10 @@
 // shown and the Horizon chips swap them (outlook-chart-controller.ts), so the browser never fills a
 // slot. With every horizon held, one explanation (the default horizon) follows the all-held line.
 // The chips' caution and held notes link to Sources & Method #outlook-backtest under the same rule.
+//
+// Story 5.7: on USD/TRY only, the Survey Marker panel sits between the chart and the explanation
+// when data/series/survey-usd-try.json holds a survey whose target date is today (Istanbul, build
+// clock) or later; otherwise there is no panel element at all.
 import type { GetStaticPaths } from "astro";
 import Base from "../../../layouts/Base.astro";
 import BasketCaption from "../../../components/BasketCaption.astro";
@@ -26,17 +30,20 @@ import TranslationNotice from "../../../components/TranslationNotice.astro";
 import InlineSlice from "../../../components/InlineSlice.astro";
 import StaleBanner from "../../../components/StaleBanner.astro";
 import OutlookChart from "../../../components/charts/OutlookChart.astro";
+import SurveyMarker from "../../../components/SurveyMarker.astro";
 import { assertEnabledLocale, dirOf, enabledLocales } from "../../../i18n/locales";
 import { t } from "../../../i18n/t";
 import { BASKET_CODE } from "../../../lib/currencies";
 import { getFixedText, type ResolvedFixedText } from "../../../lib/content/fixed";
 import { getPage } from "../../../lib/content/pages";
 import type { OutlookFile } from "../../../lib/data/schemas";
-import { dataDir, loadOutlookFile, loadRatesFile, loadSiteData } from "../../../lib/data/load";
+import { buildNow, dataDir, loadOutlookFile, loadRatesFile, loadSeriesFile, loadSiteData } from "../../../lib/data/load";
 import { inlineSlice } from "../../../lib/data/slice";
 import { assertOutlookFiles, outlookCodes } from "../../../lib/outlook-method-view";
 import { outlookExplanationHtml, outlookExplanationVars, outlookView } from "../../../lib/outlook-view";
 import { outlookPath, sourcesPath } from "../../../lib/routes";
+import { surveyMarkerView } from "../../../lib/survey-view";
+import { todayIstanbul } from "../../../lib/analytics/freshness";
 import type { Locale } from "../../../../site.config";
 
 /** The Sources & Method section the explanation links to. */
@@ -87,6 +94,8 @@ const sourcesBuilt = (await getPage("sources", lang)) !== null;
 const methodHref = sourcesBuilt ? `${sourcesPath(lang)}#${METHOD_ANCHOR}` : null;
 const backtestHref = sourcesBuilt ? `${sourcesPath(lang)}#${BACKTEST_ANCHOR}` : null;
 const explanationId = `outlook-explanation-${code.toLowerCase()}`;
+// Story 5.7: the Survey Marker panel, USD/TRY only, while the latest survey's target date is not past.
+const survey = code === "USD" ? surveyMarkerView(loadSeriesFile("survey-usd-try"), lang, todayIstanbul(buildNow())) : null;
 ---
 
 <Base lang={lang} pageTitle={view.title} description={t(lang, "Seo.outlookDescription", { pair: view.pair })}>
@@ -95,6 +104,7 @@ const explanationId = `outlook-explanation-${code.toLowerCase()}`;
   {code === BASKET_CODE && <BasketCaption lang={lang} />}
   {slice && <InlineSlice slice={slice} />}
   <OutlookChart lang={lang} view={view} backtestHref={backtestHref} explanationId={explanationId} />
+  {survey && <SurveyMarker view={survey} />}
   <section class="outlook-explanation" id={explanationId} aria-labelledby={`${explanationId}-title`} data-outlook-explanation>
     <h2 class="outlook-explanation__title" id={`${explanationId}-title`}>{t(lang, "Outlook.explanationTitle")}</h2>
     {view.allHeldText !== null && <p data-outlook-all-held>{view.allHeldText}</p>}

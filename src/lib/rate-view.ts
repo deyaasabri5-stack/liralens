@@ -9,7 +9,7 @@ import { t } from "../i18n/t";
 import { pctChange, previousRateDate } from "./analytics/change";
 import { BASKET_CODE, basketComponents, byCode } from "./currencies";
 import type { Rate } from "./data/schemas";
-import { SOURCE_IDS, sourceById, type SourceId } from "./sources";
+import { RATE_SOURCE_IDS, sourceById, type RateSourceId } from "./sources";
 
 export type ChangeDirection = "up" | "down" | "flat";
 
@@ -80,7 +80,7 @@ export function rateCaption(lang: Locale, latest: Rate): string {
   return `${source}${separator}${date}`;
 }
 
-const isSourceId = (id: string): id is SourceId => (SOURCE_IDS as readonly string[]).includes(id);
+const isSourceId = (id: string): id is RateSourceId => (RATE_SOURCE_IDS as readonly string[]).includes(id);
 
 /** One `inputs` entry as text: "ECB:EUR/USD" → "ECB EUR/USD"; anything else is shown as stored. */
 export function inputLabel(input: string): string {

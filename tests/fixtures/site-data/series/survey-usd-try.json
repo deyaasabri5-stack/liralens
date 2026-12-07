@@ -1,0 +1,22 @@
+[
+  {
+    "series": "survey-usd-try",
+    "date": "2026-09-18",
+    "value": 41.2,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2026-09-18",
+    "targetDate": "2026-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2026-11-13",
+    "value": 42.5,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2026-11-13",
+    "targetDate": "2026-12-31"
+  }
+]

@@ -13,7 +13,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import type { z } from "astro/zod";
 import type { Calendars } from "../analytics/freshness.ts";
-import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, OutlookFile, RatesFile, UpcomingCalendarFile } from "./schemas.ts";
+import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, OutlookFile, RatesFile, SeriesFile, SeriesId, UpcomingCalendarFile } from "./schemas.ts";
 
 export interface SiteData {
   /** Per pair, the latest Rate and the previous one; `{}` when data/latest.json does not exist. */
@@ -45,6 +45,9 @@ export function dataDir(): string {
 /** `derived/outlook-{code}.json` (Story 5.3), the code in lowercase. */
 const OUTLOOK_FILE = /^derived\/outlook-([a-z]{3,6})\.json$/;
 
+/** `series/{id}.json` (Story 5.7), `id` a `SeriesId`. */
+const SERIES_FILE = /^series\/([a-z][a-z-]*)\.json$/;
+
 /**
  * The schema for a data file, by its path relative to the data directory ("/" separators), or
  * `null` when no data file may live at that path.
@@ -54,6 +57,8 @@ function schemaFor(rel: string): z.ZodType | null {
   if (rel === "meta.json") return MetaFile;
   if (rel === "derived/large-moves.json") return LargeMovesFile;
   if (OUTLOOK_FILE.test(rel)) return OutlookFile;
+  const seriesId = SERIES_FILE.exec(rel)?.[1];
+  if (seriesId !== undefined && SeriesId.safeParse(seriesId).success) return SeriesFile;
   if (/^rates\/[A-Z]{3,6}\.json$/.test(rel)) return RatesFile;
   // Before the holiday-calendar rule: events.json is the Upcoming Event calendar (Story 4.1).
   if (rel === "calendar/events.json") return UpcomingCalendarFile;
@@ -65,12 +70,13 @@ function schemaFor(rel: string): z.ZodType | null {
  * Parses and validates the text of the data file at `rel` (relative to the data directory).
  * Throws an error naming `file` (the path shown to the user) when the path has no schema, the text
  * is not JSON, or the value fails its schema. A `rates/{CODE}.json` file must hold `{CODE}/TRY`, and
- * a `derived/outlook-{code}.json` file `{CODE}/TRY`.
+ * a `derived/outlook-{code}.json` file `{CODE}/TRY`, and every record of a `series/{id}.json` file
+ * the series `{id}`.
  */
 export function parseDataFile(rel: string, text: string, file: string = rel): unknown {
   const schema = schemaFor(rel);
   if (!schema) {
-    throw new Error(`${file}: not a known data file (expected latest.json, meta.json, rates/{CODE}.json, calendar/events.json, calendar/{name}.json, derived/large-moves.json or derived/outlook-{code}.json)`);
+    throw new Error(`${file}: not a known data file (expected latest.json, meta.json, rates/{CODE}.json, calendar/events.json, calendar/{name}.json, derived/large-moves.json, derived/outlook-{code}.json or series/{id}.json)`);
   }
   let json: unknown;
   try {
@@ -92,6 +98,11 @@ export function parseDataFile(rel: string, text: string, file: string = rel): un
   if (outlookCode !== undefined) {
     const pair = (result.data as OutlookFile).pair;
     if (pair !== `${outlookCode}/TRY`) throw new Error(`${file}: holds ${pair} but its name says ${outlookCode}/TRY`);
+  }
+  const seriesId = SERIES_FILE.exec(rel)?.[1];
+  if (seriesId !== undefined) {
+    const other = (result.data as SeriesFile).find((o) => o.series !== seriesId);
+    if (other !== undefined) throw new Error(`${file}: holds ${other.series} but its name says ${seriesId}`);
   }
   return result.data;
 }
@@ -138,6 +149,14 @@ export function loadRatesFile(code: string, dir: string = dataDir()): RatesFile 
  */
 export function loadOutlookFile(code: string, dir: string = dataDir()): OutlookFile | null {
   return (readDataFile(dir, `derived/outlook-${code.toLowerCase()}.json`) as OutlookFile | undefined) ?? null;
+}
+
+/**
+ * One series file, `series/{id}.json` (Story 5.7: the Survey Marker panel on the USD/TRY Outlook),
+ * or `[]` when the file does not exist. Throws, naming the file, on invalid data.
+ */
+export function loadSeriesFile(id: SeriesId, dir: string = dataDir()): SeriesFile {
+  return (readDataFile(dir, `series/${id}.json`) as SeriesFile | undefined) ?? [];
 }
 
 /**

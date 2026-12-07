@@ -1,0 +1,121 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { loadSeriesFile, parseDataFile } from "../../src/lib/data/load";
+import { CalendarFile, MetaFile, Observation, Rate, SeriesFile } from "../../src/lib/data/schemas";
+
+// Story 5.7: the first Observation / series-file schemas, and Rates that never accept the survey source.
+
+const survey = {
+  series: "survey-usd-try",
+  date: "2026-11-13",
+  value: 42.5,
+  unit: "TRY",
+  source: "TCMB_SURVEY",
+  sourceLabel: "TCMB Survey of Market Participants",
+  surveyDate: "2026-11-13",
+  targetDate: "2026-12-31",
+} as const;
+const later = { ...survey, date: "2026-12-11", surveyDate: "2026-12-11", value: 43.1 } as const;
+
+describe("Observation", () => {
+  it("parses a valid survey Observation", () => {
+    expect(Observation.safeParse(survey).success).toBe(true);
+  });
+
+  it("parses a non-survey Observation without surveyDate or targetDate", () => {
+    const cpi = { series: "cpi-yoy", date: "2026-10-31", value: 32.9, unit: "%", source: "TCMB_EVDS", sourceLabel: "TCMB EVDS" };
+    expect(Observation.safeParse(cpi).success).toBe(true);
+  });
+
+  it("rejects a non-ISO date, a non-calendar date and a bad target date", () => {
+    expect(Observation.safeParse({ ...survey, date: "13-11-2026" }).success).toBe(false);
+    expect(Observation.safeParse({ ...survey, date: "2026-02-30" }).success).toBe(false);
+    expect(Observation.safeParse({ ...survey, targetDate: "2026/12/31" }).success).toBe(false);
+    expect(Observation.safeParse({ ...survey, surveyDate: "2026-13-01" }).success).toBe(false);
+  });
+
+  it("rejects a missing or wrong sourceLabel", () => {
+    const { sourceLabel: _omit, ...noLabel } = survey;
+    expect(Observation.safeParse(noLabel).success).toBe(false);
+    expect(Observation.safeParse({ ...survey, sourceLabel: "TCMB EVDS" }).success).toBe(false);
+  });
+
+  it("rejects a survey Observation without targetDate, in another unit or from another source", () => {
+    const { targetDate: _omit, ...noTarget } = survey;
+    expect(Observation.safeParse(noTarget).success).toBe(false);
+    expect(Observation.safeParse({ ...survey, unit: "USD" }).success).toBe(false);
+    expect(Observation.safeParse({ ...survey, source: "TCMB_EVDS", sourceLabel: "TCMB EVDS" }).success).toBe(false);
+  });
+
+  it("accepts a zero or negative value outside the survey (deflation, a 0% rate)", () => {
+    const cpi = { series: "cpi-yoy", date: "2026-10-31", value: 0, unit: "%", source: "TCMB_EVDS", sourceLabel: "TCMB EVDS" };
+    expect(Observation.safeParse(cpi).success).toBe(true);
+    expect(Observation.safeParse({ ...cpi, value: -0.4 }).success).toBe(true);
+    expect(Observation.safeParse({ ...cpi, series: "policy-rate", value: 0 }).success).toBe(true);
+    expect(Observation.safeParse({ ...cpi, value: Number.NaN }).success).toBe(false);
+  });
+
+  it("rejects a zero, negative or non-finite survey value, an empty unit, an unknown series or source and extra keys", () => {
+    for (const value of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect(Observation.safeParse({ ...survey, value }).success).toBe(false);
+    expect(Observation.safeParse({ ...survey, unit: " " }).success).toBe(false);
+    expect(Observation.safeParse({ ...survey, series: "usd-forecast" }).success).toBe(false);
+    expect(Observation.safeParse({ ...survey, source: "NOPE" }).success).toBe(false);
+    expect(Observation.safeParse({ ...survey, note: "x" }).success).toBe(false);
+  });
+});
+
+describe("SeriesFile", () => {
+  it("parses a valid survey file and the empty file", () => {
+    expect(SeriesFile.safeParse([survey, later]).success).toBe(true);
+    expect(SeriesFile.safeParse([]).success).toBe(true);
+  });
+
+  it("rejects out-of-order or duplicate dates", () => {
+    expect(SeriesFile.safeParse([later, survey]).success).toBe(false);
+    expect(SeriesFile.safeParse([survey, survey]).success).toBe(false);
+  });
+
+  it("rejects a file mixing series", () => {
+    const cpi = { series: "cpi-yoy", date: "2026-12-31", value: 30, unit: "%", source: "TCMB_EVDS", sourceLabel: "TCMB EVDS" };
+    expect(SeriesFile.safeParse([survey, cpi]).success).toBe(false);
+  });
+});
+
+describe("Rate sources", () => {
+  it("a Rate, meta.json and a holiday calendar never accept TCMB_SURVEY", () => {
+    const rate = { pair: "USD/TRY", date: "2026-11-27", value: 34.7, source: "TCMB_EVDS", method: "direct" };
+    expect(Rate.safeParse(rate).success).toBe(true);
+    expect(Rate.safeParse({ ...rate, source: "TCMB_SURVEY" }).success).toBe(false);
+    const meta = { generatedAt: "2026-11-27T14:00:00.000Z", pairs: { "USD/TRY": { TCMB_EVDS: "2026-11-27" } } };
+    expect(MetaFile.safeParse(meta).success).toBe(true);
+    expect(MetaFile.safeParse({ ...meta, pairs: { "USD/TRY": { TCMB_SURVEY: "2026-11-27" } } }).success).toBe(false);
+    expect(CalendarFile.safeParse([{ source: "TCMB_EVDS", year: 2026, holidays: [] }]).success).toBe(true);
+    expect(CalendarFile.safeParse([{ source: "TCMB_SURVEY", year: 2026, holidays: [] }]).success).toBe(false);
+  });
+});
+
+describe("series/{id}.json", () => {
+  let dir: string | null = null;
+  afterEach(() => {
+    if (dir !== null) rmSync(dir, { recursive: true, force: true });
+    dir = null;
+  });
+
+  it("is a known data file whose records must all be its own series", () => {
+    expect(parseDataFile("series/survey-usd-try.json", JSON.stringify([survey]))).toEqual([survey]);
+    const cpi = { series: "cpi-yoy", date: "2026-10-31", value: 32.9, unit: "%", source: "TCMB_EVDS", sourceLabel: "TCMB EVDS" };
+    expect(() => parseDataFile("series/survey-usd-try.json", JSON.stringify([cpi]))).toThrow(/holds cpi-yoy but its name says survey-usd-try/);
+    expect(() => parseDataFile("series/usd-forecast.json", "[]")).toThrow(/not a known data file/);
+    expect(() => parseDataFile("series/survey-usd-try.json", JSON.stringify([later, survey]))).toThrow(/does not match its schema/);
+  });
+
+  it("loadSeriesFile returns [] when the file is missing, else the validated records", () => {
+    dir = mkdtempSync(join(tmpdir(), "ll-series-"));
+    expect(loadSeriesFile("survey-usd-try", dir)).toEqual([]);
+    mkdirSync(join(dir, "series"));
+    writeFileSync(join(dir, "series", "survey-usd-try.json"), JSON.stringify([survey, later]));
+    expect(loadSeriesFile("survey-usd-try", dir)).toEqual([survey, later]);
+  });
+});

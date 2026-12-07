@@ -71,3 +71,14 @@ kept as built. The list: GBP/TRY 60 trading days (Story 5.4: a pair with caution
 | BASKET/TRY | pass (standard)                                                        | pass (standard)                                           | caution (2018 out of range; recent retry not tested)                 |
 
 GBP/TRY's Outlook is as of 25 Nov 2026, its last EVDS Rate Date (its last two records are ECB-derived).
+
+**Survey Marker (Story 5.7).** `series/survey-usd-try.json` is hand-written and **synthetic, not real
+TCMB figures**: the values (41.2 and 42.5) and the survey dates (18 Sep and 13 Nov 2026) are made up.
+It follows `SeriesFile` (`src/lib/data/schemas.ts`) and exists only so the fixture build shows the
+Survey Marker panel on the USD/TRY Outlook (tests/e2e/outlook.spec.ts). The latest record's target
+date is 2026-12-31, after the fixture build's clock (2026-11-30), so the panel is shown.
+
+| Survey date | Value (TRY) | Target date |
+|-------------|-------------|-------------|
+| 2026-09-18  | 41.2        | 2026-12-31  |
+| 2026-11-13  | 42.5        | 2026-12-31  |

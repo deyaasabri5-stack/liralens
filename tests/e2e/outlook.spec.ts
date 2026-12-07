@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-// Stories 5.5 and 5.6: the Outlook pages, against the fixture build (synthetic Outlook and rates files from
+// Stories 5.5, 5.6 and 5.7: the Outlook pages (5.7: the Survey Marker panel on USD/TRY), against the fixture build (synthetic Outlook and rates files from
 // tests/fixtures/site-data, and the reviewed explanation copy from tests/fixtures/site-fixed). The
 // last test checks the real build, whose explanation is a draft, so it has no Outlook page.
 
@@ -405,6 +405,77 @@ test.describe("Horizon chips, caution and held notes (fixture build, Story 5.6)"
     await expect(page.locator('[data-outlook-note="60"]')).toBeVisible();
     await expect(page.locator("[data-outlook-explanation] .fixed-text:visible")).toContainText("over 20 trading days");
     await context.close();
+  });
+});
+
+test.describe("Survey Marker panel (fixture build, Story 5.7)", () => {
+  const panel = (page: Page) => page.locator("[data-survey-marker]");
+
+  test("USD (EN): a Card with its h2, the year-end sentence, the target date and the source caption", async ({ page }) => {
+    await page.goto(fx("/en/outlook/usd/"));
+    await expect(panel(page)).toHaveCount(1);
+    await expect(panel(page)).toBeVisible();
+    const title = panel(page).locator("h2");
+    await expect(title).toHaveText("What surveyed professionals expect");
+    await expect(panel(page)).toHaveAttribute("aria-labelledby", (await title.getAttribute("id")) ?? "");
+    await expect(page.getByRole("region", { name: "What surveyed professionals expect" })).toHaveCount(1);
+    await expect(panel(page).locator("[data-survey-sentence]")).toHaveText(
+      "Professionals surveyed by TCMB expect 42.5000 by year-end (survey of 13 Nov 2026).",
+    );
+    await expect(panel(page).locator("[data-survey-target]")).toHaveText("Target date: 31 Dec 2026");
+    await expect(panel(page).locator("[data-survey-note]")).toHaveText("This survey is shown separately and is not used for the shaded ranges.");
+    await expect(panel(page).locator("[data-survey-caption]")).toHaveText("TCMB Survey of Market Participants");
+  });
+
+  test("USD (TR): the Turkish panel", async ({ page }) => {
+    await page.goto(fx("/tr/outlook/usd/"));
+    await expect(panel(page).locator("h2")).toHaveText("Ankete katılan profesyonellerin beklentisi");
+    await expect(panel(page).locator("[data-survey-target]")).toContainText("Hedef tarih:");
+  });
+
+  test("USD: below the chart and before the explanation, outside the chart element", async ({ page }) => {
+    await openDrawn(page, "/en/outlook/usd/");
+    const order = await page.locator("main").evaluate((main) =>
+      [...main.querySelectorAll("[data-outlook-chart], [data-survey-marker], [data-outlook-explanation]")].map((el) =>
+        el.hasAttribute("data-outlook-chart") ? "chart" : el.hasAttribute("data-survey-marker") ? "survey" : "explanation",
+      ),
+    );
+    expect(order).toEqual(["chart", "survey", "explanation"]);
+    await expect(chart(page).locator("[data-survey-marker]")).toHaveCount(0);
+    // Never drawn on the chart: the plot holds no survey text.
+    await expect(plot(page)).not.toContainText(/42\.5|survey/i);
+    const chartBox = (await chart(page).boundingBox())!;
+    const panelBox = (await panel(page).boundingBox())!;
+    expect(panelBox.y).toBeGreaterThanOrEqual(chartBox.y + chartBox.height);
+  });
+
+  test("EUR, GBP and BASKET have no panel", async ({ page }) => {
+    for (const slug of ["eur", "gbp", "basket"]) {
+      await page.goto(fx(`/en/outlook/${slug}/`));
+      await expect(panel(page), slug).toHaveCount(0);
+      await expect(page.locator("main"), slug).not.toContainText("surveyed");
+    }
+  });
+
+  for (const scheme of ["light", "dark"] as const) {
+    test(`USD: no axe violations with the panel (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await openDrawn(page, "/en/outlook/usd/");
+      await expect(panel(page)).toBeVisible();
+      await expectNoAxeViolations(page);
+    });
+  }
+
+  test("USD: no sideways scroll at 320px and 200% zoom with the panel", async ({ page }) => {
+    for (const [width, height] of [
+      [320, 640],
+      [640, 400],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await openDrawn(page, "/en/outlook/usd/");
+      await expect(panel(page)).toBeVisible();
+      await noSidewaysScroll(page);
+    }
   });
 });
 

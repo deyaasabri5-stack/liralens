@@ -297,5 +297,10 @@
   "Outlook.held": "Not shown: didn't pass our accuracy check.",
   "Outlook.heldLink": "See why →",
   "Outlook.allHeld": "No shaded area is shown for {pair} right now: none of the ranges passed our accuracy check.",
+  "Outlook.surveyTitle": "What surveyed professionals expect",
+  "Outlook.surveyYearEnd": "Professionals surveyed by TCMB expect {value} by year-end (survey of {surveyDate}).",
+  "Outlook.surveyByDate": "Professionals surveyed by TCMB expect {value} by {targetDate} (survey of {surveyDate}).",
+  "Outlook.surveyTargetDate": "Target date: {date}",
+  "Outlook.surveyNote": "This survey is shown separately and is not used for the shaded ranges.",
   "Seo.outlookDescription": "The {pair} Outlook: the No-Change Line and how far the rate has moved in the past. A description of past variability, not a forecast."
 }

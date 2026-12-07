@@ -2042,6 +2042,39 @@ body {
   margin-block-start: var(--space-3);
 }
 
+/* The Survey Marker panel (Story 5.7): the Card look of Sources & Method (.source-card), same
+   tokens, logical properties only. Never part of the chart. */
+.survey-marker {
+  margin-block: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  overflow-wrap: anywhere;
+}
+
+.survey-marker > * {
+  margin-block: 0;
+}
+
+.survey-marker > * + * {
+  margin-block-start: var(--space-3);
+}
+
+.survey-marker__title {
+  font-size: var(--type-title-2-size);
+  font-weight: var(--type-title-2-weight);
+  line-height: var(--type-title-2-line-height);
+}
+
+.survey-marker__note,
+.survey-marker__caption {
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-line-height);
+}
+
 /* "How this is calculated →": a 44px target. */
 .outlook-method-link {
   display: inline-flex;

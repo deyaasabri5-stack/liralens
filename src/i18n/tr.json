@@ -297,5 +297,10 @@
   "Outlook.held": "Gösterilmiyor: doğruluk kontrolümüzden geçmedi.",
   "Outlook.heldLink": "Nedenini gör →",
   "Outlook.allHeld": "{pair} için şu an gölgeli alan gösterilmiyor: aralıkların hiçbiri doğruluk kontrolümüzden geçmedi.",
+  "Outlook.surveyTitle": "Ankete katılan profesyonellerin beklentisi",
+  "Outlook.surveyYearEnd": "TCMB'nin anketine katılan profesyoneller yıl sonu için {value} bekliyor ({surveyDate} anketi).",
+  "Outlook.surveyByDate": "TCMB'nin anketine katılan profesyoneller {targetDate} için {value} bekliyor ({surveyDate} anketi).",
+  "Outlook.surveyTargetDate": "Hedef tarih: {date}",
+  "Outlook.surveyNote": "Bu anket ayrı gösterilir ve gölgeli aralıklarda kullanılmaz.",
   "Seo.outlookDescription": "{pair} Görünümü: değişmezlik çizgisi ve kurun geçmişte ne kadar hareket ettiği. Geçmişteki dalgalanmanın bir tarifi; tahmin değildir."
 }

@@ -41,3 +41,25 @@ export const MAX_MARKER_ISSUES_PER_RUN = 20;
  * the overdue comment: an issue carrying it is never labelled or commented on again.
  */
 export const MARKER_OVERDUE_LABEL = "overdue";
+
+/** The EVDS series of a survey the site shows (Story 5.7). */
+export interface SurveySeriesConfig {
+  /** The EVDS series code, `null` until a live EVDS query confirms it. */
+  readonly code: string | null;
+  /** `true` only once the live query confirmed the code, the unit and the date fields. */
+  readonly verified: boolean;
+  /** The unit every value is stored in (TRY per 1 USD). */
+  readonly unit: "TRY";
+  /** The date each survey answer refers to: "year-end" = 31 Dec of the survey's year. */
+  readonly target: "year-end";
+}
+
+/**
+ * The TCMB Survey of Market Participants: expected USD/TRY at year-end (Story 5.7). UNCONFIRMED:
+ * the series code, unit and date fields were not checked against a live EVDS query, so the
+ * pipeline step is off. The live EVDS query must set `code`, confirm `unit` and the date fields,
+ * then set `verified: true` (docs/pre-launch-checklist.md). While `verified` is false the step logs
+ * one line ("survey step disabled: series not confirmed") and does nothing else: it never blocks or
+ * fails a run.
+ */
+export const SURVEY_USD_TRY: SurveySeriesConfig = { code: null, verified: false, unit: "TRY", target: "year-end" };

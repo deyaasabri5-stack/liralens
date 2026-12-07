@@ -9,6 +9,7 @@ The pipeline is the only code that calls TCMB EVDS or the ECB, and the only code
 | `fetch-evds.ts` | `fetchEvdsSeries(code, deps)`: returns `{status:"ok",records}` or `{status:"unavailable",reason}`. Divides by the unit, rounds to 6 decimals, drops records before `FIRST_DATE` (2005-01-01, in `config.ts`), never writes files. Calls `assertVerifiedSeries()` first. |
 | `ecb.ts` | ECB data-API helpers: the `EXR/D.TRY+USD+GBP.EUR.SP00.A` URL for a date range (currencies taken from the registry), fetch with a 30 s timeout, SDMX-CSV parsing. |
 | `fetch-ecb.ts` | `fetchEcbRates(dates, deps)`: the ECB TRY, USD and GBP rates per EUR for the given dates, as `{status:"ok",records}` or `{status:"unavailable",reason}`. One request, none for no dates; never writes files. |
+| `fetch-survey.ts` | `fetchSurveySeries(config, deps)` (Story 5.7): the TCMB Survey of Market Participants series (expected USD/TRY at year-end) as `survey-usd-try` Observations, `{status:"ok",observations}` or `{status:"unavailable",reason}`. Reuses the `evds.ts` helpers; throws while `SURVEY_USD_TRY` (`config.ts`) is not verified and on a 4xx; never writes files. |
 | `validate.ts` | Pure validation: schema, value ≤ 0, duplicate or out-of-order dates, day-over-day change above 20% (unless reviewed). |
 | `reviewed-moves.ts` / `reviewed-moves.json` | Schema-checked list of real historic moves above 20% allowed past the 20% rule. |
 | `write.ts` | Deterministic JSON, the run lock and the all-or-nothing write (staging directory inside `data/`, then rename per file). The only file that writes into `data/`. |
@@ -159,6 +160,30 @@ the Outlook's own `asOf`.
   (`calendarIncomplete: true`).
 - EVDS unavailable: no Outlook file is built; the stored ones stay byte-identical (one log line) and
   the exit code is unaffected.
+
+### Survey Marker series (Story 5.7, off)
+
+After the Outlook files, the run builds `data/series/survey-usd-try.json` (`SeriesFile` of
+`Observation`s in `src/lib/data/schemas.ts`) for the Survey Marker panel on the USD/TRY Outlook page.
+**The step ships disabled:** `SURVEY_USD_TRY` in `config.ts` has `code: null, verified: false`
+because the EVDS series code, unit and date fields have not been confirmed with a live query
+(docs/pre-launch-checklist.md). While `verified` is false the run logs one line, `survey step
+disabled: series not confirmed`, fetches nothing and leaves any stored survey file alone (a `null`
+`code` counts as disabled too). The step runs only on runs that reach the write step (step 7): an
+early return before it (EVDS and the ECB both bringing nothing, no complete stored data, a rejected
+rate series) skips it, with no log line. Its file counts as content for the unchanged check, so
+`meta.json` `generatedAt` moves when only the survey changed.
+
+Once verified: `fetchSurveySeries()` reads the series from EVDS (same key header and timeout); each
+item with a value becomes `{series:"survey-usd-try", date, value, unit, source:"TCMB_SURVEY",
+sourceLabel, surveyDate, targetDate}` (`unit` is TRY) with `date` = `surveyDate` = the item date and `targetDate` =
+31 Dec of that year. The result is checked with `SeriesFile` and written with the other files.
+
+- Unavailable (network, timeout, 5xx, no items, truncated, no values) or invalid data: the reason
+  is logged, the stored survey file is kept, the exit code is unaffected.
+- A 4xx (bad key or code): reported as an error, the stored survey file kept, the rates still
+  written, and the run exits 1 (like an ECB client error).
+- Survey values never reach `computeBands`, the backtest or the Outlook files.
 
 ### Large Moves and marker-owed issues
 

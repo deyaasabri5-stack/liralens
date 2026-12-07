@@ -129,7 +129,10 @@ describe("Terms page, TR published, EN falling back to TR", () => {
       const ids = [...sources.matchAll(/data-source="([^"]+)"/g)].map((m) => m[1]);
       expect(ids).toEqual(SOURCES.map((s) => s.id));
       for (const s of SOURCES) {
-        const link = new RegExp(`<a class="external-link" href="${s.url}" target="_blank" rel="noopener noreferrer"[^>]*>([\\s\\S]*?)</a>`).exec(sources);
+        // Matched inside the source's own item: TCMB_SURVEY shares the EVDS url (Story 5.7).
+        const link = new RegExp(
+          `<li data-source="${s.id}"[^>]*>\\s*<a class="external-link" href="${s.url}" target="_blank" rel="noopener noreferrer"[^>]*>([\\s\\S]*?)</a>`,
+        ).exec(sources);
         expect(link, s.id).not.toBeNull();
         expect(link![1]).toContain(`<span>${s.label}</span>`);
         expect(link![1]).toContain("icon--external");

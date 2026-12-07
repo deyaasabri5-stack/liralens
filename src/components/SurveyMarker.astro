@@ -1,0 +1,22 @@
+---
+// The Survey Marker panel (Story 5.7), on the USD/TRY Outlook only, between the chart and the
+// explanation: a small Card with its h2, the expected value sentence, the target date, a note that
+// the survey is not used for the shaded ranges, and a caption naming the source. Never drawn on the
+// chart. The page renders this only when surveyMarkerView() (src/lib/survey-view.ts) is not null.
+import type { SurveyMarkerView } from "../lib/survey-view";
+
+interface Props {
+  view: SurveyMarkerView;
+}
+
+const { view } = Astro.props;
+const titleId = "survey-marker-title";
+---
+
+<section class="survey-marker" aria-labelledby={titleId} data-survey-marker>
+  <h2 class="survey-marker__title" id={titleId}>{view.title}</h2>
+  <p data-survey-sentence>{view.sentence}</p>
+  <p data-survey-target>{view.targetLine}</p>
+  <p class="survey-marker__note" data-survey-note>{view.note}</p>
+  <p class="survey-marker__caption" data-survey-caption>{view.caption}</p>
+</section>

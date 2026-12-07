@@ -158,3 +158,23 @@ The gate only sees that a value is no longer a marked placeholder; it cannot tel
   the data under the ECB policy.
 - **Processors still current.** Re-read the policies linked from `src/lib/processors.ts` and update
   each entry's facts and `sourceAccessed` if they changed.
+- **Survey Marker: confirm the EVDS series (Story 5.7).** The USD/TRY Outlook's Survey Marker panel
+  and its pipeline step ship off: `SURVEY_USD_TRY` in `pipeline/config.ts` has `code: null` and
+  `verified: false`. With a live EVDS query, find the TCMB Survey of Market Participants series for
+  the expected year-end USD/TRY, and confirm its code, its unit (TRY per 1 USD, no divisor) and its
+  date fields (the item date is the survey date; the target is 31 Dec of that year). Also confirm:
+  the target year of the series (the current year-end or the next one: `target: "year-end"` assumes
+  the survey's own year); that the `dataUrl` query (`pipeline/evds.ts`, daily-style start and end
+  dates) suits a series published at survey frequency, not daily (add a frequency parameter if
+  needed); and the unit and any divisor, so stored values are not off by a factor (the fetcher
+  stores the raw value as TRY per 1 USD). Set `code`, then
+  `verified: true`, record a real response in place of the synthetic `tests/fixtures/evds/TP_TEST_SURVEY.json`
+  if useful, and run the pipeline once to write `data/series/survey-usd-try.json`. The fixture
+  values in `tests/fixtures/site-data/series/survey-usd-try.json` are synthetic, not real TCMB
+  figures: never copy them into `data/`.
+- **Survey Marker: source terms.** Confirm the EVDS terms of use (docId=18) also cover publishing the
+  Survey of Market Participants, and update the `TCMB_SURVEY` entry's `license` and `termsCheckedOn`
+  in `src/lib/sources.ts` (today it reuses the EVDS values).
+- **Survey Marker: TR texts.** Language-review the `TCMB_SURVEY` `usedFor`, `attribution` and
+  `license` texts in `src/lib/sources.ts` and the `Outlook.survey*` labels in `src/i18n/tr.json`
+  (agent drafts, not gated by review flags).

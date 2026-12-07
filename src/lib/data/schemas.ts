@@ -4,7 +4,7 @@
  */
 import { z } from "astro/zod";
 import { BASKET_CODE, launchCurrencies } from "../currencies.ts";
-import { SOURCE_IDS } from "../sources.ts";
+import { RATE_SOURCE_IDS, SOURCE_IDS, sourceById } from "../sources.ts";
 import { OFFICIAL_HOST, UPCOMING_EVENT_TYPES, isOfficialUrl } from "../calendars.ts";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -21,6 +21,9 @@ export const IsoDate = z.string().refine(isCalendarDate, { message: "Expected a 
 
 export const SourceId = z.enum(SOURCE_IDS);
 export type SourceId = z.infer<typeof SourceId>;
+/** The sources a Rate may come from (TCMB EVDS, ECB); never the survey (Story 5.7). */
+export const RateSourceId = z.enum(RATE_SOURCE_IDS);
+export type RateSourceId = z.infer<typeof RateSourceId>;
 export const Method = z.enum(["direct", "derived"]);
 
 /** Codes that may appear as `CODE/TRY`: the Launch Currencies plus the Lira Basket (Phase-2 is not convertible). */
@@ -40,7 +43,7 @@ export const Rate = z
     pair: Pair,
     date: IsoDate,
     value: z.number().positive() /* Zod 4 numbers reject NaN and ±Infinity */,
-    source: SourceId,
+    source: RateSourceId,
     method: Method,
     inputs: z.array(z.string().min(1)).min(1).optional(),
     series: z.string().min(1).optional(),
@@ -189,7 +192,7 @@ export type LatestFile = z.infer<typeof LatestFile>;
 export const MetaFile = z
   .object({
     generatedAt: z.iso.datetime(),
-    pairs: z.record(Pair, z.partialRecord(SourceId, IsoDate)),
+    pairs: z.record(Pair, z.partialRecord(RateSourceId, IsoDate)),
   })
   .strict();
 export type MetaFile = z.infer<typeof MetaFile>;
@@ -198,7 +201,7 @@ export type MetaFile = z.infer<typeof MetaFile>;
 export const CalendarFile = z.array(
   z
     .object({
-      source: SourceId,
+      source: RateSourceId,
       year: z.number().int().min(2005).max(9999),
       holidays: z.array(IsoDate),
     })
@@ -295,3 +298,66 @@ export const UpcomingCalendarFile = z
   })
   .pipe(z.array(UpcomingEventEntry));
 export type UpcomingCalendarFile = z.infer<typeof UpcomingCalendarFile>;
+
+/** The series a `data/series/{id}.json` file may hold (Story 5.7; Epic 6 adds CPI and the policy rate). */
+export const SeriesId = z.enum(["cpi-yoy", "policy-rate", "survey-usd-try"]);
+export type SeriesId = z.infer<typeof SeriesId>;
+
+/** The survey series shown on the USD/TRY Outlook (Story 5.7): its unit and its only source. */
+export const SURVEY_SERIES = { id: "survey-usd-try", unit: "TRY", source: "TCMB_SURVEY" } as const;
+
+/**
+ * One value of a non-Rate series (Story 5.7; Epic 6's `<SeriesChart>` reuses it). `sourceLabel`
+ * repeats the registry label of `source` so a file is readable on its own. A `survey-usd-try`
+ * Observation is the year-end (or other target date) expectation of the TCMB Survey of Market
+ * Participants: `targetDate` required, `unit` "TRY", `source` "TCMB_SURVEY".
+ */
+export const Observation = z
+  .object({
+    series: SeriesId,
+    date: IsoDate,
+    /* Any finite number (Zod 4 numbers reject NaN and ±Infinity): CPI or a policy rate may be 0 or below. */
+    value: z.number(),
+    unit: z.string().trim().min(1),
+    source: SourceId,
+    sourceLabel: z.string().min(1),
+    surveyDate: IsoDate.optional(),
+    targetDate: IsoDate.optional(),
+  })
+  .strict()
+  .superRefine((o, ctx) => {
+    const label = sourceById(o.source).label;
+    if (o.sourceLabel !== label) {
+      ctx.addIssue({ code: "custom", path: ["sourceLabel"], message: `sourceLabel must be the registry label "${label}"` });
+    }
+    if (o.series === SURVEY_SERIES.id) {
+      if (o.targetDate === undefined) {
+        ctx.addIssue({ code: "custom", path: ["targetDate"], message: "A survey Observation must name its target date" });
+      }
+      if (!(o.value > 0)) {
+        ctx.addIssue({ code: "custom", path: ["value"], message: "A survey Observation value must be above 0" });
+      }
+      if (o.unit !== SURVEY_SERIES.unit) {
+        ctx.addIssue({ code: "custom", path: ["unit"], message: `A survey Observation is in ${SURVEY_SERIES.unit}` });
+      }
+      if (o.source !== SURVEY_SERIES.source) {
+        ctx.addIssue({ code: "custom", path: ["source"], message: `A survey Observation comes from ${SURVEY_SERIES.source}` });
+      }
+    }
+  });
+export type Observation = z.infer<typeof Observation>;
+
+/** `data/series/{id}.json`: Observations of one series, strictly ascending by date (no duplicates). `[]` is valid. */
+export const SeriesFile = z.array(Observation).superRefine((obs, ctx) => {
+  const first = obs[0];
+  obs.forEach((o, i) => {
+    if (first && o.series !== first.series) {
+      ctx.addIssue({ code: "custom", path: [i, "series"], message: `Mixed series: ${o.series} in a ${first.series} file` });
+    }
+    const prev = obs[i - 1];
+    if (prev && !(prev.date < o.date)) {
+      ctx.addIssue({ code: "custom", path: [i, "date"], message: `Dates must be strictly ascending (${prev.date} → ${o.date})` });
+    }
+  });
+});
+export type SeriesFile = z.infer<typeof SeriesFile>;

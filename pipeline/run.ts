@@ -39,6 +39,14 @@
  *    When EVDS was unavailable, no Outlook file is built: the stored ones stay byte-identical (one
  *    log line) and the exit code is unaffected. When nothing changed, nothing is written, so files
  *    (including `meta.json` `generatedAt`) stay byte-identical.
+ *    7b. The Survey Marker series (Story 5.7), `series/survey-usd-try.json`. It runs only on runs
+ *    that reach this write step (an early return above, such as EVDS and the ECB both bringing
+ *    nothing or a rejected rate series, skips it). Off while `SURVEY_USD_TRY.verified` is false or
+ *    `code` is null (one log line, no fetch). Its file counts as content for the unchanged check, so
+ *    `meta.json` `generatedAt` moves when only the survey changed. When on, fetched from EVDS
+ *    (`fetchSurveySeries`) and checked with `SeriesFile`; unavailable or invalid data is logged and
+ *    the stored file kept (exit code unaffected); a 4xx is an error and the run exits 1 after
+ *    writing. Survey values never reach the bands, the backtest or the Outlook files.
  * 8. Marker-owed alerts (Story 2.5), after a write and after an unchanged run only: every Large Move
  *    dated after `MARKER_ALERTS_FROM` that no published Event explains gets one `marker-owed` GitHub
  *    issue (deduplicated by title, at most `MAX_MARKER_ISSUES_PER_RUN` per run). Off while the
@@ -67,13 +75,15 @@ import { missedPublishingDates, todayIstanbul } from "../src/lib/analytics/fresh
 import { largeMoves } from "../src/lib/analytics/largeMoves.ts";
 import { buildOutlook } from "../src/lib/analytics/outlook.ts";
 import { parseDataFile } from "../src/lib/data/load.ts";
-import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, OutlookFile, RatesFile, type Rate, type SourceId, type UpcomingCalendarFile } from "../src/lib/data/schemas.ts";
-import { MARKER_ALERTS_FROM, MAX_MARKER_ISSUES_PER_RUN } from "./config.ts";
+import { RATE_SOURCE_IDS } from "../src/lib/sources.ts";
+import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, OutlookFile, RatesFile, SeriesFile, type RateSourceId, type Rate, type UpcomingCalendarFile } from "../src/lib/data/schemas.ts";
+import { MARKER_ALERTS_FROM, MAX_MARKER_ISSUES_PER_RUN, SURVEY_USD_TRY, type SurveySeriesConfig } from "./config.ts";
 import { ECB_DENOMINATOR, baseCode, crossCodes, directCode, seriesId } from "./ecb.ts";
 import { EcbClientError, fetchEcbRates, type EcbRate } from "./fetch-ecb.ts";
 import { readPublishedEvents } from "./events.ts";
 import { istanbulToday } from "./evds.ts";
 import { fetchEvdsSeries, roundValue } from "./fetch-evds.ts";
+import { fetchSurveySeries } from "./fetch-survey.ts";
 import { githubClient, openCalendarMarkerIssues, openMarkerOwedIssues, type GitHubClient } from "./marker-alerts.ts";
 import { markOverdueIssues } from "./marker-overdue.ts";
 import { loadReviewedMoves } from "./reviewed-moves.ts";
@@ -95,6 +105,8 @@ export interface PipelineDeps {
   eventsDir?: string;
   /** Overrides `MARKER_ALERTS_FROM` (tests); `null` turns the alerts off. */
   markerAlertsFrom?: string | null;
+  /** Overrides `SURVEY_USD_TRY` (tests): the survey series config of step 7b. */
+  survey?: SurveySeriesConfig;
 }
 
 const DEFAULT_EVENTS_DIR = fileURLToPath(new URL("../src/content/events", import.meta.url));
@@ -327,6 +339,12 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
       log("pipeline: EVDS unavailable; the stored Outlook files are kept unchanged.");
     }
 
+    // 7b. The Survey Marker series (Story 5.7): its own fetch and its own file. It never reaches the
+    //     bands, the backtest or the Outlook files, and never blocks the rates.
+    const survey = await surveyFile(deps.survey ?? SURVEY_USD_TRY, { fetch: deps.fetch, key, today }, log, error);
+    if (survey.content !== null) files.set(SURVEY_FILE, survey.content);
+    if (survey.clientError) exitCode = 1;
+
     // `generatedAt` changes only when content changes: try the existing timestamp first.
     const previousGeneratedAt = readGeneratedAt(deps.dataDir);
     if (previousGeneratedAt !== null) {
@@ -355,6 +373,44 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
     // 9. Time-based, so it runs on every path once the lock is ours (never alongside another run).
     if (release !== null) await overdueCheck(deps, log);
     release?.();
+  }
+}
+
+/** The survey series file (Story 5.7). */
+const SURVEY_FILE = "series/survey-usd-try.json";
+
+/**
+ * Step 7b: the content of `series/survey-usd-try.json`, or `null` to keep the stored file as it is.
+ * Never throws. Disabled (`verified: false` or no `code`): one log line, no fetch. EVDS unavailable or a record
+ * failing `SeriesFile`: the reason is logged. A 4xx (bad key or code) is reported as an error and
+ * sets `clientError` (the run exits 1 after writing, like an ECB client error), the rates unaffected.
+ */
+async function surveyFile(
+  config: SurveySeriesConfig,
+  fetchDeps: { fetch: typeof fetch; key: string; today: string },
+  log: (s: string) => void,
+  error: (s: string) => void,
+): Promise<{ content: string | null; clientError: boolean }> {
+  if (!config.verified || config.code === null) {
+    log("pipeline: survey step disabled: series not confirmed");
+    return { content: null, clientError: false };
+  }
+  try {
+    const result = await fetchSurveySeries(config, fetchDeps);
+    if (result.status === "unavailable") {
+      log(`pipeline: survey unavailable (${result.reason}); ${SURVEY_FILE} is kept unchanged.`);
+      return { content: null, clientError: false };
+    }
+    const checked = SeriesFile.safeParse(result.observations);
+    if (!checked.success) {
+      const issue = checked.error.issues[0];
+      log(`pipeline: survey data rejected (${issue ? `${issue.path.join(".") || "(root)"}: ${issue.message}` : "invalid"}); ${SURVEY_FILE} is kept unchanged.`);
+      return { content: null, clientError: false };
+    }
+    return { content: serialize(checked.data), clientError: false };
+  } catch (e) {
+    error(`pipeline: survey step failed (${e instanceof Error ? e.message : String(e)}); ${SURVEY_FILE} is kept unchanged.`);
+    return { content: null, clientError: true };
   }
 }
 
@@ -414,7 +470,7 @@ function round4(n: number): number {
 }
 
 /** Latest Rate Date per source of one pair, as stored in `meta.json` (EVDS first). */
-type PairDates = Partial<Record<SourceId, string>>;
+type PairDates = Partial<Record<RateSourceId, string>>;
 
 const byDate = (a: Rate, b: Rate) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
 
@@ -510,7 +566,7 @@ function latestPerSource(rates: readonly Rate[]): PairDates {
   return out;
 }
 
-const SOURCE_ORDER: readonly SourceId[] = ["TCMB_EVDS", "ECB"];
+const SOURCE_ORDER: readonly RateSourceId[] = RATE_SOURCE_IDS;
 
 /**
  * The stored `rates/{CODE}.json`, `null` when there is none, or a reason to refuse when it is not
@@ -596,7 +652,7 @@ function reject(errors: readonly ValidationError[], error: (s: string) => void):
   return 1;
 }
 
-function maxDate(pairs: Record<string, PairDates>, source: SourceId): string {
+function maxDate(pairs: Record<string, PairDates>, source: RateSourceId): string {
   return Object.values(pairs).reduce((m, p) => ((p[source] ?? "") > m ? p[source]! : m), "");
 }
 
