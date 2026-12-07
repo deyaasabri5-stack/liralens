@@ -52,14 +52,14 @@ test.describe("Home (fixture data)", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("The lira today");
     await expect(banner(page)).toHaveCount(0);
 
-    // Order inside main: h1 → Stale banner → Rate header → Converter → teasers (Story 2.11) → the
-    // "Report an error" link (Story 3.7).
+    // Order inside main: h1 → Stale banner → Rate header → Converter → teasers (Story 2.11) → section
+    // links (Story 5.8) → the "Report an error" link (Story 3.7).
     const order = await home(page).evaluate((el) =>
       [...el.children]
         .filter((c) => !c.matches("script"))
         .map((c) => (c.matches("h1") ? "h1" : (c.getAttribute("class") ?? c.tagName).split(" ")[0])),
     );
-    expect(order).toEqual(["h1", "stale", "rate-header", "converter", "home-teasers", "report-error"]);
+    expect(order).toEqual(["h1", "stale", "rate-header", "converter", "home-teasers", "home-links", "report-error"]);
 
     // Two links: the header itself, and the caption's source name (Story 3.4), outside it.
     await expect(header(page).getByRole("link")).toHaveCount(2);
@@ -84,11 +84,12 @@ test.describe("Home (fixture data)", () => {
     expect(chevron!.x).toBeGreaterThan(value!.x + value!.width);
 
     await expect(page.locator("[data-result]")).toHaveText("1.00 USD = 34.71 TRY");
-    // The "Latest event" teaser (Story 2.11), then "Coming up" (Story 4.6); no section links until their
-    // pages exist; no heading.
+    // The "Latest event" teaser (Story 2.11), then "Coming up" (Story 4.6); then the one section link
+    // whose pages exist, the USD/TRY Outlook (Story 5.8); no heading.
     await expect(page.locator(".home-teaser")).toHaveCount(2);
     expect(await page.locator(".home-teaser").evaluateAll((as) => as.map((a) => a.getAttribute("data-teaser")))).toEqual(["latest", "upcoming"]);
-    await expect(page.locator("[data-home-links]")).toHaveCount(0);
+    await expect(page.locator("[data-home-links]")).toHaveCount(1);
+    await expect(page.locator("[data-home-links] a")).toHaveCount(1);
     await expect(page.locator("main h2")).toHaveText(["Converter"]);
   });
 

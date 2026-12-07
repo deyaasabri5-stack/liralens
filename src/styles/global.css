@@ -989,7 +989,44 @@ body {
 .home-links__link {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-2);
   min-block-size: var(--target-min);
+  text-decoration-line: none;
+}
+
+.home-links__link:hover > span {
+  text-decoration-line: underline;
+}
+
+/* A standalone link row with a trailing chevron (Story 5.8): "See the outlook", "See the full history". */
+.link-row {
+  margin-block: var(--space-4) 0;
+}
+
+.link-row__link {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--target-min);
+  text-decoration-line: none;
+}
+
+.link-row__link:hover > span {
+  text-decoration-line: underline;
+}
+
+.link-row__chevron,
+.home-links__chevron {
+  flex: none;
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+}
+
+/* The pointer to the Outlook pages on Currency pages without one (Story 5.8): inline, underlined links. */
+.outlook-pointer {
+  margin-block: var(--space-4) 0;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- Currency picker (Story 1.15): a sheet on phones, a dropdown under the chip from 768px ---------- */

@@ -3,6 +3,7 @@
   "Home.title": "Liranın bugünü",
   "Home.latestEvent": "Son olay",
   "Home.comingUp": "Sıradaki olay",
+  "Home.outlookLink": "{pair} görünümüne bak",
   "NotFound.title": "Sayfa bulunamadı",
   "NotFound.body": "Bu sayfa yok ya da kaldırıldı.",
   "Shell.skipToContent": "İçeriğe geç",
@@ -23,6 +24,9 @@
   "Rate.calculatedFrom": "{inputs} kurlarından hesaplanmıştır.",
   "Rate.noData": "Burada henüz resmî bir kur yayımlanmadı. Kurlar ilk günlük güncellemeden sonra görünür.",
   "Currency.basketCaption": "{name} = {parts}",
+  "Currency.outlookLink": "Görünüme bak",
+  "Currency.outlookPointer": "{list} için Görünüm sayfası var.",
+  "Currency.outlookBasketName": "Lira Sepeti",
   "Stale.banner": "Kurlar güncel olmayabilir. En son resmî kur: {date}.",
   "Change.vs": "{date} kuruna göre",
   "Change.rose": "{pair}, {date} tarihinden bu yana {pct} yükseldi",
@@ -302,5 +306,6 @@
   "Outlook.surveyByDate": "TCMB'nin anketine katılan profesyoneller {targetDate} için {value} bekliyor ({surveyDate} anketi).",
   "Outlook.surveyTargetDate": "Hedef tarih: {date}",
   "Outlook.surveyNote": "Bu anket ayrı gösterilir ve gölgeli aralıklarda kullanılmaz.",
+  "Outlook.historyLink": "Geçmişin tamamını gör",
   "Seo.outlookDescription": "{pair} Görünümü: değişmezlik çizgisi ve kurun geçmişte ne kadar hareket ettiği. Geçmişteki dalgalanmanın bir tarifi; tahmin değildir."
 }

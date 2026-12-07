@@ -1,0 +1,23 @@
+---
+// A standalone link row with a trailing chevron (Story 5.8): the Currency page's "See the outlook"
+// and the Outlook page's "See the full history". At least 44px tall (UX-DR79), not underlined; the
+// chevron points to the inline end, so global.css mirrors it in right-to-left pages.
+// `data` names the row's test hook (e.g. "outlook-link" → `data-outlook-link`).
+import Icon from "./Icon.astro";
+
+interface Props {
+  href: string;
+  label: string;
+  /** The `data-*` attribute name (without `data-`) put on the link. */
+  data: string;
+}
+
+const { href, label, data } = Astro.props;
+---
+
+<p class="link-row">
+  <a class="link-row__link" href={href} {...{ [`data-${data}`]: true }}>
+    <span>{label}</span>
+    <Icon name="chevron" class="link-row__chevron" />
+  </a>
+</p>

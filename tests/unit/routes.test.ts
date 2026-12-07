@@ -228,10 +228,18 @@ describe("pathLocale", () => {
 });
 
 describe("Home helpers (Story 1.17)", () => {
-  it("homeSectionLinks lists only generated sections: none until the Outlook and Learn pages exist", () => {
-    expect(homeSectionLinks("tr")).toEqual([]);
-    expect(homeSectionLinks("en")).toEqual([]);
-    expect(() => homeSectionLinks("ar" as Locale)).toThrow();
+  it("homeSectionLinks lists only generated sections: none while the Outlook pages are not built", () => {
+    expect(homeSectionLinks("tr", { outlook: false })).toEqual([]);
+    expect(homeSectionLinks("en", { outlook: false })).toEqual([]);
+    expect(() => homeSectionLinks("ar" as Locale, { outlook: false })).toThrow();
+  });
+
+  it("homeSectionLinks: one Outlook link to the USD/TRY Outlook while the Outlook pages are built (Story 5.8)", () => {
+    for (const lang of ["tr", "en"] as const) {
+      expect(homeSectionLinks(lang, { outlook: true })).toEqual([
+        { id: "outlook", labelKey: "Home.outlookLink", labelVars: { pair: "USD/TRY" }, href: `/${lang}/outlook/usd/` },
+      ]);
+    }
   });
 
   it("homeTeasers is empty with no published Event (Story 2.11)", () => {

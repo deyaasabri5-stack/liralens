@@ -221,3 +221,6 @@ export const DEFAULT_CONVERTER_PAIR = { from: "USD", to: "TRY" } as const;
 
 /** The currency of Home's Rate header (Story 1.17): USD/TRY, whatever pair the Converter shows. */
 export const HOME_RATE_CODE = "USD";
+
+/** The pair Home's Outlook link opens (Story 5.8): the USD/TRY Outlook. */
+export const HOME_OUTLOOK_CODE = "USD";

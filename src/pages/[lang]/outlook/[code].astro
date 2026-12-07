@@ -20,6 +20,10 @@
 // slot. With every horizon held, one explanation (the default horizon) follows the all-held line.
 // The chips' caution and held notes link to Sources & Method #outlook-backtest under the same rule.
 //
+// Story 5.8: "See the full history" (a link row to the pair's Currency page) directly after the
+// explanation. outlookPagesBuilt() in src/lib/outlook-links.ts mirrors this exact gate (the explanation
+// resolves) for the links from Home and the Currency pages, so they never point at an unbuilt page.
+//
 // Story 5.7: on USD/TRY only, the Survey Marker panel sits between the chart and the explanation
 // when data/series/survey-usd-try.json holds a survey whose target date is today (Istanbul, build
 // clock) or later; otherwise there is no panel element at all.
@@ -28,6 +32,7 @@ import Base from "../../../layouts/Base.astro";
 import BasketCaption from "../../../components/BasketCaption.astro";
 import TranslationNotice from "../../../components/TranslationNotice.astro";
 import InlineSlice from "../../../components/InlineSlice.astro";
+import LinkRow from "../../../components/LinkRow.astro";
 import StaleBanner from "../../../components/StaleBanner.astro";
 import OutlookChart from "../../../components/charts/OutlookChart.astro";
 import SurveyMarker from "../../../components/SurveyMarker.astro";
@@ -41,7 +46,7 @@ import { buildNow, dataDir, loadOutlookFile, loadRatesFile, loadSeriesFile, load
 import { inlineSlice } from "../../../lib/data/slice";
 import { assertOutlookFiles, outlookCodes } from "../../../lib/outlook-method-view";
 import { outlookExplanationHtml, outlookExplanationVars, outlookView } from "../../../lib/outlook-view";
-import { outlookPath, sourcesPath } from "../../../lib/routes";
+import { currencyPath, outlookPath, sourcesPath } from "../../../lib/routes";
 import { surveyMarkerView } from "../../../lib/survey-view";
 import { todayIstanbul } from "../../../lib/analytics/freshness";
 import type { Locale } from "../../../../site.config";
@@ -131,4 +136,5 @@ const survey = code === "USD" ? surveyMarkerView(loadSeriesFile("survey-usd-try"
       )
     }
   </section>
+  <LinkRow href={currencyPath(lang, code)} label={t(lang, "Outlook.historyLink")} data="history-link" />
 </Base>

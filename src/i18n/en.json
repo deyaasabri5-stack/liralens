@@ -3,6 +3,7 @@
   "Home.title": "The lira today",
   "Home.latestEvent": "Latest event",
   "Home.comingUp": "Coming up",
+  "Home.outlookLink": "See the {pair} outlook",
   "NotFound.title": "Page not found",
   "NotFound.body": "This page doesn't exist or was removed.",
   "Shell.skipToContent": "Skip to content",
@@ -23,6 +24,9 @@
   "Rate.calculatedFrom": "Calculated from {inputs}.",
   "Rate.noData": "No official rate has been published here yet. Rates appear after the first daily update.",
   "Currency.basketCaption": "{name} = {parts}",
+  "Currency.outlookLink": "See the outlook",
+  "Currency.outlookPointer": "An Outlook is available for {list}.",
+  "Currency.outlookBasketName": "the Lira Basket",
   "Stale.banner": "Rates may be out of date. Latest official rate: {date}.",
   "Change.vs": "vs {date}",
   "Change.rose": "{pair} rose {pct} since {date}",
@@ -302,5 +306,6 @@
   "Outlook.surveyByDate": "Professionals surveyed by TCMB expect {value} by {targetDate} (survey of {surveyDate}).",
   "Outlook.surveyTargetDate": "Target date: {date}",
   "Outlook.surveyNote": "This survey is shown separately and is not used for the shaded ranges.",
+  "Outlook.historyLink": "See the full history",
   "Seo.outlookDescription": "The {pair} Outlook: the No-Change Line and how far the rate has moved in the past. A description of past variability, not a forecast."
 }

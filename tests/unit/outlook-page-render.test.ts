@@ -102,6 +102,25 @@ describe("Outlook page", () => {
   });
 });
 
+describe("Outlook page: 'See the full history' (Story 5.8)", () => {
+  it("a link row to the pair's Currency page, directly after the explanation", async () => {
+    const html = await render("en", usd(), explanation("en", false));
+    const row = /<a class="link-row__link" href="([^"]+)" data-history-link[^>]*>([\s\S]*?)<\/a>/.exec(html);
+    expect(row?.[1]).toBe("/en/currency/usd/");
+    expect(row?.[2]).toContain("See the full history");
+    expect(row?.[2]).toContain("icon--chevron");
+    expect(html.indexOf("data-history-link")).toBeGreaterThan(html.indexOf("data-outlook-explanation"));
+  });
+
+  it("the Basket (TR) links back to its own Currency page", async () => {
+    const basket = loadOutlookFile("BASKET", FIXTURES);
+    if (basket === null) throw new Error("no fixture BASKET Outlook file");
+    const html = await render("tr", basket, explanation("tr", false), "BASKET");
+    expect(html).toMatch(/href="\/tr\/currency\/basket\/" data-history-link/);
+    expect(html).toContain("Geçmişin tamamını gör");
+  });
+});
+
 describe("Outlook page: Survey Marker panel (Story 5.7)", () => {
   const withDataDir = async <T>(dir: string, fn: () => Promise<T>): Promise<T> => {
     process.env.LL_DATA_DIR = dir;

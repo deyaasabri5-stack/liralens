@@ -12,6 +12,7 @@ import type { GetStaticPaths } from "astro";
 import Base from "../../layouts/Base.astro";
 import Converter from "../../components/Converter.astro";
 import HomeTeaser from "../../components/HomeTeaser.astro";
+import Icon from "../../components/Icon.astro";
 import InlineSlice from "../../components/InlineSlice.astro";
 import RateHeader from "../../components/RateHeader.astro";
 import ReportErrorLink from "../../components/ReportErrorLink.astro";
@@ -24,6 +25,7 @@ import { DEFAULT_CONVERTER_PAIR, HOME_RATE_CODE, convertibleCurrencies } from ".
 import { loadSiteData } from "../../lib/data/load";
 import { inlineJson, inlineSlice } from "../../lib/data/slice";
 import { homeTeasers, homeUpcomingItems } from "../../lib/home";
+import { outlookPagesBuilt } from "../../lib/outlook-links";
 import { currencyPath, homeSectionLinks } from "../../lib/routes";
 import { absoluteUrl } from "../../lib/seo";
 import type { Locale } from "../../../site.config";
@@ -52,7 +54,8 @@ const defaultPairs = [DEFAULT_CONVERTER_PAIR.from, DEFAULT_CONVERTER_PAIR.to].fi
 const aheadPage = await getAheadPage(lang);
 const upcomingItems = aheadPage === null ? null : homeUpcomingItems(aheadPage.rows);
 const teasers = homeTeasers(lang, await getPublishedEvents(lang), upcomingItems);
-const sectionLinks = homeSectionLinks(lang);
+// Story 5.8: the Outlook link only while this language's Outlook pages are built (never a dead link).
+const sectionLinks = homeSectionLinks(lang, { outlook: await outlookPagesBuilt(lang) });
 ---
 
 <Base lang={lang} pageTitle={t(lang, "Home.title")} description={t(lang, "Seo.homeDescription")}>
@@ -81,8 +84,9 @@ const sectionLinks = homeSectionLinks(lang);
         <ul class="home-links" data-home-links>
           {sectionLinks.map((link) => (
             <li>
-              <a class="home-links__link" href={link.href}>
-                {t(lang, link.labelKey)}
+              <a class="home-links__link" href={link.href} data-home-link={link.id}>
+                <span>{t(lang, link.labelKey, link.labelVars)}</span>
+                <Icon name="chevron" class="home-links__chevron" />
               </a>
             </li>
           ))}

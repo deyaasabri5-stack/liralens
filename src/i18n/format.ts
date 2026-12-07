@@ -224,13 +224,37 @@ const listFormats = new Map<LocaleCode, Intl.ListFormat>();
 
 /** Items joined with the language's "and": "A and B", "A, B and C" (en), "A ve B" (tr). */
 export function formatList(items: readonly string[], lang: LocaleCode): string {
+  return listFormat(lang).format(items).replace(BIDI_MARKS, "");
+}
+
+function listFormat(lang: LocaleCode): Intl.ListFormat {
   assertLang(lang);
   let lf = listFormats.get(lang);
   if (!lf) {
     lf = new Intl.ListFormat(INTL_LOCALE[lang], { style: "long", type: "conjunction" });
     listFormats.set(lang, lf);
   }
-  return lf.format(items).replace(BIDI_MARKS, "");
+  return lf;
+}
+
+/** One piece of a joined list: one of the items (`index` into them) or the joining text between them. */
+export type ListPart = { readonly type: "item"; readonly index: number } | { readonly type: "text"; readonly value: string };
+
+/**
+ * `formatList` in pieces, so each item can be rendered on its own (as a link): the items in order,
+ * with the language's separators and "and" as text pieces between them.
+ */
+export function formatListParts(items: readonly string[], lang: LocaleCode): ListPart[] {
+  let index = 0;
+  const parts: ListPart[] = [];
+  for (const part of listFormat(lang).formatToParts(items)) {
+    if (part.type === "element") parts.push({ type: "item", index: index++ });
+    else {
+      const value = part.value.replace(BIDI_MARKS, "");
+      if (value !== "") parts.push({ type: "text", value });
+    }
+  }
+  return parts;
 }
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;

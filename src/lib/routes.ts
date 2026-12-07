@@ -5,10 +5,10 @@
  * disabled locale or an unknown currency code.
  */
 import type { Locale } from "../../site.config";
-import { t, type MessageKey } from "../i18n/t";
+import { t, type MessageKey, type MessageVars } from "../i18n/t";
 import { assertEnabledLocale, isEnabledLocale } from "../i18n/locales";
 import { mailtoHref, siteContact } from "./contact";
-import { BASKET_CODE, byCode } from "./currencies";
+import { BASKET_CODE, HOME_OUTLOOK_CODE, byCode } from "./currencies";
 import { EVENT_TYPES, type EventTypeName } from "./content/event-types";
 
 /** Currency-page slug of the Lira Basket (its code, `BASKET_CODE` in src/lib/currencies.ts, in lower case). */
@@ -239,14 +239,32 @@ export interface HomeSectionLink {
   readonly id: string;
   /** i18n key of the visible label. */
   readonly labelKey: MessageKey;
+  /** Values for the label's placeholders, if it has any. */
+  readonly labelVars?: MessageVars;
   readonly href: string;
+}
+
+/** Which of Home's sections have their pages built for a language (so a link would not be dead). */
+export interface HomeSectionsBuilt {
+  /** The language's Outlook pages are built (`outlookPagesBuilt(lang)`, src/lib/outlook-links.ts). */
+  readonly outlook: boolean;
 }
 
 /**
  * The section links Home shows for `lang`: only sections whose pages are generated, so never a dead
- * link. Empty until the Outlook (Epic 5) and Learn (Epic 6) pages exist.
+ * link. The Outlook link (Story 5.8) opens the `HOME_OUTLOOK_CODE` Outlook while `built.outlook`;
+ * Learn (Epic 6) is not built yet.
  */
-export function homeSectionLinks(lang: Locale): HomeSectionLink[] {
+export function homeSectionLinks(lang: Locale, built: HomeSectionsBuilt): HomeSectionLink[] {
   assertEnabledLocale(lang);
-  return [];
+  const links: HomeSectionLink[] = [];
+  if (built.outlook) {
+    links.push({
+      id: "outlook",
+      labelKey: "Home.outlookLink",
+      labelVars: { pair: `${HOME_OUTLOOK_CODE}/TRY` },
+      href: outlookPath(lang, HOME_OUTLOOK_CODE),
+    });
+  }
+  return links;
 }
