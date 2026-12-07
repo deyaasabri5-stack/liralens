@@ -2849,6 +2849,101 @@ body {
   line-height: var(--type-title-2-line-height);
 }
 
+/* ---------- Learn index (Story 6.2): h1, then one Card link per Article, or the empty state ---------- */
+
+.learn-index > * {
+  margin-block: 0;
+}
+
+.learn-index > * + * {
+  margin-block-start: var(--space-5);
+}
+
+.learn-index__title {
+  font-size: var(--type-title-1-size);
+  font-weight: var(--type-title-1-weight);
+  line-height: var(--type-title-1-line-height);
+}
+
+.learn-index__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+.learn-index__empty > * {
+  margin-block: 0;
+}
+
+.learn-index__empty > * + * {
+  margin-block-start: var(--space-3);
+}
+
+/* A Learn card: a flat Card that is one link (the Home teaser look). */
+.learn-card {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-block-size: var(--target-min);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+  color: var(--color-text-primary);
+  text-decoration-line: none;
+}
+
+.learn-card:hover .learn-card__title {
+  text-decoration-line: underline;
+}
+
+.learn-card__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.learn-card__body > * {
+  margin-block: 0;
+}
+
+.learn-card__title {
+  font-size: var(--type-title-2-size);
+  font-weight: var(--type-title-2-weight);
+  line-height: var(--type-title-2-line-height);
+}
+
+.learn-card__description {
+  color: var(--color-text-secondary);
+  font-size: var(--type-body-size);
+  font-weight: var(--type-body-weight);
+  line-height: var(--type-body-line-height);
+}
+
+.learn-card__tag {
+  padding-inline: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-line-height);
+}
+
+.learn-card__chevron {
+  flex: none;
+  inline-size: var(--space-5);
+  block-size: var(--space-5);
+  color: var(--color-text-secondary);
+}
+
 /* ---------- "Report an error" (Story 3.7): the last element of a page's main content ---------- */
 
 .report-error {

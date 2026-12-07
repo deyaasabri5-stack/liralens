@@ -1,0 +1,105 @@
+---
+// The Learn index (Story 6.2): one per enabled language at learnIndexPath(), always built. The h1
+// "Learn", then every Article that resolves for the language (src/lib/content/learn.ts, review-gated
+// with the legal gate and the translation fallback) in `order`, each a Card that is one link to its
+// Article page: the title (h2), a one-line description and a trailing chevron that mirrors in RTL.
+// An Article shown through the fallback marks its title and description with the shown language's
+// `lang`/`dir` and carries a small tag naming that language in itself ("In English" / "Türkçe").
+// With no Article the page says "Articles are on the way." and links to Home and, while that page is
+// published (`getPage("sources", lang)`; never a dead link), Sources & Method.
+// The page exists natively in every language, so hreflang and the sitemap come from SeoHead as usual;
+// the empty index is a thin page, so it is noindex and out of the sitemap (as a Currency page with no
+// Rate, Story 1.13).
+// The nav's Learn item and Home's Learn link appear only while this list is non-empty (D1).
+import type { GetStaticPaths } from "astro";
+import Base from "../../../layouts/Base.astro";
+import Icon from "../../../components/Icon.astro";
+import { dirOf, enabledLocales, isEnabledLocale } from "../../../i18n/locales";
+import { t, type MessageKey } from "../../../i18n/t";
+import { getPublishedLearn } from "../../../lib/content/learn";
+import { getPage } from "../../../lib/content/pages";
+import { homePath, learnIndexPath, learnPath, sourcesPath } from "../../../lib/routes";
+import type { Locale } from "../../../../site.config";
+
+export const getStaticPaths = (() =>
+  enabledLocales().map(({ code }) => ({ params: { lang: code }, props: { lang: code } }))) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+}
+
+/** The fallback tag: the shown language's own name, in that language. */
+const LANG_TAG: Readonly<Record<Locale, MessageKey>> = { en: "Learn.langTagEn", tr: "Learn.langTagTr" };
+
+const { lang } = Astro.props;
+const sourcesPublished = (await getPage("sources", lang)) !== null;
+
+const cards = (await getPublishedLearn(lang)).map((article) => {
+  const { resolved } = article;
+  const shown = resolved.fallback ? resolved.shownLang : undefined;
+  if (shown !== undefined && !isEnabledLocale(shown)) {
+    throw new Error(`Learn ${article.id}: ${learnIndexPath(lang)} falls back to ${shown}, which is not an enabled language`);
+  }
+  return {
+    id: article.id,
+    href: learnPath(lang, article.id),
+    title: resolved.value.title,
+    description: resolved.value.description,
+    shownLang: shown,
+    dir: shown === undefined ? undefined : dirOf(shown),
+    tag: shown === undefined ? undefined : t(shown, LANG_TAG[shown]),
+  };
+});
+---
+
+<Base lang={lang} pageTitle={t(lang, "Learn.title")} description={t(lang, "Seo.learnDescription")} noindex={cards.length === 0}>
+  <div class="learn-index">
+    <h1 class="learn-index__title">{t(lang, "Learn.title")}</h1>
+    {
+      cards.length === 0 ? (
+        <div class="learn-index__empty" data-learn-empty>
+          <p>{t(lang, "Learn.empty")}</p>
+          <ul class="home-links">
+            <li>
+              <a class="home-links__link" href={homePath(lang)} data-learn-empty-link="home">
+                <span>{t(lang, "Learn.emptyHome")}</span>
+                <Icon name="chevron" class="home-links__chevron" />
+              </a>
+            </li>
+            {sourcesPublished && (
+              <li>
+                <a class="home-links__link" href={sourcesPath(lang)} data-learn-empty-link="sources">
+                  <span>{t(lang, "Learn.emptySources")}</span>
+                  <Icon name="chevron" class="home-links__chevron" />
+                </a>
+              </li>
+            )}
+          </ul>
+        </div>
+      ) : (
+        <ul class="learn-index__list" data-learn-list>
+          {cards.map((card) => (
+            <li class="learn-index__item" data-learn-card={card.id}>
+              <a class="learn-card" href={card.href}>
+                <div class="learn-card__body">
+                  <h2 class="learn-card__title" lang={card.shownLang} dir={card.dir}>
+                    {card.title}
+                  </h2>
+                  {card.tag !== undefined && (
+                    <span class="learn-card__tag" lang={card.shownLang} dir={card.dir} data-learn-lang-tag>
+                      {card.tag}
+                    </span>
+                  )}
+                  <p class="learn-card__description" lang={card.shownLang} dir={card.dir}>
+                    {card.description}
+                  </p>
+                </div>
+                <Icon name="chevron" class="learn-card__chevron" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      )
+    }
+  </div>
+</Base>

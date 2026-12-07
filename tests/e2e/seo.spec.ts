@@ -155,6 +155,8 @@ test("the sitemap lists each language's Home, Currencies list and the Currency p
       .map((c) => `${SITE}/${lang}/currency/${c.code.toLowerCase()}/`),
   ]);
   expect(locs.sort()).toEqual(expected.sort());
+  // The empty Learn index (Story 6.2, no published Article in the real build) is noindex: not listed.
+  for (const lang of ["tr", "en"]) expect(locs).not.toContain(`${SITE}/${lang}/learn/`);
 });
 
 test("robots.txt allows everything and names the sitemap", async ({ request }) => {

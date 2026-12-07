@@ -194,10 +194,10 @@ for (const c of CASES) {
         });
         if (width < 768) expect([border.top, border.topColor]).toEqual(["2px", border.color]);
         else expect([border.bottom, border.bottomColor]).toEqual(["2px", border.color]);
-        // On Home the tab is there, not current, after Charts.
+        // On Home the tab is there, not current, right after Charts (Learn, Story 6.2, may follow it).
         await page.goto(fx(`/${c.lang}/`));
         const labels = await nav.locator(".nav-bar__label").allTextContents();
-        expect(labels.at(-1)).toBe(c.tab);
+        expect(labels[2]).toBe(c.tab);
         expect(await nav.getByRole("link", { name: c.tab }).getAttribute("aria-current")).toBeNull();
       });
     }

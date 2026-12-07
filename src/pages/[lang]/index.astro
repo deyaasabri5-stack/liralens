@@ -20,6 +20,7 @@ import StaleBanner from "../../components/StaleBanner.astro";
 import { enabledLocales } from "../../i18n/locales";
 import { t } from "../../i18n/t";
 import { getPublishedEvents } from "../../lib/content/events";
+import { learnIndexHasArticles } from "../../lib/content/learn";
 import { getAheadPage } from "../../lib/content/upcoming-load";
 import { DEFAULT_CONVERTER_PAIR, HOME_RATE_CODE, convertibleCurrencies } from "../../lib/currencies";
 import { loadSiteData } from "../../lib/data/load";
@@ -54,8 +55,9 @@ const defaultPairs = [DEFAULT_CONVERTER_PAIR.from, DEFAULT_CONVERTER_PAIR.to].fi
 const aheadPage = await getAheadPage(lang);
 const upcomingItems = aheadPage === null ? null : homeUpcomingItems(aheadPage.rows);
 const teasers = homeTeasers(lang, await getPublishedEvents(lang), upcomingItems);
-// Story 5.8: the Outlook link only while this language's Outlook pages are built (never a dead link).
-const sectionLinks = homeSectionLinks(lang, { outlook: await outlookPagesBuilt(lang) });
+// Story 5.8: the Outlook link only while this language's Outlook pages are built (never a dead link);
+// Story 6.2: the Learn link only while this language's Learn index lists an Article.
+const sectionLinks = homeSectionLinks(lang, { outlook: await outlookPagesBuilt(lang), learn: await learnIndexHasArticles(lang) });
 ---
 
 <Base lang={lang} pageTitle={t(lang, "Home.title")} description={t(lang, "Seo.homeDescription")}>

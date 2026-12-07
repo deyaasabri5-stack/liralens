@@ -164,6 +164,14 @@ export function learnPath(lang: Locale, id: string): string {
   return `/${locale}/learn/${id}/`;
 }
 
+/**
+ * `/{lang}/learn/`: the Learn index (Story 6.2). Always built (an empty state when no Article is
+ * published); the nav and Home link to it only while it lists an Article (`learnIndexHasArticles`).
+ */
+export function learnIndexPath(lang: Locale): string {
+  return `/${assertEnabledLocale(lang)}/learn/`;
+}
+
 /** The filters of the Events list (Story 2.11). */
 export interface EventsFilters {
   /** An Event type, verbatim (`tcmb-decision`). */
@@ -258,12 +266,14 @@ export interface HomeSectionLink {
 export interface HomeSectionsBuilt {
   /** The language's Outlook pages are built (`outlookPagesBuilt(lang)`, src/lib/outlook-links.ts). */
   readonly outlook: boolean;
+  /** The language's Learn index lists at least one Article (`learnIndexHasArticles(lang)`, Story 6.2). */
+  readonly learn: boolean;
 }
 
 /**
  * The section links Home shows for `lang`: only sections whose pages are generated, so never a dead
  * link. The Outlook link (Story 5.8) opens the `HOME_OUTLOOK_CODE` Outlook while `built.outlook`;
- * Learn (Epic 6) is not built yet.
+ * the Learn link (Story 6.2) opens the Learn index while `built.learn` (it lists an Article).
  */
 export function homeSectionLinks(lang: Locale, built: HomeSectionsBuilt): HomeSectionLink[] {
   assertEnabledLocale(lang);
@@ -275,6 +285,9 @@ export function homeSectionLinks(lang: Locale, built: HomeSectionsBuilt): HomeSe
       labelVars: { pair: `${HOME_OUTLOOK_CODE}/TRY` },
       href: outlookPath(lang, HOME_OUTLOOK_CODE),
     });
+  }
+  if (built.learn) {
+    links.push({ id: "learn", labelKey: "Home.learnLink", href: learnIndexPath(lang) });
   }
   return links;
 }

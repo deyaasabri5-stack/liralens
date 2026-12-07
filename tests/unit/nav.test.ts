@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import en from "../../src/i18n/en.json";
 import tr from "../../src/i18n/tr.json";
 import { NAV_ITEMS, navItems, normalizePath } from "../../src/lib/nav";
-import { aheadPath, currenciesPath, currencyPath, homePath } from "../../src/lib/routes";
+import { aheadPath, currenciesPath, currencyPath, homePath, learnIndexPath, learnPath } from "../../src/lib/routes";
 
 describe("navItems", () => {
   it("has Home then Charts, with addresses from routes.ts", () => {
-    expect(NAV_ITEMS.map((i) => i.id)).toEqual(["home", "charts", "ahead"]);
+    expect(NAV_ITEMS.map((i) => i.id)).toEqual(["home", "charts", "ahead", "learn"]);
     expect(navItems("tr").map((i) => i.href)).toEqual([homePath("tr"), currenciesPath("tr")]);
     expect(navItems("en").map((i) => i.href)).toEqual([homePath("en"), currenciesPath("en")]);
     expect(navItems("en").map((i) => [i.labelKey, i.icon])).toEqual([
@@ -33,6 +33,31 @@ describe("navItems", () => {
     expect(current("en", aheadPath("tr"))).toEqual([]);
     expect(current("en", "/en/")).toEqual(["home"]);
     expect(current("en", currencyPath("en", "USD", { range: "all", type: "tcmb-decision" }))).toEqual(["charts"]);
+  });
+
+  it("shows Learn last (after Ahead) only while its index lists an Article (Story 6.2)", () => {
+    expect(navItems("en").map((i) => i.id)).toEqual(["home", "charts"]);
+    expect(navItems("en", undefined, { learn: false }).map((i) => i.id)).toEqual(["home", "charts"]);
+    expect(navItems("en", undefined, { learn: true }).map((i) => i.id)).toEqual(["home", "charts", "learn"]);
+    const items = navItems("tr", undefined, { ahead: true, learn: true });
+    expect(items.map((i) => i.id)).toEqual(["home", "charts", "ahead", "learn"]);
+    expect(items[3]).toMatchObject({ href: learnIndexPath("tr"), labelKey: "Nav.learn", icon: "book", current: false });
+  });
+
+  it("Learn is current on the Learn index and on every Article, in its own language only", () => {
+    const current = (lang: "tr" | "en", path: string) =>
+      navItems(lang, path, { ahead: true, learn: true }).filter((i) => i.current).map((i) => i.id);
+    expect(current("en", learnIndexPath("en"))).toEqual(["learn"]);
+    expect(current("en", "/en/learn")).toEqual(["learn"]);
+    expect(current("tr", "/tr/learn/index.html")).toEqual(["learn"]);
+    expect(current("en", learnPath("en", "what-moves-a-currency"))).toEqual(["learn"]);
+    expect(current("tr", "/tr/learn/x/index.html")).toEqual(["learn"]);
+    expect(current("en", learnIndexPath("tr"))).toEqual([]);
+    expect(current("en", learnPath("tr", "x"))).toEqual([]);
+    expect(current("en", "/en/learnx/")).toEqual([]);
+    expect(current("en", "/en/")).toEqual(["home"]);
+    expect(current("en", aheadPath("en"))).toEqual(["ahead"]);
+    expect(current("en", currenciesPath("en"))).toEqual(["charts"]);
   });
 
   it("Charts is current on the Currencies list and on every Currency page, never with Home", () => {

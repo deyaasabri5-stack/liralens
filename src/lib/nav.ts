@@ -5,13 +5,13 @@
  */
 import type { Locale } from "../../site.config";
 import type { MessageKey } from "../i18n/t";
-import { aheadPath, currenciesPath, currencyPathPrefix, homePath } from "./routes";
+import { aheadPath, currenciesPath, currencyPathPrefix, homePath, learnIndexPath } from "./routes";
 
 /** Icons the shell can draw (src/components/Icon.astro). */
-export type IconName = "home" | "chart" | "globe" | "close" | "error" | "warning" | "chevron" | "external" | "share" | "calendar" | "info";
+export type IconName = "home" | "chart" | "globe" | "close" | "error" | "warning" | "chevron" | "external" | "share" | "calendar" | "info" | "book";
 
 /** Items shown only while their page is built; the caller says which are (`navItems` `shown`). */
-export type NavGate = "ahead";
+export type NavGate = "ahead" | "learn";
 
 export interface NavItemDef {
   readonly id: string;
@@ -32,6 +32,8 @@ export const NAV_ITEMS = [
   { id: "charts", labelKey: "Nav.charts", path: currenciesPath, icon: "chart", sectionPrefix: currencyPathPrefix },
   // What's Ahead (Story 4.3): only while the page is built (`aheadPageExists()`, D1).
   { id: "ahead", labelKey: "Nav.ahead", path: aheadPath, icon: "calendar", gate: "ahead" },
+  // Learn (Story 6.2): the index and every Article under it, only while the index lists an Article.
+  { id: "learn", labelKey: "Nav.learn", path: learnIndexPath, icon: "book", sectionPrefix: learnIndexPath, gate: "learn" },
 ] as const satisfies readonly NavItemDef[];
 
 export interface NavItem {

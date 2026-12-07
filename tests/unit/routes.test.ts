@@ -14,6 +14,7 @@ import {
   currencyPath,
   currencyPathPrefix,
   eventPath,
+  learnIndexPath,
   learnPath,
   eventsPath,
   homePath,
@@ -72,6 +73,13 @@ describe("routes", () => {
       expect(() => learnPath("en", bad)).toThrow(/not a kebab-case Article id/);
     }
     expect(() => learnPath("ar" as Locale, "x")).toThrow();
+  });
+
+  it("builds the Learn index path (Story 6.2)", () => {
+    expect(learnIndexPath("en")).toBe("/en/learn/");
+    expect(learnIndexPath("tr")).toBe("/tr/learn/");
+    expect(learnPath("en", "x").startsWith(learnIndexPath("en"))).toBe(true);
+    expect(() => learnIndexPath("ar" as Locale)).toThrow();
   });
 
   it("builds the Events list path with its filters (Story 2.11)", () => {
@@ -239,16 +247,25 @@ describe("pathLocale", () => {
 
 describe("Home helpers (Story 1.17)", () => {
   it("homeSectionLinks lists only generated sections: none while the Outlook pages are not built", () => {
-    expect(homeSectionLinks("tr", { outlook: false })).toEqual([]);
-    expect(homeSectionLinks("en", { outlook: false })).toEqual([]);
-    expect(() => homeSectionLinks("ar" as Locale, { outlook: false })).toThrow();
+    expect(homeSectionLinks("tr", { outlook: false, learn: false })).toEqual([]);
+    expect(homeSectionLinks("en", { outlook: false, learn: false })).toEqual([]);
+    expect(() => homeSectionLinks("ar" as Locale, { outlook: false, learn: false })).toThrow();
   });
 
   it("homeSectionLinks: one Outlook link to the USD/TRY Outlook while the Outlook pages are built (Story 5.8)", () => {
     for (const lang of ["tr", "en"] as const) {
-      expect(homeSectionLinks(lang, { outlook: true })).toEqual([
+      expect(homeSectionLinks(lang, { outlook: true, learn: false })).toEqual([
         { id: "outlook", labelKey: "Home.outlookLink", labelVars: { pair: "USD/TRY" }, href: `/${lang}/outlook/usd/` },
       ]);
+    }
+  });
+
+  it("homeSectionLinks: the Learn link to the Learn index after the Outlook, only while the index lists an Article (Story 6.2)", () => {
+    for (const lang of ["tr", "en"] as const) {
+      const learn = { id: "learn", labelKey: "Home.learnLink", href: `/${lang}/learn/` };
+      expect(homeSectionLinks(lang, { outlook: false, learn: true })).toEqual([learn]);
+      expect(homeSectionLinks(lang, { outlook: true, learn: true }).map((l) => l.id)).toEqual(["outlook", "learn"]);
+      expect(homeSectionLinks(lang, { outlook: true, learn: false }).map((l) => l.id)).toEqual(["outlook"]);
     }
   });
 

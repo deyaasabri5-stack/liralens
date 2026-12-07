@@ -1,9 +1,10 @@
 ---
 // The Navigation bar (Story 1.9): the page's one <nav>. Bottom tab bar on phones, text links in the
 // header on wider screens; the layout is CSS only (global.css). Items come from src/lib/nav.ts.
-// What's Ahead (Story 4.3) joins them only while its page is built.
+// What's Ahead (Story 4.3) joins them only while its page is built, Learn (Story 6.2) only while its index lists an Article.
 import type { Locale } from "../../site.config";
 import { t } from "../i18n/t";
+import { learnIndexHasArticles } from "../lib/content/learn";
 import { aheadPageExists } from "../lib/content/upcoming-load";
 import { navItems } from "../lib/nav";
 import Icon from "./Icon.astro";
@@ -15,8 +16,9 @@ interface Props {
 }
 
 const { lang, currentPath } = Astro.props;
-// The Ahead tab shows only while the What's Ahead page is built (Story 4.3, D1).
-const items = navItems(lang, currentPath, { ahead: await aheadPageExists() });
+// The Ahead tab shows only while the What's Ahead page is built (Story 4.3, D1); the Learn tab only
+// while this language's Learn index lists an Article (Story 6.2, D1).
+const items = navItems(lang, currentPath, { ahead: await aheadPageExists(), learn: await learnIndexHasArticles(lang) });
 ---
 
 <nav class="nav-bar" aria-label={t(lang, "Nav.main")}>

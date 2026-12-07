@@ -85,11 +85,12 @@ test.describe("Home (fixture data)", () => {
 
     await expect(page.locator("[data-result]")).toHaveText("1.00 USD = 34.71 TRY");
     // The "Latest event" teaser (Story 2.11), then "Coming up" (Story 4.6); then the one section link
-    // whose pages exist, the USD/TRY Outlook (Story 5.8); no heading.
+    // whose pages exist, the USD/TRY Outlook (Story 5.8), then Learn (Story 6.2: the fixture build's
+    // Learn index lists Articles); no heading.
     await expect(page.locator(".home-teaser")).toHaveCount(2);
     expect(await page.locator(".home-teaser").evaluateAll((as) => as.map((a) => a.getAttribute("data-teaser")))).toEqual(["latest", "upcoming"]);
     await expect(page.locator("[data-home-links]")).toHaveCount(1);
-    await expect(page.locator("[data-home-links] a")).toHaveCount(1);
+    expect(await page.locator("[data-home-links] a").evaluateAll((as) => as.map((a) => a.getAttribute("data-home-link")))).toEqual(["outlook", "learn"]);
     await expect(page.locator("main h2")).toHaveText(["Converter"]);
   });
 

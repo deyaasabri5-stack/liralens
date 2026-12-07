@@ -117,3 +117,11 @@ function resolveLearn(a: LearnItem, lang: ContentLang): ResolvedLearn | null {
 export async function getPublishedLearn(lang: ContentLang): Promise<ResolvedLearn[]> {
   return (await loadLearn()).flatMap((a) => resolveLearn(a, lang) ?? []);
 }
+
+/**
+ * True when the Learn index for `lang` lists at least one Article (Story 6.2): the gate of the
+ * nav's Learn item and Home's Learn link, so neither advertises an empty index.
+ */
+export async function learnIndexHasArticles(lang: ContentLang): Promise<boolean> {
+  return (await getPublishedLearn(lang)).length > 0;
+}

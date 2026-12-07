@@ -33,7 +33,7 @@ test.describe("Ways into the Outlook (fixture build)", () => {
   for (const lang of ["tr", "en"] as const) {
     test(`/${lang}/: the Home Outlook link opens the USD/TRY Outlook; no Outlook in the nav bar`, async ({ page }) => {
       await page.goto(fx(`/${lang}/`));
-      const link = page.locator("[data-home-links] a");
+      const link = page.locator('[data-home-links] a[data-home-link="outlook"]');
       await expect(link).toHaveCount(1);
       await expect(link).toHaveText(LABELS[lang].home);
       await expect(link.locator("svg.icon--chevron")).toHaveAttribute("aria-hidden", "true");
