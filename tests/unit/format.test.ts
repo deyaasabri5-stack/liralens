@@ -5,7 +5,9 @@ import {
   formatAmount,
   formatChartTick,
   formatExactNumber,
+  formatLevelPercent,
   formatList,
+  formatMonth,
   formatPercent,
   formatRate,
   formatRateDate,
@@ -282,5 +284,53 @@ describe("Story 3.5 helpers: decimals constants, whole numbers and percents, exa
     expect(formatTimeOfDay({ hour: 9, minute: 5 }, "tr")).toBe("09:05");
     expect(() => formatTimeOfDay({ hour: 24, minute: 0 }, "en")).toThrow(RangeError);
     expect(() => formatTimeOfDay({ hour: 1, minute: 60 }, "en")).toThrow(RangeError);
+  });
+});
+
+describe("Story 6.5 helpers: formatMonth and formatLevelPercent (Learn charts)", () => {
+  it("formats a month as short month and year in UTC, in every language", () => {
+    expect(formatMonth("2026-10-01", "en")).toBe("Oct 2026");
+    expect(formatMonth("2026-10-01", "tr")).toBe("Eki 2026");
+    expect(formatMonth("2026-11-01", "ar")).toBe("نوفمبر 2026");
+    expect(formatMonth("2026-11-01", "ru")).toBe("нояб. 2026 г.");
+    // Any day of the month gives its month (no time-zone shift at either end).
+    expect(formatMonth("2026-12-31", "en")).toBe("Dec 2026");
+    expect(formatMonth("2026-01-01", "tr")).toBe("Oca 2026");
+    for (const lang of LANGS) expect(formatMonth("2026-05-15", lang)).not.toMatch(/[\u0660-\u0669\u200E\u200F\u061C]/);
+  });
+
+  it("rejects bad dates and languages like formatRateDate", () => {
+    expect(() => formatMonth("2026-02-30", "en")).toThrow(/Not a calendar date/);
+    expect(() => formatMonth("2026-10", "en")).toThrow(/Not a YYYY-MM-DD/);
+    expect(() => formatMonth("1899-12-01", "en")).toThrow(/Unsupported year/);
+    expect(() => formatMonth("2026-10-01", "xx" as "en")).toThrow(/Unknown language/);
+  });
+
+  it("formats a level in percent with 1 decimal and no forced sign, in every language", () => {
+    expect(formatLevelPercent(47.12, "en")).toBe("47.1%");
+    expect(formatLevelPercent(47.12, "tr")).toBe("%47,1");
+    expect(formatLevelPercent(47.12, "ar")).toBe("47.1%");
+    expect(formatLevelPercent(47.12, "ru")).toBe("47,1\u00A0%");
+    expect(formatLevelPercent(1234.56, "en")).toBe("1,234.6%");
+    expect(formatLevelPercent(1234.56, "tr")).toBe("%1.234,6");
+    // A negative level keeps its minus (U+2212); zero has none.
+    expect(formatLevelPercent(-1.24, "en")).toBe(`${MINUS}1.2%`);
+    expect(formatLevelPercent(-1.24, "tr")).toBe(`${MINUS}%1,2`);
+    expect(formatLevelPercent(-0.04, "en")).toBe("0.0%");
+    expect(formatLevelPercent(0, "ru")).toBe("0,0\u00A0%");
+  });
+
+  it("with { symbol: false } gives the number only", () => {
+    expect(formatLevelPercent(47.1, "en", { symbol: false })).toBe("47.1");
+    expect(formatLevelPercent(47.1, "tr", { symbol: false })).toBe("47,1");
+    expect(formatLevelPercent(47.1, "ar", { symbol: false })).toBe("47.1");
+    expect(formatLevelPercent(1234.5, "ru", { symbol: false })).toBe("1\u00A0234,5");
+    expect(formatLevelPercent(-2, "en", { symbol: false })).toBe(`${MINUS}2.0`);
+  });
+
+  it("rejects non-finite values and unknown languages", () => {
+    expect(() => formatLevelPercent(Number.NaN, "en")).toThrow(RangeError);
+    expect(() => formatLevelPercent(Number.POSITIVE_INFINITY, "en", { symbol: false })).toThrow(RangeError);
+    expect(() => formatLevelPercent(1, "xx" as "en")).toThrow(/Unknown language/);
   });
 });

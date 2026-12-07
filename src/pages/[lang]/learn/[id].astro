@@ -10,10 +10,15 @@
 // links by src/lib/learn-citations.ts, `#page-{key}` site links resolved through routes.ts), the
 // "Sources" list, then "Report an error" as the last
 // element of the page content. The Disclaimer is the footer's last element (Base).
-// Charts (`meta.charts`) are not rendered yet (Story 6.5).
+// Story 6.5: each `meta.charts` entry is a SeriesChart Card (an h2 with the series name) after the
+// body, before "Sources", in the page's language. Only the official series (`cpi-yoy`,
+// `policy-rate`) can be drawn; any other series fails the build. A series file missing at build time
+// is not checked here: the browser fetch fails and the chart shows its load-failure state.
 import type { GetStaticPaths } from "astro";
 import Base from "../../../layouts/Base.astro";
 import CorrectionNote from "../../../components/CorrectionNote.astro";
+import SeriesChart from "../../../components/charts/SeriesChart.astro";
+import { isChartSeries } from "../../../components/charts/series";
 import Icon from "../../../components/Icon.astro";
 import ReportErrorLink from "../../../components/ReportErrorLink.astro";
 import TranslationNotice from "../../../components/TranslationNotice.astro";
@@ -72,6 +77,11 @@ if (/href\s*=\s*["']?#page-/i.test(body)) {
   throw new Error(`Learn ${article.id} (${resolved.shownLang}): a #page- link was not resolved (known keys: ${LEARN_PAGE_LINKS.join(", ")})`);
 }
 const sourcesId = `learn-${article.id}-sources`;
+const charts = (meta.charts ?? []).map((chart, i) => {
+  const { series, range } = chart;
+  if (!isChartSeries(series)) throw new Error(`Learn ${article.id}: charts.${i}: "${series}" is not a series a Learn chart can draw (cpi-yoy, policy-rate)`);
+  return { series, range, id: `learn-${article.id}-chart-${i}` };
+});
 ---
 
 <Base lang={lang} pageTitle={title} description={description} natives={natives} shownLang={shownLang}>
@@ -81,6 +91,7 @@ const sourcesId = `learn-${article.id}-sources`;
       <h1 class="learn-article__title" lang={shownLang} dir={contentDir}>{title}</h1>
       <CorrectionNote corrections={resolved.value.corrections} lang={textLang} />
       <div class="learn-article__body" lang={shownLang} dir={contentDir} data-learn-body set:html={body} />
+      {charts.map((c) => <SeriesChart lang={lang} series={c.series} range={c.range} id={c.id} />)}
       <section class="learn-article__sources" aria-labelledby={sourcesId}>
         <h2 class="learn-article__sources-title" id={sourcesId}>{t(lang, "Learn.sources")}</h2>
         <ul class="event-sources learn-sources" data-learn-sources>

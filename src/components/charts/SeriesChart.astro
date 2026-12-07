@@ -1,0 +1,83 @@
+---
+// A Learn chart (Story 6.5): one official series (`cpi-yoy` or `policy-rate`; never FX Rates) in a
+// fixed range, as a Card region with an h2 (the series name), a static skeleton holding the plot's
+// space, the crosshair overlay and label chip, the load-failure box, the polite live region, the text
+// summary, the "{source} · {month}" caption, the keyboard shortcuts note and "View as table". The
+// build renders only this frame: the browser fetches `/data/series/{id}.json` (seriesDataPath) once
+// the chart nears the viewport (series-chart-controller.ts → lazy series-chart-draw.ts with Plot)
+// and fills the rest. No Observation is ever inlined, so without JS the whole Card is hidden. The
+// plot sits in a dir="ltr" container (time always runs left to right) and is the chart's one
+// focusable element (role img, roledescription "chart", described by the summary and the keys note).
+import type { Locale } from "../../../site.config";
+import { t } from "../../i18n/t";
+import type { OfficialSeriesId } from "../../lib/data/schemas";
+import { seriesDataPath } from "../../lib/routes";
+import { seriesChartName, seriesKeysNote, seriesName, type SeriesRange } from "./series";
+
+interface Props {
+  lang: Locale;
+  series: OfficialSeriesId;
+  range: SeriesRange;
+  /** Unique on the page; the element ids derive from it. */
+  id: string;
+}
+
+const { lang, series, range, id } = Astro.props;
+---
+
+<section
+  class="series-chart"
+  aria-labelledby={`${id}-title`}
+  data-series-chart
+  data-url={seriesDataPath(series)}
+  data-series={series}
+  data-range={range}
+  data-lang={lang}
+>
+  <h2 class="series-chart__title" id={`${id}-title`} tabindex="-1">{seriesName(series, lang)}</h2>
+  <div class="series-chart__stage">
+    <div
+      class="series-chart__plot"
+      dir="ltr"
+      tabindex="0"
+      role="img"
+      aria-roledescription={t(lang, "Chart.roleDescription")}
+      aria-label={seriesChartName(series, range, lang)}
+      aria-describedby={`${id}-summary ${id}-keys`}
+      data-series-plot
+    >
+      <div class="series-chart__skeleton" data-series-skeleton></div>
+      <div class="series-chart__crosshair" aria-hidden="true" data-series-crosshair hidden>
+        <div class="series-chart__rule" data-series-crosshair-rule></div>
+        <div class="series-chart__dot" data-series-crosshair-dot></div>
+      </div>
+      <div class="series-chart__label" aria-hidden="true" data-series-label hidden></div>
+    </div>
+    <p class="series-chart__empty" data-series-empty hidden></p>
+    <div class="series-chart__error" role="alert" data-series-error hidden>
+      <p class="series-chart__error-text">{t(lang, "SeriesChart.loadFailed")}</p>
+      <button class="button-primary" type="button" data-series-retry>{t(lang, "Chart.retry")}</button>
+    </div>
+  </div>
+  <p class="series-chart__live" aria-live="polite" aria-atomic="true" data-series-live></p>
+  <p class="series-chart__summary" id={`${id}-summary`} data-series-summary hidden></p>
+  <p class="series-chart__caption" data-series-caption hidden></p>
+  <p class="series-chart__caption" id={`${id}-keys`} data-series-keys hidden>{seriesKeysNote(series, lang)}</p>
+  <button
+    class="button-secondary"
+    type="button"
+    aria-expanded="false"
+    aria-controls={`${id}-table`}
+    data-series-table-toggle
+    hidden
+  >
+    {t(lang, "Chart.viewTable")}
+  </button>
+  <div class="series-chart__table-box" id={`${id}-table`} data-series-table hidden></div>
+</section>
+
+<script>
+  import { setUpSeriesCharts } from "./series-chart-controller";
+
+  setUpSeriesCharts(document);
+</script>

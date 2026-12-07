@@ -23,9 +23,12 @@ import {
   largeMovesDataPath,
   outlookPath,
   ratesDataPath,
+  seriesDataPath,
+  SERIES_IDS,
   BASKET_SLUG,
 } from "../../src/lib/routes";
 import { homeTeasers } from "../../src/lib/home";
+import { SeriesId } from "../../src/lib/data/schemas";
 import type { Locale } from "../../site.config";
 
 describe("routes", () => {
@@ -102,6 +105,19 @@ describe("routes", () => {
     expect(ratesDataPath("jod")).toBe("/data/rates/JOD.json");
     expect(() => ratesDataPath("XYZ")).toThrow(/"XYZ" is not a registry currency code/);
     expect(() => ratesDataPath("../x")).toThrow(/not a registry currency code/);
+  });
+
+  it("builds the published series path (Story 6.5)", () => {
+    expect(seriesDataPath("cpi-yoy")).toBe("/data/series/cpi-yoy.json");
+    expect(seriesDataPath("policy-rate")).toBe("/data/series/policy-rate.json");
+    expect(seriesDataPath("survey-usd-try")).toBe("/data/series/survey-usd-try.json");
+    // Every SeriesId has a path (the list in routes.ts is kept free of Zod).
+    for (const id of SeriesId.options) expect(seriesDataPath(id)).toBe(`/data/series/${id}.json`);
+    // …and no other id: the accepted set is exactly SeriesId.
+    expect([...SERIES_IDS].sort()).toEqual([...SeriesId.options].sort());
+    expect(() => seriesDataPath("survey-eur-try")).toThrow(/not a series id/);
+    expect(() => seriesDataPath("CPI-YOY")).toThrow(/"CPI-YOY" is not a series id/);
+    expect(() => seriesDataPath("../x")).toThrow(/not a series id/);
   });
 
   it("builds the published Large Moves path (Story 2.9)", () => {

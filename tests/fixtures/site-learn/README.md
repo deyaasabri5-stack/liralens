@@ -16,7 +16,8 @@ unpublished until the human review steps.
 
 Synthetic Articles (Story 6.1), not real ones:
 
-- `fixture-both-languages` (order 3): published in TR and EN, with one dated correction.
+- `fixture-both-languages` (order 3): published in TR and EN, with one dated correction, and (Story 6.5)
+  two charts, `cpi-yoy` and `policy-rate` (range `all`), drawn from tests/fixtures/site-data/series.
 - `fixture-english-only` (order 4): EN published, TR unreviewed, so `/tr/learn/fixture-english-only/`
   shows the EN text with the Translation notice.
 - `fixture-unpublished` (order 5): no reviewed language, so no page (Not found).

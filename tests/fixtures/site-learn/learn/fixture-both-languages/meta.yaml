@@ -16,3 +16,9 @@ sources:
 corrections:
   - id: fix-wording
     date: "2026-11-20"
+# Story 6.5: the two Learn charts, drawn from tests/fixtures/site-data/series/*.json.
+charts:
+  - series: cpi-yoy
+    range: all
+  - series: policy-rate
+    range: all

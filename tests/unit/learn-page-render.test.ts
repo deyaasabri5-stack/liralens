@@ -12,9 +12,10 @@ const SOURCES = [
   { id: "off", kind: "official", title: "Official report", outlet: "Bank", url: "https://example.org/off", accessed: "2026-11-02" },
   { id: "data", kind: "data", title: "Data series", url: "https://example.org/data?a=1&b=2", accessed: "2026-11-03" },
 ];
-const meta = (order: number, corrections: { id: string; date: string }[] = []) => ({
+const meta = (order: number, corrections: { id: string; date: string }[] = [], charts?: { series: string; range: string }[]) => ({
   order,
   sources: SOURCES,
+  ...(charts === undefined ? {} : { charts }),
   requiresLegal: false,
   legalReviewed: false,
   corrections,
@@ -58,6 +59,8 @@ vi.mock("astro:content", () => ({
         { id: "bad-cite", data: meta(4) },
         { id: "links", data: meta(5) },
         { id: "bad-page", data: meta(6) },
+        { id: "charts", data: meta(7, [], [{ series: "cpi-yoy", range: "all" }, { series: "policy-rate", range: "1y" }]) },
+        { id: "bad-chart", data: meta(8, [], [{ series: "survey-usd-try", range: "all" }]) },
       ];
     }
     if (name === "learn") {
@@ -70,6 +73,9 @@ vi.mock("astro:content", () => ({
         { ...text("bad-cite/en", OK, "Bad citation"), rendered: { html: '<p><a href="#src-nope">x</a></p>' } },
         { ...text("links/en", OK, "Page links"), rendered: { html: LINKS_BODY } },
         { ...text("bad-page/en", OK, "Bad page link"), rendered: { html: '<p><a href="#src-off">x</a> <a href="#page-nope">y</a></p>' } },
+        text("charts/en", OK, "With charts"),
+        text("charts/tr", OK, "Grafikli"),
+        text("bad-chart/en", OK, "Bad chart"),
       ];
     }
     return [];
@@ -97,14 +103,18 @@ describe("Learn Article page", () => {
   it("builds both published Articles in both languages, never the draft", async () => {
     const paths = await getStaticPaths();
     expect(paths.map((p) => `${p.params.lang}/${p.params.id}`).sort()).toEqual([
+      "en/bad-chart",
       "en/bad-cite",
       "en/bad-page",
       "en/both",
+      "en/charts",
       "en/en-only",
       "en/links",
+      "tr/bad-chart",
       "tr/bad-cite",
       "tr/bad-page",
       "tr/both",
+      "tr/charts",
       "tr/en-only",
       "tr/links",
     ]);
@@ -193,5 +203,39 @@ describe("Learn Article page", () => {
 
   it("Story 6.3: fails the build on an unknown #page- key, naming the Article", async () => {
     await expect(render("en", "bad-page")).rejects.toThrow(/Learn bad-page \(en\): a #page- link was not resolved/);
+  });
+
+  it("Story 6.5: renders each meta.charts entry as a SeriesChart Card after the body, before Sources", async () => {
+    const html = await render("en", "charts");
+    const cards = [...html.matchAll(/<section class="series-chart"[^>]*>/g)].map((m) => m[0]);
+    expect(cards).toHaveLength(2);
+    expect(cards[0]).toContain('data-url="/data/series/cpi-yoy.json"');
+    expect(cards[0]).toContain('data-range="all"');
+    expect(cards[1]).toContain('data-url="/data/series/policy-rate.json"');
+    expect(cards[1]).toContain('data-range="1y"');
+    // No busy state in the markup (set from JS), and no Observation inlined.
+    expect(cards.join("")).not.toContain("aria-busy");
+    expect(html).not.toContain("application/json");
+    expect(html).toMatch(/<h2 class="series-chart__title" id="learn-charts-chart-0-title" tabindex="-1">Annual consumer price inflation<\/h2>/);
+    expect(html).toMatch(/<h2 class="series-chart__title" id="learn-charts-chart-1-title" tabindex="-1">TCMB policy rate<\/h2>/);
+    expect(html).toMatch(/dir="ltr" tabindex="0" role="img" aria-roledescription="chart" aria-label="Annual consumer price inflation chart, all data"/);
+    expect(html).toContain('aria-describedby="learn-charts-chart-0-summary learn-charts-chart-0-keys"');
+    expect(html).toContain('aria-controls="learn-charts-chart-1-table"');
+    expect(html).toContain("Chart data couldn&#39;t load.");
+    const body = html.indexOf("data-learn-body");
+    const first = html.indexOf("data-series-chart");
+    expect(body).toBeLessThan(first);
+    expect(html.lastIndexOf("data-series-chart")).toBeLessThan(html.indexOf("learn-article__sources"));
+
+    const tr = await render("tr", "charts");
+    expect(tr).toMatch(/>Yıllık tüketici enflasyonu<\/h2>/);
+    expect(tr).toContain('aria-label="TCMB politika faizi grafiği, son bir yıl"');
+    expect(tr).toContain("Grafik verileri yüklenemedi.");
+    expect(tr).toContain("Tablo olarak göster");
+  });
+
+  it("Story 6.5: an Article without charts has no chart; a non-official series fails the build", async () => {
+    expect(await render("en", "both")).not.toContain("data-series-chart");
+    await expect(render("en", "bad-chart")).rejects.toThrow(/Learn bad-chart: charts\.0: "survey-usd-try" is not a series a Learn chart can draw/);
   });
 });

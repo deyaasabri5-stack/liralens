@@ -227,6 +227,18 @@ export function ratesDataPath(code: string): string {
   return `/data/rates/${currency.code}.json`;
 }
 
+/** The series a `/data/series/{id}.json` file may hold (SeriesId in src/lib/data/schemas.ts, kept free of Zod here). */
+export const SERIES_IDS: readonly string[] = ["cpi-yoy", "policy-rate", "survey-usd-try"];
+
+/**
+ * `/data/series/{id}.json`: the published Observations of one series (Story 6.5), fetched by the
+ * Learn charts (SeriesChart). `id` is a series id (SeriesId); throws for anything else.
+ */
+export function seriesDataPath(id: string): string {
+  if (!SERIES_IDS.includes(id)) throw new Error(`seriesDataPath: ${JSON.stringify(id)} is not a series id (SeriesId in src/lib/data/schemas.ts)`);
+  return `/data/series/${id}.json`;
+}
+
 /**
  * `/data/derived/large-moves.json`: the published Large Moves of every pair (Story 2.9), fetched by
  * the History Chart for the "No explanation recorded yet" sentence.

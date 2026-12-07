@@ -79,15 +79,21 @@ const PERCENT_DECIMALS = 1;
 
 const numberFormats = new Map<string, Intl.NumberFormat>();
 
-type NumberKind = "rate" | "amount" | "percent" | "percentUnsigned" | "wholePercent" | "whole";
+type NumberKind = "rate" | "amount" | "percent" | "percentUnsigned" | "wholePercent" | "whole" | "level" | "levelPlain";
 
 function numberFormat(lang: LocaleCode, kind: NumberKind): Intl.NumberFormat {
   const key = `${lang}:${kind}`;
   let nf = numberFormats.get(key);
   if (!nf) {
     const digits =
-      kind === "rate" ? RATE_DECIMALS : kind === "amount" ? AMOUNT_DECIMALS : kind === "percent" || kind === "percentUnsigned" ? PERCENT_DECIMALS : 0;
-    const percent = kind === "percent" || kind === "percentUnsigned" || kind === "wholePercent";
+      kind === "rate"
+        ? RATE_DECIMALS
+        : kind === "amount"
+          ? AMOUNT_DECIMALS
+          : kind === "percent" || kind === "percentUnsigned" || kind === "level" || kind === "levelPlain"
+            ? PERCENT_DECIMALS
+            : 0;
+    const percent = kind === "percent" || kind === "percentUnsigned" || kind === "wholePercent" || kind === "level";
     nf = new Intl.NumberFormat(INTL_LOCALE[lang], {
       style: percent ? "percent" : "decimal",
       minimumFractionDigits: digits,
@@ -161,6 +167,28 @@ export function formatPercent(value: number, lang: LocaleCode, options: PercentO
   if (!Number.isFinite(value)) throw new RangeError(`Cannot format a non-finite number: ${value}`);
   const kind = options.signed === false ? "percentUnsigned" : "percent";
   return formatNumber(value / 100, lang, numberFormat(lang, kind));
+}
+
+export interface LevelPercentOptions {
+  /**
+   * `true` (default): with the language's percent sign, `47.1%` (en), `%47,1` (tr). `false`: the
+   * number only, `47.1` / `47,1`, for sentences that say "percent" / "yüzde" in words.
+   */
+  readonly symbol?: boolean;
+}
+
+/**
+ * A level given in percent (Story 6.5: an inflation rate or a policy rate, 47.1 means 47.1 %), with
+ * 1 decimal and no forced sign: `47.1%` (en), `%47,1` (tr), `47,1 %` (ru, U+00A0). A negative value
+ * keeps its minus (U+2212); a value that rounds to zero has none. With `{ symbol: false }` only the
+ * number is shown.
+ */
+export function formatLevelPercent(value: number, lang: LocaleCode, options: LevelPercentOptions = {}): string {
+  assertLang(lang);
+  if (!Number.isFinite(value)) throw new RangeError(`Cannot format a non-finite number: ${value}`);
+  return options.symbol === false
+    ? formatNumber(value, lang, numberFormat(lang, "levelPlain"))
+    : formatNumber(value / 100, lang, numberFormat(lang, "level"));
 }
 
 /**
@@ -343,6 +371,16 @@ export function formatChartTick(iso: string, lang: LocaleCode, unit: "day" | "mo
   if (unit !== "day" && unit !== "month" && unit !== "year") throw new RangeError(`Unknown tick unit ${JSON.stringify(unit)}`);
   const ms = isoDateMs(iso);
   return latinDigits(dateFormat(lang, unit).format(ms)).replace(BIDI_MARKS, "");
+}
+
+/**
+ * The month of `iso` (`YYYY-MM-DD`) as short month and year (Story 6.5, the Learn charts): "Nov 2026"
+ * (en), "Kas 2026" (tr). Read and formatted in UTC like `formatRateDate`, with the same input checks.
+ */
+export function formatMonth(iso: string, lang: LocaleCode): string {
+  assertLang(lang);
+  const ms = isoDateMs(iso);
+  return latinDigits(dateFormat(lang, "month").format(ms)).replace(BIDI_MARKS, "");
 }
 
 /** Why an input could not be read as an amount. */
