@@ -1,0 +1,11 @@
+{
+  "_note": "SYNTHETIC fixture for Story 6.4, shaped like the EVDS3 JSON layout. TP.TEST.POLICY is a fake series code and the values are made up: they are not real TCMB policy rates. The 2004 row must be dropped (before 2005-01-01); the null row is skipped.",
+  "totalCount": 5,
+  "items": [
+    { "Tarih": "31-12-2004", "TP_TEST_POLICY": "18.00" },
+    { "Tarih": "03-01-2005", "TP_TEST_POLICY": "18.00" },
+    { "Tarih": "04-01-2005", "TP_TEST_POLICY": null },
+    { "Tarih": "23-10-2026", "TP_TEST_POLICY": "39.50" },
+    { "Tarih": "20-11-2026", "TP_TEST_POLICY": 38 }
+  ]
+}

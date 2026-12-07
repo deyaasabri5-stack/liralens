@@ -76,3 +76,59 @@ export const SURVEY_USD_TRY: SurveySeriesConfig = {
   unit: "TRY",
   target: "year-end",
 };
+
+/** The EVDS series behind one official Learn chart series (Story 6.4). */
+export interface OfficialSeriesConfig {
+  /** The `data/series/{id}.json` series it writes. */
+  readonly id: "cpi-yoy" | "policy-rate";
+  /** The EVDS series code, `null` until a live EVDS query confirms it. */
+  readonly code: string | null;
+  /** `true` only once the live query confirmed the code, unit, frequency, earliest date and date fields. */
+  readonly verified: boolean;
+  /** The EVDS `frequency` asked for ("monthly" = 5, "daily" = 1); `null` = the series' own frequency. */
+  readonly frequency: "monthly" | "daily" | null;
+  /** The first date EVDS has for the series (`YYYY-MM-DD`); the query starts there when later than `FIRST_DATE`. */
+  readonly earliestDate: string | null;
+  /**
+   * The EVDS `formulas` parameter (e.g. annual % change), `null` for the level as published. CPI may
+   * come as an index that needs it (spec Design Note D3), so the live step needs no code change.
+   */
+  readonly formula: number | null;
+  /** The unit every value is stored in (percent, e.g. 32.9 = 32.9%). */
+  readonly unit: "percent";
+}
+
+/**
+ * TÜİK annual CPI inflation, delivered through EVDS (Story 6.4). UNCONFIRMED: the series code, unit,
+ * frequency, earliest date, formula and date fields were not checked against a live EVDS query, so
+ * the pipeline step is off. The live EVDS query must set `code` (and `formula` if the code is an
+ * index), confirm the rest, then set `verified: true` (docs/pre-launch-checklist.md). While off the
+ * run logs one line ("cpi-yoy step disabled: series not confirmed") and does nothing else.
+ */
+export const CPI_YOY: OfficialSeriesConfig = {
+  id: "cpi-yoy",
+  code: null,
+  verified: false,
+  frequency: "monthly",
+  earliestDate: null,
+  formula: null,
+  unit: "percent",
+};
+
+/**
+ * The TCMB policy rate, from EVDS (Story 6.4). UNCONFIRMED, like `CPI_YOY`: the live EVDS query must
+ * set `code`, confirm unit, frequency, earliest date and date fields, then set `verified: true`.
+ * While off the run logs one line ("policy-rate step disabled: series not confirmed").
+ */
+export const POLICY_RATE: OfficialSeriesConfig = {
+  id: "policy-rate",
+  code: null,
+  verified: false,
+  frequency: null,
+  earliestDate: null,
+  formula: null,
+  unit: "percent",
+};
+
+/** The official series of pipeline step 7c, in order. */
+export const OFFICIAL_SERIES_CONFIGS: readonly OfficialSeriesConfig[] = [CPI_YOY, POLICY_RATE];

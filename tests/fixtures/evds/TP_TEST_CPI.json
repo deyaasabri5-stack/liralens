@@ -1,0 +1,12 @@
+{
+  "_note": "SYNTHETIC fixture for Story 6.4, shaped like the EVDS3 JSON layout with monthly YYYY-M dates. TP.TEST.CPI is a fake series code and the values are made up: they are not real TÜİK CPI figures. The 2004-12 row must be dropped (before 2005-01-01); the null and empty rows are skipped.",
+  "totalCount": 6,
+  "items": [
+    { "Tarih": "2004-12", "TP_TEST_CPI": "9.32" },
+    { "Tarih": "2005-1", "TP_TEST_CPI": "9.24" },
+    { "Tarih": "2005-2", "TP_TEST_CPI": null },
+    { "Tarih": "2026-9", "TP_TEST_CPI": "" },
+    { "Tarih": "2026-10", "TP_TEST_CPI": "32.87" },
+    { "Tarih": "2026-11", "TP_TEST_CPI": 31.1 }
+  ]
+}

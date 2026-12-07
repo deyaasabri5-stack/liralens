@@ -8,8 +8,8 @@
  *
  * `usedFor`, `attribution` and `license` are shown on the Sources & Method page (Story 3.4) in TR and
  * EN; AR and RU show the EN text until Epic 7 (`localizedSourceText`). The TR texts are agent
- * translations awaiting language review (docs/pre-launch-checklist.md). `usedFor` names only what the
- * site shows today: the story that adds a new series (CPI, policy rate) extends it.
+ * translations awaiting language review (docs/pre-launch-checklist.md). `usedFor` names what the site
+ * shows or is built to show: Story 6.4 added the Learn inflation and policy-rate charts.
  */
 import type { ContentLang } from "./content/translation.ts";
 
@@ -43,12 +43,12 @@ export const SOURCES = [
     id: "TCMB_EVDS",
     label: "TCMB EVDS",
     usedFor: {
-      en: "The primary source of every Turkish lira Rate on Lira Lens.",
-      tr: "Lira Lens'teki her Türk lirası kurunun birincil kaynağı.",
+      en: "The primary source of every Turkish lira Rate on Lira Lens, and of the TCMB policy rate shown in the Learn policy rate chart.",
+      tr: "Lira Lens'teki her Türk lirası kurunun birincil kaynağı ve Öğren bölümündeki politika faizi grafiğinde gösterilen TCMB politika faizinin kaynağı.",
     },
     attribution: {
-      en: "Source: Central Bank of the Republic of Türkiye (TCMB), Electronic Data Delivery System (EVDS), indicative forex buying rates.",
-      tr: "Kaynak: Türkiye Cumhuriyet Merkez Bankası (TCMB), Elektronik Veri Dağıtım Sistemi (EVDS), gösterge niteliğindeki döviz alış kurları.",
+      en: "Source: Central Bank of the Republic of Türkiye (TCMB), Electronic Data Delivery System (EVDS): indicative forex buying rates and the TCMB policy rate.",
+      tr: "Kaynak: Türkiye Cumhuriyet Merkez Bankası (TCMB), Elektronik Veri Dağıtım Sistemi (EVDS): gösterge niteliğindeki döviz alış kurları ve TCMB politika faizi.",
     },
     // EVDS terms of use §3 (docId=18).
     license: {
@@ -102,6 +102,29 @@ export const SOURCES = [
     termsUrl: "https://evds3.tcmb.gov.tr/igmevdsms-dis/documents/showDocument?docId=18",
     termsCheckedOn: "2026-11-30",
   },
+  {
+    // Story 6.4: TÜİK consumer price (CPI) inflation, delivered through EVDS, so `url`, `termsUrl` and
+    // `termsCheckedOn` are the EVDS ones. Whether TÜİK's own terms also apply is a pre-launch human
+    // check (docs/pre-launch-checklist.md), as are the TR texts (agent drafts). Never a Rate source.
+    id: "TUIK_EVDS",
+    label: "TÜİK via TCMB EVDS",
+    usedFor: {
+      en: "The annual consumer price (CPI) inflation rate shown in the Learn inflation chart.",
+      tr: "Öğren bölümündeki enflasyon grafiğinde gösterilen yıllık tüketici fiyatları (TÜFE) enflasyonu.",
+    },
+    attribution: {
+      en: "Source: Turkish Statistical Institute (TÜİK), consumer price index, delivered via the Central Bank of the Republic of Türkiye (TCMB) Electronic Data Delivery System (EVDS).",
+      tr: "Kaynak: Türkiye İstatistik Kurumu (TÜİK), tüketici fiyat endeksi; Türkiye Cumhuriyet Merkez Bankası (TCMB) Elektronik Veri Dağıtım Sistemi (EVDS) üzerinden sunulur.",
+    },
+    // EVDS terms of use §3 (docId=18): the CPI series is delivered through EVDS.
+    license: {
+      en: "The CPI series is delivered through TCMB EVDS, whose terms allow the data to be used and published with TCMB EVDS cited as the source, and no extra charge for the data may be passed on to users.",
+      tr: "TÜFE serisi TCMB EVDS üzerinden sunulur; EVDS koşullarına göre veriler, kaynak olarak TCMB EVDS gösterilerek kullanılabilir ve yayımlanabilir; veriler için kullanıcılara ek bir ücret yansıtılamaz.",
+    },
+    url: "https://evds3.tcmb.gov.tr/",
+    termsUrl: "https://evds3.tcmb.gov.tr/igmevdsms-dis/documents/showDocument?docId=18",
+    termsCheckedOn: "2026-11-30",
+  },
 ] as const satisfies readonly DataSource[];
 
 export type SourceId = (typeof SOURCES)[number]["id"];
@@ -111,7 +134,7 @@ export const SOURCE_IDS = SOURCES.map((s) => s.id) as [SourceId, ...SourceId[]];
 
 /**
  * The sources a Rate may come from (Story 5.7): `Rate.source`, the `meta.json` source keys and the
- * holiday calendars. The survey is not one of them.
+ * holiday calendars. The survey and TÜİK CPI (Story 6.4) are not among them.
  */
 export const RATE_SOURCE_IDS = ["TCMB_EVDS", "ECB"] as const satisfies readonly SourceId[];
 export type RateSourceId = (typeof RATE_SOURCE_IDS)[number];

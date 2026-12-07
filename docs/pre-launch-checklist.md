@@ -181,3 +181,25 @@ The gate only sees that a value is no longer a marked placeholder; it cannot tel
 - **Survey Marker: TR texts.** Language-review the `TCMB_SURVEY` `usedFor`, `attribution` and
   `license` texts in `src/lib/sources.ts` and the `Outlook.survey*` labels in `src/i18n/tr.json`
   (agent drafts, not gated by review flags).
+- **Learn charts: confirm the CPI and policy-rate EVDS series (Story 6.4).** The pipeline steps for
+  `data/series/cpi-yoy.json` and `data/series/policy-rate.json` ship off: `CPI_YOY` and `POLICY_RATE`
+  in `pipeline/config.ts` have `code: null` and `verified: false`. With a live EVDS query, find the
+  TÜİK CPI series (annual % change, or the index plus the EVDS `formulas` value for annual % change:
+  set `formula`) and the TCMB policy rate (one-week repo) series, and confirm for each: the code; the
+  unit (stored as percent, e.g. 32.9 = 32.9%, no divisor); the frequency (`frequency`: CPI monthly,
+  the policy rate as published or daily) and the EVDS `frequency` code (assumed monthly = 5,
+  daily = 1); the earliest date EVDS has (`earliestDate`; nothing before 2005-01-01 is stored); the
+  date fields (monthly dates arrive as `YYYY-M`? daily as `DD-MM-YYYY`?) and, with a formula, the
+  name of the value field (assumed `{CODE}-{formula}`, `pipeline/fetch-series.ts`); whether EVDS needs an
+  aggregation parameter (`aggregationTypes`): the config has no field for it, so that needs a small
+  code change in `officialSeriesUrl` (`pipeline/fetch-series.ts`). Then set `verified: true`, record real responses in place of the
+  synthetic `tests/fixtures/evds/TP_TEST_CPI.json` and `TP_TEST_POLICY.json` if useful, and run the
+  pipeline once. The values in `tests/fixtures/site-data/series/cpi-yoy.json` and `policy-rate.json`
+  (and the fake codes `TP.TEST.CPI`, `TP.TEST.POLICY`) are synthetic: never copy them into `data/`.
+- **Learn charts: TÜİK attribution and licence.** Confirm the EVDS terms of use (docId=18) cover
+  publishing TÜİK CPI delivered through EVDS, and whether TÜİK's own terms of use also apply (and
+  what attribution they require); update the `TUIK_EVDS` entry's `attribution`, `license`, `termsUrl`
+  and `termsCheckedOn` in `src/lib/sources.ts` (today it reuses the EVDS values).
+- **Learn charts: TR texts.** Language-review the `TUIK_EVDS` `usedFor`, `attribution` and `license`
+  texts and the new TR `usedFor` sentence of `TCMB_EVDS` (policy rate chart) in `src/lib/sources.ts`
+  (agent drafts).

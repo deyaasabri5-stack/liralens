@@ -219,6 +219,16 @@ test.describe("published data (fixture build)", () => {
     }
   });
 
+  test("/data/series/cpi-yoy.json and policy-rate.json are served (Story 6.4)", async ({ request }) => {
+    for (const [path, series] of [["/data/series/cpi-yoy.json", "cpi-yoy"], ["/data/series/policy-rate.json", "policy-rate"]] as const) {
+      const res = await request.get(fx(path));
+      expect(res.status(), path).toBe(200);
+      const body = (await res.json()) as { series: string }[];
+      expect(body.length, path).toBeGreaterThan(0);
+      expect(body.every((o) => o.series === series), path).toBe(true);
+    }
+  });
+
   test("not-found pages link to the Currencies list", async ({ page }) => {
     await page.goto(fx("/en/404.html"));
     await expect(page.getByRole("main").getByRole("link", { name: "Currencies", exact: true })).toHaveAttribute(

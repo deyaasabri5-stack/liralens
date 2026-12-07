@@ -47,6 +47,14 @@
  *    (`fetchSurveySeries`) and checked with `SeriesFile`; unavailable or invalid data is logged and
  *    the stored file kept (exit code unaffected); a 4xx is an error and the run exits 1 after
  *    writing. Survey values never reach the bands, the backtest or the Outlook files.
+ *    7c. The official Learn-chart series (Story 6.4), `series/cpi-yoy.json` (TÜİK CPI inflation)
+ *    and `series/policy-rate.json` (TCMB policy rate), on the same runs as 7b. Each is off while its
+ *    config (`CPI_YOY`, `POLICY_RATE`) has `verified: false` or `code: null` (one log line each, no
+ *    fetch). When on, fetched from EVDS (`fetchOfficialSeries`) and checked with `SeriesFile`, all or
+ *    nothing per series: unavailable data is logged and the stored file kept; invalid data or a 4xx
+ *    is reported on the error channel, naming the series and reason, and the stored file kept. The
+ *    exit code is never changed (a non-zero exit would stop the daily rate commit). The rates and
+ *    the other series are written either way. Both files count as content for the unchanged check.
  * 8. Marker-owed alerts (Story 2.5), after a write and after an unchanged run only: every Large Move
  *    dated after `MARKER_ALERTS_FROM` that no published Event explains gets one `marker-owed` GitHub
  *    issue (deduplicated by title, at most `MAX_MARKER_ISSUES_PER_RUN` per run); Lira Basket moves
@@ -78,12 +86,13 @@ import { buildOutlook } from "../src/lib/analytics/outlook.ts";
 import { parseDataFile } from "../src/lib/data/load.ts";
 import { RATE_SOURCE_IDS } from "../src/lib/sources.ts";
 import { CalendarFile, LargeMovesFile, LatestFile, MetaFile, OutlookFile, RatesFile, SeriesFile, type RateSourceId, type Rate, type UpcomingCalendarFile } from "../src/lib/data/schemas.ts";
-import { MARKER_ALERTS_FROM, MAX_MARKER_ISSUES_PER_RUN, SURVEY_USD_TRY, type SurveySeriesConfig } from "./config.ts";
+import { MARKER_ALERTS_FROM, MAX_MARKER_ISSUES_PER_RUN, OFFICIAL_SERIES_CONFIGS, SURVEY_USD_TRY, type OfficialSeriesConfig, type SurveySeriesConfig } from "./config.ts";
 import { ECB_DENOMINATOR, baseCode, crossCodes, directCode, seriesId } from "./ecb.ts";
 import { EcbClientError, fetchEcbRates, type EcbRate } from "./fetch-ecb.ts";
 import { readPublishedEvents } from "./events.ts";
 import { istanbulToday } from "./evds.ts";
 import { fetchEvdsSeries, roundValue } from "./fetch-evds.ts";
+import { fetchOfficialSeries } from "./fetch-series.ts";
 import { fetchSurveySeries } from "./fetch-survey.ts";
 import { githubClient, openCalendarMarkerIssues, openMarkerOwedIssues, type GitHubClient } from "./marker-alerts.ts";
 import { markOverdueIssues } from "./marker-overdue.ts";
@@ -108,6 +117,8 @@ export interface PipelineDeps {
   markerAlertsFrom?: string | null;
   /** Overrides `SURVEY_USD_TRY` (tests): the survey series config of step 7b. */
   survey?: SurveySeriesConfig;
+  /** Overrides `OFFICIAL_SERIES_CONFIGS` (tests): the official series configs of step 7c. */
+  officialSeries?: readonly OfficialSeriesConfig[];
 }
 
 const DEFAULT_EVENTS_DIR = fileURLToPath(new URL("../src/content/events", import.meta.url));
@@ -346,6 +357,13 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
     if (survey.content !== null) files.set(SURVEY_FILE, survey.content);
     if (survey.clientError) exitCode = 1;
 
+    // 7c. The official Learn-chart series (Story 6.4): each all or nothing, never blocking the rates
+    //     or the other series, and never changing the exit code.
+    for (const config of deps.officialSeries ?? OFFICIAL_SERIES_CONFIGS) {
+      const content = await officialSeriesFile(config, { fetch: deps.fetch, key, today }, log, error);
+      if (content !== null) files.set(officialSeriesPath(config), content);
+    }
+
     // `generatedAt` changes only when content changes: try the existing timestamp first.
     const previousGeneratedAt = readGeneratedAt(deps.dataDir);
     if (previousGeneratedAt !== null) {
@@ -412,6 +430,46 @@ async function surveyFile(
   } catch (e) {
     error(`pipeline: survey step failed (${e instanceof Error ? e.message : String(e)}); ${SURVEY_FILE} is kept unchanged.`);
     return { content: null, clientError: true };
+  }
+}
+
+/** The file of an official series (Story 6.4), relative to `data/`. */
+const officialSeriesPath = (config: OfficialSeriesConfig) => `series/${config.id}.json`;
+
+/**
+ * Step 7c: the content of `series/{id}.json` for one official series, or `null` to keep the stored
+ * file as it is. Never throws and never changes the exit code (spec D1: never break the daily rate
+ * update). Disabled (`verified: false` or no `code`): one log line, no fetch. EVDS unavailable: one
+ * log line. A record failing `SeriesFile` (schema, duplicate or out-of-order date, non-numeric or
+ * out-of-range value) or a 4xx (bad key or code): one error line naming the series and the reason.
+ */
+async function officialSeriesFile(
+  config: OfficialSeriesConfig,
+  fetchDeps: { fetch: typeof fetch; key: string; today: string },
+  log: (s: string) => void,
+  error: (s: string) => void,
+): Promise<string | null> {
+  const file = officialSeriesPath(config);
+  if (!config.verified || config.code === null) {
+    log(`pipeline: ${config.id} step disabled: series not confirmed`);
+    return null;
+  }
+  try {
+    const result = await fetchOfficialSeries(config, fetchDeps);
+    if (result.status === "unavailable") {
+      log(`pipeline: ${config.id} unavailable (${result.reason}); ${file} is kept unchanged.`);
+      return null;
+    }
+    const checked = SeriesFile.safeParse(result.observations);
+    if (!checked.success) {
+      const issue = checked.error.issues[0];
+      error(`pipeline: ${config.id} data rejected (${issue ? `${issue.path.join(".") || "(root)"}: ${issue.message}` : "invalid"}); ${file} is kept unchanged.`);
+      return null;
+    }
+    return serialize(checked.data);
+  } catch (e) {
+    error(`pipeline: ${config.id} step failed (${e instanceof Error ? e.message : String(e)}); ${file} is kept unchanged.`);
+    return null;
   }
 }
 

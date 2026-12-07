@@ -6,6 +6,7 @@ import { z } from "astro/zod";
 import { BASKET_CODE, launchCurrencies } from "../currencies.ts";
 import { RATE_SOURCE_IDS, SOURCE_IDS, sourceById } from "../sources.ts";
 import { OFFICIAL_HOST, UPCOMING_EVENT_TYPES, isOfficialUrl } from "../calendars.ts";
+import { FIRST_DATE } from "./constants.ts";
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -307,10 +308,26 @@ export type SeriesId = z.infer<typeof SeriesId>;
 export const SURVEY_SERIES = { id: "survey-usd-try", unit: "TRY", source: "TCMB_SURVEY" } as const;
 
 /**
+ * The official series shown on the Learn charts (Story 6.4), by id: their unit, their only source,
+ * the allowed value range (inclusive) and whether every date is the first day of a month (a monthly
+ * series). Every Observation of these is dated on or after `FIRST_DATE`. A `cpi-yoy` date is the
+ * reference month (its first day), not the day TÜİK released the figure. Neither carries the
+ * survey-only `surveyDate` or `targetDate`.
+ */
+export const OFFICIAL_SERIES = {
+  /** TÜİK annual CPI inflation, monthly. */
+  "cpi-yoy": { unit: "percent", source: "TUIK_EVDS", min: -50, max: 500, monthly: true },
+  /** The TCMB policy rate. */
+  "policy-rate": { unit: "percent", source: "TCMB_EVDS", min: 0, max: 200, monthly: false },
+} as const satisfies Record<Exclude<SeriesId, "survey-usd-try">, { unit: string; source: SourceId; min: number; max: number; monthly: boolean }>;
+export type OfficialSeriesId = keyof typeof OFFICIAL_SERIES;
+
+/**
  * One value of a non-Rate series (Story 5.7; Epic 6's `<SeriesChart>` reuses it). `sourceLabel`
  * repeats the registry label of `source` so a file is readable on its own. A `survey-usd-try`
  * Observation is the year-end (or other target date) expectation of the TCMB Survey of Market
- * Participants: `targetDate` required, `unit` "TRY", `source` "TCMB_SURVEY".
+ * Participants: `targetDate` required, `unit` "TRY", `source` "TCMB_SURVEY". A `cpi-yoy` or
+ * `policy-rate` Observation (Story 6.4) follows its `OFFICIAL_SERIES` rules.
  */
 export const Observation = z
   .object({
@@ -342,6 +359,26 @@ export const Observation = z
       }
       if (o.source !== SURVEY_SERIES.source) {
         ctx.addIssue({ code: "custom", path: ["source"], message: `A survey Observation comes from ${SURVEY_SERIES.source}` });
+      }
+    } else {
+      const rules = OFFICIAL_SERIES[o.series];
+      for (const key of ["surveyDate", "targetDate"] as const) {
+        if (o[key] !== undefined) ctx.addIssue({ code: "custom", path: [key], message: `A ${o.series} Observation has no ${key} (survey only)` });
+      }
+      if (o.unit !== rules.unit) {
+        ctx.addIssue({ code: "custom", path: ["unit"], message: `A ${o.series} Observation is in ${rules.unit}` });
+      }
+      if (o.source !== rules.source) {
+        ctx.addIssue({ code: "custom", path: ["source"], message: `A ${o.series} Observation comes from ${rules.source}` });
+      }
+      if (!(o.value >= rules.min && o.value <= rules.max)) {
+        ctx.addIssue({ code: "custom", path: ["value"], message: `A ${o.series} Observation value must be between ${rules.min} and ${rules.max} (got ${o.value})` });
+      }
+      if (o.date < FIRST_DATE) {
+        ctx.addIssue({ code: "custom", path: ["date"], message: `A ${o.series} Observation must be dated on or after ${FIRST_DATE}` });
+      }
+      if (rules.monthly && !o.date.endsWith("-01")) {
+        ctx.addIssue({ code: "custom", path: ["date"], message: `A ${o.series} Observation is monthly: its date must be the first day of the month` });
       }
     }
   });

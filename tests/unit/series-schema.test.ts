@@ -18,6 +18,9 @@ const survey = {
   targetDate: "2026-12-31",
 } as const;
 const later = { ...survey, date: "2026-12-11", surveyDate: "2026-12-11", value: 43.1 } as const;
+/** Story 6.4: one valid Observation of each official series (synthetic values). */
+const cpi = { series: "cpi-yoy", date: "2026-10-01", value: 32.9, unit: "percent", source: "TUIK_EVDS", sourceLabel: "TÜİK via TCMB EVDS" } as const;
+const policy = { series: "policy-rate", date: "2026-10-23", value: 39.5, unit: "percent", source: "TCMB_EVDS", sourceLabel: "TCMB EVDS" } as const;
 
 describe("Observation", () => {
   it("parses a valid survey Observation", () => {
@@ -25,8 +28,8 @@ describe("Observation", () => {
   });
 
   it("parses a non-survey Observation without surveyDate or targetDate", () => {
-    const cpi = { series: "cpi-yoy", date: "2026-10-31", value: 32.9, unit: "%", source: "TCMB_EVDS", sourceLabel: "TCMB EVDS" };
     expect(Observation.safeParse(cpi).success).toBe(true);
+    expect(Observation.safeParse(policy).success).toBe(true);
   });
 
   it("rejects a non-ISO date, a non-calendar date and a bad target date", () => {
@@ -50,10 +53,9 @@ describe("Observation", () => {
   });
 
   it("accepts a zero or negative value outside the survey (deflation, a 0% rate)", () => {
-    const cpi = { series: "cpi-yoy", date: "2026-10-31", value: 0, unit: "%", source: "TCMB_EVDS", sourceLabel: "TCMB EVDS" };
-    expect(Observation.safeParse(cpi).success).toBe(true);
+    expect(Observation.safeParse({ ...cpi, value: 0 }).success).toBe(true);
     expect(Observation.safeParse({ ...cpi, value: -0.4 }).success).toBe(true);
-    expect(Observation.safeParse({ ...cpi, series: "policy-rate", value: 0 }).success).toBe(true);
+    expect(Observation.safeParse({ ...policy, value: 0 }).success).toBe(true);
     expect(Observation.safeParse({ ...cpi, value: Number.NaN }).success).toBe(false);
   });
 
@@ -63,6 +65,47 @@ describe("Observation", () => {
     expect(Observation.safeParse({ ...survey, series: "usd-forecast" }).success).toBe(false);
     expect(Observation.safeParse({ ...survey, source: "NOPE" }).success).toBe(false);
     expect(Observation.safeParse({ ...survey, note: "x" }).success).toBe(false);
+  });
+});
+
+describe("Observation: official series rules (Story 6.4)", () => {
+  it("cpi-yoy: unit percent, source TUIK_EVDS, value -50…500 inclusive", () => {
+    for (const value of [-50, 500, 75.45]) expect(Observation.safeParse({ ...cpi, value }).success, String(value)).toBe(true);
+    for (const value of [-50.01, 500.01, 600]) expect(Observation.safeParse({ ...cpi, value }).success, String(value)).toBe(false);
+    expect(Observation.safeParse({ ...cpi, unit: "%" }).success).toBe(false);
+    expect(Observation.safeParse({ ...cpi, source: "TCMB_EVDS", sourceLabel: "TCMB EVDS" }).success).toBe(false);
+  });
+
+  it("cpi-yoy: monthly, dated on the first day of the month", () => {
+    expect(Observation.safeParse({ ...cpi, date: "2026-10-31" }).success).toBe(false);
+    expect(Observation.safeParse({ ...cpi, date: "2026-10-02" }).success).toBe(false);
+    expect(Observation.safeParse({ ...cpi, date: "2005-01-01" }).success).toBe(true);
+  });
+
+  it("policy-rate: unit percent, source TCMB_EVDS, value 0…200 inclusive, any day of the month", () => {
+    for (const value of [0, 200, 8.5]) expect(Observation.safeParse({ ...policy, value }).success, String(value)).toBe(true);
+    for (const value of [-1, -0.01, 200.01]) expect(Observation.safeParse({ ...policy, value }).success, String(value)).toBe(false);
+    expect(Observation.safeParse({ ...policy, unit: "%" }).success).toBe(false);
+    expect(Observation.safeParse({ ...policy, source: "TUIK_EVDS", sourceLabel: "TÜİK via TCMB EVDS" }).success).toBe(false);
+    expect(Observation.safeParse({ ...policy, source: "TCMB_SURVEY", sourceLabel: "TCMB Survey of Market Participants" }).success).toBe(false);
+  });
+
+  it("both: no survey-only surveyDate or targetDate", () => {
+    for (const o of [cpi, policy]) {
+      expect(Observation.safeParse({ ...o, surveyDate: o.date }).success, o.series).toBe(false);
+      expect(Observation.safeParse({ ...o, targetDate: "2026-12-31" }).success, o.series).toBe(false);
+    }
+  });
+
+  it("both: dated on or after 2005-01-01", () => {
+    expect(Observation.safeParse({ ...cpi, date: "2004-12-01" }).success).toBe(false);
+    expect(Observation.safeParse({ ...policy, date: "2004-12-31" }).success).toBe(false);
+    expect(Observation.safeParse({ ...policy, date: "2005-01-01" }).success).toBe(true);
+  });
+
+  it("the survey rules are unchanged: a survey Observation needs no percent unit and may be dated any day", () => {
+    expect(Observation.safeParse(survey).success).toBe(true);
+    expect(Observation.safeParse({ ...survey, unit: "percent" }).success).toBe(false);
   });
 });
 
@@ -78,8 +121,14 @@ describe("SeriesFile", () => {
   });
 
   it("rejects a file mixing series", () => {
-    const cpi = { series: "cpi-yoy", date: "2026-12-31", value: 30, unit: "%", source: "TCMB_EVDS", sourceLabel: "TCMB EVDS" };
-    expect(SeriesFile.safeParse([survey, cpi]).success).toBe(false);
+    expect(SeriesFile.safeParse([survey, { ...cpi, date: "2026-12-01" }]).success).toBe(false);
+  });
+
+  it("parses ascending official series files and rejects duplicates", () => {
+    expect(SeriesFile.safeParse([cpi, { ...cpi, date: "2026-11-01", value: 31.1 }]).success).toBe(true);
+    expect(SeriesFile.safeParse([policy, { ...policy, date: "2026-11-20", value: 38 }]).success).toBe(true);
+    expect(SeriesFile.safeParse([cpi, cpi]).success).toBe(false);
+    expect(SeriesFile.safeParse([{ ...policy, date: "2026-11-20" }, policy]).success).toBe(false);
   });
 });
 
@@ -105,7 +154,6 @@ describe("series/{id}.json", () => {
 
   it("is a known data file whose records must all be its own series", () => {
     expect(parseDataFile("series/survey-usd-try.json", JSON.stringify([survey]))).toEqual([survey]);
-    const cpi = { series: "cpi-yoy", date: "2026-10-31", value: 32.9, unit: "%", source: "TCMB_EVDS", sourceLabel: "TCMB EVDS" };
     expect(() => parseDataFile("series/survey-usd-try.json", JSON.stringify([cpi]))).toThrow(/holds cpi-yoy but its name says survey-usd-try/);
     expect(() => parseDataFile("series/usd-forecast.json", "[]")).toThrow(/not a known data file/);
     expect(() => parseDataFile("series/survey-usd-try.json", JSON.stringify([later, survey]))).toThrow(/does not match its schema/);

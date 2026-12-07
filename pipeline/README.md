@@ -10,6 +10,7 @@ The pipeline is the only code that calls TCMB EVDS or the ECB, and the only code
 | `ecb.ts` | ECB data-API helpers: the `EXR/D.TRY+USD+GBP.EUR.SP00.A` URL for a date range (currencies taken from the registry), fetch with a 30 s timeout, SDMX-CSV parsing. |
 | `fetch-ecb.ts` | `fetchEcbRates(dates, deps)`: the ECB TRY, USD and GBP rates per EUR for the given dates, as `{status:"ok",records}` or `{status:"unavailable",reason}`. One request, none for no dates; never writes files. |
 | `fetch-survey.ts` | `fetchSurveySeries(config, deps)` (Story 5.7): the TCMB Survey of Market Participants series (expected USD/TRY at year-end) as `survey-usd-try` Observations, `{status:"ok",observations}` or `{status:"unavailable",reason}`. Reuses the `evds.ts` helpers; throws while `SURVEY_USD_TRY` (`config.ts`) is not verified and on a 4xx; never writes files. |
+| `fetch-series.ts` | `fetchOfficialSeries(config, deps)` (Story 6.4): an official Learn-chart series (`cpi-yoy` TÜİK CPI inflation, `policy-rate` TCMB policy rate) as Observations, `{status:"ok",observations}` or `{status:"unavailable",reason}`. Reuses the `evds.ts` helpers; normalises monthly `YYYY-M` dates to `YYYY-MM-01`, drops records before `FIRST_DATE`, skips null values; throws while the config (`CPI_YOY`, `POLICY_RATE` in `config.ts`) is not verified and on a 4xx; never writes files. |
 | `validate.ts` | Pure validation: schema, value ≤ 0, duplicate or out-of-order dates, day-over-day change above 20% (unless reviewed). |
 | `reviewed-moves.ts` / `reviewed-moves.json` | Schema-checked list of real historic moves above 20% allowed past the 20% rule. |
 | `write.ts` | Deterministic JSON, the run lock and the all-or-nothing write (staging directory inside `data/`, then rename per file). The only file that writes into `data/`. |
@@ -186,6 +187,38 @@ sourceLabel, surveyDate, targetDate}` (`unit` is TRY) with `date` = `surveyDate`
 - A 4xx (bad key or code): reported as an error, the stored survey file kept, the rates still
   written, and the run exits 1 (like an ECB client error).
 - Survey values never reach `computeBands`, the backtest or the Outlook files.
+
+### Learn chart series: CPI inflation and the policy rate (Story 6.4, off)
+
+After the survey (step 7c), the run builds `data/series/cpi-yoy.json` (TÜİK annual CPI inflation,
+source `TUIK_EVDS`, "TÜİK via TCMB EVDS") and `data/series/policy-rate.json` (the TCMB policy rate,
+source `TCMB_EVDS`) for the Learn charts. Both are `SeriesFile`s of `Observation`s with
+`unit: "percent"`; the schema (`OFFICIAL_SERIES` in `src/lib/data/schemas.ts`) also checks the
+source, the value range (CPI −50…500, policy rate 0…200), dates on or after 2005-01-01, and for CPI
+a first-of-month date: a `cpi-yoy` date is the reference month (its first day), not TÜİK's release
+date. **Both steps ship disabled:** `CPI_YOY` and `POLICY_RATE` in `config.ts` have
+`code: null, verified: false` because no live EVDS query has confirmed the codes, units, frequency,
+earliest dates, formula or date fields (docs/pre-launch-checklist.md). While off, the run logs one
+line per series, `<id> step disabled: series not confirmed`, fetches nothing and leaves any stored
+file alone. Like the survey, the step runs only on runs that reach the write step, and both files
+count as content for the unchanged check.
+
+Once verified: `fetchOfficialSeries()` asks EVDS from `FIRST_DATE` (or the later `earliestDate`) with
+the optional `frequency` (monthly = 5, daily = 1) and `formulas` parameters (CPI may be an index
+that needs the annual-%-change formula; with a formula the value field is read as `{CODE}-{formula}`,
+unconfirmed). Item dates `DD-MM-YYYY` become ISO, monthly `YYYY-M` / `YYYY-MM` become `YYYY-MM-01`,
+and any other date is kept so validation reports it. Records before 2005-01-01 are dropped; items
+without a value are skipped (nothing is invented or interpolated).
+
+Each series is all or nothing, and **never changes the exit code** (a non-zero exit stops
+`data-refresh.yml` before its commit, which would block the daily rates):
+
+- Unavailable (network, timeout, 5xx, no items, truncated, no values): one log line, the stored file
+  kept byte-identical.
+- Invalid data (schema, duplicate or out-of-order date, non-numeric or out-of-range value) or a 4xx
+  (bad key or code): one line on the error channel naming the series and the reason, the stored file
+  kept byte-identical.
+- In every case the rates and the other series are still written.
 
 ### Large Moves and marker-owed issues
 

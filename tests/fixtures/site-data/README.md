@@ -84,3 +84,17 @@ date is 2026-12-31, after the fixture build's clock (2026-11-30), so the panel i
 |-------------|-------------|-------------|
 | 2026-09-18  | 41.2        | 2026-12-31  |
 | 2026-11-13  | 42.5        | 2026-12-31  |
+
+**Learn chart series (Story 6.4).** `series/cpi-yoy.json` and `series/policy-rate.json` are
+hand-written and **synthetic, not real TÜİK or TCMB figures**: every value and every policy-rate
+decision date below is made up, and the values are round, stepped numbers so they cannot pass as
+real data. They follow `SeriesFile` and the per-series rules in
+`src/lib/data/schemas.ts` (`OFFICIAL_SERIES`) and exist so the fixture build publishes
+`/data/series/cpi-yoy.json` and `/data/series/policy-rate.json` (tests/e2e/currency.spec.ts) and so
+Story 6.5's Learn charts have data to draw. The pipeline's own synthetic EVDS fixtures use the fake
+codes `TP.TEST.CPI` and `TP.TEST.POLICY` (tests/fixtures/evds/).
+
+| File                      | Source       | Dates                                                    | Values (percent)          |
+|---------------------------|--------------|----------------------------------------------------------|---------------------------|
+| `series/cpi-yoy.json`     | `TUIK_EVDS`  | monthly, first of each month, 2025-12-01 … 2026-11-01    | stepped by 2.5: 30.0 down to 10.0, then up to 17.5 |
+| `series/policy-rate.json` | `TCMB_EVDS`  | 9 made-up decision dates, 2025-12-11 … 2026-11-27        | stepped by 2.5: 10.0 up to 20.0, then down to 10.0 |

@@ -247,6 +247,15 @@ describe("publishDataFiles", () => {
     expect(existsSync(out()) ? readdirSync(out()) : []).toEqual([]);
   });
 
+  it("publishes the fixture build's Learn chart series, bytes unchanged (Story 6.4)", () => {
+    const src = fileURLToPath(new URL("../fixtures/site-data/series/", import.meta.url));
+    for (const name of ["cpi-yoy.json", "policy-rate.json"]) put(`series/${name}`, readFileSync(join(src, name), "utf8"));
+    expect(publishDataFiles(dir, out())).toEqual(["series/cpi-yoy.json", "series/policy-rate.json"]);
+    for (const name of ["cpi-yoy.json", "policy-rate.json"]) {
+      expect(readFileSync(join(out(), "series", name), "utf8")).toBe(readFileSync(join(src, name), "utf8"));
+    }
+  });
+
   it("throws naming an unknown json file and writes nothing", () => {
     put("latest.json", LATEST);
     put("extra.json", {});

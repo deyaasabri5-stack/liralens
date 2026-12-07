@@ -1,0 +1,98 @@
+[
+  {
+    "series": "cpi-yoy",
+    "date": "2025-12-01",
+    "value": 30.0,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-01-01",
+    "value": 27.5,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-02-01",
+    "value": 25.0,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-03-01",
+    "value": 22.5,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-04-01",
+    "value": 20.0,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-05-01",
+    "value": 17.5,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-06-01",
+    "value": 15.0,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-07-01",
+    "value": 12.5,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-08-01",
+    "value": 10.0,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-09-01",
+    "value": 12.5,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-10-01",
+    "value": 15.0,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-11-01",
+    "value": 17.5,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  }
+]

@@ -627,7 +627,7 @@ describe("Data Sources (Story 3.4)", () => {
 
   it("needs #data-sources and a Card for every required source on the Sources & Method page", () => {
     expect(sourcesPageErrors(SOURCES_PAGE(SOURCE_IDS), SOURCE_IDS)).toEqual([]);
-    expect(sourcesPageErrors(SOURCES_PAGE(["TCMB_EVDS", "TCMB_SURVEY"]), SOURCE_IDS)).toEqual([
+    expect(sourcesPageErrors(SOURCES_PAGE(["TCMB_EVDS", "TCMB_SURVEY", "TUIK_EVDS"]), SOURCE_IDS)).toEqual([
       'the Sources & Method page has no [data-source-card="ECB"] Card',
     ]);
     expect(sourcesPageErrors(SOURCES_PAGE(SOURCE_IDS, false), SOURCE_IDS)).toEqual([
@@ -692,7 +692,7 @@ describe("Data Sources (Story 3.4)", () => {
       "sitemap-index.xml": `<sitemapindex></sitemapindex>`,
       ...data,
     };
-    const without = tree({ ...base, "en/sources/index.html": SOURCES_PAGE(["ECB", "TCMB_SURVEY"]).replace("<title>x</title>", "<title>S</title><meta name=\"robots\" content=\"noindex\">") });
+    const without = tree({ ...base, "en/sources/index.html": SOURCES_PAGE(["ECB", "TCMB_SURVEY", "TUIK_EVDS"]).replace("<title>x</title>", "<title>S</title><meta name=\"robots\" content=\"noindex\">") });
     expect(checkDist(without, { dataDir: join(without, "data"), enabled: ["en"] }).failures).toEqual([
       { file: "en/sources/index.html", errors: ['the Sources & Method page has no [data-source-card="TCMB_EVDS"] Card'] },
     ]);
