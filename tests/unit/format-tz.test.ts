@@ -33,4 +33,13 @@ describe("formatRateDate in different visitor time zones", () => {
     expect(la.tr?.[0]).toBe("29 Kasım 2026");
     expect(la.en).toEqual(["29 Nov 2026", "1 Jan 2026", "31 Dec 2026"]);
   });
+
+  it("gives the same Arabic and Russian text under UTC+3 (Etc/GMT-3, Europe/Istanbul) and UTC\u22125 (Etc/GMT+5)", () => {
+    const plus3 = datesIn("Etc/GMT-3", -180);
+    expect(datesIn("Europe/Istanbul", -180)).toEqual(plus3);
+    expect(datesIn("Etc/GMT+5", 300)).toEqual(plus3);
+    expect(datesIn("UTC", 0)).toEqual(plus3);
+    expect(plus3.ar).toEqual(["29 نوفمبر 2026", "1 يناير 2026", "31 ديسمبر 2026"]);
+    expect(plus3.ru).toEqual(["29 нояб. 2026 г.", "1 янв. 2026 г.", "31 дек. 2026 г."]);
+  });
 });

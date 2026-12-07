@@ -185,11 +185,15 @@ describe("formatChartTick (History Chart axis labels)", () => {
   it("month: short month and year", () => {
     expect(formatChartTick("2026-11-01", "en", "month")).toBe("Nov 2026");
     expect(formatChartTick("2026-11-01", "tr", "month")).toBe("Kas 2026");
+    expect(formatChartTick("2026-11-01", "ar", "month")).toBe("نوفمبر 2026");
+    expect(formatChartTick("2026-11-01", "ru", "month")).toBe("нояб. 2026 г.");
   });
 
   it("day: day and short month, no year", () => {
     expect(formatChartTick("2026-11-02", "en", "day")).toBe("2 Nov");
     expect(formatChartTick("2026-11-02", "tr", "day")).toBe("2 Kas");
+    expect(formatChartTick("2026-11-02", "ar", "day")).toBe("2 نوفمبر");
+    expect(formatChartTick("2026-11-02", "ru", "day")).toBe("2 нояб.");
     // UTC: the first of a month never shows as the last day of the previous one.
     expect(formatChartTick("2026-12-01", "en", "day")).toBe("1 Dec");
   });
@@ -222,6 +226,12 @@ describe("formatRateDateRange (Story 2.8)", () => {
     ["2024-12-30", "2025-01-02", "tr", "30 Aralık 2024 – 2 Ocak 2025"],
     ["2025-03-10", "2025-03-10", "en", "10 Mar 2025"],
     ["2025-03-10", "2025-03-10", "tr", "10 Mart 2025"],
+    ["2025-03-10", "2025-03-24", "ar", "10–24 مارس 2025"],
+    ["2025-03-10", "2025-04-02", "ar", "10 مارس – 2 أبريل 2025"],
+    ["2024-12-30", "2025-01-02", "ar", "30 ديسمبر 2024 – 2 يناير 2025"],
+    ["2025-03-10", "2025-03-24", "ru", "10–24 мар. 2025 г."],
+    ["2025-03-10", "2025-04-02", "ru", "10 мар. – 2 апр. 2025 г."],
+    ["2024-12-30", "2025-01-02", "ru", "30 дек. 2024 г. – 2 янв. 2025 г."],
   ] as const)("%s to %s in %s", (start, end, lang, text) => {
     expect(formatRateDateRange(start, end, lang)).toBe(text);
   });

@@ -45,6 +45,15 @@ describe("pickerResults (I/O matrix)", () => {
   it.each(["Özbek somu", "UZS", "uzs", "ozbek"])("multi-word / Phase-2 %j → phase2 [UZS]", (q) => {
     expect(pickerResults(q, "tr")).toEqual({ kind: "phase2", codes: ["UZS"] });
   });
+  it.each(["سوم", "سُوم", "سـوم", "сум", "СУМ"])("Arabic/Russian Phase-2 name %j → phase2 [UZS], never none", (q) => {
+    expect(pickerResults(q, "en")).toEqual({ kind: "phase2", codes: ["UZS"] });
+    expect(pickerResults(q, "tr")).toEqual({ kind: "phase2", codes: ["UZS"] });
+  });
+  it("Arabic alef variants and Russian capital Ё: امريكي and إمريكي → USD; ЁВРО → EUR", () => {
+    expect(pickerResults("امريكي", "en")).toEqual({ kind: "list", codes: ["USD"] });
+    expect(pickerResults("إمريكي", "en")).toEqual({ kind: "list", codes: ["USD"] });
+    expect(pickerResults("ЁВРО", "en")).toEqual({ kind: "list", codes: ["EUR"] });
+  });
   it("mixed: dinar lists the Supported dinars only", () => {
     expect(pickerResults("dinar", "en")).toEqual({ kind: "list", codes: ["KWD", "JOD", "BHD"] });
   });

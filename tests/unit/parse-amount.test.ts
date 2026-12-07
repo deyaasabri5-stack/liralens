@@ -139,3 +139,46 @@ describe("parseAmount(formatAmount(x)) round trip", () => {
     for (const x of SAMPLES) expect(parseAmount(formatAmount(x, lang), lang)).toEqual(ok(x));
   });
 });
+
+describe("parseAmount: Arabic and Russian matrix (Story 7.1)", () => {
+  it.each([
+    ["٣٬٤٨٢٫٥", "Eastern Arabic digits with ٬ grouping and ٫ decimal"],
+    ["۳,۴۸۲.۵", "Persian digits with , grouping and . decimal"],
+    ["3,482.5", "Western digits"],
+    ["\u0663\u0664\u0668\u0662\u066B\u0665", "Eastern Arabic digits with \u066B decimal and no grouping"],
+  ])("ar reads %j (%s) as 3482.5", (input) => {
+    expect(parseAmount(input, "ar")).toEqual(ok(3482.5));
+  });
+
+  it.each([
+    ["3 482,5", "space"],
+    ["3 482,5", "no-break space"],
+    ["3 482,5", "thin space"],
+    ["3\u202F482,5", "narrow no-break space"],
+  ])("ru reads %j (%s grouping) as 3482.5", (input) => {
+    expect(parseAmount(input, "ru")).toEqual(ok(3482.5));
+  });
+
+  it("reads the ambiguous 1,234 per language: 1234 in en/ar, 1.234 in tr/ru", () => {
+    expect(parseAmount("1,234", "en")).toEqual(ok(1234));
+    expect(parseAmount("1,234", "ar")).toEqual(ok(1234));
+    expect(parseAmount("1,234", "tr")).toEqual(ok(1.234));
+    expect(parseAmount("1,234", "ru")).toEqual(ok(1.234));
+  });
+
+  it("rejects invalid Arabic and Russian input with a reason, never throwing", () => {
+    expect(parseAmount("١٢أ", "ar")).toEqual(fail("invalid-character"));
+    expect(parseAmount("12 руб", "ru")).toEqual(fail("invalid-character"));
+    expect(parseAmount("1,2,3", "ru")).toEqual(fail("multiple-decimal-separators"));
+    expect(parseAmount("1٫2٫3", "ar")).toEqual(fail("multiple-decimal-separators"));
+    expect(parseAmount("-5", "ar")).toEqual(fail("negative"));
+    expect(parseAmount("−5", "ru")).toEqual(fail("negative"));
+    expect(parseAmount("١٢٣٤٥٦٧٨٩٠١٢٣", "ar")).toEqual(fail("too-many-digits"));
+    expect(parseAmount("1 234 567 890 123", "ru")).toEqual(fail("too-many-digits"));
+  });
+
+  it("strips pasted symbols and edge spaces", () => {
+    expect(parseAmount("₺ 1 234,50 ", "ru")).toEqual(ok(1234.5));
+    expect(parseAmount("$3,482.00", "ar")).toEqual(ok(3482));
+  });
+});

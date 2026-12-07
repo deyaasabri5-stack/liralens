@@ -68,3 +68,24 @@ describe("matchesSearch", () => {
     expect(matchesSearch("xyz", ["US dollar", "USD"])).toBe(false);
   });
 });
+
+describe("Arabic and Russian search (Story 7.1)", () => {
+  it("Arabic: harakat, tatweel and alef variants do not change a match", () => {
+    expect(matchesSearch("رِيَال", ["ريال سعودي"])).toBe(true);
+    expect(matchesSearch("ريـــال", ["ريال سعودي"])).toBe(true);
+    expect(matchesSearch("ريال", ["رِيَالٌ"])).toBe(true);
+    expect(matchesSearch("أمريكي", ["دولار امريكي"])).toBe(true);
+    expect(matchesSearch("إمريكي", ["دولار أمريكي"])).toBe(true);
+    expect(matchesSearch("آمريكي", ["دولار أمريكي"])).toBe(true);
+    expect(matchesSearch("سوم", ["سوم أوزبكستاني"])).toBe(true);
+  });
+  it("Russian: е and ё match each other in both cases", () => {
+    for (const q of ["ёвро", "ЁВРО", "Ёвро", "евро", "ЕВРО"]) {
+      expect(matchesSearch(q, ["евро"])).toBe(true);
+      expect(matchesSearch(q, ["ёвро"])).toBe(true);
+      expect(matchesSearch(q, ["ЁВРО"])).toBe(true);
+    }
+    expect(matchesSearch("сум", ["узбекский сум"])).toBe(true);
+    expect(matchesSearch("СУМ", ["узбекский сум"])).toBe(true);
+  });
+});
