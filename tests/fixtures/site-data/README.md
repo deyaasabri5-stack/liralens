@@ -49,3 +49,23 @@ the history's largest changes). It exists only so the History Chart's crosshair 
 | USD/TRY | 2025-03-10 | explained by a USD/TRY-only fixture Event (2025-03-fixture-rate-decision) |
 | USD/TRY | 2026-11-24 | unexplained: the crosshair says "No explanation recorded yet for this move." |
 | EUR/TRY | 2026-11-23 | unexplained, another pair: nothing on the USD/TRY chart                 |
+
+**Outlook files (Story 5.4).** `derived/outlook-{usd,eur,gbp,basket}.json` are written by the committed,
+deterministic generator `tests/fixtures/generate-outlook.mjs` (re-run it with
+`node tests/fixtures/generate-outlook.mjs` after `generate-history.mjs`; never edit those files by hand).
+It runs the real `buildOutlook()` with `BAND_CONFIG` on the synthetic histories above and the fixture
+`calendar/tcmb.json`, for every registry entry with `outlook: true`, and checks each file with
+`OutlookFile`. They feed the Sources & Method backtest tables (and its build gate).
+
+One **documented synthetic override**: the synthetic history never yields a period below the held
+threshold, so GBP/TRY 60 trading days, period 2021, has its hits lowered to just below `heldBelow`
+(`passed: false`) and that horizon's status set to `held`. Its retry run is kept as built.
+
+| Pair       | 5 trading days                     | 20 trading days                  | 60 trading days                                  |
+|------------|------------------------------------|----------------------------------|--------------------------------------------------|
+| USD/TRY    | pass (standard)                    | pass (standard)                  | pass (standard)                                  |
+| EUR/TRY    | pass (standard)                    | pass (standard)                  | pass (standard)                                  |
+| GBP/TRY    | pass with the recent window (the failed standard run is the retry row) | caution (2021 out of range; recent retry shown) | **held** (override: 2021 below `heldBelow`; recent retry not tested) |
+| BASKET/TRY | pass (standard)                    | pass (standard)                  | caution (2018 out of range; recent retry not tested) |
+
+GBP/TRY's Outlook is as of 25 Nov 2026, its last EVDS Rate Date (its last two records are ECB-derived).

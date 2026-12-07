@@ -2676,6 +2676,16 @@ body {
   }
 }
 
+/* Sources & Method (Story 5.4): one backtest table per Outlook pair, a little apart; each horizon is
+   its own row group (tbody), separated by a stronger rule. Status is always in words. */
+.trust-section > .backtest-scroll + .backtest-scroll {
+  margin-block-start: var(--space-6);
+}
+
+.method-table tbody + tbody > tr:first-child > * {
+  border-block-start: 2px solid var(--color-border);
+}
+
 /* Privacy (Story 3.2): the processors list and its external policy links. */
 
 .processor-list {

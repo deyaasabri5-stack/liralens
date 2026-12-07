@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { quotedCurrencies } from "../../src/lib/currencies";
+import { launchCurrencies, quotedCurrencies } from "../../src/lib/currencies";
 import { SOURCES } from "../../src/lib/sources";
 
 // Story 3.4: the Sources & Method page with its Data Sources section, its footer link and the Rate
@@ -10,9 +10,13 @@ import { SOURCES } from "../../src/lib/sources";
 // (src/content/fixed/sources-calculations) is not reviewed yet either, so it shows the peg and
 // ECB-backup tables only. Story 3.6 adds #editorial-rules and #corrections, which render only with
 // reviewed prose (src/content/fixed/sources-editorial, sources-corrections): not reviewed yet, so both
-// are absent. In the real build the drafts are unpublished.
+// are absent. Story 5.4 adds #outlook-method and #outlook-backtest: their prose
+// (src/content/fixed/sources-outlook-method, sources-outlook-backtest) is not reviewed yet, so they show
+// their tables only: the band settings, and one backtest table per Outlook pair built from the fixture
+// Outlook files (tests/fixtures/site-data/derived/outlook-*.json). In the real build the drafts are unpublished.
 
 const PEGGED = quotedCurrencies().filter((c) => c.peg !== null);
+const OUTLOOK = launchCurrencies().filter((c) => c.outlook).map((c) => c.code);
 
 /** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */
 const FIXTURE_ORIGIN = "http://localhost:4323";
@@ -27,6 +31,10 @@ const CASES = [
     title: "Kaynaklar ve Yöntem · Lira Lens",
     h2: "Veri Kaynakları",
     calc: "Rakamlar nasıl hesaplanıyor",
+    outlookMethod: "Görünüm bantları",
+    outlookBacktest: "Geriye dönük test sonuçları",
+    gbpStatuses: ["Geçti", "Uyarıyla gösteriliyor", "Geri tutuldu"],
+    outOfRange: "Geçme aralığı dışında",
     pegCaption: "Sabit kura bağlı para birimleri",
     ecbCaption: "TCMB yayımlamadığında yedek",
     notConfirmed: "Henüz doğrulanmadı",
@@ -41,6 +49,10 @@ const CASES = [
     title: "Sources & Method · Lira Lens",
     h2: "Data Sources",
     calc: "How the numbers are calculated",
+    outlookMethod: "Outlook bands",
+    outlookBacktest: "Backtest results",
+    gbpStatuses: ["Passed", "Shown with a caution", "Held back"],
+    outOfRange: "Outside pass range",
     pegCaption: "Pegged currencies",
     ecbCaption: "Backup when TCMB has not published",
     notConfirmed: "Not confirmed yet",
@@ -85,18 +97,30 @@ for (const c of CASES) {
       expect(hreflang).toEqual([`tr ${SITE}/tr/sources/`, `en ${SITE}/en/sources/`, `x-default ${SITE}/`]);
     });
 
-    test("headings: h1, h2 #data-sources with one h3 per Data Source, then h2 #calculations; no unreviewed sections", async ({ page }) => {
+    test("headings: h1, h2 #data-sources with one h3 per Data Source, h2 #calculations, #outlook-method, #outlook-backtest; no unreviewed sections", async ({ page }) => {
       await page.goto(fx(path));
       const headings = await page
         .locator("main :is(h1, h2, h3, h4)")
         .evaluateAll((els) => els.map((el) => `${el.tagName.toLowerCase()} ${el.textContent?.trim()}`));
-      expect(headings).toEqual([`h1 ${c.h1}`, `h2 ${c.h2}`, ...SOURCES.map((s) => `h3 ${s.label}`), `h2 ${c.calc}`]);
+      expect(headings).toEqual([
+        `h1 ${c.h1}`,
+        `h2 ${c.h2}`,
+        ...SOURCES.map((s) => `h3 ${s.label}`),
+        `h2 ${c.calc}`,
+        `h2 ${c.outlookMethod}`,
+        `h2 ${c.outlookBacktest}`,
+      ]);
       expect(await page.locator("main section:has(> h2)").evaluateAll((els) => els.map((el) => el.id))).toEqual([
         "data-sources",
         "calculations",
+        "outlook-method",
+        "outlook-backtest",
       ]);
       await expect(page.locator("section#data-sources > h2")).toHaveText(c.h2);
-      await expect(page.locator("#outlook-method")).toHaveCount(0);
+      await expect(page.locator("section#outlook-method > h2")).toHaveText(c.outlookMethod);
+      await expect(page.locator("section#outlook-backtest > h2")).toHaveText(c.outlookBacktest);
+      // The Outlook prose is not reviewed yet: tables only.
+      await expect(page.locator("[data-outlook-method-prose], [data-outlook-backtest-prose]")).toHaveCount(0);
       // Editorial rules and corrections are not reviewed yet: absent, no empty h2, no placeholder text.
       await expect(page.locator("#editorial-rules")).toHaveCount(0);
       await expect(page.locator("#corrections")).toHaveCount(0);
@@ -154,6 +178,34 @@ for (const c of CASES) {
         await expect(scroller).toHaveAttribute("tabindex", "0");
         await expect(scroller).toHaveAttribute("role", "region");
       }
+    });
+
+    test("#outlook-method: the band settings table; #outlook-backtest: one captioned table per Outlook pair, statuses in words", async ({ page }) => {
+      await page.goto(fx(path));
+      const settings = page.locator("section#outlook-method [data-outlook-settings-table]");
+      await expect(settings).toHaveAttribute("role", "region");
+      await expect(settings).toHaveAttribute("tabindex", "0");
+      await expect(settings.locator("caption")).toHaveCount(1);
+      await expect(settings.locator('thead th[scope="col"]')).toHaveCount(2);
+      expect(await settings.locator('tbody th[scope="row"]').count()).toBeGreaterThanOrEqual(10);
+      const scrollers = page.locator("section#outlook-backtest [data-backtest-table]");
+      expect(await scrollers.evaluateAll((els) => els.map((el) => el.getAttribute("data-backtest-table")))).toEqual(OUTLOOK);
+      for (const [i, code] of OUTLOOK.entries()) {
+        const scroller = scrollers.nth(i);
+        await expect(scroller).toHaveAttribute("role", "region");
+        await expect(scroller).toHaveAttribute("tabindex", "0");
+        const table = scroller.locator("table");
+        await expect(table.locator("caption")).toContainText(`${code}/TRY`);
+        await expect(table.locator('thead th[scope="col"]')).toHaveCount(7);
+        await expect(table.locator('th[scope="rowgroup"]')).toHaveCount(3);
+        expect(await table.locator('th[scope="row"]').count()).toBeGreaterThanOrEqual(9);
+        await expect(table.locator("[data-backtest-status-cell]")).toHaveCount(3);
+      }
+      const gbp = page.locator('[data-backtest-table="GBP"]');
+      await expect(gbp.locator("[data-backtest-status-cell]")).toHaveText(c.gbpStatuses);
+      const held2021 = gbp.locator('tbody[data-backtest-horizon="60"] tr[data-backtest-run="reported"]').filter({ has: page.locator('th[scope="row"]', { hasText: "2021" }) });
+      await expect(held2021.locator("[data-backtest-result-cell]")).toHaveAttribute("data-backtest-result-cell", "out");
+      await expect(held2021.locator("[data-backtest-result-cell]")).toHaveText(c.outOfRange);
     });
 
     test("the footer starts with Sources & Method (44px), and the Disclaimer stays last", async ({ page }) => {

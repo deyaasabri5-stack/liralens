@@ -1,6 +1,8 @@
-import { readFileSync } from "node:fs";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { footerErrors } from "../../scripts/check-dist.mjs";
 import { formatRateDate, formatWholeNumber } from "../../src/i18n/format";
 import { CALCULATION_PLACEHOLDERS, calculationVars, ecbRows, escapeHtml, pegRows } from "../../src/lib/calculations-view";
@@ -8,6 +10,7 @@ import { quotedCurrencies } from "../../src/lib/currencies";
 import { MARKER_TARGET_DAYS } from "../../src/lib/data/constants";
 import { t } from "../../src/i18n/t";
 import { SOURCES } from "../../src/lib/sources";
+import { methodSettingsRows, outlookCodes } from "../../src/lib/outlook-method-view";
 
 // Story 3.4: src/pages/[lang]/sources.astro rendered with astro:content mocked. Default state = the
 // fixture build: the page intro is published in TR and EN, the Data Sources prose in neither (Cards
@@ -27,7 +30,19 @@ const state = {
   editorialEn: false,
   correctionsTr: false,
   correctionsEn: false,
+  outlookMethodTr: false,
+  outlookMethodEn: false,
+  outlookBacktestTr: false,
+  outlookBacktestEn: false,
 };
+
+// Story 5.4: the page reads the fixture Outlook files (the backtest gate runs in getStaticPaths).
+const savedDataDir = process.env.LL_DATA_DIR;
+process.env.LL_DATA_DIR = "tests/fixtures/site-data";
+afterAll(() => {
+  if (savedDataDir === undefined) delete process.env.LL_DATA_DIR;
+  else process.env.LL_DATA_DIR = savedDataDir;
+});
 
 /** The real sources-calculations draft body rendered (see `fixedHtml`). */
 function calcHtml(lang: "tr" | "en"): string {
@@ -60,6 +75,10 @@ vi.mock("astro:content", () => ({
         { id: "sources-editorial/en", data: state.editorialEn ? OK : UNREVIEWED, rendered: { html: fixedHtml("sources-editorial", "en") } },
         { id: "sources-corrections/tr", data: state.correctionsTr ? OK : UNREVIEWED, rendered: { html: fixedHtml("sources-corrections", "tr") } },
         { id: "sources-corrections/en", data: state.correctionsEn ? OK : UNREVIEWED, rendered: { html: fixedHtml("sources-corrections", "en") } },
+        { id: "sources-outlook-method/tr", data: state.outlookMethodTr ? OK : UNREVIEWED, rendered: { html: fixedHtml("sources-outlook-method", "tr") } },
+        { id: "sources-outlook-method/en", data: state.outlookMethodEn ? OK : UNREVIEWED, rendered: { html: fixedHtml("sources-outlook-method", "en") } },
+        { id: "sources-outlook-backtest/tr", data: state.outlookBacktestTr ? OK : UNREVIEWED, rendered: { html: fixedHtml("sources-outlook-backtest", "tr") } },
+        { id: "sources-outlook-backtest/en", data: state.outlookBacktestEn ? OK : UNREVIEWED, rendered: { html: fixedHtml("sources-outlook-backtest", "en") } },
         { id: "derived-peg/tr", data: OK, rendered: { html: "<p>USD/TRY kuru ve resmî USD sabit kurundan hesaplanmıştır.</p>" } },
         { id: "derived-peg/en", data: OK, rendered: { html: "<p>Calculated from USD/TRY and the official USD peg.</p>" } },
       ];
@@ -71,6 +90,8 @@ vi.mock("astro:content", () => ({
         { id: "sources-calculations", data: { required: false, requiresLegal: false, legalReviewed: false } },
         { id: "sources-editorial", data: { required: false, requiresLegal: false, legalReviewed: false } },
         { id: "sources-corrections", data: { required: false, requiresLegal: false, legalReviewed: false } },
+        { id: "sources-outlook-method", data: { required: false, requiresLegal: false, legalReviewed: false } },
+        { id: "sources-outlook-backtest", data: { required: false, requiresLegal: false, legalReviewed: false } },
         { id: "derived-peg", data: { required: true, requiresLegal: false, legalReviewed: false } },
       ];
     }
@@ -166,13 +187,18 @@ describe("Sources & Method page, fixture state (intro TR+EN, prose unpublished)"
     }
   });
 
-  it("has #data-sources then #calculations as its only h2s, and no unbuilt sections", async () => {
+  it("has #data-sources, #calculations, #outlook-method and #outlook-backtest as its only h2s, and no unbuilt sections", async () => {
     const html = await render("en");
-    expect([...html.matchAll(/<h2 id="([^"]+)"/g)].map((m) => m[1])).toEqual(["data-sources-heading", "calculations-heading"]);
+    expect([...html.matchAll(/<h2 id="([^"]+)"/g)].map((m) => m[1])).toEqual([
+      "data-sources-heading",
+      "calculations-heading",
+      "outlook-method-heading",
+      "outlook-backtest-heading",
+    ]);
     expect(html).toMatch(/<h2 id="data-sources-heading">Data Sources<\/h2>/);
     expect(html).toMatch(/<h2 id="calculations-heading">How the numbers are calculated<\/h2>/);
     expect(html.indexOf('id="calculations"')).toBeGreaterThan(html.indexOf('id="data-sources"'));
-    for (const id of ["editorial-rules", "corrections", "outlook-method"]) expect(html).not.toContain(`id="${id}"`);
+    for (const id of ["editorial-rules", "corrections"]) expect(html).not.toContain(`id="${id}"`);
     expect(html).not.toMatch(/coming soon|yakında/i);
   });
 
@@ -435,6 +461,8 @@ describe("Sources & Method page, #editorial-rules and #corrections (Story 3.6)",
         expect([...html.matchAll(/<h2 id="([^"]+)"/g)].map((m) => m[1])).toEqual([
           "data-sources-heading",
           "calculations-heading",
+          "outlook-method-heading",
+          "outlook-backtest-heading",
           "editorial-rules-heading",
           "corrections-heading",
         ]);
@@ -452,7 +480,7 @@ describe("Sources & Method page, #editorial-rules and #corrections (Story 3.6)",
         expect(unescape(editorial)).toContain(t(lang, "Chart.noExplanation"));
         expect(unescape(editorial)).toContain(`"${t(lang, "Events.causeUnclear")}"`);
         expect(html).not.toMatch(/coming soon|yakında/i);
-        expect(html).not.toContain('id="outlook-method"');
+        expect(html.indexOf('id="outlook-backtest"')).toBeLessThan(html.indexOf('id="editorial-rules"'));
       }
       // Fact-Checked and Language-Reviewed are defined on first use, in the editorial rules.
       const en = sectionById(await render("en"), "editorial-rules")!;
@@ -484,5 +512,84 @@ describe("Sources & Method page, #editorial-rules and #corrections (Story 3.6)",
       // Only this section fell back.
       expect(html.match(/data-translation-notice/g)).toHaveLength(1);
     });
+  });
+});
+
+describe("Sources & Method page, #outlook-method and #outlook-backtest (Story 5.4)", () => {
+  it("fixture state (prose unpublished): both sections render their tables only, in TR and EN", async () => {
+    for (const [lang, methodH2, backtestH2] of [
+      ["tr", "Görünüm bantları", "Geriye dönük test sonuçları"],
+      ["en", "Outlook bands", "Backtest results"],
+    ] as const) {
+      const html = await render(lang);
+      const method = sectionById(html, "outlook-method")!;
+      const backtest = sectionById(html, "outlook-backtest")!;
+      expect(method).toContain(`<h2 id="outlook-method-heading">${methodH2}</h2>`);
+      expect(backtest).toContain(`<h2 id="outlook-backtest-heading">${backtestH2}</h2>`);
+      expect(method).not.toContain("data-outlook-method-prose");
+      expect(backtest).not.toContain("data-outlook-backtest-prose");
+      expect(html.indexOf('id="outlook-method"')).toBeGreaterThan(html.indexOf('id="calculations"'));
+      expect(html.indexOf('id="outlook-backtest"')).toBeGreaterThan(html.indexOf('id="outlook-method"'));
+      // The settings table: one row header per setting, values from BAND_CONFIG and the registry.
+      const settings = [...method.matchAll(/<tr data-outlook-setting="([^"]+)"[^>]*>\s*<th scope="row">([^<]+)<\/th>\s*<td[^>]*>([^<]+)<\/td>/g)];
+      expect(settings.map((m) => [m[1], unescape(m[2]!), unescape(m[3]!)])).toEqual(methodSettingsRows(lang).map((r) => [r.key, r.label, r.value]));
+      expect(method).toContain('<td dir="ltr">');
+      // One backtest table per Outlook pair, registry order, each captioned and scrollable.
+      const tables = [...backtest.matchAll(/data-backtest-table="([^"]+)"/g)].map((m) => m[1]);
+      expect(tables).toEqual(outlookCodes());
+      for (const code of outlookCodes()) {
+        expect(backtest).toContain(`aria-labelledby="backtest-${code.toLowerCase()}-caption" data-backtest-table="${code}"`);
+        expect(backtest).toContain(`<caption id="backtest-${code.toLowerCase()}-caption">${code}/TRY`);
+      }
+      expect(backtest.match(/<th scope="col">/g)).toHaveLength(7 * outlookCodes().length);
+      expect(backtest.match(/<th scope="rowgroup" rowspan="\d+">/g)).toHaveLength(3 * outlookCodes().length);
+      expect(backtest).not.toMatch(/[{}]/);
+    }
+  });
+
+  it("GBP: statuses in words, the held horizon's 2021 row out of range, untested retry rows", async () => {
+    const backtest = sectionById(await render("en"), "outlook-backtest")!;
+    const gbp = backtest.slice(backtest.indexOf('data-backtest-table="GBP"'), backtest.indexOf('data-backtest-table="BASKET"'));
+    expect([...gbp.matchAll(/data-backtest-status-cell>\s*([^<]+?)\s*</g)].map((m) => m[1])).toEqual(["Passed", "Shown with a caution", "Held back"]);
+    const held = gbp.slice(gbp.indexOf('data-backtest-horizon="60"'));
+    expect(held).toMatch(/<th scope="row">2021<\/th>\s*<td>[^<]+<\/td>\s*<td>[^<]+<\/td>\s*<td data-backtest-result-cell="out">Outside pass range<\/td>/);
+    expect(held).toMatch(/<td>Not tested<\/td>\s*<td>0<\/td>\s*<td data-backtest-result-cell="untested">Not tested<\/td>/);
+    expect(held).toContain("Recent (504 trading days), not used for the band");
+    expect(gbp).toContain("Recent (504 trading days)");
+  });
+
+  it("prose published: placeholders filled in the prose's language; EN falls back to TR with the notice", async () => {
+    await withState({ outlookMethodTr: true, outlookMethodEn: true, outlookBacktestTr: true, outlookBacktestEn: true }, async () => {
+      const en = await render("en");
+      const method = sectionById(en, "outlook-method")!;
+      expect(method).toContain("data-outlook-method-prose");
+      expect(unescape(method)).toContain("Nobody can reliably predict exchange rates.");
+      expect(unescape(method)).toContain("0.5 × USD/TRY + 0.5 × EUR/TRY");
+      expect(method).not.toMatch(/[{}]/);
+      const backtest = sectionById(en, "outlook-backtest")!;
+      expect(unescape(backtest)).toContain("between 70% and 90%");
+      expect(backtest.indexOf("data-outlook-backtest-prose")).toBeLessThan(backtest.indexOf("data-backtest-table"));
+      expect(backtest).not.toMatch(/[{}]/);
+    });
+    await withState({ outlookMethodTr: true }, async () => {
+      const method = sectionById(await render("en"), "outlook-method")!;
+      expect(method).toContain("data-translation-notice");
+      expect(method).toContain('<div class="fixed-text" lang="tr" dir="ltr">');
+      expect(unescape(method)).toContain("0,5 × USD/TRY");
+      expect(method).toContain("<caption id=\"outlook-settings-caption\">Outlook band settings</caption>");
+    });
+  });
+
+  it("the backtest gate: a missing Outlook file fails the build, naming the pair and the file", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sources-outlook-"));
+    try {
+      cpSync("tests/fixtures/site-data", dir, { recursive: true });
+      rmSync(join(dir, "derived", "outlook-gbp.json"));
+      process.env.LL_DATA_DIR = dir;
+      await expect(getStaticPaths()).rejects.toThrow(/GBP\/TRY.*derived\/outlook-gbp\.json/);
+    } finally {
+      process.env.LL_DATA_DIR = "tests/fixtures/site-data";
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

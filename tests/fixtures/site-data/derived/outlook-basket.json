@@ -1,0 +1,174 @@
+{
+  "pair": "BASKET/TRY",
+  "asOf": "2026-11-27",
+  "noChange": 36.107,
+  "horizons": [
+    {
+      "days": 5,
+      "endDate": "2026-12-04",
+      "calendarIncomplete": false,
+      "lower": 36.14605794242664,
+      "upper": 36.26552644533264,
+      "window": "standard",
+      "windowDays": 1260,
+      "sampleSize": 1255,
+      "hitRate": [
+        {
+          "period": "2018",
+          "start": "2018-01-01",
+          "end": "2018-12-31",
+          "tested": 261,
+          "hits": 187,
+          "hitRate": 71.64750957854406,
+          "separate": 53,
+          "passed": true
+        },
+        {
+          "period": "2021",
+          "start": "2021-01-01",
+          "end": "2021-12-31",
+          "tested": 261,
+          "hits": 211,
+          "hitRate": 80.84291187739464,
+          "separate": 53,
+          "passed": true
+        },
+        {
+          "period": "post-2023",
+          "start": "2023-06-01",
+          "end": "2026-11-27",
+          "tested": 907,
+          "hits": 703,
+          "hitRate": 77.50826901874312,
+          "separate": 182,
+          "passed": true
+        }
+      ],
+      "retry": null,
+      "status": "pass"
+    },
+    {
+      "days": 20,
+      "endDate": "2026-12-25",
+      "calendarIncomplete": false,
+      "lower": 36.26430233268582,
+      "upper": 36.743555168211486,
+      "window": "standard",
+      "windowDays": 1260,
+      "sampleSize": 1240,
+      "hitRate": [
+        {
+          "period": "2018",
+          "start": "2018-01-01",
+          "end": "2018-12-31",
+          "tested": 261,
+          "hits": 183,
+          "hitRate": 70.11494252873564,
+          "separate": 14,
+          "passed": true
+        },
+        {
+          "period": "2021",
+          "start": "2021-01-01",
+          "end": "2021-12-31",
+          "tested": 261,
+          "hits": 207,
+          "hitRate": 79.3103448275862,
+          "separate": 14,
+          "passed": true
+        },
+        {
+          "period": "post-2023",
+          "start": "2023-06-01",
+          "end": "2026-11-27",
+          "tested": 892,
+          "hits": 681,
+          "hitRate": 76.34529147982063,
+          "separate": 45,
+          "passed": true
+        }
+      ],
+      "retry": null,
+      "status": "pass"
+    },
+    {
+      "days": 60,
+      "endDate": "2027-02-22",
+      "calendarIncomplete": false,
+      "lower": 36.59919442300158,
+      "upper": 38.033473455572356,
+      "window": "standard",
+      "windowDays": 1260,
+      "sampleSize": 1200,
+      "hitRate": [
+        {
+          "period": "2018",
+          "start": "2018-01-01",
+          "end": "2018-12-31",
+          "tested": 261,
+          "hits": 166,
+          "hitRate": 63.601532567049816,
+          "separate": 5,
+          "passed": false
+        },
+        {
+          "period": "2021",
+          "start": "2021-01-01",
+          "end": "2021-12-31",
+          "tested": 261,
+          "hits": 201,
+          "hitRate": 77.01149425287356,
+          "separate": 5,
+          "passed": true
+        },
+        {
+          "period": "post-2023",
+          "start": "2023-06-01",
+          "end": "2026-11-27",
+          "tested": 852,
+          "hits": 625,
+          "hitRate": 73.35680751173709,
+          "separate": 15,
+          "passed": true
+        }
+      ],
+      "retry": {
+        "window": "recent",
+        "windowDays": 504,
+        "hitRate": [
+          {
+            "period": "2018",
+            "start": "2018-01-01",
+            "end": "2018-12-31",
+            "tested": 0,
+            "hits": 0,
+            "hitRate": null,
+            "separate": 0,
+            "passed": false
+          },
+          {
+            "period": "2021",
+            "start": "2021-01-01",
+            "end": "2021-12-31",
+            "tested": 0,
+            "hits": 0,
+            "hitRate": null,
+            "separate": 0,
+            "passed": false
+          },
+          {
+            "period": "post-2023",
+            "start": "2023-06-01",
+            "end": "2026-11-27",
+            "tested": 0,
+            "hits": 0,
+            "hitRate": null,
+            "separate": 0,
+            "passed": false
+          }
+        ]
+      },
+      "status": "caution"
+    }
+  ]
+}

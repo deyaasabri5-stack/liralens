@@ -5,12 +5,22 @@
 // with the Translation notice and its `lang` when it falls back; absent while nothing is publishable)
 // and one Card per src/lib/sources.ts SOURCES entry. Card facts (use, attribution, license, terms link
 // and the date the terms were checked) come only from the registry, never retyped, and are always in
-// the page language. Then #calculations (Story 3.5), and #editorial-rules and #corrections (Story 3.6):
+// the page language. Then #calculations (Story 3.5), #outlook-method and #outlook-backtest (Story 5.4),
+// and #editorial-rules and #corrections (Story 3.6):
 // each of these two renders (h2 + its fixed text, sources-editorial / sources-corrections, with its
 // placeholders filled in the language it is shown in) only while its prose resolves through the gate
 // and the fallback; with nothing publishable the whole section is absent. Nothing unbuilt is
 // mentioned. Built for a language only when the page resolves for it through the review
 // gate and the fallback (en↔tr), like About. The title is "Sources & Method · Lira Lens".
+//
+// Story 5.4: #outlook-method ("Outlook bands") and #outlook-backtest ("Backtest results") always
+// render: their tables need no prose. The method settings table comes from BAND_CONFIG and the
+// registry; the backtest tables (one per `outlook: true` pair, registry order) come only from the
+// data/derived/outlook-{code}.json files (pages never recompute a band or a status). Each section's
+// prose (sources-outlook-method / sources-outlook-backtest) shows only while it is publishable, with
+// its placeholders filled in the language it is shown in. Building a language runs the backtest gate
+// (assertOutlookFiles): a missing Outlook file or an empty backtest fails the build, naming the pair
+// and the file.
 import type { GetStaticPaths } from "astro";
 import Base from "../../layouts/Base.astro";
 import FixedText from "../../components/FixedText.astro";
@@ -23,7 +33,16 @@ import { calculationSegments, calculationVars, ecbRows, pegRows, type Calculatio
 import { getFixedText, getFixedTextExact, type ResolvedFixedText } from "../../lib/content/fixed";
 import { plainText } from "../../lib/converter-view";
 import { getPage, pageNatives, type ResolvedPage } from "../../lib/content/pages";
+import { loadOutlookFile, dataDir } from "../../lib/data/load";
 import { editorialHtml } from "../../lib/editorial-view";
+import {
+  assertOutlookFiles,
+  backtestTable,
+  methodSettingsRows,
+  outlookCodes,
+  outlookProseHtml,
+  type CheckedOutlook,
+} from "../../lib/outlook-method-view";
 import { sourcesPath } from "../../lib/routes";
 import { SOURCES, localizedSourceText } from "../../lib/sources";
 import type { Locale } from "../../../site.config";
@@ -42,12 +61,29 @@ export const getStaticPaths = (async () => {
       if (calculations !== null && pegCaption === null) {
         throw new Error(`Sources: the calculations prose is shown in ${calculations.shownLang}, but derived-peg has no publishable ${calculations.shownLang} text`);
       }
+      // The backtest gate (FR-19): no backtest table without a real, non-empty Outlook file.
+      const dir = dataDir();
+      const outlooks = assertOutlookFiles(Object.fromEntries(outlookCodes().map((code) => [code, loadOutlookFile(code, dir)])), dir);
+      const outlookMethod = await getFixedText("sources-outlook-method", lang);
+      const outlookBacktest = await getFixedText("sources-outlook-backtest", lang);
       const editorial = await getFixedText("sources-editorial", lang);
       const corrections = await getFixedText("sources-corrections", lang);
       return [
         {
           params: { lang },
-          props: { lang, page, natives, prose, calculations, pegCaptionHtml: pegCaption?.html ?? null, editorial, corrections },
+          props: {
+            lang,
+            page,
+            natives,
+            prose,
+            calculations,
+            pegCaptionHtml: pegCaption?.html ?? null,
+            outlooks,
+            outlookMethod,
+            outlookBacktest,
+            editorial,
+            corrections,
+          },
         },
       ];
     }),
@@ -65,13 +101,20 @@ interface Props {
   calculations: ResolvedFixedText | null;
   /** The `derived-peg` caption's HTML in the calculations prose's language (`null` with no prose). */
   pegCaptionHtml: string | null;
+  /** Every `outlook: true` pair's checked Outlook file, in registry order (the backtest gate passed). */
+  outlooks: readonly CheckedOutlook[];
+  /** The "Outlook bands" prose, or `null` while no language of it is publishable (settings table only). */
+  outlookMethod: ResolvedFixedText | null;
+  /** The "Backtest results" prose, or `null` while no language of it is publishable (tables only). */
+  outlookBacktest: ResolvedFixedText | null;
   /** The "Editorial rules" prose, or `null` while no language of it is publishable (no section). */
   editorial: ResolvedFixedText | null;
   /** The "Corrections" prose, or `null` while no language of it is publishable (no section). */
   corrections: ResolvedFixedText | null;
 }
 
-const { lang, page, natives, prose, calculations, pegCaptionHtml, editorial, corrections } = Astro.props;
+const { lang, page, natives, prose, calculations, pegCaptionHtml, outlooks, outlookMethod, outlookBacktest, editorial, corrections } =
+  Astro.props;
 const shownLang = page.fallback && isEnabledLocale(page.shownLang) ? page.shownLang : undefined;
 if (page.fallback && shownLang === undefined) {
   throw new Error(`Sources: /${lang}/ falls back to ${page.shownLang}, which is not an enabled language`);
@@ -119,6 +162,15 @@ const policySections = (
     : [{ ...s, text: s.text, html: editorialHtml(s.fixedId, s.text.value.html, assertEnabledLocale(s.text.shownLang)) }],
 );
 const ecb = ecbRows(lang);
+
+// #outlook-method and #outlook-backtest: the prose (when publishable, placeholders filled in its own
+// language), then the tables in the page language.
+const outlookProse = (id: "sources-outlook-method" | "sources-outlook-backtest", text: ResolvedFixedText | null) =>
+  text === null ? null : { text, html: outlookProseHtml(id, text.value.html, assertEnabledLocale(text.shownLang)) };
+const methodProse = outlookProse("sources-outlook-method", outlookMethod);
+const backtestProse = outlookProse("sources-outlook-backtest", outlookBacktest);
+const settings = methodSettingsRows(lang);
+const backtests = outlooks.map((o) => backtestTable(o.code, o.file, lang));
 ---
 
 <Base
@@ -237,6 +289,86 @@ const ecb = ecbRows(lang);
           ),
         )
       }
+    </section>
+    <section id="outlook-method" class="trust-section" aria-labelledby="outlook-method-heading" data-outlook-method-section>
+      <h2 id="outlook-method-heading">{t(lang, "Sources.outlookMethod")}</h2>
+      {
+        methodProse !== null && (
+          <div class="sources-prose" data-outlook-method-prose>
+            <FixedText lang={lang} pagePath={sourcesPath(lang)} text={methodProse.text} html={methodProse.html} />
+          </div>
+        )
+      }
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="outlook-settings-caption" data-outlook-settings-table>
+        <table class="method-table">
+          <caption id="outlook-settings-caption">{t(lang, "Sources.outlookSettingsCaption")}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t(lang, "Sources.outlookSetting")}</th>
+              <th scope="col">{t(lang, "Sources.outlookValue")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {settings.map((row) => (
+              <tr data-outlook-setting={row.key}>
+                <th scope="row">{row.label}</th>
+                <td dir={row.ltr === true ? "ltr" : undefined}>{row.value}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section id="outlook-backtest" class="trust-section" aria-labelledby="outlook-backtest-heading" data-outlook-backtest-section>
+      <h2 id="outlook-backtest-heading">{t(lang, "Sources.outlookBacktest")}</h2>
+      {
+        backtestProse !== null && (
+          <div class="sources-prose" data-outlook-backtest-prose>
+            <FixedText lang={lang} pagePath={sourcesPath(lang)} text={backtestProse.text} html={backtestProse.html} />
+          </div>
+        )
+      }
+      {backtests.map((table) => (
+        <div class="table-scroll backtest-scroll" tabindex="0" role="region" aria-labelledby={table.captionId} data-backtest-table={table.code}>
+          <table class="method-table">
+            <caption id={table.captionId}>{table.caption}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t(lang, "Sources.backtestHorizon")}</th>
+                <th scope="col">{t(lang, "Sources.backtestWindow")}</th>
+                <th scope="col">{t(lang, "Sources.backtestPeriod")}</th>
+                <th scope="col">{t(lang, "Sources.backtestHitRate")}</th>
+                <th scope="col">{t(lang, "Sources.backtestSeparate")}</th>
+                <th scope="col">{t(lang, "Sources.backtestResult")}</th>
+                <th scope="col">{t(lang, "Sources.backtestStatus")}</th>
+              </tr>
+            </thead>
+            {table.horizons.map((h) => (
+              <tbody data-backtest-horizon={h.days} data-backtest-status={h.status}>
+                {h.rows.map((row, i) => (
+                  <tr data-backtest-run={row.run} data-backtest-result={row.result}>
+                    {i === 0 && (
+                      <th scope="rowgroup" rowspan={h.rows.length}>
+                        {h.label}
+                      </th>
+                    )}
+                    <td>{row.window}</td>
+                    <th scope="row">{row.period}</th>
+                    <td>{row.hitRate}</td>
+                    <td>{row.separate}</td>
+                    <td data-backtest-result-cell={row.result}>{row.resultText}</td>
+                    {i === 0 && (
+                      <td rowspan={h.rows.length} data-backtest-status-cell>
+                        {h.statusText}
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+          </table>
+        </div>
+      ))}
     </section>
     {
       policySections.map((s) => (

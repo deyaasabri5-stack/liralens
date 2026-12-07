@@ -1,0 +1,10 @@
+# Reviewed fixed text (Story 5.4): the prose of the Sources & Method "Outlook bands" section
+# (#outlook-method): the No-Change Line, the Historical Range Bands, trading days, the horizons, the
+# separate-periods rule and the Lira Basket. Optional (required: false): while no language is
+# publishable, the section shows only its settings table, built from BAND_CONFIG and the registry.
+# Each {lang}.md publishes only when factChecked and languageReviewed are both true.
+#
+# The Markdown holds no digits: every number is a {name} placeholder filled at build time from
+# BAND_CONFIG (src/lib/analytics/outlook.ts) and the registry weights (src/lib/outlook-method-view.ts
+# lists them). An unknown placeholder fails the build.
+required: false

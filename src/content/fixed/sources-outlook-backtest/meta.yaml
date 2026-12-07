@@ -1,0 +1,10 @@
+# Reviewed fixed text (Story 5.4): the prose of the Sources & Method "Backtest results" section
+# (#outlook-backtest): how each band was tested, the pass / retry / caution / held rules, and how
+# much evidence a hit rate rests on. Optional (required: false): while no language is publishable,
+# the section shows only the backtest tables, built from the data/derived/outlook-*.json files.
+# Each {lang}.md publishes only when factChecked and languageReviewed are both true.
+#
+# The Markdown holds no digits: every number is a {name} placeholder filled at build time from
+# BAND_CONFIG (src/lib/analytics/outlook.ts) and the site's own labels (src/lib/outlook-method-view.ts
+# lists them). An unknown placeholder fails the build.
+required: false

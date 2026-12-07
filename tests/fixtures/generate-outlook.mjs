@@ -1,0 +1,60 @@
+#!/usr/bin/env node
+// Generates the synthetic Outlook files in tests/fixtures/site-data/derived/ (Story 5.4).
+// SYNTHETIC VALUES, NEVER REAL RATES. Deterministic: the same output on every run.
+//
+// For every registry entry with `outlook: true` (registry order), runs the real `buildOutlook()`
+// (src/lib/analytics/outlook.ts, with BAND_CONFIG) on the fixture history
+// tests/fixtures/site-data/rates/{CODE}.json and the fixture calendar/tcmb.json, and writes
+// derived/outlook-{code}.json (2-space JSON, like the pipeline), validated with `OutlookFile`.
+//
+// One documented synthetic override (the synthetic history never yields a period below the held
+// threshold, so nothing would be held otherwise): GBP/TRY, 60 trading days, period "2021" of the
+// reported run has its hits lowered to just below `heldBelow`, `passed: false`, and the horizon's
+// status set to "held". Its retry run is kept as built. See tests/fixtures/site-data/README.md.
+//
+// Run after generate-history.mjs: node tests/fixtures/generate-outlook.mjs
+import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { BAND_CONFIG, buildOutlook } from "../../src/lib/analytics/outlook.ts";
+import { launchCurrencies } from "../../src/lib/currencies.ts";
+import { OutlookFile } from "../../src/lib/data/schemas.ts";
+
+const SITE_DATA = fileURLToPath(new URL("./site-data/", import.meta.url));
+const readJson = (rel) => JSON.parse(readFileSync(`${SITE_DATA}${rel}`, "utf8"));
+
+/** The held override: pair code, horizon days and period id. */
+const HELD = { code: "GBP", days: 60, period: "2021" };
+
+/** `outlook` with the held override applied to its `HELD.days` horizon. */
+function withHeldOverride(outlook) {
+  return {
+    ...outlook,
+    horizons: outlook.horizons.map((h) => {
+      if (h.days !== HELD.days) return h;
+      const hitRate = h.hitRate.map((p) => {
+        if (p.period !== HELD.period) return p;
+        // The largest hit count whose rate is strictly below heldBelow.
+        const hits = Math.ceil((BAND_CONFIG.hitRate.heldBelow / 100) * p.tested) - 1;
+        if (hits < 0 || p.tested === 0) throw new Error(`held override: period ${p.period} has no tests`);
+        return { ...p, hits, hitRate: (hits / p.tested) * 100, passed: false };
+      });
+      return { ...h, hitRate, status: "held" };
+    }),
+  };
+}
+
+const calendar = readJson("calendar/tcmb.json");
+for (const c of launchCurrencies().filter((cur) => cur.outlook)) {
+  const series = readJson(`rates/${c.code}.json`);
+  let outlook = buildOutlook(series, calendar);
+  if (outlook === null) throw new Error(`${c.code}: no EVDS record, no Outlook`);
+  if (c.code === HELD.code) outlook = withHeldOverride(outlook);
+  const checked = OutlookFile.safeParse(outlook);
+  if (!checked.success) throw new Error(`${c.code}: invalid Outlook file: ${checked.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}`);
+  const name = `derived/outlook-${c.code.toLowerCase()}.json`;
+  writeFileSync(`${SITE_DATA}${name}`, `${JSON.stringify(outlook, null, 2)}\n`);
+  const summary = outlook.horizons
+    .map((h) => `${h.days}d ${h.status} (${h.window}${h.retry ? `, retry ${h.retry.window}` : ""})`)
+    .join(", ");
+  console.log(`${name}: as of ${outlook.asOf}: ${summary}`);
+}

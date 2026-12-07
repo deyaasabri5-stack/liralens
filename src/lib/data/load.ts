@@ -132,6 +132,15 @@ export function loadRatesFile(code: string, dir: string = dataDir()): RatesFile 
 }
 
 /**
+ * One pair's Outlook file, `derived/outlook-{code}.json` with the code in lowercase (Story 5.4: the
+ * Sources & Method backtest tables), or `null` when the file does not exist. Throws, naming the
+ * file, on invalid data.
+ */
+export function loadOutlookFile(code: string, dir: string = dataDir()): OutlookFile | null {
+  return (readDataFile(dir, `derived/outlook-${code.toLowerCase()}.json`) as OutlookFile | undefined) ?? null;
+}
+
+/**
  * The Upcoming Event calendar, `calendar/events.json` (Story 4.1; read by the What's Ahead page,
  * Story 4.3), or `[]` when the file does not exist. Throws, naming the file, on invalid data.
  */
