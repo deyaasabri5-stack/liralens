@@ -21,8 +21,13 @@ export const LOCALES = [
   { code: "ru", dir: "ltr", nativeName: "Русский" },
 ] as const satisfies readonly LocaleInfo[];
 
-/** Every language the table describes, enabled or not. */
+/** Every language the table describes, enabled or not (the same four codes as `Locale`). */
 export type LocaleCode = (typeof LOCALES)[number]["code"];
+
+// The table and site.config.ts's `Locale` union must name the same codes.
+type _SameCodes = [LocaleCode, Locale] extends [Locale, LocaleCode] ? true : never;
+const _sameCodes: _SameCodes = true;
+void _sameCodes;
 
 /** The table entry for `code`, or `undefined` for a code the table does not describe. */
 export function localeInfo(code: string): LocaleInfo | undefined {

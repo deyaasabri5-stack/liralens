@@ -9,10 +9,10 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "node scripts/check-events.ts && node scripts/check-upcoming.ts && node scripts/check-learn.ts && node scripts/check-currency-names.ts && astro check && astro build && node scripts/check-dist.mjs && node scripts/check-budgets.ts",
+    "build": "node scripts/check-events.ts && node scripts/check-upcoming.ts && node scripts/check-learn.ts && node scripts/check-currency-names.ts && node scripts/check-locales.ts && astro check && astro build && node scripts/check-dist.mjs && node scripts/check-budgets.ts",
     "preview": "astro preview",
     "check": "astro check",
-    "lint": "node scripts/lint.mjs && stylelint \"src/**/*.{css,astro}\" && node scripts/check-contrast.mjs && node scripts/check-events.ts && node scripts/check-upcoming.ts && node scripts/check-learn.ts && node scripts/check-currency-names.ts",
+    "lint": "node scripts/lint.mjs && stylelint \"src/**/*.{css,astro}\" && node scripts/check-contrast.mjs && node scripts/check-events.ts && node scripts/check-upcoming.ts && node scripts/check-learn.ts && node scripts/check-currency-names.ts && node scripts/check-locales.ts",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "probe:evds": "node pipeline/scripts/probe-evds.ts",

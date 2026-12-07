@@ -19,7 +19,16 @@ describe("t()", () => {
   });
 
   it("throws for a locale without a dictionary", () => {
-    expect(() => t("ar" as Locale, "Site.name")).toThrow(/no dictionary for locale "ar"/);
+    expect(() => t("de" as Locale, "Site.name")).toThrow(/no dictionary for locale "de"/);
+  });
+
+  it("has Arabic and Russian labels (Story 7.2)", () => {
+    expect(t("ar", "Home.title")).toBe("الليرة اليوم");
+    expect(t("ru", "Home.title")).toBe("Лира сегодня");
+    expect(t("ar", "TranslationNotice.notYet", { language: t("ar", "LanguageName.ar") })).toBe("غير متاحة بعد باللغة العربية.");
+    expect(t("ru", "Stale.banner", { date: "27 ноября 2026" })).toBe(
+      "Курсы могут быть устаревшими. Последний официальный курс: 27 ноября 2026.",
+    );
   });
 
   it("fills {name} placeholders from vars", () => {

@@ -56,7 +56,14 @@ test.describe("Outlook pages (fixture build)", () => {
     const hreflang = await page
       .locator('link[rel="alternate"][hreflang]')
       .evaluateAll((els) => els.map((el) => `${el.getAttribute("hreflang")} ${el.getAttribute("href")}`));
-    expect(hreflang).toEqual([`tr ${SITE}/tr/outlook/usd/`, `en ${SITE}/en/outlook/usd/`, `x-default ${SITE}/`]);
+    // The fixture build also enables ar and ru (Story 7.2, PUBLIC_LL_FIXTURE_LOCALES).
+    expect(hreflang).toEqual([
+      `tr ${SITE}/tr/outlook/usd/`,
+      `en ${SITE}/en/outlook/usd/`,
+      `ar ${SITE}/ar/outlook/usd/`,
+      `ru ${SITE}/ru/outlook/usd/`,
+      `x-default ${SITE}/`,
+    ]);
     await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /USD\/TRY Outlook/);
   });
 

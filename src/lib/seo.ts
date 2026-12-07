@@ -13,7 +13,7 @@ import { alternatePath, pathLocale } from "./routes";
 export const TITLE_SEPARATOR = " · ";
 
 /** Open Graph locale per enabled language. Enabling a language requires adding it here. */
-export const OG_LOCALES: Readonly<Record<Locale, string>> = { tr: "tr_TR", en: "en_GB" };
+export const OG_LOCALES: Readonly<Record<Locale, string>> = { tr: "tr_TR", en: "en_GB", ar: "ar_AR", ru: "ru_RU" };
 
 /**
  * "Page · Pair · Lira Lens"; empty or missing parts are dropped, so a `null` page gives

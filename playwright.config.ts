@@ -27,6 +27,10 @@ const FIXTURE_PORT = 4323;
 // (tests/fixtures/site-learn/learn), so the fixture build has Learn Article pages
 // (tests/e2e/learn-article.spec.ts); the real build has none yet. Story 6.8: the copy of
 // official-vs-street-rates there adds `legalReviewed: true`, so the legal-reviewed path is built.
+// PUBLIC_LL_FIXTURE_LOCALES (Story 7.2) switches Arabic and Russian on in this build only (site.config.ts),
+// so every Content Page, 404 page and lang/dir is tested under /ar/ and /ru/
+// (tests/e2e/locales-ar-ru.spec.ts). The real build keeps tr,en; scripts/check-locales.ts fails
+// `npm run lint`/`npm run build` whenever it is set. Content without AR/RU text falls back (resolveTranslation).
 const FIXTURE_ENV = {
   LL_DATA_DIR: "tests/fixtures/site-data",
   LL_EVENTS_DIR: "tests/fixtures/site-events/events",
@@ -36,6 +40,7 @@ const FIXTURE_ENV = {
   LL_LEARN_DIR: "tests/fixtures/site-learn/learn",
   LL_OUT_DIR: "dist-fixtures",
   LL_BUILD_NOW: "2026-11-30T09:00:00+03:00",
+  PUBLIC_LL_FIXTURE_LOCALES: "ar,ru",
 };
 
 // Serves the already-built dist/ (run `npm run build` first); the fixture server builds its own.

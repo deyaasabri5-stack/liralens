@@ -29,7 +29,12 @@ interface Props {
 }
 
 /** The fallback tag: the shown language's own name, in that language. */
-const LANG_TAG: Readonly<Record<Locale, MessageKey>> = { en: "Learn.langTagEn", tr: "Learn.langTagTr" };
+const LANG_TAG: Readonly<Record<Locale, MessageKey>> = {
+  en: "Learn.langTagEn",
+  tr: "Learn.langTagTr",
+  ar: "Learn.langTagAr",
+  ru: "Learn.langTagRu",
+};
 
 const { lang } = Astro.props;
 const sourcesPublished = (await getPage("sources", lang)) !== null;

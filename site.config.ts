@@ -2,7 +2,48 @@
  * Site-wide switches (AD-7, AD-11).
  * This is the single place that decides which optional features and locales are live.
  */
-export const siteConfig = {
+
+/** Every language the site knows (Story 7.2); only `siteConfig.locales.enabled` produces pages. */
+export const LOCALE_CODES = ["tr", "en", "ar", "ru"] as const;
+
+/** A language the site knows, enabled or not. */
+export type Locale = (typeof LOCALE_CODES)[number];
+
+/**
+ * The test-only fixture switch (Story 7.2, D3): a comma list such as `ar,ru`, set only in
+ * playwright.config.ts `FIXTURE_ENV`. Those locales are appended to the effective enabled list, so
+ * the fixture build has AR/RU pages while the real build does not. scripts/check-locales.ts fails
+ * `npm run lint` and `npm run build` whenever it is set.
+ */
+export const FIXTURE_LOCALES_ENV = "PUBLIC_LL_FIXTURE_LOCALES";
+
+/**
+ * The raw fixture switch value, read the same way everywhere: Vite (Astro render, client bundles,
+ * Vitest) replaces `import.meta.env.PUBLIC_LL_FIXTURE_LOCALES` statically; plain Node scripts have
+ * no `import.meta.env` and read `process.env`. No `process` reference runs in the browser.
+ */
+function fixtureLocalesRaw(): string {
+  // Written out in full: Vite only replaces the literal `import.meta.env.PUBLIC_…` expression.
+  const viteValue: unknown = import.meta.env !== undefined ? import.meta.env.PUBLIC_LL_FIXTURE_LOCALES : undefined;
+  if (typeof viteValue === "string" && viteValue !== "") return viteValue;
+  if (typeof process !== "undefined" && process.env !== undefined) return process.env.PUBLIC_LL_FIXTURE_LOCALES ?? "";
+  return "";
+}
+
+/** Parses a comma list of locale codes: trimmed, empty entries dropped. */
+export function parseLocaleList(raw: string | undefined): string[] {
+  return (raw ?? "")
+    .split(",")
+    .map((code) => code.trim())
+    .filter((code) => code !== "");
+}
+
+/** The fixture locales from `PUBLIC_LL_FIXTURE_LOCALES`; empty in every real build. */
+export function fixtureLocales(): string[] {
+  return parseLocaleList(fixtureLocalesRaw());
+}
+
+const config = {
   /** Public origin used for the sitemap and, later, canonical URLs. */
   url: "https://lira-lens.workers.dev",
   ads: false,
@@ -43,6 +84,27 @@ export const siteConfig = {
   };
 };
 
-export type Locale = (typeof siteConfig.locales.enabled)[number];
+/**
+ * The languages switched on in this file, before any fixture switch. A language goes here only after
+ * its UI file is Language-Reviewed (src/i18n/ui-review.json); scripts/check-locales.ts enforces it.
+ */
+export const CONFIGURED_LOCALES: readonly string[] = config.locales.enabled;
+
+/** Configured locales followed by the fixture locales, without duplicates. */
+function effectiveLocales(): readonly Locale[] {
+  const out: string[] = [];
+  for (const code of [...CONFIGURED_LOCALES, ...fixtureLocales()]) if (!out.includes(code)) out.push(code);
+  // Unknown codes are kept so the locale table (src/i18n/locales.ts) and the gate name them.
+  return out as Locale[];
+}
+
+/**
+ * The site switches. `locales.enabled` is the effective list: `CONFIGURED_LOCALES` plus, in the
+ * e2e fixture build only, `PUBLIC_LL_FIXTURE_LOCALES`.
+ */
+export const siteConfig = {
+  ...config,
+  locales: { ...config.locales, enabled: effectiveLocales() as readonly Locale[] },
+} as const;
 
 export default siteConfig;

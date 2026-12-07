@@ -52,7 +52,12 @@ describe("data source registry", () => {
 
   it("names the Learn charts each source feeds (Story 6.4): CPI from TÜİK, the policy rate from TCMB EVDS, nothing else", () => {
     const tuik = sourceById("TUIK_EVDS");
-    expect(tuik.label).toEqual({ en: "TÜİK via TCMB EVDS", tr: "TÜİK (TCMB EVDS üzerinden)" });
+    expect(tuik.label).toEqual({
+      en: "TÜİK via TCMB EVDS",
+      tr: "TÜİK (TCMB EVDS üzerinden)",
+      ar: "TÜİK عبر TCMB EVDS",
+      ru: "TÜİK (через TCMB EVDS)",
+    });
     expect(tuik.usedFor.en).toMatch(/CPI.*Learn inflation chart/);
     expect(tuik.usedFor.tr).toMatch(/TÜFE/);
     expect(tuik.attribution.en).toMatch(/Turkish Statistical Institute \(TÜİK\).*via.*\(EVDS\)/);
@@ -78,10 +83,13 @@ describe("data source registry", () => {
     expect(sourceById("TCMB_SURVEY").label.en).toBe("TCMB Survey of Market Participants");
   });
 
-  it("gives each source label in the page language: TÜİK in Turkish on TR pages, EN for AR and RU (until Epic 7)", () => {
+  it("gives each source label in the page language, in all four languages (Story 7.2)", () => {
     expect(sourceLabel("TUIK_EVDS", "tr")).toBe("TÜİK (TCMB EVDS üzerinden)");
-    for (const lang of ["en", "ar", "ru"] as const) expect(sourceLabel("TUIK_EVDS", lang)).toBe("TÜİK via TCMB EVDS");
-    for (const lang of ["tr", "en"] as const) expect(sourceLabel("TCMB_EVDS", lang)).toBe("TCMB EVDS");
+    expect(sourceLabel("TUIK_EVDS", "en")).toBe("TÜİK via TCMB EVDS");
+    expect(sourceLabel("TUIK_EVDS", "ar")).toBe("TÜİK عبر TCMB EVDS");
+    expect(sourceLabel("TUIK_EVDS", "ru")).toBe("TÜİK (через TCMB EVDS)");
+    for (const lang of ["tr", "en", "ar", "ru"] as const) expect(sourceLabel("TCMB_EVDS", lang)).toBe("TCMB EVDS");
+    for (const s of SOURCES) for (const lang of ["ar", "ru"] as const) expect(s.label[lang].trim()).not.toBe("");
   });
 
   it("points the survey and TÜİK CPI at the EVDS pages they are delivered through (no invented URLs)", () => {

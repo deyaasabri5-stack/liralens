@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { siteConfig } from "../../site.config";
+import { LOCALE_CODES } from "../../site.config";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import en from "../../src/i18n/en.json";
@@ -7,7 +7,8 @@ import tr from "../../src/i18n/tr.json";
 import { assertKeyParity, keyParityErrors } from "../../src/i18n/t";
 
 describe("i18n key parity", () => {
-  it.each(siteConfig.locales.enabled)("src/i18n/%s.json matches en.json", (lang) => {
+  // Every dictionary that exists, enabled or not (Story 7.2).
+  it.each(LOCALE_CODES)("src/i18n/%s.json matches en.json", (lang) => {
     let dict: Record<string, string> | undefined;
     try {
       dict = JSON.parse(readFileSync(fileURLToPath(new URL(`../../src/i18n/${lang}.json`, import.meta.url)), "utf8"));
@@ -17,7 +18,7 @@ describe("i18n key parity", () => {
     expect(keyParityErrors(en, { [lang]: dict })).toEqual([]);
   });
 
-  it("assertKeyParity passes for the enabled locales", () => {
+  it("assertKeyParity passes for every dictionary (tr, en, ar, ru)", () => {
     expect(() => assertKeyParity()).not.toThrow();
   });
 

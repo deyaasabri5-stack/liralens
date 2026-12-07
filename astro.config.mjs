@@ -95,6 +95,17 @@ export default defineConfig({
   // The CSP allows script-src 'self' only: Astro inlines small processed <script>s below Vite's
   // assetsInlineLimit, so the limit is 0 and every script ships as a file.
   vite: {
+    // Story 7.2: build constants read by src/i18n/t.ts, true only for effectively enabled locales, so
+    // a disabled language's dictionary import tree-shakes out of every bundle (the real TR/EN build
+    // ships no AR/RU labels). Outside Vite builds they are undefined and t.ts keeps all four
+    // dictionaries: Node scripts never see this config, and Vitest (vitest.config.ts reuses it through
+    // getViteConfig) gets none, so unit tests can render AR/RU.
+    define: process.env.VITEST
+      ? {}
+      : {
+          __LL_DICT_AR__: JSON.stringify(siteConfig.locales.enabled.includes("ar")),
+          __LL_DICT_RU__: JSON.stringify(siteConfig.locales.enabled.includes("ru")),
+        },
     build: {
       assetsInlineLimit: 0,
       // Story 3.7: src/lib/routes.ts (imported by browser code, e.g. the Events list controller) uses
