@@ -29,10 +29,25 @@ const text = (id: string, flags: Flags, title: string, corrections: { id: string
 });
 
 /** Story 6.3: whether the Outlook pages (the outlook-explanation fixed text) and Sources & Method are built. */
-const built = vi.hoisted(() => ({ outlook: false, sources: false }));
+/**
+ * Story 6.6: `ahead` is whether What's Ahead is built (getAheadPage is mocked below); `tcmbDecision`
+ * whether a published Event of type tcmb-decision exists (getPublishedEvents is mocked below).
+ */
+const built = vi.hoisted(() => ({ outlook: false, sources: false, ahead: false, tcmbDecision: false }));
 const LINKS_BODY =
   '<p>Claim <a href="#src-off">one</a> and <a href="#src-data">two</a>. The <a href="#page-outlook-usd-try">USD/TRY Outlook</a> ' +
-  'and <a href="#page-sources">Sources &amp; Method</a>.</p>';
+  'and <a href="#page-sources">Sources &amp; Method</a>.</p>\n' +
+  '<p>Past <a href="#page-events-tcmb-decision">TCMB decisions</a> and <a href="#page-ahead">What is ahead</a>.</p>';
+
+vi.mock("../../src/lib/content/events", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../src/lib/content/events")>()),
+  getPublishedEvents: async () => [{ id: "e", meta: { type: built.tcmbDecision ? "tcmb-decision" : "tuik-inflation" } }],
+}));
+
+vi.mock("../../src/lib/content/upcoming-load", () => ({
+  aheadPageExists: async () => built.ahead,
+  getAheadPage: async () => (built.ahead ? { rows: [], noFutureEntries: true } : null),
+}));
 
 vi.mock("astro:content", () => ({
   getCollection: async (name: string) => {
@@ -199,6 +214,25 @@ describe("Learn Article page", () => {
     const none = await render("en", "links");
     expect(none).toContain("The USD/TRY Outlook and Sources &amp; Method.");
     expect(none).not.toContain("#page-");
+  });
+
+  it("Story 6.6: the TCMB-decision Events link resolves only while such an Event is published; the Ahead link only while What's Ahead is built", async () => {
+    for (const lang of ["en", "tr"]) {
+      const html = await render(lang, "links");
+      expect(html).toContain("Past TCMB decisions and What is ahead.");
+    }
+    built.ahead = true;
+    built.tcmbDecision = true;
+    try {
+      for (const lang of ["en", "tr"]) {
+        const html = await render(lang, "links");
+        expect(html).toContain(`Past <a href="/${lang}/events/?type=tcmb-decision">TCMB decisions</a> and <a href="/${lang}/ahead/">What is ahead</a>.`);
+        expect(html).not.toContain("#page-");
+      }
+    } finally {
+      built.ahead = false;
+      built.tcmbDecision = false;
+    }
   });
 
   it("Story 6.3: fails the build on an unknown #page- key, naming the Article", async () => {

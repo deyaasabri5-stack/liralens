@@ -11,11 +11,13 @@ import { todayIstanbul } from "../analytics/freshness";
 import { buildNow } from "../data/load";
 import type { LearnPageLink } from "../learn-citations";
 import { outlookPagesBuilt } from "../outlook-links";
-import { outlookPath, sourcesPath } from "../routes";
+import { aheadPath, eventsPath, outlookPath, sourcesPath } from "../routes";
+import { getPublishedEvents } from "./events";
 import { correctionErrors, sortedCorrections, type Correction } from "./corrections";
 import { isPublishable } from "./gate";
 import type { LearnMeta, LearnText } from "./learn-schemas";
 import { getPage } from "./pages";
+import { getAheadPage } from "./upcoming-load";
 import { resolveTranslation, type ContentLang, type ResolvedTranslation, type TranslationItem } from "./translation";
 
 /** One language of an Article. */
@@ -135,13 +137,24 @@ export async function learnIndexHasArticles(lang: ContentLang): Promise<boolean>
  * Where each `[text](#page-{key})` of a Learn Article body points on `lang`'s pages (Story 6.3), from
  * routes.ts only, or `null` while the target page is not built (the link then renders as plain text):
  * `outlook-usd-try` is the USD/TRY Outlook (always USD, whatever the Home pair) while
- * `outlookPagesBuilt(lang)`, `sources` is Sources & Method while `getPage("sources", lang)` resolves. `lang` is the requested page's language, also when
- * the Article text is shown through the fallback.
+ * `outlookPagesBuilt(lang)`, `sources` is Sources & Method while `getPage("sources", lang)` resolves,
+ * `events-tcmb-decision` is the Events list filtered to TCMB decisions while at least one published
+ * Event in `lang` has type `tcmb-decision` (so the link never opens an empty list; Story 6.6),
+ * `ahead` is What's Ahead while `getAheadPage(lang)` is not `null` (Story 6.6). `lang` is the
+ * requested page's language, also when the Article text is shown through the fallback.
  */
 export async function learnPageHrefs(lang: Locale): Promise<Record<LearnPageLink, string | null>> {
-  const [outlook, sources] = await Promise.all([outlookPagesBuilt(lang), getPage("sources", lang)]);
+  const [outlook, sources, ahead, events] = await Promise.all([
+    outlookPagesBuilt(lang),
+    getPage("sources", lang),
+    getAheadPage(lang),
+    getPublishedEvents(lang),
+  ]);
+  const tcmbDecisions = events.some((e) => e.meta.type === "tcmb-decision");
   return {
     "outlook-usd-try": outlook ? outlookPath(lang, "USD") : null,
     sources: sources === null ? null : sourcesPath(lang),
+    "events-tcmb-decision": tcmbDecisions ? eventsPath(lang, { type: "tcmb-decision" }) : null,
+    ahead: ahead === null ? null : aheadPath(lang),
   };
 }

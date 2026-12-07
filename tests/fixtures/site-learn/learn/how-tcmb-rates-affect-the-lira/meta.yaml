@@ -1,0 +1,81 @@
+# Reviewed copy for the fixture build only (Story 6.6): the same as src/content/learn/how-tcmb-rates-affect-the-lira/meta.yaml,
+# kept identical by tests/unit/learn-articles.test.ts. See ../../README.md.
+order: 4
+charts:
+  - series: policy-rate
+    range: all
+  - series: cpi-yoy
+    range: all
+sources:
+  - id: tcmb-price-stability
+    kind: official
+    title: "Price Stability and Inflation"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Core+Functions/Monetary+Policy/PRICE+STABILITY+AND+INFLATION"
+    accessed: "2026-12-07"
+  - id: tcmb-framework
+    kind: official
+    title: "Central Bank Monetary Policy Framework"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Core+Functions/Monetary+Policy/Central+Bank+Monetary+Policy+Framework"
+    accessed: "2026-12-07"
+  - id: tcmb-transmission
+    kind: official
+    title: "Monetary Policy and Inflation Relation"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Core+Functions/Monetary+Policy/PRICE+STABILITY+AND+INFLATION/Monetary+Policy+and+Inflation+Relation"
+    accessed: "2026-12-07"
+  - id: tcmb-blog-pass-through
+    kind: official
+    title: "Are CBRT's Policy Rate Cuts Reflected in Loan and Deposit Interest Rates? (Ahmet Deryol, Mehmet Emre Şamcı and Efe Mert Ustaoğlu)"
+    outlet: "CBRT Blog, Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/blog/en/main%20menu/analyses/are%20cbrts%20policy%20rate%20cuts%20reflected%20in%20loan%20and%20deposit%20interest%20rates"
+    accessed: "2026-12-07"
+  - id: tcmb-1-week-repo
+    kind: data
+    title: "Central Bank Interest Rates: 1 Week Repo"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Core+Functions/Monetary+Policy/Central+Bank+Interest+Rates/1+Week+Repo"
+    accessed: "2026-12-07"
+  - id: tcmb-consumer-prices
+    kind: data
+    title: "Consumer Prices: monthly and annual inflation rates announced by TÜİK (TURKSTAT)"
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Statistics/Inflation+Data"
+    accessed: "2026-12-07"
+  - id: imf-negative-rates
+    kind: official
+    title: "Back to Basics: What Are Negative Interest Rates? (Vikram Haksar and Emanuel Kopp)"
+    outlet: "IMF, Finance & Development, March 2020"
+    url: "https://www.imf.org/en/Publications/fandd/issues/2020/03/what-are-negative-interest-rates-basics"
+    accessed: "2026-12-07"
+  - id: imf-inflation
+    kind: official
+    title: "Inflation: Prices on the Rise (Ceyda Oner)"
+    outlet: "IMF, Finance & Development"
+    url: "https://www.imf.org/en/publications/fandd/issues/series/back-to-basics/inflation"
+    accessed: "2026-12-07"
+  - id: imf-monetary-policy
+    kind: official
+    title: "Monetary Policy: Stabilizing Prices and Output (Koshy Mathai)"
+    outlet: "IMF, Finance & Development"
+    url: "https://www.imf.org/en/publications/fandd/issues/series/back-to-basics/monetary-policy"
+    accessed: "2026-12-07"
+  - id: imf-turkiye-2022
+    kind: official
+    title: "Republic of Türkiye: 2022 Article IV Consultation (Press Release and Staff Report), IMF Country Report No. 23/303"
+    outlet: "International Monetary Fund"
+    url: "https://www.imf.org/en/publications/cr/issues/2023/08/17/republic-of-trkiye-2022-article-iv-consultation-press-release-and-staff-report-538023"
+    accessed: "2026-12-07"
+  - id: imf-turkiye-2024
+    kind: official
+    title: "IMF Executive Board Concludes 2024 Article IV Consultation with Türkiye (Press Release No. 24/369), 11 October 2024"
+    outlet: "International Monetary Fund"
+    url: "https://www.imf.org/en/news/articles/2024/10/11/pr-24369-turkiye-imf-executive-board-concludes-2024-aiv-consultation"
+    accessed: "2026-12-07"
+  - id: imf-turkiye-2025
+    kind: official
+    title: "IMF Executive Board Concludes 2025 Article IV Consultation with Türkiye (Press Release No. 26/47), 13 February 2026"
+    outlet: "International Monetary Fund"
+    url: "https://www.imf.org/en/news/articles/2026/02/13/pr-26047-turkiye-imf-executive-board-concludes-2025-article-iv-consultation"
+    accessed: "2026-12-07"

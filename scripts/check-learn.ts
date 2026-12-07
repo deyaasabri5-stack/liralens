@@ -11,6 +11,11 @@
 //
 // Every Article's `order` is unique (the Learn index sorts by it).
 //
+// Charts (Story 6.6): for an Article with at least one publishable language, every
+// `meta.charts[].series` has its data file `{LL_DATA_DIR or "data"}/series/{series}.json`. An
+// unpublished Article renders no chart, so it is not checked (the real series files are written
+// only by the live EVDS pipeline).
+//
 // LEARN_DIR overrides the directory, then LL_LEARN_DIR (the directory the build reads), then the
 // default src/content/learn. A missing or empty directory passes.
 import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
@@ -21,7 +26,7 @@ import { correctionErrors } from "../src/lib/content/corrections.ts";
 import { isPublishable } from "../src/lib/content/gate.ts";
 import { checkCitations, checkNoH1, checkPageLinks, checkRawLinks, checkUnusedSources } from "../src/lib/content/learn-checks.ts";
 import { KEBAB_ID, LEARN_LANGS, learnMetaSchema, learnTextSchema, type LearnMeta } from "../src/lib/content/learn-schemas.ts";
-import { buildNow } from "../src/lib/data/load.ts";
+import { buildNow, dataDir } from "../src/lib/data/load.ts";
 
 const learnDir = process.env.LEARN_DIR || process.env.LL_LEARN_DIR || "src/content/learn";
 /** Istanbul "today" by the build's clock (LL_BUILD_NOW in the fixture build): no correction may be dated later. */
@@ -65,6 +70,7 @@ function checkArticle(id: string, articleDir: string): void {
   }
 
   let texts = 0;
+  let published = false;
   for (const file of files) {
     if (file === "meta.yaml") continue;
     const full = join(articleDir, file);
@@ -90,6 +96,7 @@ function checkArticle(id: string, articleDir: string): void {
       if (result.success) {
         if (meta) {
           const publishable = isPublishable(result.data, meta);
+          if (publishable) published = true;
           const problems = correctionErrors({ meta: meta.corrections, text: result.data.corrections, publishable, today });
           for (const m of problems) err(file, m);
         }
@@ -108,6 +115,12 @@ function checkArticle(id: string, articleDir: string): void {
     for (const m of checkNoH1(body, frontmatterLines)) err(file, m);
   }
   if (texts === 0) err("", "has no {lang}.md text");
+  if (meta && published) {
+    meta.charts?.forEach((chart, i) => {
+      const file = join(dataDir(), "series", `${chart.series}.json`);
+      if (!existsSync(file) || !lstatSync(file).isFile()) err("meta.yaml", `charts[${i}].series "${chart.series}" has no data file (${file})`);
+    });
+  }
 }
 
 if (existsSync(learnDir) && lstatSync(learnDir).isDirectory()) {

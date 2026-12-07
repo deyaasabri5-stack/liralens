@@ -99,10 +99,21 @@ describe("Learn body checks", () => {
 
 // Story 6.3: site links `[text](#page-{key})`.
 describe("renderPageLinks", () => {
-  const HREFS = { "outlook-usd-try": "/en/outlook/usd/", sources: "/en/sources/" };
+  const HREFS = {
+    "outlook-usd-try": "/en/outlook/usd/",
+    sources: "/en/sources/",
+    "events-tcmb-decision": "/en/events/?type=tcmb-decision",
+    ahead: "/en/ahead/",
+  };
 
-  it("knows exactly the Outlook and Sources keys", () => {
-    expect(LEARN_PAGE_LINKS).toEqual(["outlook-usd-try", "sources"]);
+  it("knows exactly the Outlook, Sources, TCMB-decision Events and What's Ahead keys", () => {
+    expect(LEARN_PAGE_LINKS).toEqual(["outlook-usd-try", "sources", "events-tcmb-decision", "ahead"]);
+  });
+
+  it("resolves the Events and Ahead keys (Story 6.6); an unbuilt Ahead page unwraps to text", () => {
+    const html = '<a href="#page-events-tcmb-decision">past decisions</a> and <a href="#page-ahead">What&#39;s Ahead</a>';
+    expect(renderPageLinks(html, HREFS)).toBe('<a href="/en/events/?type=tcmb-decision">past decisions</a> and <a href="/en/ahead/">What&#39;s Ahead</a>');
+    expect(renderPageLinks(html, { ...HREFS, ahead: null })).toBe('<a href="/en/events/?type=tcmb-decision">past decisions</a> and What&#39;s Ahead');
   });
 
   it("resolves a known key to a same-tab link, with no ↗ and no target", () => {
@@ -145,12 +156,12 @@ describe("checkPageLinks", () => {
   });
 
   it("names an unknown key, inline and in a reference definition", () => {
-    expect(checkPageLinks("[x](#page-nope)")).toEqual(['page link (#page-nope): "nope" is not a known page (outlook-usd-try, sources)']);
-    expect(checkPageLinks("[x][r]\n\n[r]: <#page-home>\n")).toEqual(['page link (#page-home): "home" is not a known page (outlook-usd-try, sources)']);
+    expect(checkPageLinks("[x](#page-nope)")).toEqual(['page link (#page-nope): "nope" is not a known page (outlook-usd-try, sources, events-tcmb-decision, ahead)']);
+    expect(checkPageLinks("[x][r]\n\n[r]: <#page-home>\n")).toEqual(['page link (#page-home): "home" is not a known page (outlook-usd-try, sources, events-tcmb-decision, ahead)']);
   });
 
   it("names a site link written by hand", () => {
-    expect(checkPageLinks("[x](/en/outlook/usd/)")).toEqual(['site link "/en/outlook/usd/" written by hand: use [text](#page-{key}) (outlook-usd-try, sources)']);
+    expect(checkPageLinks("[x](/en/outlook/usd/)")).toEqual(['site link "/en/outlook/usd/" written by hand: use [text](#page-{key}) (outlook-usd-try, sources, events-tcmb-decision, ahead)']);
     expect(checkPageLinks('<a href="/tr/sources/">s</a>')[0]).toContain('site link "/tr/sources/"');
     expect(checkPageLinks("[x][r]\n\n[r]: /en/\n")[0]).toContain('site link "/en/"');
     // Protocol-relative and other external links are raw external links (checkRawLinks), not reported twice.
@@ -169,8 +180,8 @@ describe("checkPageLinks", () => {
       ['<a HREF = "#other">s</a>', "#other"],
       ["[x][r]\n\n[r]: sources\n", "sources"],
     ];
-    for (const [body, link] of cases) expect(checkPageLinks(body), body).toEqual([`site link "${link}" written by hand: use [text](#page-{key}) (outlook-usd-try, sources)`]);
-    expect(checkPageLinks('<a HREF="#page-nope">x</a>')).toEqual(['page link (#page-nope): "nope" is not a known page (outlook-usd-try, sources)']);
+    for (const [body, link] of cases) expect(checkPageLinks(body), body).toEqual([`site link "${link}" written by hand: use [text](#page-{key}) (outlook-usd-try, sources, events-tcmb-decision, ahead)`]);
+    expect(checkPageLinks('<a HREF="#page-nope">x</a>')).toEqual(['page link (#page-nope): "nope" is not a known page (outlook-usd-try, sources, events-tcmb-decision, ahead)']);
     // Citations and footnote definitions are not site links.
     expect(checkPageLinks('[c](#src-a) <a href="#src-b">d</a>\n\n[^1]: A footnote.\n')).toEqual([]);
   });

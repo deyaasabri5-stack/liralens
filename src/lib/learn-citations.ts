@@ -39,11 +39,12 @@ export function renderCitations(html: string, sources: readonly CitationSource[]
 }
 
 /**
- * The site pages a Learn Article body may link to (Story 6.3), as `[text](#page-{key})`: no URL is
+ * The site pages a Learn Article body may link to (Story 6.3; `events-tcmb-decision` and `ahead`
+ * Story 6.6), as `[text](#page-{key})`: no URL is
  * written by hand. Each key resolves through routes.ts (`learnPageHrefs`, src/lib/content/learn.ts),
  * only while its target page is built; scripts/check-learn.ts fails the build on any other key.
  */
-export const LEARN_PAGE_LINKS = ["outlook-usd-try", "sources"] as const;
+export const LEARN_PAGE_LINKS = ["outlook-usd-try", "sources", "events-tcmb-decision", "ahead"] as const;
 export type LearnPageLink = (typeof LEARN_PAGE_LINKS)[number];
 
 const isLearnPageLink = (key: string): key is LearnPageLink => (LEARN_PAGE_LINKS as readonly string[]).includes(key);

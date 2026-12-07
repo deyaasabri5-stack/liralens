@@ -1,17 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-// Story 6.3: the two real Learn Articles, through their reviewed copies in the fixture build
+// Story 6.3 (and 6.6): the four real Learn Articles, through their reviewed copies in the fixture build
 // (tests/fixtures/site-learn/learn, kept identical to src/content/learn by
 // tests/unit/learn-articles.test.ts). The real build publishes neither (learn-index.spec.ts checks its
 // empty Learn index). The fixture build has the Outlook pages (LL_FIXED_DIR) and Sources & Method
-// (LL_PAGES_DIR), so the prediction Article's `#page-` links resolve to them.
+// (LL_PAGES_DIR), so the prediction Article's `#page-` links resolve to them. Story 6.6: the
+// inflation and interest-rate Articles chart tests/fixtures/site-data/series (LL_DATA_DIR), and the
+// fixture build has a What's Ahead page (LL_UPCOMING_DIR), so the rate Article's Ahead link resolves.
 
 /** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */
 const FIXTURE_ORIGIN = "http://localhost:4323";
 const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
 
-const REAL = ["what-moves-a-currency", "why-cant-anyone-predict-the-dollar"];
+const REAL = ["what-moves-a-currency", "why-cant-anyone-predict-the-dollar", "what-is-inflation", "how-tcmb-rates-affect-the-lira"];
 const PREDICT = "why-cant-anyone-predict-the-dollar";
 
 async function expectNoAxeViolations(page: Page) {
@@ -48,10 +50,10 @@ const CASES = [
 
 test.describe("The real Learn Articles (fixture build, reviewed copies)", () => {
   for (const c of CASES) {
-    test(`/${c.lang}/learn/: the two real Articles come first, in order 1, 2`, async ({ page }) => {
+    test(`/${c.lang}/learn/: the four real Articles come first, in order 1–4`, async ({ page }) => {
       await page.goto(fx(`/${c.lang}/learn/`));
       const hrefs = await page.locator("a.learn-card").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-      expect(hrefs.slice(0, 2)).toEqual(REAL.map((id) => `/${c.lang}/learn/${id}/`));
+      expect(hrefs.slice(0, 4)).toEqual(REAL.map((id) => `/${c.lang}/learn/${id}/`));
     });
 
     const path = `/${c.lang}/learn/${PREDICT}/`;
@@ -102,6 +104,103 @@ test.describe("The real Learn Articles (fixture build, reviewed copies)", () => 
           await expectNoAxeViolations(page);
           if (v.width === 320) await noSidewaysScroll(page);
         });
+      }
+    }
+  }
+});
+
+// Story 6.6: the inflation and interest-rate Articles with their official charts.
+const INFLATION = "what-is-inflation";
+const RATES = "how-tcmb-rates-affect-the-lira";
+
+const CHART_CASES = [
+  {
+    lang: "en",
+    inflationTitle: "What is inflation and why is Türkiye's so high?",
+    ratesTitle: "How do TCMB interest rates affect the lira?",
+    events: "Past TCMB rate decisions",
+    // Markdown smart quotes render the apostrophe as ’.
+    ahead: "What’s Ahead",
+  },
+  {
+    lang: "tr",
+    inflationTitle: "Enflasyon nedir ve Türkiye'de neden bu kadar yüksek?",
+    ratesTitle: "TCMB faizleri lirayı nasıl etkiler?",
+    events: "Geçmiş TCMB faiz kararları",
+    ahead: "Yaklaşan tarihler",
+  },
+] as const;
+
+const charts = (page: Page) => page.locator("[data-series-chart]");
+
+/** Scrolls to each chart in turn and waits until it is drawn. */
+async function expectChartsDrawn(page: Page): Promise<void> {
+  expect(await charts(page).count()).toBeGreaterThan(0);
+  for (const chart of await charts(page).all()) {
+    await chart.scrollIntoViewIfNeeded();
+    await expect(chart).toHaveAttribute("data-series-state", "drawn");
+    await expect(chart).not.toHaveAttribute("aria-busy", /.*/);
+  }
+}
+
+test.describe("The inflation and interest-rate Articles (fixture build, reviewed copies)", () => {
+  for (const c of CHART_CASES) {
+    const inflationPath = `/${c.lang}/learn/${INFLATION}/`;
+    const ratesPath = `/${c.lang}/learn/${RATES}/`;
+
+    test(`${inflationPath}: one h1, one drawn CPI chart credited to TÜİK via TCMB EVDS`, async ({ page }) => {
+      await page.goto(fx(inflationPath));
+      await expect(page).toHaveTitle(`${c.inflationTitle} · Lira Lens`);
+      await expect(page.locator("h1")).toHaveCount(1);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(c.inflationTitle);
+      await expect(charts(page)).toHaveCount(1);
+      await expect(charts(page).first()).toHaveAttribute("data-series", "cpi-yoy");
+      await expectChartsDrawn(page);
+      await expect(charts(page).first().locator("[data-series-caption]")).toHaveText(/^TÜİK via TCMB EVDS · /);
+    });
+
+    test(`${ratesPath}: two drawn charts (policy rate first), same-tab Events and Ahead links`, async ({ page, request }) => {
+      await page.goto(fx(ratesPath));
+      await expect(page).toHaveTitle(`${c.ratesTitle} · Lira Lens`);
+      await expect(page.locator("h1")).toHaveCount(1);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(c.ratesTitle);
+      await expect(charts(page)).toHaveCount(2);
+      await expect(charts(page).first()).toHaveAttribute("data-series", "policy-rate");
+      await expectChartsDrawn(page);
+      await expect(charts(page).first().locator("[data-series-caption]")).toHaveText(/^TCMB EVDS · /);
+      await expect(charts(page).nth(1)).toHaveAttribute("data-series", "cpi-yoy");
+      await expect(charts(page).nth(1).locator("[data-series-caption]")).toHaveText(/^TÜİK via TCMB EVDS · /);
+
+      const body = page.locator("[data-learn-body]");
+      const events = body.getByRole("link", { name: c.events, exact: true });
+      const ahead = body.getByRole("link", { name: c.ahead, exact: true });
+      // What routes.ts eventsPath(lang, {type: "tcmb-decision"}) and aheadPath(lang) return (routes.ts
+      // cannot be imported here: it loads JSON without an import attribute; routes.test.ts pins both).
+      await expect(events).toHaveAttribute("href", `/${c.lang}/events/?type=tcmb-decision`);
+      await expect(ahead).toHaveAttribute("href", `/${c.lang}/ahead/`);
+      for (const link of [events, ahead]) {
+        expect(await link.getAttribute("target")).toBeNull();
+        await expect(link.locator(".cite__mark")).toHaveCount(0);
+        expect((await request.get(fx((await link.getAttribute("href"))!))).status()).toBe(200);
+      }
+      await expect(body.locator('a[href^="#"]')).toHaveCount(0);
+    });
+
+    for (const path of [inflationPath, ratesPath]) {
+      for (const scheme of ["light", "dark"] as const) {
+        for (const v of [
+          { name: "320px", width: 320, height: 640 },
+          { name: "desktop", width: 1280, height: 800 },
+        ]) {
+          test(`${path}: axe clean with the charts drawn at ${v.name} in ${scheme} mode`, async ({ page }) => {
+            await page.setViewportSize({ width: v.width, height: v.height });
+            await page.emulateMedia({ colorScheme: scheme });
+            await page.goto(fx(path));
+            await expectChartsDrawn(page);
+            await expectNoAxeViolations(page);
+            if (v.width === 320) await noSidewaysScroll(page);
+          });
+        }
       }
     }
   }

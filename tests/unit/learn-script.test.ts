@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
-import { readdirSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
@@ -11,10 +12,12 @@ const invalid = join(root, "tests", "fixtures", "learn", "invalid");
 const valid = join(root, "tests", "fixtures", "site-learn", "learn");
 /** The pinned build clock: "today" in Istanbul is 2026-12-01 (correction dates are checked against it). */
 const BUILD_NOW = "2026-12-01T12:00:00+03:00";
-const run = (dir: string) =>
+/** The fixture build's data directory: it has series/cpi-yoy.json and series/policy-rate.json (Story 6.6). */
+const SITE_DATA = join(root, "tests", "fixtures", "site-data");
+const run = (dir: string, dataDir = SITE_DATA) =>
   spawnSync(process.execPath, [join(root, "scripts", "check-learn.ts")], {
     cwd: root,
-    env: { ...process.env, LEARN_DIR: dir, LL_BUILD_NOW: BUILD_NOW },
+    env: { ...process.env, LEARN_DIR: dir, LL_BUILD_NOW: BUILD_NOW, LL_DATA_DIR: dataDir },
     encoding: "utf8",
   });
 
@@ -44,7 +47,7 @@ const EXPECTED: Record<string, string> = {
   "order-dup-a": ", order-dup-b: meta.yaml: order 900 is used by more than one Article (order-dup-a and order-dup-b)",
   "order-dup-b": ": meta.yaml: order 900 is used by more than one Article",
   "page-link-hand-written": '/en.md: site link "/en/outlook/usd/" written by hand: use [text](#page-{key})',
-  "page-link-unknown": '/en.md: page link (#page-nope): "nope" is not a known page (outlook-usd-try, sources)',
+  "page-link-unknown": '/en.md: page link (#page-nope): "nope" is not a known page (outlook-usd-try, sources, events-tcmb-decision, ahead)',
   "raw-link-protocol-relative": '/en.md: raw external link "//example.org/rel"',
   "raw-link-www": '/en.md: raw external link "www.example.org"',
   "unused-source": '/tr.md: source "fixture-data": listed in meta.yaml but never cited in this language',
@@ -75,6 +78,34 @@ describe("check-learn", () => {
     const res = spawnSync(process.execPath, [join(root, "scripts", "check-learn.ts")], { cwd: root, env, encoding: "utf8" });
     expect(res.status).toBe(1);
     expect(res.stderr).toContain("bad-citation/en.md");
+  });
+
+  it("fails a published Article whose chart series has no data file, naming the Article, series and path (Story 6.6)", () => {
+    const seriesDir = join(root, "tests", "fixtures", "learn", "series");
+    const dataDir = join(root, "tests", "fixtures", "learn", "series-data");
+    const res = run(seriesDir, dataDir);
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain("check-learn: 1 problem(s)");
+    expect(res.stderr).toContain(
+      `series-missing-published/meta.yaml: charts[0].series "cpi-yoy" has no data file (${join(dataDir, "series", "cpi-yoy.json")})`,
+    );
+    // Unpublished: not checked. Present file: ok.
+    expect(res.stderr).not.toContain("series-missing-unpublished");
+    expect(res.stderr).not.toContain("series-present");
+  });
+
+  it("falls back to the data directory data/ when LL_DATA_DIR is unset (Story 6.6)", () => {
+    const env: NodeJS.ProcessEnv = { ...process.env, LEARN_DIR: join(root, "tests", "fixtures", "learn", "series"), LL_BUILD_NOW: BUILD_NOW };
+    delete env.LL_DATA_DIR;
+    // Run from an empty directory, so a real data/series/ file in the repo never changes the outcome.
+    const cwd = mkdtempSync(join(tmpdir(), "check-learn-"));
+    try {
+      const res = spawnSync(process.execPath, [join(root, "scripts", "check-learn.ts")], { cwd, env, encoding: "utf8" });
+      expect(res.status).toBe(1);
+      expect(res.stderr).toContain(`charts[0].series "cpi-yoy" has no data file (${join("data", "series", "cpi-yoy.json")})`);
+    } finally {
+      rmSync(cwd, { recursive: true, force: true });
+    }
   });
 
   it("passes a missing directory and the real src/content/learn", () => {

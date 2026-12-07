@@ -5,13 +5,15 @@ import { HYPE_WORDS, PREDICTION_PHRASES, lintEventText } from "../../src/lib/con
 import { checkCitations, checkNoH1, checkPageLinks, checkRawLinks, checkUnusedSources } from "../../src/lib/content/learn-checks";
 import { learnMetaSchema, learnTextSchema } from "../../src/lib/content/learn-schemas";
 
-// Story 6.3: the two real, agent-written Learn Articles. They stay unreviewed (so the real build
+// Story 6.3 (and 6.6): the four real, agent-written Learn Articles. They stay unreviewed (so the real build
 // publishes nothing) and pass every check-learn rule; their reviewed copies in the fixture build
 // (tests/fixtures/site-learn/learn) are the same meta.yaml and text, marked reviewed.
 
 const ARTICLES = [
-  { id: "what-moves-a-currency", order: 1 },
-  { id: "why-cant-anyone-predict-the-dollar", order: 2 },
+  { id: "what-moves-a-currency", order: 1, charted: false },
+  { id: "why-cant-anyone-predict-the-dollar", order: 2, charted: false },
+  { id: "what-is-inflation", order: 3, charted: true },
+  { id: "how-tcmb-rates-affect-the-lira", order: 4, charted: true },
 ] as const;
 const LANGS = ["en", "tr"] as const;
 
@@ -27,13 +29,14 @@ function split(file: string): { fm: Record<string, unknown>; body: string; fmLin
   return { fm: parse(m[1] ?? "") as Record<string, unknown>, body, fmLines: file.slice(0, file.length - body.length).split(/\r?\n/).length - 1 };
 }
 
-describe.each(ARTICLES)("src/content/learn/$id (the real draft)", ({ id, order }) => {
+describe.each(ARTICLES)("src/content/learn/$id (the real draft)", ({ id, order, charted }) => {
   const meta = learnMetaSchema.parse(parse(read(realUrl(id, "meta.yaml"))));
 
-  it(`has meta.yaml, tr.md and en.md; order ${order}; no charts and no legal flags`, () => {
+  it(`has meta.yaml, tr.md and en.md; order ${order}; ${charted ? "charts declared" : "no charts"}; no legal flags`, () => {
     for (const f of ["meta.yaml", "tr.md", "en.md"]) expect(existsSync(realUrl(id, f)), f).toBe(true);
     expect(meta.order).toBe(order);
-    expect(meta.charts ?? []).toEqual([]);
+    if (charted) expect(meta.charts?.length ?? 0).toBeGreaterThan(0);
+    else expect(meta.charts ?? []).toEqual([]);
     const raw = parse(read(realUrl(id, "meta.yaml"))) as Record<string, unknown>;
     expect(raw).not.toHaveProperty("legalReviewed");
     expect(raw).not.toHaveProperty("requiresLegal");
@@ -89,6 +92,33 @@ describe("why-cant-anyone-predict-the-dollar", () => {
     it(`${lang}.md links to the USD/TRY Outlook and Sources & Method through #page- links`, () => {
       expect(body(lang)).toContain("](#page-outlook-usd-try)");
       expect(body(lang)).toContain("](#page-sources)");
+    });
+  }
+});
+
+// Story 6.6: the charts and site links of the inflation and interest-rate Articles.
+describe("what-is-inflation", () => {
+  it("charts the CPI series over its whole range", () => {
+    const meta = learnMetaSchema.parse(parse(read(realUrl("what-is-inflation", "meta.yaml"))));
+    expect(meta.charts).toEqual([{ series: "cpi-yoy", range: "all" }]);
+  });
+});
+
+describe("how-tcmb-rates-affect-the-lira", () => {
+  const body = (lang: string) => split(read(realUrl("how-tcmb-rates-affect-the-lira", `${lang}.md`))).body;
+
+  it("charts the policy rate, then CPI, each over its whole range", () => {
+    const meta = learnMetaSchema.parse(parse(read(realUrl("how-tcmb-rates-affect-the-lira", "meta.yaml"))));
+    expect(meta.charts).toEqual([
+      { series: "policy-rate", range: "all" },
+      { series: "cpi-yoy", range: "all" },
+    ]);
+  });
+
+  for (const lang of LANGS) {
+    it(`${lang}.md links to past TCMB decisions and What's Ahead through #page- links`, () => {
+      expect(body(lang)).toContain("](#page-events-tcmb-decision)");
+      expect(body(lang)).toContain("](#page-ahead)");
     });
   }
 });
