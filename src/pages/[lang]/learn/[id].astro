@@ -1,0 +1,98 @@
+---
+// A Learn Article page (Story 6.1): one per published Article (src/lib/content/learn.ts, review-gated,
+// with the legal gate for `requiresLegal`) and enabled language, at learnPath(). An id that is unknown
+// or unpublished gets no page, so the host serves the localized not-found page (404). No redirect by
+// language. The h1 is the Article title, the <title> "<title> · Lira Lens" and the description comes
+// from the frontmatter. hreflang lists only the languages the Article is published in natively; a
+// language that falls back shows the Translation notice, marks the content with the shown language's
+// `lang` and `dir`, canonicalises to it and stays out of the sitemap (seo.ts).
+// Order: title, dated "Corrected on…" notes, the body (inline citations rewritten into external
+// links by src/lib/learn-citations.ts), the "Sources" list, then "Report an error" as the last
+// element of the page content. The Disclaimer is the footer's last element (Base).
+// Charts (`meta.charts`) are not rendered yet (Story 6.5).
+import type { GetStaticPaths } from "astro";
+import Base from "../../../layouts/Base.astro";
+import CorrectionNote from "../../../components/CorrectionNote.astro";
+import Icon from "../../../components/Icon.astro";
+import ReportErrorLink from "../../../components/ReportErrorLink.astro";
+import TranslationNotice from "../../../components/TranslationNotice.astro";
+import { formatRateDate } from "../../../i18n/format";
+import { dirOf, enabledLocales, isEnabledLocale } from "../../../i18n/locales";
+import { t } from "../../../i18n/t";
+import { nativeLanguages } from "../../../lib/content/event-view";
+import { getPublishedLearn, loadLearn, type ResolvedLearn } from "../../../lib/content/learn";
+import { renderCitations } from "../../../lib/learn-citations";
+import { learnPath } from "../../../lib/routes";
+import { absoluteUrl } from "../../../lib/seo";
+import type { Locale } from "../../../../site.config";
+
+export const getStaticPaths = (async () => {
+  const natives = new Map((await loadLearn()).map((a) => [a.id, nativeLanguages(a.item).filter(isEnabledLocale)]));
+  const paths = await Promise.all(
+    enabledLocales().map(async ({ code: lang }) =>
+      (await getPublishedLearn(lang)).map((article) => {
+        learnPath(lang, article.id); // throws for an id that cannot be an address
+        return { params: { lang, id: article.id }, props: { lang, article, natives: natives.get(article.id) ?? [] } };
+      }),
+    ),
+  );
+  return paths.flat();
+}) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+  article: ResolvedLearn;
+  natives: readonly Locale[];
+}
+
+const { lang, article, natives } = Astro.props;
+const { meta, resolved } = article;
+const shownLang = resolved.fallback && isEnabledLocale(resolved.shownLang) ? resolved.shownLang : undefined;
+if (resolved.fallback && shownLang === undefined) {
+  throw new Error(`Learn ${article.id}: /${lang}/ falls back to ${resolved.shownLang}, which is not an enabled language`);
+}
+/** The language of the Article text: the page's own, or the fallback's. */
+const textLang: Locale = shownLang ?? lang;
+const contentDir = shownLang === undefined ? undefined : dirOf(shownLang);
+const path = learnPath(lang, article.id);
+const { title, description } = resolved.value;
+const body = renderCitations(resolved.value.html, meta.sources, t(textLang, "Learn.opensNewTab"));
+// Every citation must have become an external link: a leftover in-page #src- anchor (reference-style
+// links, any markup renderCitations does not match) fails the build.
+if (/href=["']?#src-/.test(body)) {
+  throw new Error(`Learn ${article.id} (${resolved.shownLang}): a #src- citation was not rewritten into a source link`);
+}
+const sourcesId = `learn-${article.id}-sources`;
+---
+
+<Base lang={lang} pageTitle={title} description={description} natives={natives} shownLang={shownLang}>
+  {shownLang !== undefined && <TranslationNotice lang={lang} shownLang={shownLang} pagePath={path} />}
+  <div class="learn-page">
+    <article class="learn-article" data-learn-article data-learn-id={article.id}>
+      <h1 class="learn-article__title" lang={shownLang} dir={contentDir}>{title}</h1>
+      <CorrectionNote corrections={resolved.value.corrections} lang={textLang} />
+      <div class="learn-article__body" lang={shownLang} dir={contentDir} data-learn-body set:html={body} />
+      <section class="learn-article__sources" aria-labelledby={sourcesId}>
+        <h2 class="learn-article__sources-title" id={sourcesId}>{t(lang, "Learn.sources")}</h2>
+        <ul class="event-sources learn-sources" data-learn-sources>
+          {
+            meta.sources.map((s) => (
+              <li class="event-sources__item" data-source-id={s.id} data-source-kind={s.kind}>
+                <a class="event-sources__link" href={s.url} target="_blank" rel="noopener noreferrer">
+                  <span class="event-sources__title">{s.title}</span>
+                  {s.outlet !== undefined && <span class="event-sources__outlet">{s.outlet}</span>}
+                  <span class="event-sources__outlet learn-sources__accessed">
+                    {t(lang, "Learn.accessed", { date: formatRateDate(s.accessed, lang) })}
+                  </span>
+                  <Icon name="external" class="event-sources__icon" />
+                  <span class="visually-hidden"> ({t(lang, "Learn.opensNewTab")})</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </section>
+    </article>
+    <ReportErrorLink lang={lang} pageUrl={absoluteUrl(Astro.url.pathname)} />
+  </div>
+</Base>

@@ -1,0 +1,119 @@
+/**
+ * Learn Articles (Story 6.1), the Astro side: loads the `learn` and `learnMeta` collections, applies
+ * the review gate (factChecked && languageReviewed, and the legal review for an Article with
+ * `requiresLegal: true`) and the translation fallback. Mirrors events.ts: an Article with no
+ * publishable language is absent from every list here. The join is pure (`buildLearnItems`).
+ */
+import { getCollection } from "astro:content";
+import { LOCALES } from "../../i18n/locales";
+import { todayIstanbul } from "../analytics/freshness";
+import { buildNow } from "../data/load";
+import { correctionErrors, sortedCorrections, type Correction } from "./corrections";
+import { isPublishable } from "./gate";
+import type { LearnMeta, LearnText } from "./learn-schemas";
+import { resolveTranslation, type ContentLang, type ResolvedTranslation, type TranslationItem } from "./translation";
+
+/** One language of an Article. */
+export interface LearnTextPayload {
+  readonly lang: ContentLang;
+  readonly title: string;
+  readonly description: string;
+  /** The Markdown body rendered to HTML at build time, citations not yet rewritten (learn-citations.ts). */
+  readonly html: string;
+  /** This language's dated corrections, newest first; `[]` when there are none. */
+  readonly corrections: readonly Correction[];
+}
+
+export interface LearnItem {
+  readonly id: string;
+  readonly meta: LearnMeta;
+  readonly item: TranslationItem<LearnTextPayload>;
+}
+
+/** An Article resolved for one requested language. `resolved.fallback` drives the Translation notice. */
+export interface ResolvedLearn {
+  readonly id: string;
+  readonly meta: LearnMeta;
+  readonly resolved: ResolvedTranslation<LearnTextPayload>;
+}
+
+export interface RawLearnMeta {
+  readonly id: string;
+  readonly data: LearnMeta;
+}
+
+export interface RawLearnText {
+  /** `{id}/{lang}`. */
+  readonly id: string;
+  readonly data: LearnText;
+  readonly body?: string;
+  readonly rendered?: { readonly html: string };
+}
+
+const isContentLang = (code: string): code is ContentLang => LOCALES.some((l) => l.code === code);
+
+/**
+ * Joins texts to their meta, gating each language (`isPublishable` with the meta's legal flags).
+ * Throws, naming the id, for a text with no meta.yaml, an empty or unrendered body, and any
+ * correction problem, so the build fails. `today` is the Istanbul date of the build's clock.
+ */
+export function buildLearnItems(
+  metas: readonly RawLearnMeta[],
+  texts: readonly RawLearnText[],
+  today: string = todayIstanbul(buildNow()),
+): LearnItem[] {
+  const items = new Map<string, { id: string; meta: LearnMeta; item: Record<string, unknown> }>();
+  for (const m of metas) items.set(m.id, { id: m.id, meta: m.data, item: {} });
+  for (const text of texts) {
+    const [id = "", lang = ""] = text.id.split("/");
+    const owner = items.get(id);
+    if (!owner) throw new Error(`Learn text "${text.id}" has no src/content/learn/${id}/meta.yaml`);
+    if (!isContentLang(lang)) throw new Error(`Learn text "${text.id}": "${lang}" is not a content language`);
+    if (text.body !== undefined && text.body.trim() === "") throw new Error(`Learn text "${text.id}" has an empty body`);
+    const html = text.rendered?.html;
+    if (html === undefined) throw new Error(`Learn text "${text.id}" has no rendered body`);
+    const publishable = isPublishable(text.data, owner.meta);
+    const meta = owner.meta.corrections;
+    const notes = text.data.corrections;
+    const problems = correctionErrors({ meta, text: notes, publishable, today });
+    if (problems.length > 0) throw new Error(`Learn text "${text.id}": ${problems.join("; ")}`);
+    const corrections = sortedCorrections(meta, notes);
+    owner.item[lang] = {
+      publishable,
+      lang,
+      title: text.data.title,
+      description: text.data.description,
+      html,
+      corrections,
+    };
+  }
+  return [...items.values()] as LearnItem[];
+}
+
+/** True when at least one language of `item` passed review. */
+const hasPublishedLanguage = (item: TranslationItem): boolean =>
+  Object.values(item).some((entry) => entry?.publishable === true);
+
+/** Only the Articles with at least one publishable language, by `order` then id. */
+export function publishedLearn(items: readonly LearnItem[]): LearnItem[] {
+  return items
+    .filter((a) => hasPublishedLanguage(a.item))
+    .sort((a, b) => (a.meta.order === b.meta.order ? (a.id < b.id ? -1 : 1) : a.meta.order - b.meta.order));
+}
+
+/** Every published Article. Not cached: the dev server must see edited files. */
+export async function loadLearn(): Promise<LearnItem[]> {
+  const [texts, metas] = await Promise.all([getCollection("learn"), getCollection("learnMeta")]);
+  return publishedLearn(buildLearnItems(metas, texts));
+}
+
+/** `a` for `lang` through the fallback, or `null` when nothing along `lang`'s chain is publishable. */
+function resolveLearn(a: LearnItem, lang: ContentLang): ResolvedLearn | null {
+  const resolved = resolveTranslation(a.item, lang);
+  return resolved === null ? null : { id: a.id, meta: a.meta, resolved };
+}
+
+/** Every published Article that resolves for `lang`, in `order`. */
+export async function getPublishedLearn(lang: ContentLang): Promise<ResolvedLearn[]> {
+  return (await loadLearn()).flatMap((a) => resolveLearn(a, lang) ?? []);
+}

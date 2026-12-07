@@ -154,6 +154,16 @@ export function eventPath(lang: Locale, id: string): string {
   return `/${locale}/events/${id}/`;
 }
 
+/**
+ * `/{lang}/learn/{id}/`: a Learn Article page (Story 6.1). `id` must be a kebab-case Article id;
+ * throws otherwise (and for a disabled locale).
+ */
+export function learnPath(lang: Locale, id: string): string {
+  const locale = assertEnabledLocale(lang);
+  if (!EVENT_ID.test(id)) throw new Error(`learnPath: ${JSON.stringify(id)} is not a kebab-case Article id`);
+  return `/${locale}/learn/${id}/`;
+}
+
 /** The filters of the Events list (Story 2.11). */
 export interface EventsFilters {
   /** An Event type, verbatim (`tcmb-decision`). */

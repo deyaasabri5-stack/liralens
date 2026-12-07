@@ -23,12 +23,16 @@ const FIXTURE_PORT = 4323;
 // LL_FIXED_DIR (Story 5.5) overlays reviewed copies of chosen fixed texts (tests/fixtures/site-fixed): the
 // Outlook explanation, so the fixture build has the Outlook pages (tests/e2e/outlook.spec.ts); the real
 // build's explanation is a draft, so it has none.
+// LL_LEARN_DIR (Story 6.1) points the Learn collections at synthetic reviewed Articles
+// (tests/fixtures/site-learn/learn), so the fixture build has Learn Article pages
+// (tests/e2e/learn-article.spec.ts); the real build has none yet.
 const FIXTURE_ENV = {
   LL_DATA_DIR: "tests/fixtures/site-data",
   LL_EVENTS_DIR: "tests/fixtures/site-events/events",
   LL_PAGES_DIR: "tests/fixtures/site-pages",
   LL_UPCOMING_DIR: "tests/fixtures/site-upcoming/upcoming",
   LL_FIXED_DIR: "tests/fixtures/site-fixed",
+  LL_LEARN_DIR: "tests/fixtures/site-learn/learn",
   LL_OUT_DIR: "dist-fixtures",
   LL_BUILD_NOW: "2026-11-30T09:00:00+03:00",
 };
@@ -61,10 +65,10 @@ export default defineConfig({
       timeout: 60_000,
     },
     {
-      // Checks the fixture Events and Upcoming notes (as `npm run build` checks the real ones), builds (with the post-build
+      // Checks the fixture Events, Upcoming notes and Learn Articles (as `npm run build` checks the real ones), builds (with the post-build
       // checks) then previews the fixture build. The env sets astro.config.mjs's outDir, the data dir
-      // and the Events dir; check-upcoming reads LL_UPCOMING_DIR, LL_DATA_DIR and LL_BUILD_NOW from it; check-events, check-dist and check-budgets get their dirs explicitly.
-      command: `EVENTS_DIR=${FIXTURE_ENV.LL_EVENTS_DIR} node scripts/check-events.ts && node scripts/check-upcoming.ts && npx astro build && node scripts/check-dist.mjs ${FIXTURE_ENV.LL_OUT_DIR} && node scripts/check-budgets.ts ${FIXTURE_ENV.LL_OUT_DIR} && npx astro preview --port ${FIXTURE_PORT} --ignore-lock`,
+      // and the Events dir; check-upcoming reads LL_UPCOMING_DIR, LL_DATA_DIR and LL_BUILD_NOW from it; check-events, check-learn, check-dist and check-budgets get their dirs explicitly.
+      command: `EVENTS_DIR=${FIXTURE_ENV.LL_EVENTS_DIR} node scripts/check-events.ts && node scripts/check-upcoming.ts && LEARN_DIR=${FIXTURE_ENV.LL_LEARN_DIR} node scripts/check-learn.ts && npx astro build && node scripts/check-dist.mjs ${FIXTURE_ENV.LL_OUT_DIR} && node scripts/check-budgets.ts ${FIXTURE_ENV.LL_OUT_DIR} && npx astro preview --port ${FIXTURE_PORT} --ignore-lock`,
       url: `http://localhost:${FIXTURE_PORT}/tr/`,
       env: FIXTURE_ENV,
       // Always rebuild: a reused server could be serving a stale fixture build.

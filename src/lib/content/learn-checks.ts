@@ -1,0 +1,89 @@
+/**
+ * Cross-file rules for Learn Articles (Story 6.1), pure so they are unit-tested directly. Each returns
+ * error messages (empty = ok); scripts/check-learn.ts prefixes the Article id and file. Unknown
+ * citation ids reuse `checkCitations` (event-checks.ts).
+ */
+import { checkCitations as checkInlineCitations } from "./event-checks.ts";
+
+/** Reference definitions that cite a source: `[r]: #src-{id}` (also `<#src-{id}>`). */
+const REFERENCE_CITATION = /^ {0,3}\[[^\]]+\]:\s*<?#src-([^\s>]*)/gm;
+
+/** The source ids cited in `body`: inline `(#src-{id})` targets and reference definitions. */
+function citedIds(body: string): Set<string> {
+  return new Set([
+    ...[...body.matchAll(/\(\s*#src-([^)\s]*)/g)].map((m) => m[1] ?? ""),
+    ...[...body.matchAll(REFERENCE_CITATION)].map((m) => m[1] ?? ""),
+  ]);
+}
+
+/**
+ * Every `#src-{id}` citation must name a listed source: inline links (`checkCitations` of
+ * event-checks.ts) and reference definitions (`[r]: #src-{id}`).
+ */
+export function checkCitations(body: string, meta: { readonly sources: readonly { readonly id: string }[] }): string[] {
+  const ids = new Set(meta.sources.map((s) => s.id));
+  const errors = checkInlineCitations(body, meta);
+  for (const m of body.matchAll(REFERENCE_CITATION)) {
+    const id = m[1] ?? "";
+    if (!ids.has(id)) errors.push(`citation (#src-${id}): "${id}" is not a listed source id`);
+  }
+  return errors;
+}
+
+/** Every source listed in meta.yaml must be cited at least once in this language's body. */
+export function checkUnusedSources(body: string, meta: { readonly sources: readonly { readonly id: string }[] }): string[] {
+  const cited = citedIds(body);
+  return meta.sources
+    .filter((s) => !cited.has(s.id))
+    .map((s) => `source "${s.id}": listed in meta.yaml but never cited in this language ([claim](#src-${s.id}))`);
+}
+
+/** Schemes that are live only as a link target (a Markdown link, an autolink or an HTML href). */
+const LINK_SCHEMES = "(?:javascript|data|tel|ftp|vbscript|file):";
+const RAW_LINK = new RegExp(
+  [
+    String.raw`\]\(\s*<?(${LINK_SCHEMES}[^\s)>]*)`,
+    String.raw`<(${LINK_SCHEMES}[^\s>]*)>`,
+    String.raw`href\s*=\s*["']?(${LINK_SCHEMES}[^\s"'>]*)`,
+    String.raw`href\s*=\s*["']?(\/\/[^\s"'>]*)`,
+    String.raw`\]\(\s*<?(\/\/[^\s)>]*)`,
+    String.raw`((?:https?:\/\/|ftp:\/\/|mailto:)[^\s)<>"'\]]*)`,
+    // GFM autolinks bare `www.` addresses and bare e-mail addresses.
+    String.raw`(\bwww\.[^\s)<>"'\]]+)`,
+    String.raw`([\w.+-]+@[\w-]+(?:\.[\w-]+)+)`,
+  ].join("|"),
+  "gi",
+);
+
+/**
+ * Raw external links in the body: any `http://`, `https://`, `ftp://` or `mailto:` (Markdown links,
+ * bare URLs, `<…>` autolinks and HTML alike), bare `www.` and e-mail addresses (GFM autolinks them),
+ * protocol-relative `](//…)` and `href="//…"` links, and `javascript:`, `data:`, `tel:`, `ftp:`,
+ * `vbscript:` or `file:` link targets. Sources are cited only through `[claim](#src-{id})`.
+ */
+export function checkRawLinks(body: string): string[] {
+  const errors: string[] = [];
+  for (const m of body.matchAll(RAW_LINK)) {
+    const link = m.slice(1).find((g) => g !== undefined) ?? m[0];
+    errors.push(`raw external link "${link}": cite a source with [claim](#src-{id}) instead`);
+  }
+  return errors;
+}
+
+/**
+ * The title is the page's only h1: the body may not hold a `# ` heading (ATX, setext `===` or `<h1`).
+ * `lineOffset` is the number of file lines before the body (the frontmatter), so errors name file lines.
+ */
+export function checkNoH1(body: string, lineOffset = 0): string[] {
+  const errors: string[] = [];
+  const lines = body.split(/\r?\n/);
+  lines.forEach((line, i) => {
+    const n = i + 1 + lineOffset;
+    if (/^ {0,3}#(?:[ \t]|$)/.test(line)) errors.push(`line ${n}: h1 heading "${line.trim()}"; the title is the only h1, use ## for sections`);
+    else if (/^ {0,3}=+[ \t]*$/.test(line) && i > 0 && (lines[i - 1] ?? "").trim() !== "") {
+      errors.push(`line ${n}: h1 heading (setext "===" underline); the title is the only h1, use ## for sections`);
+    }
+  });
+  if (/<h1\b/i.test(body)) errors.push("h1 heading (HTML <h1>); the title is the only h1, use ## for sections");
+  return errors;
+}

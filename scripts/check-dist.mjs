@@ -31,8 +31,8 @@
 //   - Currency pages (Story 5.1, CLI only): every enabled language with any Currency page has one for
 //     every Launch Currency and the Lira Basket ({lang}/currency/{code}/index.html).
 //   - Report an error (Story 3.7): every built Home ({lang}/index.html), Currency page
-//     ({lang}/currency/*/) and Event Summary page ({lang}/events/*/) of an enabled language has exactly
-//     one a[data-report-error], inside <main> and outside the site footer, whose href is a mailto: link
+//     ({lang}/currency/*/), Event Summary page ({lang}/events/*/) and Learn Article page
+//     ({lang}/learn/*/, Story 6.1) of an enabled language has exactly one a[data-report-error], inside <main> and outside the site footer, whose href is a mailto: link
 //     whose decoded body names that page's own absolute address (siteConfig.url + its path).
 // Warnings (printed, never failing; `npm run check:launch` fails on them): contact placeholders in
 // site.config.ts, and a trust page with no built page for an enabled locale.
@@ -361,12 +361,13 @@ export function policySectionErrors(html) {
 
 /**
  * Whether a dist-relative file must carry the "Report an error" link (Story 3.7): Home, a Currency
- * page or an Event Summary page of an enabled language (not the Events list).
+ * page, an Event Summary page or a Learn Article page (Story 6.1) of an enabled language (not the
+ * Events list).
  * @param {string} file
  * @param {readonly string[]} [enabled]
  */
 export function needsReportError(file, enabled = siteConfig.locales.enabled) {
-  const m = /^([^/]+)\/(?:index\.html|currency\/[^/]+\/index\.html|events\/[^/]+\/index\.html)$/.exec(file);
+  const m = /^([^/]+)\/(?:index\.html|currency\/[^/]+\/index\.html|events\/[^/]+\/index\.html|learn\/[^/]+\/index\.html)$/.exec(file);
   return m !== null && enabled.includes(m[1]);
 }
 

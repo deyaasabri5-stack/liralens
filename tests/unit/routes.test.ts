@@ -14,6 +14,7 @@ import {
   currencyPath,
   currencyPathPrefix,
   eventPath,
+  learnPath,
   eventsPath,
   homePath,
   homeSectionLinks,
@@ -62,6 +63,15 @@ describe("routes", () => {
       expect(() => eventPath("en", bad)).toThrow(/not a kebab-case Event id/);
     }
     expect(() => eventPath("ar" as Locale, "x")).toThrow();
+  });
+
+  it("builds Learn Article paths (Story 6.1)", () => {
+    expect(learnPath("en", "what-moves-a-currency")).toBe("/en/learn/what-moves-a-currency/");
+    expect(learnPath("tr", "x")).toBe("/tr/learn/x/");
+    for (const bad of ["", "Foo", "a_b", "a--b", "-a", "a/b", "../x", "a b"]) {
+      expect(() => learnPath("en", bad)).toThrow(/not a kebab-case Article id/);
+    }
+    expect(() => learnPath("ar" as Locale, "x")).toThrow();
   });
 
   it("builds the Events list path with its filters (Story 2.11)", () => {

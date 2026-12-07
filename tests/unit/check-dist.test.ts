@@ -888,11 +888,11 @@ describe("Report an error (Story 3.7)", () => {
   const TO = `mailto:${siteContact().email}`;
   const withLink = (link: string, footer = "") => page(`${footer}${FOOTER_NAV}${DISCLAIMER}`, `<h1>x</h1>${link}`);
 
-  it("which pages need the link: Home, Currency and Event pages of an enabled language", () => {
-    for (const file of ["en/index.html", "tr/index.html", "en/currency/usd/index.html", "tr/currency/basket/index.html", "en/events/2023-06-x/index.html"]) {
+  it("which pages need the link: Home, Currency, Event and Learn Article pages of an enabled language", () => {
+    for (const file of ["en/index.html", "tr/index.html", "en/currency/usd/index.html", "tr/currency/basket/index.html", "en/events/2023-06-x/index.html", "tr/learn/what-moves-a-currency/index.html"]) {
       expect(needsReportError(file, ["tr", "en"])).toBe(true);
     }
-    for (const file of ["index.html", "404.html", "en/404.html", "en/events/index.html", "en/sources/index.html", "en/currencies/index.html", "ar/index.html", "en/currency/usd/x/index.html"]) {
+    for (const file of ["index.html", "404.html", "en/404.html", "en/events/index.html", "en/sources/index.html", "en/currencies/index.html", "ar/index.html", "en/currency/usd/x/index.html", "en/learn/index.html", "ar/learn/x/index.html", "en/learn/x/y/index.html"]) {
       expect(needsReportError(file, ["tr", "en"])).toBe(false);
     }
   });

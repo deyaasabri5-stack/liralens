@@ -2,6 +2,7 @@
 // src/content/fixed/{id}/{lang}.md (Markdown body, review flags in the frontmatter) next to
 // src/content/fixed/{id}/meta.yaml. The schemas and the tr/en/ar/ru file-name rule are in
 // src/lib/content/schemas.ts. No MDX.
+import { existsSync, readdirSync } from "node:fs";
 import { defineCollection } from "astro:content";
 import { glob } from "astro/loaders";
 import { eventMetaId, eventMetaSchema, eventTextId, eventTextSchema } from "./lib/content/event-schemas";
@@ -15,6 +16,7 @@ import {
   pageTextId,
   pageTextSchema,
 } from "./lib/content/schemas";
+import { learnMetaId, learnMetaSchema, learnTextId, learnTextSchema } from "./lib/content/learn-schemas";
 import { upcomingMetaId, upcomingMetaSchema, upcomingTextId, upcomingTextSchema } from "./lib/content/upcoming-schemas";
 
 const FIXED_BASE = "./src/content/fixed";
@@ -117,4 +119,42 @@ const upcomingMeta = defineCollection({
   schema: upcomingMetaSchema,
 });
 
-export const collections = { fixed, fixedMeta, fixedOverlay, fixedOverlayMeta, events, eventMeta, pages, pageMeta, upcoming, upcomingMeta };
+// Learn Articles (Story 6.1): src/content/learn/{id}/meta.yaml + {lang}.md, Markdown only. Schemas
+// and the id rule are in src/lib/content/learn-schemas.ts; the citation rules run in
+// scripts/check-learn.ts (npm run lint and npm run build). The gate is applied in src/lib/content/learn.ts.
+// LL_LEARN_DIR points both collections at another directory (the e2e fixture build uses the synthetic
+// Articles in tests/fixtures/site-learn/learn); refused, like LL_EVENTS_DIR, unless LL_OUT_DIR names
+// another output than dist/. Default (unset or empty): src/content/learn.
+const LEARN_DIR = process.env.LL_LEARN_DIR;
+if (LEARN_DIR && (OUT_DIR === "" || OUT_DIR === "dist")) {
+  throw new Error("LL_LEARN_DIR is set but LL_OUT_DIR is not (or is dist): fixture Articles must never build into dist/");
+}
+const LEARN_BASE = LEARN_DIR || "./src/content/learn";
+// Until the first Article exists (only a .gitkeep), an empty inline loader keeps the build free of the
+// glob loader's "No files found" warnings. Adding the first Article needs a dev-server restart.
+const LEARN_EMPTY = !existsSync(LEARN_BASE) || readdirSync(LEARN_BASE).every((f) => f.startsWith("."));
+
+const learn = defineCollection({
+  loader: LEARN_EMPTY ? async () => [] : glob({ pattern: "*/*.md", base: LEARN_BASE, generateId: learnTextId }),
+  schema: learnTextSchema,
+});
+
+const learnMeta = defineCollection({
+  loader: LEARN_EMPTY ? async () => [] : glob({ pattern: "*/meta.yaml", base: LEARN_BASE, generateId: learnMetaId }),
+  schema: learnMetaSchema,
+});
+
+export const collections = {
+  fixed,
+  fixedMeta,
+  fixedOverlay,
+  fixedOverlayMeta,
+  events,
+  eventMeta,
+  pages,
+  pageMeta,
+  upcoming,
+  upcomingMeta,
+  learn,
+  learnMeta,
+};
