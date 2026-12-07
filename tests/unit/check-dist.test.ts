@@ -22,6 +22,9 @@ import {
   defaultDataDir,
   disclaimerErrors,
   needsUnofficialLine,
+  arabicFontFileErrors,
+  arabicFontLinkErrors,
+  htmlLang,
   unofficialLineErrors,
   UNOFFICIAL_LINE_LANGS as DIST_UNOFFICIAL_LINE_LANGS,
   distFileFor,
@@ -49,6 +52,7 @@ import {
   unknownSourceErrors,
 } from "../../scripts/check-dist.mjs";
 import { SOURCE_IDS } from "../../src/lib/sources";
+import { ARABIC_FONT_DIST_FILES } from "../../src/lib/arabic-font";
 
 const CLI = fileURLToPath(new URL("../../scripts/check-dist.mjs", import.meta.url));
 
@@ -1066,6 +1070,91 @@ describe("Report an error (Story 3.7)", () => {
       expect(checkDist(dir, { enabled: ["en"], dataDir: join(dir, "data") }).failures).toEqual([
         { file: "en/currency/usd/index.html", errors: ['expected exactly one "Report an error" link a[data-report-error], found 0'] },
       ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("Arabic font (Story 7.5)", () => {
+  const LINK = `<link rel="stylesheet" href="/fonts/noto-sans-arabic.css">`;
+  const withHead = (lang: string, head: string) =>
+    page(`${FOOTER_NAV}${DISCLAIMER}`, "<h1>A</h1>").replace('<html lang="en">', `<html lang="${lang}" dir="rtl">`).replace("<title>x</title>", `<title>x</title>${head}`);
+
+  it("knows every file the Arabic font adds, its license included", () => {
+    expect(ARABIC_FONT_DIST_FILES).toEqual([
+      "fonts/noto-sans-arabic.css",
+      "fonts/noto-sans-arabic-arabic-400-normal.woff2",
+      "fonts/noto-sans-arabic-arabic-700-normal.woff2",
+      "fonts/OFL.txt",
+    ]);
+  });
+
+  it("reads <html lang>", () => {
+    expect(htmlLang(withHead("AR", ""))).toBe("ar");
+    expect(htmlLang("<p>x</p>")).toBe("");
+  });
+
+  it("passes a lang=ar page that links the stylesheet once, by root-relative, relative or absolute address", () => {
+    expect(arabicFontLinkErrors(withHead("ar", LINK), "/ar/")).toEqual([]);
+    expect(arabicFontLinkErrors(withHead("ar", `<link rel="stylesheet" href="../fonts/noto-sans-arabic.css">`), "/ar/")).toEqual([]);
+    expect(arabicFontLinkErrors(withHead("ar", `<link rel="stylesheet" href="https://lira-lens.workers.dev/fonts/noto-sans-arabic.css">`), "/ar/x/")).toEqual([]);
+  });
+
+  it("fails a lang=ar page with no link or two links", () => {
+    expect(arabicFontLinkErrors(withHead("ar", ""), "/ar/")).toEqual([
+      'a lang="ar" page must link the Arabic font stylesheet /fonts/noto-sans-arabic.css exactly once, found 0',
+    ]);
+    expect(arabicFontLinkErrors(withHead("ar", LINK + LINK), "/ar/")).toEqual([
+      'a lang="ar" page must link the Arabic font stylesheet /fonts/noto-sans-arabic.css exactly once, found 2',
+    ]);
+  });
+
+  it("passes TR/EN/RU pages without the link and fails them with it or with a font preload", () => {
+    for (const lang of ["tr", "en", "ru"]) {
+      expect(arabicFontLinkErrors(withHead(lang, ""), `/${lang}/`)).toEqual([]);
+      expect(arabicFontLinkErrors(withHead(lang, LINK), `/${lang}/`)).toEqual([
+        'a page that is not lang="ar" links the Arabic font stylesheet /fonts/noto-sans-arabic.css',
+      ]);
+      expect(arabicFontLinkErrors(withHead(lang, `<link rel="preload" as="font" href="/f.woff2" crossorigin>`), `/${lang}/`)).toEqual([
+        "the page preloads 1 font(s); no page preloads a font",
+      ]);
+    }
+    // Arabic pages may not preload a font either.
+    expect(arabicFontLinkErrors(withHead("ar", `${LINK}<link rel="preload" as="font" href="/fonts/noto-sans-arabic-arabic-400-normal.woff2" crossorigin>`), "/ar/")).toEqual([
+      "the page preloads 1 font(s); no page preloads a font",
+    ]);
+    // An inline lang="ar" element (the switcher's العربية item) does not make the page Arabic.
+    expect(arabicFontLinkErrors(withHead("tr", "").replace("<h1>A</h1>", '<h1>A</h1><a lang="ar" dir="rtl">العربية</a>'), "/tr/")).toEqual([]);
+  });
+
+  it("names every Arabic font file in a build without Arabic pages, and every missing one in a build with them", () => {
+    const all = [...ARABIC_FONT_DIST_FILES];
+    expect(arabicFontFileErrors(["tr/index.html", "_astro/a.css"], false)).toEqual([]);
+    expect(arabicFontFileErrors(["tr/index.html", ...all, "assets/Noto-Sans-Arabic-x.woff2"], false).map(([f]) => f)).toEqual([
+      ...all,
+      "assets/Noto-Sans-Arabic-x.woff2",
+    ]);
+    expect(arabicFontFileErrors(["ar/index.html", ...all], true)).toEqual([]);
+    expect(arabicFontFileErrors(["ar/index.html", all[0]!], true).map(([f]) => f)).toEqual(all.slice(1));
+  });
+
+  it("checkDist() fails a TR/EN dist that holds the font, naming the file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "check-dist-font-"));
+    try {
+      mkdirSync(join(dir, "en"), { recursive: true });
+      mkdirSync(join(dir, "fonts"), { recursive: true });
+      writeFileSync(join(dir, "en", "index.html"), withHead("en", ""));
+      writeFileSync(join(dir, "fonts", "noto-sans-arabic-arabic-400-normal.woff2"), "font");
+      writeFileSync(join(dir, "fonts", "OFL.txt"), "license");
+      const failures = checkDist(dir, { enabled: ["en"] }).failures;
+      expect(failures.find((f) => f.file === "fonts/OFL.txt")?.errors).toEqual([
+        'an Arabic font file or font stylesheet in a build without lang="ar" pages',
+      ]);
+      expect(failures.find((f) => f.file === "fonts/noto-sans-arabic-arabic-400-normal.woff2")?.errors).toEqual([
+        'an Arabic font file or font stylesheet in a build without lang="ar" pages',
+      ]);
+      expect(failures.find((f) => f.file === "en/index.html")?.errors ?? []).not.toContainEqual(expect.stringMatching(/Arabic font/));
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

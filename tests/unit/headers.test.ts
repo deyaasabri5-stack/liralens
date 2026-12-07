@@ -16,6 +16,13 @@ describe("public/_headers", () => {
     );
   });
 
+  it("lets pages load the self-hosted Arabic font and its stylesheet from the site origin (Story 7.5)", () => {
+    const csp = lines.find((l) => l.startsWith("Content-Security-Policy:"))!;
+    const directive = (name: string) => csp.split(";").map((d) => d.trim()).find((d) => d.startsWith(`${name} `))?.split(/\s+/).slice(1);
+    expect(directive("font-src")).toEqual(["'self'"]);
+    expect(directive("style-src")).toEqual(["'self'"]);
+  });
+
   it("sets nosniff and no-referrer", () => {
     expect(lines).toContain("X-Content-Type-Options: nosniff");
     expect(lines).toContain("Referrer-Policy: no-referrer");

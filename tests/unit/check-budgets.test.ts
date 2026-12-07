@@ -12,6 +12,7 @@ import {
   homePages,
   initialAssets,
   measurePage,
+  stylesheetFonts,
   TOTAL_BUDGET_BYTES,
 } from "../../scripts/check-budgets.ts";
 import { gzipSize } from "../../scripts/check-dist.mjs";
@@ -152,5 +153,60 @@ describe("check-budgets", () => {
     // A malformed escape keeps the raw path, which is then reported as missing.
     const bad = home().replace('href="/fonts/a.woff2"', 'href="/fonts/a%E0.woff2"');
     expect(measurePage(bad, "/en/", (f) => files[f] ?? null, ORIGIN).missing).toEqual(["fonts/a%E0.woff2"]);
+  });
+
+  describe("fonts referenced by a linked stylesheet (Story 7.5, D5)", () => {
+    const FONT_CSS =
+      `@font-face{font-family:"Noto Sans Arabic";font-weight:400;src:url(./a-400.woff2) format("woff2")}\n` +
+      `@font-face{font-family:"Noto Sans Arabic";font-weight:700;src:url("/fonts/a-700.woff2") format("woff2")}\n` +
+      `@font-face{font-family:x;src:url('a-400.woff2'),url(https://cdn.example/z.woff2),url(data:font/woff2;base64,AA==)}` +
+      `.x{background:url(/img/bg.png)}`;
+    const arHome = home().replace(
+      '<link rel="stylesheet" href="/_astro/site.css">',
+      '<link rel="stylesheet" href="/fonts/noto-sans-arabic.css"><link rel="stylesheet" href="/_astro/site.css">',
+    ).replace(/<link rel="preload"[^>]*>/, "");
+
+    it("lists same-origin font files once, resolved against the stylesheet, never images, data: or other origins", () => {
+      expect(stylesheetFonts(FONT_CSS, "fonts/noto-sans-arabic.css", ORIGIN)).toEqual(["fonts/a-400.woff2", "fonts/a-700.woff2"]);
+      expect(stylesheetFonts("body{margin:0}", "_astro/site.css", ORIGIN)).toEqual([]);
+    });
+
+    it("counts every font of the Arabic font stylesheet in the total (worst case)", () => {
+      const files: Record<string, string> = {
+        ...baseFiles(),
+        "fonts/noto-sans-arabic.css": FONT_CSS,
+        "fonts/a-400.woff2": noise(5),
+        "fonts/a-700.woff2": noise(6),
+      };
+      const sizes = measurePage(arHome, "/ar/", (f) => files[f] ?? null, ORIGIN);
+      const js = gzipSize(files["_astro/home.js"]!) + gzipSize(files["_astro/shared.js"]!);
+      const assets = ["fonts/noto-sans-arabic.css", "_astro/site.css", "fonts/a-400.woff2", "fonts/a-700.woff2", "img/x.png"].reduce(
+        (n, f) => n + gzipSize(files[f]!),
+        0,
+      );
+      expect(sizes.missing).toEqual([]);
+      expect(sizes.total).toBe(gzipSize(arHome) + js + assets);
+    });
+
+    it("reports a font the stylesheet references that is not in dist", () => {
+      const files: Record<string, string> = { ...baseFiles(), "fonts/noto-sans-arabic.css": FONT_CSS, "fonts/a-400.woff2": "f" };
+      expect(measurePage(arHome, "/ar/", (f) => files[f] ?? null, ORIGIN).missing).toEqual(["fonts/a-700.woff2"]);
+    });
+
+    it("fails the Arabic Home when the font takes the total over 300 KB", () => {
+      const files: Record<string, string> = {
+        ...baseFiles(),
+        "ar/index.html": arHome,
+        "fonts/noto-sans-arabic.css": FONT_CSS,
+        "fonts/a-400.woff2": noise(160),
+        "fonts/a-700.woff2": noise(160),
+      };
+      const dir = dist(files);
+      const [ar] = checkBudgets(dir, { pages: ["ar/index.html"], origin: ORIGIN });
+      expect(ar?.errors).toEqual([expect.stringMatching(/^total initial transfer is [\d.]+ KB gzip, over the 300\.0 KB budget$/)]);
+      files["fonts/a-700.woff2"] = noise(20);
+      const [ok] = checkBudgets(dist(files), { pages: ["ar/index.html"], origin: ORIGIN });
+      expect(ok?.errors).toEqual([]);
+    });
   });
 });

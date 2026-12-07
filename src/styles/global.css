@@ -62,9 +62,28 @@ a {
   text-decoration-line: underline;
 }
 
-/* Negative tracking breaks Arabic cursive joining. */
+/*
+ * Negative tracking breaks Arabic cursive joining. The rate hero (.rate-header__value, later in this
+ * file, same specificity) keeps its -0.5px: it shows digits and separators only (Story 7.5, D3).
+ */
 :lang(ar) {
   letter-spacing: 0;
+}
+
+/*
+ * Story 7.5, D4: a block with a non-Arabic lang directly inside Arabic content (a fallback block, a
+ * notice in another language) starts again at the Latin/Cyrillic body size and line height, instead of
+ * inheriting the Arabic 17px/1.7 (tokens.css already resets its family and ramp tokens). Zero
+ * specificity: any element or class rule that sets its own size (headings included) still wins, and inline spans (switcher
+ * items, source titles) keep the size of their surroundings.
+ */
+:where(:lang(ar))
+  > :where(
+    div, p, section, article, aside, header, footer, nav, main, ul, ol, dl, dt, dd, li, blockquote, figure, figcaption,
+    pre, form, fieldset, details, summary, table, td, th, h1, h2, h3, h4, h5, h6
+  ):where(:not(:lang(ar))) {
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-line-height);
 }
 
 /* The visible focus ring on every focusable element (DESIGN.md: Focus ring). */

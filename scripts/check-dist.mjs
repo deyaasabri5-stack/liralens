@@ -37,6 +37,9 @@
 //     ({lang}/currency/*/), Event Summary page ({lang}/events/*/) and Learn Article page
 //     ({lang}/learn/*/, Story 6.1) of an enabled language has exactly one a[data-report-error], inside <main> and outside the site footer, whose href is a mailto: link
 //     whose decoded body names that page's own absolute address (siteConfig.url + its path).
+//   - Arabic font (Story 7.5, D2): a page whose <html lang> is "ar" links the Noto Sans Arabic stylesheet
+//     (src/lib/arabic-font.ts) exactly once; every other page links it never; no page preloads a font. A dist with no lang="ar" page (the real TR/EN build) holds no Arabic font file
+//     or font stylesheet (each found file is named); one with Arabic pages holds every one of them.
 // Warnings (printed, never failing; `npm run check:launch` fails on them): contact placeholders in
 // site.config.ts, and a trust page with no built page for an enabled locale.
 // Later stories add more built-page checks here.
@@ -48,6 +51,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { siteConfig } from "../site.config.ts";
 import { UNOFFICIAL_LINE_LANGS } from "../src/i18n/locales.ts";
+import { ARABIC_FONT_CSS_PATH, ARABIC_FONT_DIST_FILES } from "../src/lib/arabic-font.ts";
 import { contactPlaceholderFields, mailtoHref, siteContact } from "../src/lib/contact.ts";
 import { TRUST_PAGE_IDS } from "../src/lib/content/page-items.ts";
 import { launchCurrencies, quotedCurrencies } from "../src/lib/currencies.ts";
@@ -795,6 +799,69 @@ export function budgetErrors(html, pagePath, readAsset, options = {}) {
   return errors;
 }
 
+/**
+ * The `<html lang>` of a built page, lowercased ("" when missing).
+ * @param {string} html
+ * @returns {string}
+ */
+export function htmlLang(html) {
+  for (const node of descendants(parseHtml(html))) if (node.tag === "html") return (node.attrs.lang ?? "").trim().toLowerCase();
+  return "";
+}
+
+/**
+ * The Arabic font problems in one built page (Story 7.5); empty when it passes. A lang="ar" page links
+ * the font stylesheet exactly once; any other page never links it; no page preloads a font.
+ * @param {string} html
+ * @param {string} pagePath
+ * @param {string} [origin]
+ * @returns {string[]}
+ */
+export function arabicFontLinkErrors(html, pagePath, origin = siteConfig.url) {
+  const base = new URL(pagePath, origin);
+  const target = new URL(ARABIC_FONT_CSS_PATH, origin);
+  let stylesheets = 0;
+  let preloads = 0;
+  for (const node of descendants(parseHtml(html))) {
+    if (node.tag !== "link") continue;
+    const rel = (node.attrs.rel ?? "").toLowerCase().split(/\s+/);
+    if (rel.includes("preload") && (node.attrs.as ?? "").toLowerCase() === "font") preloads += 1;
+    if (!rel.includes("stylesheet") || node.attrs.href === undefined) continue;
+    let url;
+    try {
+      url = new URL(decodeEntities(node.attrs.href).trim(), base);
+    } catch {
+      continue;
+    }
+    if (url.origin === target.origin && url.pathname === target.pathname) stylesheets += 1;
+  }
+  const errors = [];
+  if (htmlLang(html) === "ar") {
+    if (stylesheets !== 1) errors.push(`a lang="ar" page must link the Arabic font stylesheet ${ARABIC_FONT_CSS_PATH} exactly once, found ${stylesheets}`);
+  } else if (stylesheets > 0) {
+    errors.push(`a page that is not lang="ar" links the Arabic font stylesheet ${ARABIC_FONT_CSS_PATH}`);
+  }
+  if (preloads > 0) errors.push(`the page preloads ${preloads} font(s); no page preloads a font`);
+  return errors;
+}
+
+/**
+ * The Arabic font file problems of a whole dist (Story 7.5), as [file, error] pairs. Without any
+ * lang="ar" page, every Arabic font file or stylesheet found (any file named noto-sans-arabic*) is an
+ * error naming it; with Arabic pages, each one must be there.
+ * @param {readonly string[]} files every dist-relative file
+ * @param {boolean} hasArabicPages
+ * @returns {[string, string][]}
+ */
+export function arabicFontFileErrors(files, hasArabicPages) {
+  if (hasArabicPages) {
+    return ARABIC_FONT_DIST_FILES.filter((f) => !files.includes(f)).map((f) => [f, "missing: the lang=\"ar\" pages need this Arabic font file"]);
+  }
+  return files
+    .filter((f) => ARABIC_FONT_DIST_FILES.includes(f) || /(?:^|\/)noto-sans-arabic[^/]*$/i.test(f))
+    .map((f) => [f, "an Arabic font file or font stylesheet in a build without lang=\"ar\" pages"]);
+}
+
 /** Every file under `dir` with the given extension, sorted, as dist-relative "/"-separated paths. */
 function filesWith(dir, ext) {
   return readdirSync(dir, { withFileTypes: true, recursive: true })
@@ -840,6 +907,7 @@ export function checkDist(
   for (const { file, html } of pages) {
     add(file, disclaimerErrors(html));
     add(file, unofficialLineErrors(html, file));
+    add(file, arabicFontLinkErrors(html, pagePathFor(file), origin));
     add(file, footerErrors(html, exists));
     add(file, brokenLinkErrors(html, pagePathFor(file), exists, origin));
     add(file, h1Errors(html));
@@ -848,6 +916,10 @@ export function checkDist(
     if (needsReportError(file, enabled)) add(file, reportErrorErrors(html, origin.replace(/\/+$/, "") + pagePathFor(file)));
   }
   for (const [file, list] of titleErrors(pages, origin)) add(file, list);
+  const allFiles = readdirSync(distDir, { withFileTypes: true, recursive: true })
+    .filter((e) => e.isFile())
+    .map((e) => relative(distDir, join(e.parentPath, e.name)).split(sep).join("/"));
+  for (const [file, error] of arabicFontFileErrors(allFiles, pages.some((p) => htmlLang(p.html) === "ar"))) add(file, [error]);
 
   const { values: dataSources, unreadable } = dataSourceValues(dataDir);
   for (const file of unreadable) add("data", [`unreadable JSON in ${file}: its Data Sources cannot be checked`]);
@@ -917,5 +989,5 @@ if (isMain) {
     for (const { file, errors } of failures) for (const error of errors) console.error(`  ${file}: ${error}`);
   }
   if (missingPages.length > 0 || failures.length > 0) process.exit(1);
-  console.log(`check-dist: all ${files} built pages pass (Disclaimer, not-an-official-translation line, footer, links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources, calculations, editorial rules and corrections, Report an error links)`);
+  console.log(`check-dist: all ${files} built pages pass (Disclaimer, not-an-official-translation line, Arabic font, footer, links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources, calculations, editorial rules and corrections, Report an error links)`);
 }

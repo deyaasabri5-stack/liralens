@@ -6,7 +6,9 @@
 //     transitively, each counted once (the same measure as check-dist): at most 50 KB;
 //   - inline data: every inline <script type="application/json"> body: at most 20 KB;
 //   - total initial transfer: the HTML + linked stylesheets + initial JS + preloaded fonts + <img>
-//     sources, each file counted once: at most 300 KB.
+//     sources + every font file a linked stylesheet references with url() (Story 7.5, D5: the Arabic
+//     Home links the Noto Sans Arabic stylesheet, so both of its weights count, the worst case), each
+//     file counted once: at most 300 KB.
 // It prints the sizes and fails (exit 1) naming the page and the budget it exceeds, or a missing page.
 // check-dist keeps its per-page JS and inline-data checks for every page until Story 8.6.
 //
@@ -36,7 +38,7 @@ export interface PageSizes {
   js: number;
   /** Inline JSON data, gzip bytes. */
   inlineData: number;
-  /** HTML + stylesheets + initial JS + preloaded fonts + images, gzip bytes. */
+  /** HTML + stylesheets + initial JS + preloaded fonts + stylesheet fonts + images, gzip bytes. */
   total: number;
   /** Initial stylesheets, fonts and images the page references that are not in dist. */
   missing: string[];
@@ -99,6 +101,37 @@ export function initialAssets(html: string, pagePath: string, origin: string = s
   return [...files];
 }
 
+/** A font file extension (url() references in stylesheets). */
+const FONT_FILE = /\.(?:woff2?|ttf|otf)$/i;
+
+/**
+ * The same-origin font files a stylesheet references with `url(...)` (Story 7.5, D5), as dist files,
+ * each once. `cssFile` is the stylesheet's dist-relative path; relative URLs resolve against it.
+ */
+export function stylesheetFonts(css: string, cssFile: string, origin: string = siteConfig.url): string[] {
+  const base = new URL(`/${cssFile}`, origin);
+  const files = new Set<string>();
+  for (const match of css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)/g)) {
+    const href = (match[1] ?? match[2] ?? match[3] ?? "").trim();
+    if (href === "" || href.startsWith("data:")) continue;
+    let url: URL;
+    try {
+      url = new URL(href, base);
+    } catch {
+      continue;
+    }
+    if (url.origin !== base.origin || !FONT_FILE.test(url.pathname)) continue;
+    let path = url.pathname;
+    try {
+      path = decodeURIComponent(path);
+    } catch {
+      // Keep the raw path; it will not match a file and is reported as missing.
+    }
+    files.add(distFileFor(path));
+  }
+  return [...files];
+}
+
 /** Measures one built page's sizes (gzip). `readAsset` returns a dist file's bytes, or `null`. */
 export function measurePage(
   html: string,
@@ -109,7 +142,15 @@ export function measurePage(
   const js = initialJs(html, pagePath, readAsset, origin).bytes;
   const inlineData = inlineJsonBodies(html).reduce((sum: number, body: string) => sum + gzipSize(body), 0);
   const missing: string[] = [];
-  const assets = initialAssets(html, pagePath, origin).reduce((sum, file) => {
+  const files = initialAssets(html, pagePath, origin);
+  // Fonts referenced by the linked stylesheets (Story 7.5, D5), after the page's own assets, each once.
+  for (const file of [...files]) {
+    if (!file.endsWith(".css")) continue;
+    const css = readAsset(file);
+    if (css === null) continue;
+    for (const font of stylesheetFonts(css.toString(), file, origin)) if (!files.includes(font)) files.push(font);
+  }
+  const assets = files.reduce((sum, file) => {
     const content = readAsset(file);
     if (content === null) missing.push(file);
     return content === null ? sum : sum + gzipSize(content);

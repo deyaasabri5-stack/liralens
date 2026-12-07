@@ -29,30 +29,35 @@
   --color-border-control: #7C848B;
   --color-focus-ring: #00796B;
 
-  /* Font stacks (UX-DR3). Noto Sans Arabic is self-hosted in Epic 7; only the stack is defined now. */
+  /* Font stacks (UX-DR3). Noto Sans Arabic is self-hosted (Story 7.5, src/lib/arabic-font.ts) and loaded on lang="ar" pages only. */
   --font-latin-cyrillic: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Arial, sans-serif;
   --font-arabic: "Noto Sans Arabic", "Segoe UI", Tahoma, sans-serif;
 
-  /* Type ramp (UX-DR3) */
+  /* Type ramp (UX-DR3). The rate hero is digits and separators only (formatRate), so it has one ramp. */
   --type-rate-hero-size: 40px;
   --type-rate-hero-weight: 700;
   --type-rate-hero-line-height: 1.1;
   --type-rate-hero-letter-spacing: -0.5px;
-  --type-title-1-size: 24px;
-  --type-title-1-weight: 700;
-  --type-title-1-line-height: 1.25;
-  --type-title-2-size: 18px;
-  --type-title-2-weight: 600;
-  --type-title-2-line-height: 1.3;
-  --type-body-size: 16px;
-  --type-body-weight: 400;
-  --type-body-line-height: 1.5;
-  --type-label-size: 14px;
-  --type-label-weight: 500;
-  --type-label-line-height: 1.4;
-  --type-caption-size: 12px;
-  --type-caption-weight: 400;
-  --type-caption-line-height: 1.4;
+  /*
+   * Latin/Cyrillic ramp values, defined only here (Story 7.5, D4). The --type-* names components use
+   * point at them on the root and again on non-Arabic elements inside Arabic pages (below); :lang(ar)
+   * points them at the Arabic values.
+   */
+  --type-latin-title-1-size: 24px;
+  --type-latin-title-1-weight: 700;
+  --type-latin-title-1-line-height: 1.25;
+  --type-latin-title-2-size: 18px;
+  --type-latin-title-2-weight: 600;
+  --type-latin-title-2-line-height: 1.3;
+  --type-latin-body-size: 16px;
+  --type-latin-body-weight: 400;
+  --type-latin-body-line-height: 1.5;
+  --type-latin-label-size: 14px;
+  --type-latin-label-weight: 500;
+  --type-latin-label-line-height: 1.4;
+  --type-latin-caption-size: 12px;
+  --type-latin-caption-weight: 400;
+  --type-latin-caption-line-height: 1.4;
 
   /* Radius (UX-DR4) */
   --radius-sm: 6px;
@@ -116,13 +121,41 @@
 }
 
 /*
- * Arabic ramp switch: any lang="ar" element gets the Arabic family and the -arabic ramp values,
- * so components write var(--type-body-size) once. Letter-spacing is 0 on all Arabic text,
- * including rate-hero (negative tracking breaks cursive joining).
+ * The --type-* names components use: the Latin/Cyrillic ramp on the root, and again on any element with
+ * a non-Arabic lang inside an Arabic page (fallback blocks, switcher items, source titles: Story 7.5,
+ * D4), together with the Latin/Cyrillic family. Specificity (0,2,0) beats the :lang(ar) switch below.
+ */
+:root,
+:lang(ar) :not(:lang(ar)) {
+  --type-title-1-size: var(--type-latin-title-1-size);
+  --type-title-1-weight: var(--type-latin-title-1-weight);
+  --type-title-1-line-height: var(--type-latin-title-1-line-height);
+  --type-title-2-size: var(--type-latin-title-2-size);
+  --type-title-2-weight: var(--type-latin-title-2-weight);
+  --type-title-2-line-height: var(--type-latin-title-2-line-height);
+  --type-body-size: var(--type-latin-body-size);
+  --type-body-weight: var(--type-latin-body-weight);
+  --type-body-line-height: var(--type-latin-body-line-height);
+  --type-label-size: var(--type-latin-label-size);
+  --type-label-weight: var(--type-latin-label-weight);
+  --type-label-line-height: var(--type-latin-label-line-height);
+  --type-caption-size: var(--type-latin-caption-size);
+  --type-caption-weight: var(--type-latin-caption-weight);
+  --type-caption-line-height: var(--type-latin-caption-line-height);
+}
+
+/* Zero specificity: it only beats the inherited Arabic family, never a component's own font-family. */
+:where(:lang(ar) :not(:lang(ar))) {
+  font-family: var(--font-latin-cyrillic);
+}
+
+/*
+ * Arabic ramp switch: any lang="ar" element gets the Arabic family and the Arabic ramp values,
+ * so components write var(--type-body-size) once. Letter-spacing is 0 on all Arabic text
+ * (global.css); the rate hero keeps its -0.5px because it shows digits and separators only (D3).
  */
 :lang(ar) {
   font-family: var(--font-arabic);
-  --type-rate-hero-letter-spacing: 0;
   --type-title-1-size: 24px;
   --type-title-1-weight: 700;
   --type-title-1-line-height: 1.4;

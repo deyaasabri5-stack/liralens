@@ -58,6 +58,8 @@ test.describe("dark color scheme accessibility", () => {
   }
 });
 
+// Story 7.5, D3: the rate-hero tracking stays -0.5px in Arabic (the hero shows digits and separators
+// only); every other Arabic text keeps letter-spacing 0.
 test("a lang=\"ar\" element switches to the Arabic ramp", async ({ page }) => {
   await page.goto("/en/");
   const ar = await page.evaluate(() => {
@@ -76,7 +78,7 @@ test("a lang=\"ar\" element switches to the Arabic ramp", async ({ page }) => {
   });
   expect(ar.bodySize).toBe("17px");
   expect(ar.bodyLineHeight).toBe("1.7");
-  expect(ar.heroLetterSpacing).toBe("0");
+  expect(ar.heroLetterSpacing).toMatch(/^-0?\.5px$/); // minified to "-.5px"
   expect(ar.fontFamily).toContain("Noto Sans Arabic");
   expect(["normal", "0px"]).toContain(ar.letterSpacing);
 });

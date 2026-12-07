@@ -6,10 +6,13 @@
 // "footer" slot; then come the footer links and contact line (Story 3.1, src/lib/footer-links.ts), and
 // the Disclaimer (Story 1.11) always follows them as the footer's last element.
 // On /ar/… and /ru/… pages (Story 7.4) the not-an-official-translation line comes just before it.
+// Arabic pages (Story 7.5) link the self-hosted Noto Sans Arabic stylesheet (src/lib/arabic-font.ts);
+// no other page links it or preloads any font.
 // Pages never write <title> or meta tags themselves: <SeoHead> builds them from the props below.
 import type { Locale } from "../../site.config";
 import { dirOf, enabledLocales, UNOFFICIAL_LINE_LANGS } from "../i18n/locales";
 import { t } from "../i18n/t";
+import { ARABIC_FONT_CSS_PATH } from "../lib/arabic-font";
 import { siteContact, mailtoHref } from "../lib/contact";
 import { TRUST_PAGE_IDS, type TrustPageId } from "../lib/content/page-items";
 import { getPage } from "../lib/content/pages";
@@ -72,6 +75,9 @@ const links = footerLinks(lang, (id) => published.has(id));
 const contact = siteContact();
 // Story 7.4: every Arabic and Russian page (404 included) carries the not-an-official-translation line.
 const unofficialLine = UNOFFICIAL_LINE_LANGS.includes(lang);
+// Story 7.5: only lang="ar" pages load the Arabic font (an Arabic page exists only when `ar` is enabled,
+// which is also when src/pages/fonts/[file].ts emits the stylesheet).
+const arabicFont = lang === "ar";
 ---
 
 <!doctype html>
@@ -79,6 +85,7 @@ const unofficialLine = UNOFFICIAL_LINE_LANGS.includes(lang);
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {arabicFont && <link rel="stylesheet" href={ARABIC_FONT_CSS_PATH} data-arabic-font />}
     <SeoHead
       lang={lang}
       pageTitle={Astro.props.pageTitle}
