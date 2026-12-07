@@ -43,7 +43,13 @@ is never logged). Then, in order:
    A stored `data/rates/{CODE}.json` that is not valid JSON or fails its schema refuses the run.
 4. Derives the pegged currencies (those with a `peg` in the registry) from USD/TRY with `derivePeg()`.
    Then fills missed EVDS days from the ECB (see "ECB backup" below).
-5. Writes `data/rates/{CODE}.json` (one per Launch Currency), `data/latest.json`, `data/meta.json`
+   After the merge it derives the **Lira Basket** (Story 5.1, FR-20) with `deriveBasket()`:
+   `BASKET/TRY` = the weighted sum of the component pairs (weights only in `src/lib/currencies.ts`,
+   `basketWeight`), on dates where every component has a Rate from one source (never filled in, never
+   mixed), from 2005-01-03, rounded like the pegs. EVDS dates give an EVDS Basket Rate (counted for
+   Large Moves); dates where every component is ECB give an ECB Basket Rate (not counted). The Basket
+   is never fetched (EVDS or ECB) and is rebuilt from its components on every run.
+5. Writes `data/rates/{CODE}.json` (one per Launch Currency, plus `BASKET.json`), `data/latest.json`, `data/meta.json`
    and `data/derived/large-moves.json` all-or-nothing, then runs the marker-owed alerts (below). Output is deterministic (fixed key order, 2-space indent, trailing newline). When
    nothing changed, nothing is written, so `meta.json` `generatedAt` changes only with the content.
    Files are replaced one by one; in `data/rates/` only stale files of registry currencies are
@@ -72,6 +78,7 @@ euro reference rates (`ECB_BASE_URL` in `config.ts`, free, no key) for **those d
 | GBP/TRY | ECB TRY per EUR ÷ ECB GBP per EUR: `method:"derived"`, `inputs:["ECB:EUR/TRY","ECB:EUR/GBP"]` |
 | JOD, BHD, OMR | `derivePeg()` from the ECB USD/TRY (`inputs` keep the ECB chain) |
 | SAR, AED, QAR, KWD, AZN, KZT, RUB | nothing (`ecbFallback: "none"`): they go stale |
+| BASKET | never fetched: derived from the merged components on dates where all are ECB |
 
 - **EVDS always wins.** When EVDS later publishes a date, its record replaces the ECB record for
   that date and the pegged records are recomputed from EVDS. That is the only overwrite allowed:

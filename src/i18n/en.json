@@ -22,6 +22,7 @@
   "Seo.notFoundDescription": "This page was not found on Lira Lens.",
   "Rate.calculatedFrom": "Calculated from {inputs}.",
   "Rate.noData": "No official rate has been published here yet. Rates appear after the first daily update.",
+  "Currency.basketCaption": "{name} = {parts}",
   "Stale.banner": "Rates may be out of date. Latest official rate: {date}.",
   "Change.vs": "vs {date}",
   "Change.rose": "{pair} rose {pct} since {date}",

@@ -3,10 +3,11 @@
  * text out. All number and date text comes from src/i18n/format.ts; labels from src/i18n/{lang}.json.
  */
 import type { Locale } from "../../site.config";
-import { formatList, formatPercent, formatRate, formatRateDate } from "../i18n/format";
+import { formatList, formatPercent, formatRate, formatRateDate, formatWholePercent } from "../i18n/format";
+import { currencyName } from "../i18n/currency-name";
 import { t } from "../i18n/t";
 import { pctChange, previousRateDate } from "./analytics/change";
-import { byCode } from "./currencies";
+import { BASKET_CODE, basketComponents, byCode } from "./currencies";
 import type { Rate } from "./data/schemas";
 import { SOURCE_IDS, sourceById, type SourceId } from "./sources";
 
@@ -97,12 +98,25 @@ export type DerivedCaption =
 
 /**
  * The derived-rate caption for `latest`, or `null` for a direct Rate. Pegged currencies always get
- * the `derived-peg` fixed text; other derived Rates name their inputs.
+ * the `derived-peg` fixed text; other derived Rates name their inputs. The Lira Basket gets none: its
+ * page states the weights in its own caption (`basketCaption`).
  */
 export function derivedCaption(lang: Locale, latest: Rate): DerivedCaption | null {
   const base = latest.pair.split("/")[0] ?? "";
+  if (base === BASKET_CODE) return null;
   if (byCode(base)?.peg) return { kind: "peg" };
   if (latest.method !== "derived") return null;
   const inputs = formatList((latest.inputs ?? []).map(inputLabel), lang);
   return { kind: "calculated", text: t(lang, "Rate.calculatedFrom", { inputs }) };
+}
+
+/**
+ * The Lira Basket caption (Story 5.1): "Lira Basket = 50% USD + 50% EUR" / "Lira Sepeti = %50 USD +
+ * %50 EUR", built from the registry weights in registry order.
+ */
+export function basketCaption(lang: Locale): string {
+  const parts = basketComponents()
+    .map((c) => `${formatWholePercent(c.basketWeight, lang)} ${c.code}`)
+    .join(" + ");
+  return t(lang, "Currency.basketCaption", { name: currencyName(BASKET_CODE, lang), parts });
 }

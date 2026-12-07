@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { currencyName, type NameField } from "../../src/i18n/currency-name";
-import { phase2Currencies, supportedCurrencies } from "../../src/lib/currencies";
+import { phase2Currencies, convertibleCurrencies } from "../../src/lib/currencies";
 import {
   countText,
   nextActive,
@@ -11,7 +11,7 @@ import {
   pickerResults,
 } from "../../src/lib/picker-view";
 
-const SUPPORTED = supportedCurrencies().map((c) => c.code);
+const SUPPORTED = convertibleCurrencies().map((c) => c.code);
 
 describe("pickerHaystacks", () => {
   it("code plus native, tr, en, ar and ru names", () => {
@@ -20,7 +20,7 @@ describe("pickerHaystacks", () => {
     expect(pickerHaystacks("USD").slice(0, 3)).toEqual(["USD", "US dollar", "ABD doları"]);
   });
   it("every registry currency has all six", () => {
-    for (const c of [...supportedCurrencies(), ...phase2Currencies()]) expect(pickerHaystacks(c.code)).toHaveLength(6);
+    for (const c of [...convertibleCurrencies(), ...phase2Currencies()]) expect(pickerHaystacks(c.code)).toHaveLength(6);
   });
 });
 

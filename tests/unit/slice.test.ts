@@ -1,7 +1,7 @@
 import { gzipSync } from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { launchCurrencies, supportedCurrencies } from "../../src/lib/currencies";
+import { quotedCurrencies, convertibleCurrencies } from "../../src/lib/currencies";
 import { loadSiteData, type SiteData } from "../../src/lib/data/load";
 import { LatestFile, MetaFile } from "../../src/lib/data/schemas";
 import { inlineSlice, sliceJson } from "../../src/lib/data/slice";
@@ -31,7 +31,7 @@ describe("inlineSlice()", () => {
 
   it("is empty with null meta when there is no data (today's real build)", () => {
     const empty: SiteData = { latest: {}, meta: null, calendars: null };
-    expect(inlineSlice(empty, supportedCurrencies().map((c) => c.code))).toEqual({ latest: {}, meta: null, calendars: null });
+    expect(inlineSlice(empty, convertibleCurrencies().map((c) => c.code))).toEqual({ latest: {}, meta: null, calendars: null });
     // The real data/ always has both calendars, so every real page can re-judge freshness.
     expect(inlineSlice(loadSiteData("data"), ["USD"]).calendars).not.toBeNull();
   });
@@ -41,7 +41,7 @@ describe("inlineSlice()", () => {
     const template = fixture.latest["GBP/TRY"]!;
     const latest: LatestFile = { ...fixture.latest };
     const pairs: MetaFile["pairs"] = { ...fixture.meta!.pairs };
-    for (const c of launchCurrencies()) {
+    for (const c of quotedCurrencies()) {
       const pair = `${c.code}/TRY`;
       latest[pair] ??= {
         latest: { ...template.latest, pair },
@@ -51,7 +51,7 @@ describe("inlineSlice()", () => {
     }
     const slice = inlineSlice(
       { latest, meta: { ...fixture.meta!, pairs }, calendars: fixture.calendars },
-      supportedCurrencies().map((c) => c.code),
+      convertibleCurrencies().map((c) => c.code),
     );
     expect(Object.keys(slice.latest)).toHaveLength(13);
     expect(slice.calendars).not.toBeNull();

@@ -19,7 +19,7 @@ vi.mock("../../src/lib/currencies", async (importOriginal) => {
   const real = await importOriginal<typeof import("../../src/lib/currencies")>();
   const changed = (c: (typeof real.CURRENCIES)[number]) =>
     c.peg !== null && c.peg.verifiedOn === null ? { ...c, peg: { ...c.peg, per: 0.38451, verifiedOn: "2026-12-01" } } : c;
-  return { ...real, launchCurrencies: () => real.launchCurrencies().map((c) => changed(c as (typeof real.CURRENCIES)[number])) };
+  return { ...real, quotedCurrencies: () => real.quotedCurrencies().map((c) => changed(c as (typeof real.CURRENCIES)[number])) };
 });
 
 const { calculationSegments, calculationVars, pegRows } = await import("../../src/lib/calculations-view");

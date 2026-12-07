@@ -8,7 +8,7 @@
  *
  * Plain, erasable TypeScript only: Node runs pipeline files with built-in type stripping.
  */
-import { allCurrencies } from "../src/lib/currencies.ts";
+import { allCurrencies, quotedCurrencies } from "../src/lib/currencies.ts";
 import { ECB_BASE_URL } from "./config.ts";
 
 /** Per-request timeout so a hung ECB endpoint cannot stall a run. */
@@ -36,7 +36,7 @@ export function baseCode(): string {
 
 /** The registry currency the ECB fills directly (EUR/TRY): the one with `ecbFallback: "direct"`. */
 export function directCode(): string {
-  const direct = allCurrencies().filter((c) => c.kind === "launch" && c.ecbFallback === "direct");
+  const direct = quotedCurrencies().filter((c) => c.ecbFallback === "direct");
   if (direct.length !== 1 || direct[0]!.code !== ECB_DENOMINATOR) {
     throw new Error(`Exactly one currency, ${ECB_DENOMINATOR}, may have ecbFallback "direct"`);
   }
@@ -45,8 +45,8 @@ export function directCode(): string {
 
 /** Currencies derived through EUR from ECB data (USD, GBP): `ecbFallback: "derived"` and no peg. */
 export function crossCodes(): string[] {
-  return allCurrencies()
-    .filter((c) => c.kind === "launch" && c.ecbFallback === "derived" && c.peg === null)
+  return quotedCurrencies()
+    .filter((c) => c.ecbFallback === "derived" && c.peg === null)
     .map((c) => c.code);
 }
 

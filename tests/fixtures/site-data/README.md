@@ -11,6 +11,7 @@ copied into `data/` or the default build.
 | EUR/TRY | direct, flat (0.0%)                    | 37.5 → 37.5                                     |
 | GBP/TRY | ECB backup, derived through EUR, down  | 44.0 → 43.0                                     |
 | JOD/TRY | derived from USD/TRY and the USD peg   | 34.0 / 0.709 → 34.714 / 0.709                   |
+| BASKET/TRY | Lira Basket (Story 5.1), derived: 50% USD + 50% EUR, TCMB EVDS | 35.75 → 36.107                |
 | AZN/TRY | direct, no previous Rate (no badge)    | — → 20.42                                       |
 | SAR/TRY | direct, no previous Rate, an older Rate Date (26 Nov) for converter tests with differing dates | — → 9.25 (26 Nov 2026) |
 | AED/TRY | direct, no previous Rate, dated Tue 27 Oct 2026 (before the 28–29 Oct Republic Day holidays) for the stale-banner holiday test | — → 9.45 (27 Oct 2026) |
@@ -18,8 +19,11 @@ copied into `data/` or the default build.
 **History (Story 2.1).** `rates/USD.json`, `EUR.json`, `GBP.json` and `JOD.json` also hold a synthetic
 daily history for the History Chart, written by the committed, deterministic generator
 `tests/fixtures/generate-history.mjs` (re-run it with `node tests/fixtures/generate-history.mjs`; never
-edit those four files by hand). Compact JSON, one record per line. The last two records of each file
-(the table above) and `latest.json` / `meta.json` are unchanged.
+edit those files by hand). Compact JSON, one record per line. The last two records of each file
+(the table above) are fixed. `rates/BASKET.json` (Story 5.1) is computed by the same generator from
+`USD.json` and `EUR.json` with the real `deriveBasket()` and registry weights (6 decimals, like the
+pipeline); the generator also writes the `BASKET/TRY` entries of `latest.json` and `meta.json` (after
+GBP/TRY) and leaves the rest of those two files untouched.
 
 | Pair    | History                                                                                     |
 |---------|---------------------------------------------------------------------------------------------|
@@ -27,6 +31,7 @@ edit those four files by hand). Compact JSON, one record per line. The last two 
 | EUR/TRY | every weekday from 2005-01-03, TCMB EVDS direct                                             |
 | GBP/TRY | every weekday from 2005-01-03, TCMB EVDS direct, then the two ECB-derived days (mixed-source caption) |
 | JOD/TRY | every weekday from 2023-06-01, derived from the synthetic USD/TRY and the 0.709 peg ("Data from" caption) |
+| BASKET/TRY | every date where both USD/TRY and EUR/TRY have an EVDS Rate (so the USD outage is a gap too) |
 
 Every other pair is absent (keep at least KZT/TRY absent: the converter's no-rate test uses it), so its Currency page shows the "no data yet" state. `calendar/tcmb.json` and
 `calendar/target.json` are copies of `data/calendar/`; `calendar/events.json` is a synthetic Upcoming Event

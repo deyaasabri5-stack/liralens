@@ -9,7 +9,7 @@
 import type { Locale } from "../../site.config";
 import { currencyName } from "../i18n/currency-name";
 import { t } from "../i18n/t";
-import { supportedCurrencies } from "../lib/currencies";
+import { convertibleCurrencies } from "../lib/currencies";
 import { currenciesPath } from "../lib/routes";
 import Icon from "./Icon.astro";
 
@@ -25,7 +25,7 @@ const { lang, id, code } = Astro.props;
 /** `lang` attribute for text in `textLang`: only when it differs from the page language. */
 const langAttr = (textLang: string) => (textLang === lang ? undefined : textLang);
 
-const rows = supportedCurrencies().map((c) => {
+const rows = convertibleCurrencies().map((c) => {
   const native = currencyName(c.code, "native");
   const english = currencyName(c.code, "en");
   return {

@@ -23,7 +23,7 @@ import {
   escapeHtml,
   pegRows,
 } from "../../src/lib/calculations-view";
-import { launchCurrencies } from "../../src/lib/currencies";
+import { quotedCurrencies } from "../../src/lib/currencies";
 import { FIRST_DATE, VALUE_DECIMALS } from "../../src/lib/data/constants";
 
 // Story 3.5: the "How the numbers are calculated" view logic (placeholders, table markers, rows).
@@ -118,7 +118,7 @@ describe("calculationVars()", () => {
 describe("table rows from the registry", () => {
   it("one peg row per pegged Launch Currency: formula, exact value, verifiedOn or 'not confirmed yet'", () => {
     for (const lang of ["tr", "en"] as const) {
-      const pegged = launchCurrencies().filter((c) => c.peg !== null);
+      const pegged = quotedCurrencies().filter((c) => c.peg !== null);
       expect(pegged.length).toBeGreaterThan(0);
       expect(pegRows(lang)).toEqual(
         pegged.map((c) => {
@@ -140,14 +140,14 @@ describe("table rows from the registry", () => {
   });
 
   it("one ECB row per Launch Currency, from ecbFallback and peg", () => {
-    expect(ecbRows("en").map((r) => r.code)).toEqual(launchCurrencies().map((c) => c.code));
+    expect(ecbRows("en").map((r) => r.code)).toEqual(quotedCurrencies().map((c) => c.code));
     const text = {
       direct: "ECB euro rate",
       derived: "Calculated from ECB rates through the euro",
       derivedPeg: "Calculated from the ECB-based USD/TRY and the peg",
       none: "No backup: goes out of date",
     };
-    for (const [i, c] of launchCurrencies().entries()) {
+    for (const [i, c] of quotedCurrencies().entries()) {
       const kind: keyof typeof text = c.ecbFallback === "derived" ? (c.peg === null ? "derived" : "derivedPeg") : c.ecbFallback;
       expect(ecbRows("en")[i]).toEqual({ code: c.code, kind, text: text[kind] });
       const key = { direct: "Sources.ecbDirect", derived: "Sources.ecbDerived", derivedPeg: "Sources.ecbDerivedPeg", none: "Sources.ecbNone" } as const;

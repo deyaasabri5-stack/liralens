@@ -30,6 +30,7 @@ vi.mock("astro:content", () => ({
 }));
 
 const { default: RateHeader } = await import("../../src/components/RateHeader.astro");
+const { default: BasketCaption } = await import("../../src/components/BasketCaption.astro");
 
 const r = (over: Partial<Rate> & Pick<Rate, "pair" | "date" | "value">): Rate => ({
   source: "TCMB_EVDS",
@@ -213,5 +214,24 @@ describe("RateHeader.astro, caption source link (Story 3.4)", () => {
         if (href) expect(html.indexOf("</a>")).toBeLessThan(caption);
       }
     });
+  });
+});
+
+describe("the Lira Basket header and caption (Story 5.1)", () => {
+  const basket = (date: string, value: number) =>
+    r({ pair: "BASKET/TRY", date, value, method: "derived", inputs: ["TCMB_EVDS:USD/TRY", "TCMB_EVDS:EUR/TRY"] });
+
+  it("RateHeader: h1 BASKET/TRY with the normal source · Rate Date caption and no derived note", async () => {
+    const html = await render("en", basket("2026-11-27", 36.107), basket("2026-11-26", 35.75), "h1");
+    expect(html).toMatch(/<h1 class="rate-header__pair"[^>]*>BASKET\/TRY<\/h1>/);
+    expect(text(html)).toContain("TCMB EVDS · 27 Nov 2026");
+    expect(html).not.toContain("data-derived");
+  });
+
+  it("BasketCaption: the weights in EN and TR, from the registry", async () => {
+    const en = await container.renderToString(BasketCaption, { props: { lang: "en" } });
+    expect(en).toMatch(/<p class="basket-caption" data-basket-caption>Lira Basket = 50% USD \+ 50% EUR<\/p>/);
+    const tr = await container.renderToString(BasketCaption, { props: { lang: "tr" } });
+    expect(tr).toMatch(/<p class="basket-caption" data-basket-caption>Lira Sepeti = %50 USD \+ %50 EUR<\/p>/);
   });
 });

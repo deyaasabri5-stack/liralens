@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { phase2Currencies, supportedCurrencies } from "../../src/lib/currencies";
+import { phase2Currencies, convertibleCurrencies } from "../../src/lib/currencies";
 import { loadSiteData } from "../../src/lib/data/load";
 import { inlineSlice, type InlineSlice } from "../../src/lib/data/slice";
 
@@ -32,7 +32,7 @@ vi.mock("astro:content", () => ({
 
 const { default: Converter } = await import("../../src/components/Converter.astro");
 
-const codes = supportedCurrencies().map((c) => c.code);
+const codes = convertibleCurrencies().map((c) => c.code);
 const fixtureSlice = inlineSlice(loadSiteData(fileURLToPath(new URL("../fixtures/site-data", import.meta.url))), codes);
 const emptySlice: InlineSlice = inlineSlice({ latest: {}, meta: null, calendars: null }, codes);
 

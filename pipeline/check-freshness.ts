@@ -17,7 +17,7 @@ import { readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { STALE_AFTER_MISSED_DAYS, missedPublishingDays } from "../src/lib/analytics/freshness.ts";
-import { launchCurrencies } from "../src/lib/currencies.ts";
+import { quotedCurrencies } from "../src/lib/currencies.ts";
 import { CalendarFile, MetaFile } from "../src/lib/data/schemas.ts";
 
 export interface FreshnessResult {
@@ -53,7 +53,7 @@ export function checkFreshness(dataDir: string, now: Date): FreshnessResult {
   const problems = [meta, calendar].flatMap((r) => (r.ok ? [] : [r.line]));
   if (!meta.ok || !calendar.ok) return { exitCode: 1, lines: problems };
 
-  const direct = launchCurrencies().filter((c) => c.evdsSeries !== null);
+  const direct = quotedCurrencies().filter((c) => c.evdsSeries !== null);
   if (direct.length === 0) {
     return { exitCode: 1, lines: [`${PREFIX} no Launch Currency has an EVDS series; nothing to judge, so the check cannot pass`] };
   }

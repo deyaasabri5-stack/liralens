@@ -111,6 +111,20 @@ describe("ECB backup for missed EVDS days", () => {
       expect(rates(dir, code).every((r) => r.source === "TCMB_EVDS")).toBe(true);
       expect(rates(dir, code).at(-1)!.date).toBe("2026-11-25");
     }
+    // Story 5.1: on days where USD/TRY and EUR/TRY are both ECB, the Lira Basket is an ECB Rate.
+    for (const date of ["2026-11-26", "2026-11-27"]) {
+      const usd = rates(dir, "USD").find((r) => r.date === date)!;
+      const eur = rates(dir, "EUR").find((r) => r.date === date)!;
+      expect(rates(dir, "BASKET").find((r) => r.date === date)).toEqual({
+        pair: "BASKET/TRY",
+        date,
+        value: roundValue(0.5 * usd.value + 0.5 * eur.value),
+        source: "ECB",
+        method: "derived",
+        inputs: ["ECB:USD/TRY", "ECB:EUR/TRY"],
+      });
+    }
+    expect(meta(dir).pairs["BASKET/TRY"]).toEqual({ TCMB_EVDS: "2026-11-25", ECB: "2026-11-27" });
 
     const m = meta(dir);
     for (const code of FILLED) expect(m.pairs[`${code}/TRY`]).toEqual({ TCMB_EVDS: "2026-11-25", ECB: "2026-11-27" });

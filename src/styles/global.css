@@ -590,6 +590,14 @@ body {
   margin-block: 0;
 }
 
+/* Story 5.1: the Lira Basket weights caption, directly under the Rate header. */
+.basket-caption {
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-line-height);
+}
+
 /* Story 3.4: the caption's source name links to Sources & Method #data-sources; a 44px target. */
 .rate-header__source-link {
   display: inline-flex;

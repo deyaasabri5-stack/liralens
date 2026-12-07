@@ -19,7 +19,7 @@ import { EVENT_TYPE_KEY } from "../../../lib/content/event-slice";
 import { EVENT_TYPES } from "../../../lib/content/event-types";
 import { getPublishedEvents } from "../../../lib/content/events";
 import { compareEventsNewestFirst } from "../../../lib/events-filter";
-import { launchCurrencies } from "../../../lib/currencies";
+import { quotedCurrencies } from "../../../lib/currencies";
 import { eventPath, eventsPath } from "../../../lib/routes";
 import type { Locale } from "../../../../site.config";
 
@@ -49,7 +49,7 @@ const rows = (await getPublishedEvents(lang))
   }));
 
 const typeOptions = EVENT_TYPES.map((type) => ({ value: type, label: t(lang, EVENT_TYPE_KEY[type]) }));
-const pairOptions = launchCurrencies().map((c) => ({ value: c.code.toLowerCase(), label: `${c.code}/TRY` }));
+const pairOptions = quotedCurrencies().map((c) => ({ value: c.code.toLowerCase(), label: `${c.code}/TRY` }));
 const countText = (n: number) => (n === 1 ? t(lang, "Events.countOne") : t(lang, "Events.countOther", { count: n }));
 ---
 

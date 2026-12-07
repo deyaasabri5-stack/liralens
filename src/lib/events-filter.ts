@@ -4,7 +4,7 @@
  * stays small.
  */
 import { appliesToPair } from "./analytics/largeMoves";
-import { launchCurrencies } from "./currencies";
+import { quotedCurrencies } from "./currencies";
 import { EVENT_TYPES, type EventTypeName } from "./content/event-types";
 
 /** The parsed filters: each key is set only for a known value. */
@@ -27,7 +27,7 @@ const isEventType = (value: string): value is EventTypeName => (EVENT_TYPES as r
 
 /** The lowercase codes of the Launch Currencies, the only pair filter values. */
 export function pairFilterCodes(): string[] {
-  return launchCurrencies().map((c) => c.code.toLowerCase());
+  return quotedCurrencies().map((c) => c.code.toLowerCase());
 }
 
 /**

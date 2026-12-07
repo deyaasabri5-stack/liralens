@@ -20,7 +20,7 @@ import { enabledLocales } from "../../i18n/locales";
 import { t } from "../../i18n/t";
 import { getPublishedEvents } from "../../lib/content/events";
 import { getAheadPage } from "../../lib/content/upcoming-load";
-import { DEFAULT_CONVERTER_PAIR, HOME_RATE_CODE, supportedCurrencies } from "../../lib/currencies";
+import { DEFAULT_CONVERTER_PAIR, HOME_RATE_CODE, convertibleCurrencies } from "../../lib/currencies";
 import { loadSiteData } from "../../lib/data/load";
 import { inlineJson, inlineSlice } from "../../lib/data/slice";
 import { homeTeasers, homeUpcomingItems } from "../../lib/home";
@@ -37,9 +37,10 @@ interface Props {
 
 const { lang } = Astro.props;
 const data = loadSiteData();
-// The page's one inline slice: the latest Rate for TRY and every Launch Currency (Story 1.14) plus
+// The page's one inline slice: the latest Rate for TRY and every convertible currency (Story 1.14; never the Lira
+// Basket) plus
 // the meta and calendars the Stale banner re-judges with (Story 1.16).
-const slice = inlineSlice(data, supportedCurrencies().map((c) => c.code));
+const slice = inlineSlice(data, convertibleCurrencies().map((c) => c.code));
 // The Rate header's pair, shown only when it has a Rate.
 const headerPair = `${HOME_RATE_CODE}/TRY`;
 const header = Object.hasOwn(data.latest, headerPair) ? data.latest[headerPair] : undefined;

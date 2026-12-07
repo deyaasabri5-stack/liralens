@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { launchCurrencies } from "../../src/lib/currencies";
+import { launchCurrencies, quotedCurrencies } from "../../src/lib/currencies";
 
 // Story 1.13: Rate header, Change badge, Currency pages, the Currencies list, the Charts nav item
 // and the published /data/ files. Most tests run against the fixture build (synthetic data from
@@ -33,6 +33,39 @@ test.describe("Currency pages (fixture data)", () => {
     await expect(header(page).locator("[data-rate-caption]")).toHaveText("TCMB EVDS · 27 Nov 2026");
     await expect(header(page).locator("[data-derived]")).toHaveCount(0);
     await expect(page.locator("[data-no-data]")).toHaveCount(0);
+  });
+
+  test("/en/currency/basket/ (Story 5.1): the Lira Basket with its weights caption, axe clean", async ({ page }) => {
+    await page.goto(fx("/en/currency/basket/"));
+    await expect(page).toHaveTitle("Lira Basket · BASKET/TRY · Lira Lens");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("BASKET/TRY");
+    await expect(header(page).locator(".rate-header__value")).toHaveText("36.1070");
+    await expect(header(page).locator("[data-rate-caption]")).toHaveText("TCMB EVDS · 27 Nov 2026");
+    await expect(header(page).locator("[data-derived]")).toHaveCount(0);
+    const caption = page.locator("[data-basket-caption]");
+    await expect(caption).toHaveText("Lira Basket = 50% USD + 50% EUR");
+    // Directly under the Rate header.
+    expect(await caption.evaluate((el) => el.previousElementSibling?.hasAttribute("data-rate-header"))).toBe(true);
+    await expect(page.locator("[data-rate-chart]")).toHaveAttribute("data-url", "/data/rates/BASKET.json");
+    await expect(page.locator("[data-no-data]")).toHaveCount(0);
+    await expectNoAxeViolations(page);
+  });
+
+  test("/tr/currency/basket/: Turkish caption; the Basket is fresh here, so no Stale banner", async ({ page }) => {
+    await page.goto(fx("/tr/currency/basket/"));
+    await expect(page).toHaveTitle("Lira Sepeti · BASKET/TRY · Lira Lens");
+    await expect(page.locator("[data-basket-caption]")).toHaveText("Lira Sepeti = %50 USD + %50 EUR");
+    await expect(header(page).locator(".rate-header__value")).toHaveText("36,1070");
+  });
+
+  test("both Basket pages are in the sitemap (fixture build, where the Basket has data)", async ({ request }) => {
+    const sitemap = await (await request.get(fx("/sitemap-0.xml"))).text();
+    for (const lang of ["tr", "en"]) expect(sitemap).toMatch(new RegExp(`<loc>[^<]*/${lang}/currency/basket/</loc>`));
+  });
+
+  test("only the Basket page carries the weights caption", async ({ page }) => {
+    await page.goto(fx("/en/currency/usd/"));
+    await expect(page.locator("[data-basket-caption]")).toHaveCount(0);
   });
 
   test("/tr/currency/usd/: Turkish formats and accessible name", async ({ page }) => {
@@ -122,14 +155,21 @@ test.describe("Currency pages (fixture data)", () => {
 });
 
 test.describe("Currencies list (fixture data)", () => {
-  test("/en/currencies/: 13 Launch Currencies in order, then the coming-later section", async ({ page }) => {
+  test("/en/currencies/: 13 Launch Currencies and the Lira Basket in order, then the coming-later section", async ({ page }) => {
     await page.goto(fx("/en/currencies/"));
     await expect(page).toHaveTitle("Currencies · Lira Lens");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Currencies");
     const links = page.locator("[data-currency-list] a");
     const launch = launchCurrencies().map((c) => c.code);
-    expect(launch).toHaveLength(13);
-    await expect(links).toHaveCount(13);
+    expect(launch).toHaveLength(14);
+    expect(quotedCurrencies()).toHaveLength(13);
+    // Story 5.1: the Basket row comes right after GBP.
+    expect(launch.indexOf("BASKET")).toBe(launch.indexOf("GBP") + 1);
+    await expect(links).toHaveCount(14);
+    const basket = page.locator('[data-currency-list] a[data-code="BASKET"]');
+    await expect(basket.locator(".currency-list__native")).toHaveText("Lira Sepeti");
+    await expect(basket.locator(".currency-list__native")).toHaveAttribute("lang", "tr");
+    await expect(basket.locator(".currency-list__english")).toHaveText("Lira Basket");
     expect(await links.evaluateAll((els) => els.map((el) => el.getAttribute("data-code")))).toEqual(launch);
     expect(await links.evaluateAll((els) => els.map((el) => el.getAttribute("href")))).toEqual(
       launch.map((c) => `/en/currency/${c.toLowerCase()}/`),

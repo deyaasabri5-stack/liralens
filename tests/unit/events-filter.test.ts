@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compareEventsNewestFirst, filterEvents, matchesEventFilters, pairFilterCodes, parseEventFilters, type FilterableEvent } from "../../src/lib/events-filter";
-import { launchCurrencies } from "../../src/lib/currencies";
+import { quotedCurrencies } from "../../src/lib/currencies";
 
 // Story 2.11: the Events list filters. Rows mirror the fixture Events (tests/fixtures/site-events).
 
@@ -35,7 +35,7 @@ describe("parseEventFilters", () => {
   });
 
   it("offers every Launch Currency, lowercase, in display order", () => {
-    expect(pairFilterCodes()).toEqual(launchCurrencies().map((c) => c.code.toLowerCase()));
+    expect(pairFilterCodes()).toEqual(quotedCurrencies().map((c) => c.code.toLowerCase()));
   });
 });
 

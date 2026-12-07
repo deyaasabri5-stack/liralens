@@ -21,7 +21,7 @@ import {
 import { t } from "../i18n/t";
 import { PUBLISH_CUTOFF, STALE_AFTER_MISSED_DAYS } from "./analytics/freshness";
 import { LARGE_MOVE_PERCENTILE, MIN_CHANGES } from "./analytics/largeMoves";
-import { CURRENCIES, launchCurrencies, type Currency } from "./currencies";
+import { CURRENCIES, quotedCurrencies, type Currency } from "./currencies";
 import { FIRST_DATE, VALUE_DECIMALS } from "./data/constants";
 import { assertNoBraces, replacePlaceholders } from "./fill-placeholders";
 
@@ -121,7 +121,7 @@ function baseCode(): string {
 
 /** One row per Launch Currency with a peg, in display order. */
 export function pegRows(lang: Locale): PegRow[] {
-  return launchCurrencies().flatMap((c) => {
+  return quotedCurrencies().flatMap((c) => {
     const peg = c.peg;
     if (peg === null) return [];
     const value = formatExactNumber(peg.per, lang);
@@ -163,7 +163,7 @@ export function ecbBackupKind(c: Pick<Currency, "ecbFallback" | "peg">): EcbBack
 
 /** One row per Launch Currency, in display order. */
 export function ecbRows(lang: Locale): EcbRow[] {
-  return launchCurrencies().map((c) => {
+  return quotedCurrencies().map((c) => {
     const kind = ecbBackupKind(c);
     return { code: c.code, kind, text: t(lang, ECB_LABELS[kind]) };
   });

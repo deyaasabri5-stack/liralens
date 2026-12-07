@@ -27,7 +27,9 @@
 //     registry id and every `source` value found in the data.
 //   - Calculations (Story 3.5): each built Sources & Method page has the #calculations section, a
 //     [data-peg-row] for every pegged Launch Currency and a [data-ecb-row] for every Launch Currency
-//     (src/lib/currencies.ts).
+//     with its own rate (src/lib/currencies.ts `quotedCurrencies()`; the Lira Basket has none).
+//   - Currency pages (Story 5.1, CLI only): every enabled language with any Currency page has one for
+//     every Launch Currency and the Lira Basket ({lang}/currency/{code}/index.html).
 //   - Report an error (Story 3.7): every built Home ({lang}/index.html), Currency page
 //     ({lang}/currency/*/) and Event Summary page ({lang}/events/*/) of an enabled language has exactly
 //     one a[data-report-error], inside <main> and outside the site footer, whose href is a mailto: link
@@ -44,7 +46,7 @@ import { gzipSync } from "node:zlib";
 import { siteConfig } from "../site.config.ts";
 import { contactPlaceholderFields, mailtoHref, siteContact } from "../src/lib/contact.ts";
 import { TRUST_PAGE_IDS } from "../src/lib/content/page-items.ts";
-import { launchCurrencies } from "../src/lib/currencies.ts";
+import { launchCurrencies, quotedCurrencies } from "../src/lib/currencies.ts";
 import { SOURCE_IDS } from "../src/lib/sources.ts";
 
 const VOID = new Set([
@@ -280,11 +282,32 @@ export function sourcesPageErrors(html, required) {
   return errors;
 }
 
-/** The registry codes the #calculations tables must show: pegged Launch Currencies, and every Launch Currency. */
+/**
+ * The registry codes the #calculations tables must show: pegged Launch Currencies, and every Launch
+ * Currency with its own published rate (the Lira Basket has no ECB backup row).
+ */
 export const CALCULATION_ROWS = {
-  pegged: launchCurrencies().filter((c) => c.peg !== null).map((c) => c.code),
-  launch: launchCurrencies().map((c) => c.code),
+  pegged: quotedCurrencies().filter((c) => c.peg !== null).map((c) => c.code),
+  launch: quotedCurrencies().map((c) => c.code),
 };
+
+/**
+ * Story 5.1: the Currency pages a build must hold. For every enabled language that has any Currency
+ * page among `files` (dist-relative HTML paths), `{lang}/currency/{code-lowercase}/index.html` must
+ * exist for every Launch Currency, the Lira Basket included (the slug is the registry code in lower
+ * case, as `currencyPath` in src/lib/routes.ts builds it). Returns the missing files.
+ * @param {readonly string[]} files
+ * @param {readonly string[]} enabled
+ * @param {readonly string[]} [codes]
+ * @returns {string[]}
+ */
+export function missingCurrencyPages(files, enabled, codes = launchCurrencies().map((c) => c.code)) {
+  const built = new Set(files);
+  return enabled
+    .filter((lang) => files.some((f) => f.startsWith(`${lang}/currency/`)))
+    .flatMap((lang) => codes.map((code) => `${lang}/currency/${code.toLowerCase()}/index.html`))
+    .filter((f) => !built.has(f));
+}
 
 /**
  * The problems of one built Sources & Method page's "How the numbers are calculated" section: no
@@ -822,10 +845,15 @@ if (isMain) {
     console.error(`check-dist: no .html files under ${distDir}`);
     process.exit(1);
   }
+  const missingPages = missingCurrencyPages(filesWith(distDir, ".html"), siteConfig.locales.enabled);
+  if (missingPages.length > 0) {
+    console.error(`check-dist: ${missingPages.length} Currency page(s) missing from the build:`);
+    for (const file of missingPages) console.error(`  ${file}`);
+  }
   if (failures.length > 0) {
     console.error(`check-dist: ${failures.length} file(s) fail the built-site checks (${files} pages):`);
     for (const { file, errors } of failures) for (const error of errors) console.error(`  ${file}: ${error}`);
-    process.exit(1);
   }
+  if (missingPages.length > 0 || failures.length > 0) process.exit(1);
   console.log(`check-dist: all ${files} built pages pass (Disclaimer, footer, links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources, calculations, editorial rules and corrections, Report an error links)`);
 }

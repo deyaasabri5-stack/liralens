@@ -135,6 +135,8 @@ describe("routes", () => {
   it("accepts the reserved basket slug", () => {
     expect(currencyPath("en", "BASKET")).toBe("/en/currency/basket/");
     expect(currencyPath("tr", "basket")).toBe("/tr/currency/basket/");
+    expect(currencyPath("en", "Basket", { range: "all" })).toBe("/en/currency/basket/?range=all");
+    expect(ratesDataPath("basket")).toBe("/data/rates/BASKET.json");
   });
 
   it("throws a clear message for an unknown code", () => {

@@ -4,7 +4,7 @@
  * May import only `../currencies.ts` and types from `../data/schemas.ts` (enforced by scripts/lint.mjs).
  * Values are kept at full precision; rounding happens only in the formatters.
  */
-import { byCode } from "../currencies.ts";
+import { BASKET_CODE, basketComponents, byCode } from "../currencies.ts";
 import type { Rate, SourceId } from "../data/schemas.ts";
 
 /**
@@ -65,6 +65,54 @@ export function derivePeg(usdTry: Rate | null | undefined, code: string): Rate |
   };
 }
 
+/** One Lira Basket component: a registry code and its weight (a fraction). */
+export interface BasketWeight {
+  readonly code: string;
+  readonly basketWeight: number;
+}
+
+/**
+ * The Lira Basket series (FR-20): `BASKET/TRY` = Σ weight · `CODE/TRY`, at full precision (no
+ * rounding here). `seriesByCode` holds each component's Rates keyed by component code (USD, EUR).
+ *
+ * A Basket Rate exists only on a date where every component has a Rate and all of them share one
+ * Data Source: a missing input or a mixed-source date gives no Rate (dates are never filled in).
+ * Each Rate carries that source, `method: "derived"` and `inputs` naming every component series as
+ * `SOURCE:CODE/TRY`, in weight order. Output is ascending by date.
+ *
+ * Throws when the weights do not sum to 1 (within 1e-9) or a weighted code has no series.
+ */
+export function deriveBasket(
+  seriesByCode: Readonly<Record<string, readonly Rate[]>>,
+  weights: readonly BasketWeight[] = basketComponents(),
+): Rate[] {
+  if (weights.length === 0) throw new Error("deriveBasket: no Basket weights");
+  const sum = weights.reduce((s, w) => s + w.basketWeight, 0);
+  if (!(Math.abs(sum - 1) <= 1e-9)) throw new Error(`deriveBasket: Basket weights must sum to 1, got ${sum}`);
+  const byDate = weights.map((w) => {
+    const series = Object.hasOwn(seriesByCode, w.code) ? seriesByCode[w.code] : undefined;
+    if (!series) throw new Error(`deriveBasket: no ${w.code}/TRY series for the Basket component ${w.code}`);
+    const pair = `${w.code}/TRY`;
+    return new Map(series.filter((r) => r.pair === pair).map((r) => [r.date, r] as const));
+  });
+  const [first, ...rest] = byDate;
+  const out: Rate[] = [];
+  for (const [date, head] of first!) {
+    const parts = [head, ...rest.map((m) => m.get(date))];
+    if (parts.some((r) => r === undefined || !isPositive(r.value) || r.source !== head.source)) continue;
+    const rates = parts as Rate[];
+    out.push({
+      pair: `${BASKET_CODE}/TRY`,
+      date,
+      value: rates.reduce((v, r, i) => v + weights[i]!.basketWeight * r.value, 0),
+      source: head.source,
+      method: "derived",
+      inputs: rates.map((r) => `${head.source}:${r.pair}`),
+    });
+  }
+  return out.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+}
+
 /**
  * Converts 1 unit of `a`'s currency into `b`'s currency through TRY: `a.value ÷ b.value`.
  * Returns `null` when either input is missing or has a value that is not a positive finite number.
@@ -101,10 +149,10 @@ export interface ConverterQuote {
   readonly legs: readonly Rate[];
 }
 
-/** A convertible code (TRY or a Launch Currency) in canonical form; throws for anything else. */
+/** A convertible code (TRY or a Launch Currency, never the Lira Basket) in canonical form; throws for anything else. */
 function convertible(code: string): string {
   const currency = byCode(code);
-  if (!currency || currency.kind === "phase2") throw new Error(`Not a Supported Currency: ${JSON.stringify(code)}`);
+  if (!currency || currency.kind === "phase2" || currency.code === BASKET_CODE) throw new Error(`Not a Supported Currency: ${JSON.stringify(code)}`);
   return currency.code;
 }
 

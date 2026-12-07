@@ -7,7 +7,7 @@ import type { Locale } from "../../site.config";
 import { currencyName } from "../i18n/currency-name";
 import { matchesSearch } from "../i18n/search";
 import { t } from "../i18n/t";
-import { phase2Currencies, supportedCurrencies } from "./currencies";
+import { phase2Currencies, convertibleCurrencies } from "./currencies";
 
 /** What the picker shows for a query. */
 export type PickerResults =
@@ -37,7 +37,7 @@ const matching = (query: string, codes: readonly string[]) => codes.filter((code
  * is the Interface Language the result is shown in (see `pickerMessage`).
  */
 export function pickerResults(query: string, _lang: Locale): PickerResults {
-  const list = matching(query, supportedCurrencies().map((c) => c.code));
+  const list = matching(query, convertibleCurrencies().map((c) => c.code));
   if (list.length > 0) return { kind: "list", codes: list };
   const later = matching(query, phase2Currencies().map((c) => c.code));
   return later.length > 0 ? { kind: "phase2", codes: later } : { kind: "none" };

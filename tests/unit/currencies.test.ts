@@ -1,21 +1,65 @@
 import { describe, expect, it } from "vitest";
 import {
+  BASKET_CODE,
   CURRENCIES,
   allCurrencies,
   assertVerifiedSeries,
+  basketComponents,
   byCode,
+  convertibleCurrencies,
   isCurrencyCode,
   launchCurrencies,
   phase2Currencies,
+  quotedCurrencies,
   supportedCurrencies,
 } from "../../src/lib/currencies";
 
 describe("currency registry", () => {
-  it("follows the canonical order for TRY and the 13 Launch Currencies", () => {
+  it("follows the canonical order for TRY, the 13 Launch Currencies and the Lira Basket right after GBP", () => {
     expect(supportedCurrencies().map((c) => c.code)).toEqual([
+      "TRY", "USD", "EUR", "GBP", "BASKET", "AZN", "RUB", "KZT", "SAR", "AED", "QAR", "KWD", "JOD", "BHD", "OMR",
+    ]);
+    expect(launchCurrencies()).toHaveLength(14);
+    expect(quotedCurrencies()).toHaveLength(13);
+    expect(quotedCurrencies().map((c) => c.code)).not.toContain("BASKET");
+  });
+
+  it("defines the Lira Basket (Story 5.1): launch, Outlook, no series, no peg, no ECB backup, Turkish native name", () => {
+    expect(BASKET_CODE).toBe("BASKET");
+    expect(byCode(BASKET_CODE)).toMatchObject({
+      kind: "launch",
+      outlook: true,
+      evdsSeries: null,
+      peg: null,
+      ecbFallback: "none",
+      order: 5,
+      nativeLang: "tr",
+    });
+    expect(byCode(BASKET_CODE)?.basketWeight).toBeUndefined();
+  });
+
+  it("weights the Lira Basket 50% USD + 50% EUR, summing to 1, in registry order", () => {
+    expect(basketComponents().map((c) => [c.code, c.basketWeight])).toEqual([["USD", 0.5], ["EUR", 0.5]]);
+    expect(basketComponents().reduce((s, c) => s + c.basketWeight, 0)).toBe(1);
+    expect(CURRENCIES.filter((c) => "basketWeight" in c).map((c) => c.code)).toEqual(["USD", "EUR"]);
+  });
+
+  it("never offers the Lira Basket for conversion", () => {
+    expect(convertibleCurrencies().map((c) => c.code)).toEqual([
       "TRY", "USD", "EUR", "GBP", "AZN", "RUB", "KZT", "SAR", "AED", "QAR", "KWD", "JOD", "BHD", "OMR",
     ]);
-    expect(launchCurrencies()).toHaveLength(13);
+  });
+
+  it("looks the Lira Basket up case-insensitively; other codes keep the 3-letter rule", () => {
+    for (const code of ["BASKET", "basket", "Basket"]) {
+      expect(byCode(code)?.code).toBe("BASKET");
+      expect(isCurrencyCode(code)).toBe(true);
+    }
+    for (const bad of [" basket", "baskets", "BASKE", "BASKET/TRY"]) {
+      expect(byCode(bad)).toBeUndefined();
+      expect(isCurrencyCode(bad)).toBe(false);
+    }
+    expect(() => assertVerifiedSeries("basket")).toThrow(/BASKET has no EVDS series/);
   });
 
   it("lists exactly the 13 Phase-2 Currencies after the launch set", () => {
@@ -51,7 +95,7 @@ describe("currency registry", () => {
     const by = (v: string) => supportedCurrencies().filter((c) => c.ecbFallback === v).map((c) => c.code);
     expect(by("direct")).toEqual(["EUR"]);
     expect(by("derived")).toEqual(["USD", "GBP", "JOD", "BHD", "OMR"]);
-    expect(by("none")).toEqual(["TRY", "AZN", "RUB", "KZT", "SAR", "AED", "QAR", "KWD"]);
+    expect(by("none")).toEqual(["TRY", "BASKET", "AZN", "RUB", "KZT", "SAR", "AED", "QAR", "KWD"]);
   });
 
   it("gives every directly-quoted Launch Currency an unverified TP.DK.{CODE}.A series with unit 1", () => {
@@ -63,8 +107,8 @@ describe("currency registry", () => {
     for (const code of ["TRY", "JOD", "BHD", "OMR"]) expect(byCode(code)?.evdsSeries).toBeNull();
   });
 
-  it("produces Outlook pages for USD, EUR and GBP only", () => {
-    expect(CURRENCIES.filter((c) => c.outlook).map((c) => c.code)).toEqual(["USD", "EUR", "GBP"]);
+  it("produces Outlook pages for USD, EUR, GBP and the Lira Basket only", () => {
+    expect(CURRENCIES.filter((c) => c.outlook).map((c) => c.code)).toEqual(["USD", "EUR", "GBP", "BASKET"]);
   });
 
   it("looks codes up case-insensitively and returns undefined for unknown codes", () => {

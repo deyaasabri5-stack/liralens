@@ -24,7 +24,7 @@ import TranslationNotice from "../../../components/TranslationNotice.astro";
 import { formatRateDate } from "../../../i18n/format";
 import { enabledLocales, isEnabledLocale } from "../../../i18n/locales";
 import { t } from "../../../i18n/t";
-import { launchCurrencies } from "../../../lib/currencies";
+import { quotedCurrencies } from "../../../lib/currencies";
 import { eventSlice } from "../../../lib/content/event-slice";
 import { chartPairOf, nativeLanguages } from "../../../lib/content/event-view";
 import { getPublishedEvents, loadEvents, type ResolvedEvent } from "../../../lib/content/events";
@@ -65,7 +65,7 @@ const { code, pair } = chartPairOf(meta);
 // Only a Launch Currency (it has a Currency page) with published Rates near the Event: otherwise the
 // centred chart would have nothing to draw.
 const showChart =
-  launchCurrencies().some((c) => c.code === code) &&
+  quotedCurrencies().some((c) => c.code === code) &&
   loadSiteData().latest[pair] !== undefined &&
   hasCentredRecords(loadRatesFile(code) ?? [], meta.rateDate);
 const events = showChart ? eventSlice(await getPublishedEvents(lang), pair, lang) : [];

@@ -3,7 +3,7 @@
  * writing; the site validates against them when reading. No other data shapes exist.
  */
 import { z } from "astro/zod";
-import { launchCurrencies } from "../currencies.ts";
+import { BASKET_CODE, launchCurrencies } from "../currencies.ts";
 import { SOURCE_IDS } from "../sources.ts";
 import { OFFICIAL_HOST, UPCOMING_EVENT_TYPES, isOfficialUrl } from "../calendars.ts";
 
@@ -24,14 +24,14 @@ export type SourceId = z.infer<typeof SourceId>;
 export const Method = z.enum(["direct", "derived"]);
 
 /** Codes that may appear as `CODE/TRY`: the Launch Currencies plus the Lira Basket (Phase-2 is not convertible). */
-const PAIR_BASES = new Set<string>([...launchCurrencies().map((c) => c.code), "BASKET"]);
+const PAIR_BASES = new Set<string>([...launchCurrencies().map((c) => c.code), BASKET_CODE]);
 
 export const Pair = z.string().refine(
   (p) => {
     const [base, quote, ...rest] = p.split("/");
     return rest.length === 0 && quote === "TRY" && base !== undefined && PAIR_BASES.has(base);
   },
-  { message: "Expected CODE/TRY with a Launch Currency code or BASKET" },
+  { message: `Expected CODE/TRY with a Launch Currency code or ${BASKET_CODE}` },
 );
 
 /** The canonical Rate record (AD-3). `value` is TRY per 1 unit, after the unit multiplier. */

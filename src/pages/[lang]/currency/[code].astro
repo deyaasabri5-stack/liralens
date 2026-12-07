@@ -12,8 +12,11 @@
 // stack below it; the page also gets the Toast (the sheet's Share). With no Event the page is unchanged.
 // Story 3.7: every Currency page (with or without data) ends its main content with the "Report an
 // error" link naming its own address; an open Event sheet shows that Event's own link instead.
+// Story 5.1: the Lira Basket (BASKET/TRY) uses this template too, with its weights caption
+// ("Lira Basket = 50% USD + 50% EUR", from the registry) directly under the Rate header.
 import type { GetStaticPaths } from "astro";
 import Base from "../../../layouts/Base.astro";
+import BasketCaption from "../../../components/BasketCaption.astro";
 import InlineSlice from "../../../components/InlineSlice.astro";
 import RateHeader from "../../../components/RateHeader.astro";
 import ReportErrorLink from "../../../components/ReportErrorLink.astro";
@@ -25,7 +28,7 @@ import Toast from "../../../components/Toast.astro";
 import { currencyName } from "../../../i18n/currency-name";
 import { enabledLocales } from "../../../i18n/locales";
 import { t } from "../../../i18n/t";
-import { launchCurrencies } from "../../../lib/currencies";
+import { BASKET_CODE, launchCurrencies } from "../../../lib/currencies";
 import { eventSlice } from "../../../lib/content/event-slice";
 import { getPublishedEvents } from "../../../lib/content/events";
 import type { Rate } from "../../../lib/data/schemas";
@@ -72,6 +75,7 @@ const events = entry ? eventSlice(await getPublishedEvents(lang), pair, lang) : 
       <>
         <StaleBanner lang={lang} slice={slice} pairs={[pair]} />
         <RateHeader lang={lang} latest={entry.latest} previous={entry.previous} pairAs="h1" />
+        {code === BASKET_CODE && <BasketCaption lang={lang} />}
         <InlineSlice slice={slice} />
         {events.length > 0 ? (
           <>

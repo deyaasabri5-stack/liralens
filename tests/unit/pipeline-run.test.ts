@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { roundValue } from "../../pipeline/fetch-evds";
 import { reviewedMoveKeys } from "../../pipeline/reviewed-moves";
 import { loadUpcomingCalendar, runPipeline, type PipelineDeps } from "../../pipeline/run";
-import { launchCurrencies } from "../../src/lib/currencies";
+import { basketComponents, launchCurrencies } from "../../src/lib/currencies";
 import { LargeMovesFile, LatestFile, MetaFile, RatesFile } from "../../src/lib/data/schemas";
 import type { GitHubClient } from "../../pipeline/marker-alerts";
 import { dataDirWithCalendars, fixtureFetch, isEcbUrl, snapshot, tempDir } from "./pipeline-helpers";
@@ -61,13 +61,13 @@ const editSeries =
     series === `TP.DK.${code}.A` ? { ...body, totalCount: undefined, items: items(series.replaceAll(".", "_"), body.items) } : body;
 
 describe("runPipeline", () => {
-  it("writes 13 rates files, latest.json and meta.json that pass their schemas", async () => {
+  it("writes 14 rates files (13 Launch Currencies and the Lira Basket), latest.json and meta.json that pass their schemas", async () => {
     const dir = dataDir();
     const f = fixtureFetch();
     expect(await runPipeline(ENV, deps(dir, f.fetch))).toBe(0);
 
     const launch = launchCurrencies();
-    expect(launch).toHaveLength(13);
+    expect(launch).toHaveLength(14);
     expect(readdirSync(join(dir, "rates")).sort()).toEqual(launch.map((c) => `${c.code}.json`).sort());
     for (const c of launch) {
       const rates = RatesFile.parse(JSON.parse(readFileSync(join(dir, "rates", `${c.code}.json`), "utf8")));
@@ -108,6 +108,37 @@ describe("runPipeline", () => {
         });
       });
     }
+  });
+
+  it("derives the Lira Basket from the merged USD/TRY and EUR/TRY (Story 5.1), in registry order after GBP", async () => {
+    const dir = dataDir();
+    const f = fixtureFetch();
+    expect(await runPipeline(ENV, deps(dir, f.fetch))).toBe(0);
+    // Never fetched: no request names the Basket.
+    expect(f.calls.some((c) => /BASKET/i.test(c.url))).toBe(false);
+    const read = (code: string) => RatesFile.parse(JSON.parse(readFileSync(join(dir, "rates", `${code}.json`), "utf8")));
+    const usd = read("USD");
+    const eur = read("EUR");
+    const basket = read("BASKET");
+    expect(basketComponents().map((c) => [c.code, c.basketWeight])).toEqual([["USD", 0.5], ["EUR", 0.5]]);
+    expect(basket.map((r) => r.date)).toEqual(usd.map((r) => r.date));
+    basket.forEach((r, i) => {
+      expect(r).toEqual({
+        pair: "BASKET/TRY",
+        date: usd[i]!.date,
+        value: roundValue(0.5 * usd[i]!.value + 0.5 * eur[i]!.value),
+        source: "TCMB_EVDS",
+        method: "derived",
+        inputs: ["TCMB_EVDS:USD/TRY", "TCMB_EVDS:EUR/TRY"],
+      });
+    });
+    const latest = LatestFile.parse(JSON.parse(readFileSync(join(dir, "latest.json"), "utf8")));
+    const keys = Object.keys(latest);
+    expect(keys.indexOf("BASKET/TRY")).toBe(keys.indexOf("GBP/TRY") + 1);
+    expect(latest["BASKET/TRY"]).toEqual({ latest: basket.at(-1), previous: basket.at(-2) });
+    const meta = MetaFile.parse(JSON.parse(readFileSync(join(dir, "meta.json"), "utf8")));
+    expect(Object.keys(meta.pairs)).toEqual(keys);
+    expect(meta.pairs["BASKET/TRY"]).toEqual({ TCMB_EVDS: "2026-11-27" });
   });
 
   it("writes stable JSON: 2-space indent, trailing newline, canonical key order", async () => {
@@ -384,7 +415,7 @@ describe("runPipeline: Large Moves and marker-owed alerts (Story 2.5)", () => {
     const text = readFileSync(join(dir, "derived", "large-moves.json"), "utf8");
     expect(text).toBe("[]\n");
     expect(LargeMovesFile.parse(JSON.parse(text))).toEqual([]);
-    expect(out.join("\n")).toMatch(/wrote 16 files .*0 Large Moves/);
+    expect(out.join("\n")).toMatch(/wrote 17 files .*0 Large Moves/);
   });
 
   it("finds the Large Moves over the full series, by registry pair order then date, 4 decimals", async () => {
@@ -398,6 +429,22 @@ describe("runPipeline: Large Moves and marker-owed alerts (Story 2.5)", () => {
       expect(m.pctChange).toBeCloseTo(m.date === "2026-11-10" ? -3 : 5, 2);
       expect(Math.round(m.pctChange * 1e4) / 1e4).toBe(m.pctChange);
     }
+  });
+
+  it("an EVDS Basket Large Move appears, after EUR/TRY and before the pegs (Story 5.1)", async () => {
+    const dir = dataDir();
+    const both = fixtureFetch((series, body) =>
+      series === "TP.DK.USD.A" || series === "TP.DK.EUR.A"
+        ? { ...body, totalCount: undefined, items: usdHistory(series.replaceAll(".", "_")) }
+        : body,
+    );
+    expect(await runPipeline(ENV, deps(dir, both.fetch))).toBe(0);
+    const moves = LargeMovesFile.parse(JSON.parse(readFileSync(join(dir, "derived", "large-moves.json"), "utf8")));
+    const pairs = [...new Set(moves.map((m) => m.pair))];
+    expect(pairs).toEqual(launchCurrencies().map((c) => `${c.code}/TRY`).filter((p) => pairs.includes(p)));
+    expect(pairs).toContain("BASKET/TRY");
+    expect(pairs.indexOf("BASKET/TRY")).toBe(pairs.indexOf("EUR/TRY") + 1);
+    expect(moves.filter((m) => m.pair === "BASKET/TRY").map((m) => m.date)).toEqual(["2026-11-10", "2026-11-25"]);
   });
 
   it("rejection: nothing is written (large-moves.json included) and no alert runs", async () => {
@@ -523,7 +570,7 @@ describe("runPipeline: overdue marker-owed issues (Story 2.16)", () => {
   it("runs once after a written run (alerts off) without changing the exit code", async () => {
     const gh = overdueGitHub();
     expect(await runPipeline(ENV, { ...deps(dataDir(), fixtureFetch().fetch), github: gh.client })).toBe(0);
-    expect(out.join("\n")).toMatch(/wrote 16 files/);
+    expect(out.join("\n")).toMatch(/wrote 17 files/);
     expect(gh.calls).toEqual(["list marker-owed", "label #1 overdue", "comment #1"]);
   });
 
@@ -692,7 +739,7 @@ describe("runPipeline: marker-owed alerts for passed calendar events (Story 4.7)
     const dir = withCalendar();
     const gh = calendarGitHub(true);
     expect(await runPipeline(ENV, { ...deps(dir, fixtureFetch().fetch), github: gh.client, eventsDir: tempDir(), markerAlertsFrom: null })).toBe(0);
-    expect(out.join("\n")).toMatch(/wrote 16 files/);
+    expect(out.join("\n")).toMatch(/wrote 17 files/);
     expect(readdirSync(dir).sort()).toEqual(["calendar", "derived", "latest.json", "meta.json", "rates"]);
     expect(out.join("\n")).toMatch(/calendar marker-owed alerts failed \(the refresh is unaffected\): .*HTTP 503/);
   });

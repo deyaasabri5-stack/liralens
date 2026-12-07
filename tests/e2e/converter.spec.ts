@@ -91,6 +91,8 @@ test.describe("Converter (fixture data)", () => {
     const listbox = page.locator("#converter-top-list");
     await expect(listbox).toBeVisible();
     await expect(listbox.getByRole("option")).toHaveCount(14);
+    // Story 5.1: the Lira Basket is never convertible.
+    await expect(listbox.locator('[data-code="BASKET"]')).toHaveCount(0);
     await listbox.locator('[data-code="SAR"]').click();
     await expect(listbox).toBeHidden();
     await expect(chip).toHaveAttribute("aria-expanded", "false");

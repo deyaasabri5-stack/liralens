@@ -28,7 +28,8 @@ describe("writeDataAtomic", () => {
     writeFileSync(join(dir, "calendar", "tcmb.json"), "keep\n");
     mkdirSync(join(dir, "rates"));
     writeFileSync(join(dir, "rates", "GEL.json"), "stale registry currency\n");
-    writeFileSync(join(dir, "rates", "BASKET.json"), "not ours\n");
+    writeFileSync(join(dir, "rates", "BASKET.json"), "stale registry entry (the Lira Basket)\n");
+    writeFileSync(join(dir, "rates", "XAU.json"), "not ours\n");
     writeFileSync(join(dir, "rates", "notes.txt"), "not ours\n");
     writeFileSync(join(dir, "latest.json"), "old\n");
 
@@ -40,7 +41,7 @@ describe("writeDataAtomic", () => {
     expect(isUnchanged(dir, files)).toBe(false);
     writeDataAtomic(dir, files);
     expect(readdirSync(dir).sort()).toEqual(["calendar", "latest.json", "meta.json", "rates"]);
-    expect(readdirSync(join(dir, "rates")).sort()).toEqual(["BASKET.json", "USD.json", "notes.txt"]);
+    expect(readdirSync(join(dir, "rates")).sort()).toEqual(["USD.json", "XAU.json", "notes.txt"]);
     expect(readFileSync(join(dir, "latest.json"), "utf8")).toBe("new\n");
     expect(readFileSync(join(dir, "calendar", "tcmb.json"), "utf8")).toBe("keep\n");
     expect(isUnchanged(dir, files)).toBe(true);

@@ -137,7 +137,7 @@ const sides = [
     type LatestRates,
     type Side,
   } from "../lib/converter-view";
-  import { supportedCurrencies } from "../lib/currencies";
+  import { convertibleCurrencies } from "../lib/currencies";
   import { readPageSlice } from "../lib/data/slice";
   import { CONVERTER_PAIR_EVENT } from "../lib/stale-controller";
   import { setUpPicker, type PickerController } from "../lib/picker-controller";
@@ -324,7 +324,7 @@ const sides = [
 
     // The remembered pair, when both codes are Supported Currencies (a Phase-2 code is not convertible).
     const remembered = getLastPair();
-    const listed = (code: string) => supportedCurrencies().some((c) => c.code === code);
+    const listed = (code: string) => convertibleCurrencies().some((c) => c.code === code);
     if (remembered && listed(remembered.from) && listed(remembered.to)) {
       state = withPair(state, remembered.from, remembered.to, latest);
       renderPair();

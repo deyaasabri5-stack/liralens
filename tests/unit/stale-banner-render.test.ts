@@ -1,7 +1,7 @@
 import { fileURLToPath } from "node:url";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { supportedCurrencies } from "../../src/lib/currencies";
+import { convertibleCurrencies } from "../../src/lib/currencies";
 import { loadSiteData } from "../../src/lib/data/load";
 import { inlineSlice, type InlineSlice } from "../../src/lib/data/slice";
 import { staleBannerTexts } from "../../src/lib/stale-view";
@@ -12,9 +12,10 @@ const { default: StaleBanner } = await import("../../src/components/StaleBanner.
 const { default: InlineSlice } = await import("../../src/components/InlineSlice.astro");
 
 const fixtureData = loadSiteData(fileURLToPath(new URL("../fixtures/site-data", import.meta.url)));
-const codes = supportedCurrencies().map((c) => c.code);
+const codes = convertibleCurrencies().map((c) => c.code);
 const homeSlice = inlineSlice(fixtureData, codes);
 const usdSlice = inlineSlice(fixtureData, ["USD"]);
+const basketSlice = inlineSlice(fixtureData, ["BASKET"]);
 /** Today's real build: calendars, no rates. */
 const realSlice = inlineSlice(loadSiteData("data"), codes);
 
@@ -60,6 +61,15 @@ describe("StaleBanner.astro", () => {
     expect(banner).toMatch(/<svg[^>]*aria-hidden="true"/);
     expect(text(banner)).toBe("Rates may be out of date. Latest official rate: 27 Nov 2026.");
     expect(banner).not.toMatch(/<button/);
+  });
+
+  it("the Lira Basket page (Story 5.1): stale at build shows the Basket's own Rate Date; fresh shows nothing", async () => {
+    expect(Object.keys(basketSlice.latest)).toEqual(["BASKET/TRY"]);
+    const stale = live(await render({ lang: "en", slice: basketSlice, pairs: ["BASKET/TRY"], now: WEDNESDAY_LATE }));
+    expect(stale).toMatch(/<p class="stale-banner" data-stale-date="2026-11-27">/);
+    expect(text(stale)).toBe("Rates may be out of date. Latest official rate: 27 Nov 2026.");
+    const fresh = live(await render({ lang: "en", slice: basketSlice, pairs: ["BASKET/TRY"], now: MONDAY_MORNING }));
+    expect(fresh).not.toContain('class="stale-banner"');
   });
 
   it("follow=converter (Home): the container is a status region even when built stale", async () => {

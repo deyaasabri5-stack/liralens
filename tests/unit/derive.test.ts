@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { convertAmount, convertAmountBack, converterLeg, converterQuote, crossQuote, derivePeg } from "../../src/lib/analytics/derive";
+import { convertAmount, convertAmountBack, converterLeg, converterQuote, crossQuote, deriveBasket, derivePeg } from "../../src/lib/analytics/derive";
 import { Rate } from "../../src/lib/data/schemas";
 
 const usdTry: Rate = { pair: "USD/TRY", date: "2026-11-27", value: 50.71, source: "TCMB_EVDS", method: "direct" };
@@ -170,6 +170,9 @@ describe("converterQuote (Story 1.14)", () => {
   it("throws for a code that is not a Supported Currency", () => {
     expect(() => converterQuote("SYP", "TRY", latest)).toThrow(/Not a Supported Currency/);
     expect(() => converterQuote("USD", "XXX", latest)).toThrow(/Not a Supported Currency/);
+    // The Lira Basket is never convertible (Story 5.1).
+    expect(() => converterQuote("BASKET", "TRY", latest)).toThrow(/Not a Supported Currency/);
+    expect(() => converterLeg("basket", latest)).toThrow(/Not a Supported Currency/);
   });
 
   it("amount conversion works both ways", () => {
@@ -177,5 +180,73 @@ describe("converterQuote (Story 1.14)", () => {
     expect(convertAmountBack(q, convertAmount(q, 12.34))).toBeCloseTo(12.34, 12);
     expect(convertAmountBack(q, 34.714)).toBe(1);
     expect(convertAmount(q, 0)).toBe(0);
+  });
+});
+
+describe("deriveBasket (Story 5.1)", () => {
+  const rate = (code: string, date: string, value: number, source: "TCMB_EVDS" | "ECB" = "TCMB_EVDS"): Rate =>
+    source === "ECB" && code !== "EUR"
+      ? { pair: `${code}/TRY`, date, value, source, method: "derived", inputs: ["ECB:EUR/TRY", `ECB:EUR/${code}`] }
+      : { pair: `${code}/TRY`, date, value, source, method: "direct" };
+
+  it("normal day: USD 40 and EUR 44 (EVDS) give one Rate of 42, derived, naming both inputs", () => {
+    const out = deriveBasket({ USD: [rate("USD", "2026-11-27", 40)], EUR: [rate("EUR", "2026-11-27", 44)] });
+    expect(out).toEqual([
+      {
+        pair: "BASKET/TRY",
+        date: "2026-11-27",
+        value: 42,
+        source: "TCMB_EVDS",
+        method: "derived",
+        inputs: ["TCMB_EVDS:USD/TRY", "TCMB_EVDS:EUR/TRY"],
+      },
+    ]);
+    expect(Rate.safeParse(out[0]).success).toBe(true);
+  });
+
+  it("missing USD or EUR on a date: no Rate that date (never filled in)", () => {
+    const out = deriveBasket({
+      USD: [rate("USD", "2026-11-24", 40), rate("USD", "2026-11-26", 41)],
+      EUR: [rate("EUR", "2026-11-25", 44), rate("EUR", "2026-11-26", 45)],
+    });
+    expect(out.map((r) => r.date)).toEqual(["2026-11-26"]);
+    expect(deriveBasket({ USD: [rate("USD", "2026-11-24", 40)], EUR: [] })).toEqual([]);
+  });
+
+  it("mixed sources (USD EVDS, EUR ECB) on a date: no Rate that date", () => {
+    expect(deriveBasket({ USD: [rate("USD", "2026-11-27", 40)], EUR: [rate("EUR", "2026-11-27", 44, "ECB")] })).toEqual([]);
+    expect(deriveBasket({ USD: [rate("USD", "2026-11-27", 40, "ECB")], EUR: [rate("EUR", "2026-11-27", 44)] })).toEqual([]);
+  });
+
+  it("both inputs ECB: an ECB Basket Rate", () => {
+    expect(deriveBasket({ USD: [rate("USD", "2026-11-27", 40, "ECB")], EUR: [rate("EUR", "2026-11-27", 44, "ECB")] })).toEqual([
+      { pair: "BASKET/TRY", date: "2026-11-27", value: 42, source: "ECB", method: "derived", inputs: ["ECB:USD/TRY", "ECB:EUR/TRY"] },
+    ]);
+  });
+
+  it("bad weights (sum 0.9, or none) throw", () => {
+    const series = { USD: [rate("USD", "2026-11-27", 40)], EUR: [rate("EUR", "2026-11-27", 44)] };
+    expect(() => deriveBasket(series, [{ code: "USD", basketWeight: 0.5 }, { code: "EUR", basketWeight: 0.4 }])).toThrow(/sum to 1/);
+    expect(() => deriveBasket(series, [])).toThrow(/no Basket weights/);
+    expect(deriveBasket(series, [{ code: "USD", basketWeight: 0.3 }, { code: "EUR", basketWeight: 0.7 }])[0]!.value).toBeCloseTo(42.8, 12);
+  });
+
+  it("a weighted code with no series throws", () => {
+    expect(() => deriveBasket({ USD: [rate("USD", "2026-11-27", 40)] })).toThrow(/no EUR\/TRY series/);
+  });
+
+  it("keeps full precision: the exact weighted sum, unrounded", () => {
+    const u = 34.123456789;
+    const e = 37.987654321;
+    const [r] = deriveBasket({ USD: [rate("USD", "2026-11-27", u)], EUR: [rate("EUR", "2026-11-27", e)] });
+    expect(r!.value).toBe(0.5 * u + 0.5 * e);
+  });
+
+  it("returns Rates ascending by date whatever the input order", () => {
+    const out = deriveBasket({
+      USD: [rate("USD", "2026-11-27", 41), rate("USD", "2026-11-26", 40)],
+      EUR: [rate("EUR", "2026-11-26", 44), rate("EUR", "2026-11-27", 45)],
+    });
+    expect(out.map((r) => [r.date, r.value])).toEqual([["2026-11-26", 42], ["2026-11-27", 43]]);
   });
 });

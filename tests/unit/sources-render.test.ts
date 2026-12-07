@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { footerErrors } from "../../scripts/check-dist.mjs";
 import { formatRateDate, formatWholeNumber } from "../../src/i18n/format";
 import { CALCULATION_PLACEHOLDERS, calculationVars, ecbRows, escapeHtml, pegRows } from "../../src/lib/calculations-view";
-import { launchCurrencies } from "../../src/lib/currencies";
+import { quotedCurrencies } from "../../src/lib/currencies";
 import { MARKER_TARGET_DAYS } from "../../src/lib/data/constants";
 import { t } from "../../src/i18n/t";
 import { SOURCES } from "../../src/lib/sources";
@@ -308,7 +308,7 @@ function rows(html: string, attr: "data-peg-row" | "data-ecb-row"): [string, str
   ]);
 }
 
-const PEGGED = launchCurrencies().filter((c) => c.peg !== null);
+const PEGGED = quotedCurrencies().filter((c) => c.peg !== null);
 
 describe("Sources & Method page, #calculations (Story 3.5)", () => {
   it("fixture state (prose unpublished): h2 and the two tables alone, no prose block", async () => {
@@ -348,7 +348,7 @@ describe("Sources & Method page, #calculations (Story 3.5)", () => {
       const calc = calcSection(await render(lang));
       expect(calc).toContain(`<caption id="ecb-table-caption">${lang === "en" ? "Backup when TCMB has not published" : "TCMB yayımlamadığında yedek"}</caption>`);
       const found = rows(calc, "data-ecb-row");
-      expect(found.map(([code]) => code)).toEqual(launchCurrencies().map((c) => c.code));
+      expect(found.map(([code]) => code)).toEqual(quotedCurrencies().map((c) => c.code));
       expect(found).toEqual(ecbRows(lang).map((r) => [r.code, [r.code, r.text]]));
     }
   });

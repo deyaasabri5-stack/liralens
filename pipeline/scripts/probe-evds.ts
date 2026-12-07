@@ -14,7 +14,7 @@ import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { EVDS_BASE_URL } from "../config.ts";
 import { dataUrl, getEvdsJson, istanbulToday, metaUrl, parseSeriesItems } from "../evds.ts";
-import { launchCurrencies } from "../../src/lib/currencies.ts";
+import { quotedCurrencies } from "../../src/lib/currencies.ts";
 
 /**
  * Probe-only check, separate from the pipeline's `FIRST_DATE` (2005-01-01, in config.ts, the first
@@ -105,7 +105,7 @@ export async function runProbe(env: Record<string, string | undefined>, deps: Pr
 
   log(`EVDS probe — base ${EVDS_BASE_URL} — query date ${deps.today}`);
   const results: SeriesResult[] = [];
-  for (const c of launchCurrencies()) {
+  for (const c of quotedCurrencies()) {
     if (!c.evdsSeries) continue;
     results.push(await probeSeries(c.code, c.evdsSeries.code, key, deps));
   }
@@ -124,7 +124,7 @@ export async function runProbe(env: Record<string, string | undefined>, deps: Pr
   }
 
   // History verdict is always computed and printed, even when another series failed.
-  const longHistory = launchCurrencies().filter((c) => c.outlook);
+  const longHistory = quotedCurrencies().filter((c) => c.outlook);
   const short: string[] = [];
   for (const c of longHistory) {
     const r = results.find((x) => x.currency === c.code);

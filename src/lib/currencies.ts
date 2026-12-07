@@ -8,7 +8,11 @@
  * Plain, erasable TypeScript only: pipeline scripts load this file with Node's type stripping.
  */
 
-/** `base` is TRY itself; `launch` are the 13 Launch Currencies; `phase2` are listed but not convertible. */
+/**
+ * `base` is TRY itself; `launch` are the 13 Launch Currencies plus the Lira Basket (BASKET, which has
+ * a Currency page but no published rate of its own and is never convertible); `phase2` are listed
+ * but not convertible.
+ */
 export type CurrencyKind = "base" | "launch" | "phase2";
 
 /** How a pair is filled on a missed EVDS day (AD-4). */
@@ -50,6 +54,11 @@ export interface Currency {
    * with `lang` when it differs from the page language (Story 1.13).
    */
   readonly nativeLang: string;
+  /**
+   * Weight of this currency in the Lira Basket (FR-20), as a fraction. Only the Basket components
+   * carry one, and the weights sum to 1. This registry is the only place the weights are stated.
+   */
+  readonly basketWeight?: number;
 }
 
 /** Researched EVDS pattern `TP.DK.{CODE}.A`, unit 1. Unverified until the live probe runs. */
@@ -63,16 +72,21 @@ function phase2<C extends string>(code: C, order: number, nativeLang: string): C
 
 export const CURRENCIES = [
   { code: "TRY", kind: "base", evdsSeries: null, peg: null, ecbFallback: "none", outlook: false, order: 1, nativeLang: "tr" },
-  { code: "USD", kind: "launch", evdsSeries: evds("USD"), peg: null, ecbFallback: "derived", outlook: true, order: 2, nativeLang: "en" },
-  { code: "EUR", kind: "launch", evdsSeries: evds("EUR"), peg: null, ecbFallback: "direct", outlook: true, order: 3, nativeLang: "en" },
+  // Lira Basket weights: 50% USD + 50% EUR [ASSUMPTION, PRD Q5].
+  { code: "USD", kind: "launch", evdsSeries: evds("USD"), peg: null, ecbFallback: "derived", outlook: true, order: 2, nativeLang: "en", basketWeight: 0.5 },
+  { code: "EUR", kind: "launch", evdsSeries: evds("EUR"), peg: null, ecbFallback: "direct", outlook: true, order: 3, nativeLang: "en", basketWeight: 0.5 },
   { code: "GBP", kind: "launch", evdsSeries: evds("GBP"), peg: null, ecbFallback: "derived", outlook: true, order: 4, nativeLang: "en" },
-  { code: "AZN", kind: "launch", evdsSeries: evds("AZN"), peg: null, ecbFallback: "none", outlook: false, order: 5, nativeLang: "az" },
-  { code: "RUB", kind: "launch", evdsSeries: evds("RUB"), peg: null, ecbFallback: "none", outlook: false, order: 6, nativeLang: "ru" },
-  { code: "KZT", kind: "launch", evdsSeries: evds("KZT"), peg: null, ecbFallback: "none", outlook: false, order: 7, nativeLang: "kk" },
-  { code: "SAR", kind: "launch", evdsSeries: evds("SAR"), peg: null, ecbFallback: "none", outlook: false, order: 8, nativeLang: "ar" },
-  { code: "AED", kind: "launch", evdsSeries: evds("AED"), peg: null, ecbFallback: "none", outlook: false, order: 9, nativeLang: "ar" },
-  { code: "QAR", kind: "launch", evdsSeries: evds("QAR"), peg: null, ecbFallback: "none", outlook: false, order: 10, nativeLang: "ar" },
-  { code: "KWD", kind: "launch", evdsSeries: evds("KWD"), peg: null, ecbFallback: "none", outlook: false, order: 11, nativeLang: "ar" },
+  // The Lira Basket (FR-20): derived from the weighted components above, never fetched, never convertible.
+  // `ecbFallback: "none"` because the Basket itself is never filled from ECB; on dates where every
+  // component is ECB-filled the pipeline still derives an ECB-sourced Basket Rate (pipeline/README.md).
+  { code: "BASKET", kind: "launch", evdsSeries: null, peg: null, ecbFallback: "none", outlook: true, order: 5, nativeLang: "tr" },
+  { code: "AZN", kind: "launch", evdsSeries: evds("AZN"), peg: null, ecbFallback: "none", outlook: false, order: 6, nativeLang: "az" },
+  { code: "RUB", kind: "launch", evdsSeries: evds("RUB"), peg: null, ecbFallback: "none", outlook: false, order: 7, nativeLang: "ru" },
+  { code: "KZT", kind: "launch", evdsSeries: evds("KZT"), peg: null, ecbFallback: "none", outlook: false, order: 8, nativeLang: "kk" },
+  { code: "SAR", kind: "launch", evdsSeries: evds("SAR"), peg: null, ecbFallback: "none", outlook: false, order: 9, nativeLang: "ar" },
+  { code: "AED", kind: "launch", evdsSeries: evds("AED"), peg: null, ecbFallback: "none", outlook: false, order: 10, nativeLang: "ar" },
+  { code: "QAR", kind: "launch", evdsSeries: evds("QAR"), peg: null, ecbFallback: "none", outlook: false, order: 11, nativeLang: "ar" },
+  { code: "KWD", kind: "launch", evdsSeries: evds("KWD"), peg: null, ecbFallback: "none", outlook: false, order: 12, nativeLang: "ar" },
   {
     code: "JOD",
     kind: "launch",
@@ -82,7 +96,7 @@ export const CURRENCIES = [
     peg: { base: "USD", per: 0.709, verifiedOn: "2026-11-30" },
     ecbFallback: "derived",
     outlook: false,
-    order: 12,
+    order: 13,
     nativeLang: "ar",
   },
   {
@@ -94,7 +108,7 @@ export const CURRENCIES = [
     peg: { base: "USD", per: 0.376, verifiedOn: "2026-11-30" },
     ecbFallback: "derived",
     outlook: false,
-    order: 13,
+    order: 14,
     nativeLang: "ar",
   },
   {
@@ -107,22 +121,22 @@ export const CURRENCIES = [
     peg: { base: "USD", per: 0.3845, verifiedOn: null },
     ecbFallback: "derived",
     outlook: false,
-    order: 14,
+    order: 15,
     nativeLang: "ar",
   },
-  phase2("TMT", 15, "tk"),
-  phase2("SYP", 16, "ar"),
-  phase2("IRR", 17, "fa"),
-  phase2("UZS", 18, "uz"),
-  phase2("AFN", 19, "ps"),
-  phase2("IQD", 20, "ar"),
-  phase2("EGP", 21, "ar"),
-  phase2("DZD", 22, "ar"),
-  phase2("MAD", 23, "ar"),
-  phase2("TND", 24, "ar"),
-  phase2("LYD", 25, "ar"),
-  phase2("LBP", 26, "ar"),
-  phase2("GEL", 27, "ka"),
+  phase2("TMT", 16, "tk"),
+  phase2("SYP", 17, "ar"),
+  phase2("IRR", 18, "fa"),
+  phase2("UZS", 19, "uz"),
+  phase2("AFN", 20, "ps"),
+  phase2("IQD", 21, "ar"),
+  phase2("EGP", 22, "ar"),
+  phase2("DZD", 23, "ar"),
+  phase2("MAD", 24, "ar"),
+  phase2("TND", 25, "ar"),
+  phase2("LYD", 26, "ar"),
+  phase2("LBP", 27, "ar"),
+  phase2("GEL", 28, "ka"),
 ] as const satisfies readonly Currency[];
 
 export type CurrencyCode = (typeof CURRENCIES)[number]["code"];
@@ -132,9 +146,25 @@ export function allCurrencies(): readonly Currency[] {
   return [...CURRENCIES].sort((a, b) => a.order - b.order);
 }
 
-/** The 13 Launch Currencies (TRY excluded), in display order. */
+/** The code of the Lira Basket (FR-20): a launch entry with a Currency page, but no fetched rate and no conversion. */
+export const BASKET_CODE = "BASKET";
+
+/** The 13 Launch Currencies plus the Lira Basket (TRY excluded), in display order: every Currency page. */
 export function launchCurrencies(): readonly Currency[] {
   return allCurrencies().filter((c) => c.kind === "launch");
+}
+
+/**
+ * The Launch Currencies with their own published rate (BASKET excluded), in display order: what the
+ * pipeline fetches, derives and merges, and what Event filters and calculation tables list.
+ */
+export function quotedCurrencies(): readonly Currency[] {
+  return launchCurrencies().filter((c) => c.code !== BASKET_CODE);
+}
+
+/** The Lira Basket components (entries with a `basketWeight`), in registry order. */
+export function basketComponents(): readonly (Currency & { readonly basketWeight: number })[] {
+  return allCurrencies().filter((c): c is Currency & { readonly basketWeight: number } => c.basketWeight !== undefined);
 }
 
 /** The Phase-2 Currencies ("coming later"), in display order. */
@@ -142,21 +172,29 @@ export function phase2Currencies(): readonly Currency[] {
   return allCurrencies().filter((c) => c.kind === "phase2");
 }
 
-/** Convertible currencies: TRY plus the Launch Currencies, in display order. */
+/** TRY plus the Launch Currencies and the Lira Basket, in display order. */
 export function supportedCurrencies(): readonly Currency[] {
   return allCurrencies().filter((c) => c.kind !== "phase2");
 }
 
-const CODE_SHAPE = /^[A-Za-z]{3}$/;
-
-/** Look up a currency by code (case-insensitive, ASCII letters only). Returns `undefined` for anything else. */
-export function byCode(code: string): Currency | undefined {
-  if (!CODE_SHAPE.test(code)) return undefined;
-  const upper = code.toUpperCase();
-  return CURRENCIES.find((c) => c.code === upper);
+/** Convertible currencies: TRY plus the Launch Currencies, in display order. The Lira Basket is never convertible. */
+export function convertibleCurrencies(): readonly Currency[] {
+  return supportedCurrencies().filter((c) => c.code !== BASKET_CODE);
 }
 
-/** True for registry codes, with the same rules as `byCode` (case-insensitive, ASCII letters only). */
+const CODE_SHAPE = /^[A-Za-z]{3}$/;
+
+/**
+ * Look up a currency by code (case-insensitive): a 3-letter ASCII code, or `BASKET`. Returns
+ * `undefined` for anything else.
+ */
+export function byCode(code: string): Currency | undefined {
+  const upper = code.toUpperCase();
+  if (!CODE_SHAPE.test(code) && upper !== BASKET_CODE) return undefined;
+  return (CURRENCIES as readonly Currency[]).find((c) => c.code === upper);
+}
+
+/** True for registry codes, with the same rules as `byCode` (case-insensitive: 3 ASCII letters or BASKET). */
 export function isCurrencyCode(code: string): boolean {
   return byCode(code) !== undefined;
 }

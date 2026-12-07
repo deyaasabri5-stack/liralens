@@ -36,6 +36,7 @@ import {
   sourcesPageErrors,
   calculationsErrors,
   CALCULATION_ROWS,
+  missingCurrencyPages,
   policySectionErrors,
   needsReportError,
   reportErrorErrors,
@@ -863,6 +864,21 @@ describe("budgets (Story 1.14)", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("missingCurrencyPages (Story 5.1)", () => {
+  it("defaults to every Launch Currency and the Lira Basket", () => {
+    const all = (lang: string) =>
+      ["usd", "eur", "gbp", "basket", "azn", "rub", "kzt", "sar", "aed", "qar", "kwd", "jod", "bhd", "omr"].map((c) => `${lang}/currency/${c}/index.html`);
+    expect(missingCurrencyPages([...all("tr"), ...all("en")], ["tr", "en"])).toEqual([]);
+    const noBasket = [...all("tr"), ...all("en")].filter((f) => f !== "en/currency/basket/index.html");
+    expect(missingCurrencyPages(noBasket, ["tr", "en"])).toEqual(["en/currency/basket/index.html"]);
+  });
+
+  it("checks only languages that have any Currency page (partial fixture builds pass)", () => {
+    expect(missingCurrencyPages(["en/index.html", "tr/index.html"], ["tr", "en"])).toEqual([]);
+    expect(missingCurrencyPages(["tr/currency/usd/index.html"], ["tr", "en"], ["USD", "BASKET"])).toEqual(["tr/currency/basket/index.html"]);
   });
 });
 

@@ -8,11 +8,11 @@ import type { Locale } from "../../site.config";
 import { t, type MessageKey } from "../i18n/t";
 import { assertEnabledLocale, isEnabledLocale } from "../i18n/locales";
 import { mailtoHref, siteContact } from "./contact";
-import { byCode } from "./currencies";
+import { BASKET_CODE, byCode } from "./currencies";
 import { EVENT_TYPES, type EventTypeName } from "./content/event-types";
 
-/** Reserved currency-page slug for the Lira Basket. */
-export const BASKET_SLUG = "basket";
+/** Currency-page slug of the Lira Basket (its code, `BASKET_CODE` in src/lib/currencies.ts, in lower case). */
+export const BASKET_SLUG = BASKET_CODE.toLowerCase();
 
 /** `/{lang}/` */
 export function homePath(lang: Locale): string {
@@ -101,18 +101,13 @@ export interface CurrencyPathOptions {
  */
 export function currencyPath(lang: Locale, code: string, options: CurrencyPathOptions = {}): string {
   const locale = assertEnabledLocale(lang);
-  let slug: string;
-  if (code.toLowerCase() === BASKET_SLUG) {
-    slug = BASKET_SLUG;
-  } else {
-    const currency = byCode(code);
-    if (!currency) {
-      throw new Error(
-        `currencyPath: ${JSON.stringify(code)} is not a registry currency code (src/lib/currencies.ts) or "BASKET"`,
-      );
-    }
-    slug = currency.code.toLowerCase();
+  const currency = byCode(code);
+  if (!currency) {
+    throw new Error(
+      `currencyPath: ${JSON.stringify(code)} is not a registry currency code (src/lib/currencies.ts) or "${BASKET_CODE}"`,
+    );
   }
+  const slug = currency.code.toLowerCase();
   const path = `/${locale}/currency/${slug}/`;
   const params: string[] = [];
   if (options.range !== undefined) {

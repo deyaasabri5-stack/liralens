@@ -25,7 +25,10 @@
  *    bring nothing, nothing is written.
  * 6. Merges per pair: EVDS records, stored ECB records for dates EVDS does not cover, then new ECB
  *    records for dates with neither. Only an EVDS record may replace an ECB one. Validates the result.
- * 7. Writes `rates/{CODE}.json`, `latest.json`, `meta.json` (latest Rate Date per source) and
+ *    Then derives the Lira Basket (Story 5.1) from the merged component series with `deriveBasket()`:
+ *    only dates where every component has a Rate from one source, from 2005-01-03, rounded. It is
+ *    never fetched and never stored-and-merged: it is rebuilt from its components on every run.
+ * 7. Writes `rates/{CODE}.json` (BASKET included), `latest.json`, `meta.json` (latest Rate Date per source) and
  *    `derived/large-moves.json` (the Large Moves of every pair, `largeMoves()`) all-or-nothing. When
  *    nothing changed, nothing is written, so files (including `meta.json` `generatedAt`) stay
  *    byte-identical.
@@ -51,8 +54,8 @@
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { derivePeg } from "../src/lib/analytics/derive.ts";
-import { assertVerifiedSeries, launchCurrencies } from "../src/lib/currencies.ts";
+import { deriveBasket, derivePeg } from "../src/lib/analytics/derive.ts";
+import { BASKET_CODE, assertVerifiedSeries, basketComponents, launchCurrencies, quotedCurrencies } from "../src/lib/currencies.ts";
 import { missedPublishingDates, todayIstanbul } from "../src/lib/analytics/freshness.ts";
 import { largeMoves } from "../src/lib/analytics/largeMoves.ts";
 import { parseDataFile } from "../src/lib/data/load.ts";
@@ -92,7 +95,7 @@ const pairOf = (code: string) => `${code}/TRY`;
 
 /** Runs the pipeline and returns the process exit code: 0 = written, unchanged or nothing new available; 1 = refused, rejected or failed. */
 export async function runPipeline(env: Record<string, string | undefined>, deps: PipelineDeps): Promise<number> {
-  const direct = launchCurrencies().filter((c) => c.evdsSeries !== null);
+  const direct = quotedCurrencies().filter((c) => c.evdsSeries !== null);
 
   // 1a. Every direct series must be verified by the live probe before anything is fetched.
   const unverified: string[] = [];
@@ -153,7 +156,7 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
 
     // 2b. The stored series, so an EVDS outage keeps them and ECB records survive until EVDS covers them.
     const stored = new Map<string, Rate[]>();
-    for (const c of launchCurrencies()) {
+    for (const c of quotedCurrencies()) {
       const read = readStored(deps.dataDir, c.code);
       if (typeof read === "string") return reject([{ pair: pairOf(c.code), date: "-", reason: read }], error);
       if (read !== null) stored.set(pairOf(c.code), read);
@@ -172,7 +175,7 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
       }
       fetched.set(pairOf(c.code), result.records);
     }
-    if (!evdsOk && launchCurrencies().some((c) => !stored.has(pairOf(c.code)))) {
+    if (!evdsOk && quotedCurrencies().some((c) => !stored.has(pairOf(c.code)))) {
       log("pipeline: no complete stored data to fall back on; nothing written, data/ is unchanged.");
       return 0;
     }
@@ -187,14 +190,14 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
     } else {
       for (const c of direct) evdsByPair.set(pairOf(c.code), evdsOnly(stored.get(pairOf(c.code))));
     }
-    for (const c of launchCurrencies()) {
+    for (const c of quotedCurrencies()) {
       if (!c.peg) continue;
       const base = evdsByPair.get(pairOf(c.peg.base)) ?? [];
       evdsByPair.set(pairOf(c.code), derivePegs(base, c.code));
     }
 
     // 4b. EVDS history may never shrink. Only EVDS records count: ECB fills come and go.
-    for (const c of launchCurrencies()) {
+    for (const c of quotedCurrencies()) {
       const shrink = shorterThanStored(evdsOnly(stored.get(pairOf(c.code))), evdsByPair.get(pairOf(c.code)) ?? []);
       if (shrink) return reject([{ pair: pairOf(c.code), date: "-", reason: shrink }], error);
     }
@@ -209,7 +212,7 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
     try {
       const fill = new Map<string, string[]>();
       let calendars: { tcmb: CalendarFile; target: CalendarFile } | null = null;
-      for (const c of launchCurrencies()) {
+      for (const c of quotedCurrencies()) {
         if (c.ecbFallback === "none") continue;
         const evds = evdsByPair.get(pairOf(c.code)) ?? [];
         const latestEvds = evds[evds.length - 1]?.date;
@@ -244,7 +247,7 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
     //    dates with neither. An EVDS record always replaces an ECB one for the same date (the only
     //    overwrite allowed); a stored ECB record is never replaced by a newer ECB value.
     const byPair = new Map<string, Rate[]>();
-    for (const c of launchCurrencies()) {
+    for (const c of quotedCurrencies()) {
       const pair = pairOf(c.code);
       const evds = evdsByPair.get(pair) ?? [];
       const fresh = ecbByPair.get(pair) ?? [];
@@ -258,7 +261,11 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
     }
     if (errors.length > 0) return reject(errors, error);
 
-    // 7. Build every file in registry order and check it against its schema.
+    // 6b. The Lira Basket (Story 5.1, FR-20), from the merged component series: only dates where
+    //     every component has a Rate from one source, from 2005-01-03, rounded like the pegs.
+    byPair.set(pairOf(BASKET_CODE), deriveBasketSeries(byPair));
+
+    // 7. Build every file in registry order (the Lira Basket after GBP) and check it against its schema.
     const files = new Map<string, string>();
     const latest: Record<string, { latest: Rate; previous: Rate | null }> = {};
     const pairs: Record<string, PairDates> = {};
@@ -394,6 +401,21 @@ function derivePegs(base: readonly Rate[], code: string): Rate[] {
     .map((r) => ({ ...r, value: roundValue(r.value) }));
 }
 
+/** The first Rate Date kept in `rates/BASKET.json`. */
+const BASKET_FROM = "2005-01-03";
+
+/**
+ * The Lira Basket series from the merged component series in `byPair` (`deriveBasket()`): dates
+ * from `BASKET_FROM`, values rounded like the pegs. Throws when a component has no series.
+ */
+function deriveBasketSeries(byPair: ReadonlyMap<string, readonly Rate[]>): Rate[] {
+  const seriesByCode: Record<string, readonly Rate[]> = {};
+  for (const c of basketComponents()) seriesByCode[c.code] = byPair.get(pairOf(c.code)) ?? [];
+  return deriveBasket(seriesByCode)
+    .filter((r) => r.date >= BASKET_FROM)
+    .map((r) => ({ ...r, value: roundValue(r.value) }));
+}
+
 /**
  * ECB Rates per pair from the ECB observations (units per 1 EUR), for the dates in `fill` only:
  * EUR/TRY direct; the cross currencies (USD, GBP) as ECB TRY-per-EUR ÷ ECB currency-per-EUR; the
@@ -429,7 +451,7 @@ function ecbRates(records: readonly EcbRate[], fill: ReadonlyMap<string, readonl
     };
   };
   const out = new Map<string, Rate[]>();
-  for (const c of launchCurrencies()) {
+  for (const c of quotedCurrencies()) {
     const dates = fill.get(pairOf(c.code));
     if (!dates || c.ecbFallback === "none") continue;
     const rates: Rate[] = [];

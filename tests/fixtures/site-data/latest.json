@@ -59,6 +59,30 @@
       ]
     }
   },
+  "BASKET/TRY": {
+    "latest": {
+      "pair": "BASKET/TRY",
+      "date": "2026-11-27",
+      "value": 36.107,
+      "source": "TCMB_EVDS",
+      "method": "derived",
+      "inputs": [
+        "TCMB_EVDS:USD/TRY",
+        "TCMB_EVDS:EUR/TRY"
+      ]
+    },
+    "previous": {
+      "pair": "BASKET/TRY",
+      "date": "2026-11-26",
+      "value": 35.75,
+      "source": "TCMB_EVDS",
+      "method": "derived",
+      "inputs": [
+        "TCMB_EVDS:USD/TRY",
+        "TCMB_EVDS:EUR/TRY"
+      ]
+    }
+  },
   "JOD/TRY": {
     "latest": {
       "pair": "JOD/TRY",

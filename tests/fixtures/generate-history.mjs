@@ -8,13 +8,21 @@
 //   GBP/TRY history is TCMB EVDS direct; its last two records stay ECB-derived (mixed sources).
 // - JOD/TRY: derived from the USD/TRY history and the 0.709 peg, every weekday from 2023-06-01,
 //   then its two existing records.
+// - BASKET/TRY (Story 5.1): the Lira Basket, derived from the USD/TRY and EUR/TRY files above with
+//   the real `deriveBasket()` and registry weights (so it shares the USD outage), values rounded to
+//   6 decimals like the pipeline. Its latest/previous Rates are also written into latest.json and
+//   meta.json (after GBP/TRY, registry order); the rest of those two files is not touched.
 // AZN, SAR and AED stay single-record files and are not touched.
 //
 // Output: compact JSON, one record per line. Run: node tests/fixtures/generate-history.mjs
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { deriveBasket } from "../../src/lib/analytics/derive.ts";
+import { BASKET_CODE } from "../../src/lib/currencies.ts";
+import { VALUE_DECIMALS } from "../../src/lib/data/constants.ts";
 
 const RATES_DIR = fileURLToPath(new URL("./site-data/rates/", import.meta.url));
+const SITE_DATA = fileURLToPath(new URL("./site-data/", import.meta.url));
 const DAY_MS = 86_400_000;
 const START = "2005-01-03";
 const LAST_HISTORY = "2026-11-25";
@@ -97,7 +105,38 @@ const files = {
   ],
 };
 
+files[BASKET_CODE] = deriveBasket({ USD: files.USD, EUR: files.EUR })
+  .filter((r) => r.date >= START)
+  .map((r) => ({ ...r, value: Number(r.value.toFixed(VALUE_DECIMALS)) }));
+
 for (const [code, records] of Object.entries(files)) {
   writeFileSync(`${RATES_DIR}${code}.json`, `[\n${records.map((r) => JSON.stringify(r)).join(",\n")}\n]\n`);
   console.log(`${code}.json: ${records.length} records, ${records[0].date} … ${records.at(-1).date}`);
 }
+
+/**
+ * Puts `"BASKET/TRY": value` (2-space JSON) into the top-level object text `text`, right before the
+ * `"JOD/TRY"` key (after GBP/TRY, registry order), replacing any earlier BASKET/TRY entry. Text-level
+ * so the rest of the hand-written file keeps its exact bytes.
+ */
+function withBasketEntry(text, value) {
+  const key = `"${BASKET_CODE}/TRY"`;
+  const block = `  ${key}: ${JSON.stringify(value, null, 2).split("\n").join("\n  ")},\n`;
+  const existing = new RegExp(`  ${key.replace("/", "\\/")}: \\{[\\s\\S]*?\\n  \\},\\n`);
+  const cleaned = text.replace(existing, "");
+  const at = cleaned.indexOf('  "JOD/TRY": {');
+  if (at < 0) throw new Error("no JOD/TRY entry to insert BASKET/TRY before");
+  return cleaned.slice(0, at) + block + cleaned.slice(at);
+}
+
+const basket = files[BASKET_CODE];
+const latestPath = `${SITE_DATA}latest.json`;
+writeFileSync(latestPath, withBasketEntry(readFileSync(latestPath, "utf8"), { latest: basket.at(-1), previous: basket.at(-2) }));
+const metaPath = `${SITE_DATA}meta.json`;
+const metaText = readFileSync(metaPath, "utf8");
+const pairsAt = metaText.indexOf('  "pairs": {\n');
+const pairsText = metaText.slice(pairsAt + '  "pairs": '.length).replace(/\n}\n$/, "\n");
+const pairsIndented = pairsText.split("\n").map((l) => l.replace(/^  /, "")).join("\n");
+const newPairs = withBasketEntry(pairsIndented, { TCMB_EVDS: basket.at(-1).date }).split("\n").map((l, i) => (i === 0 || l === "" ? l : `  ${l}`)).join("\n");
+writeFileSync(metaPath, `${metaText.slice(0, pairsAt)}  "pairs": ${newPairs.replace(/\n$/, "")}\n}\n`);
+console.log(`latest.json, meta.json: ${BASKET_CODE}/TRY ${basket.at(-2).date} → ${basket.at(-1).date}`);

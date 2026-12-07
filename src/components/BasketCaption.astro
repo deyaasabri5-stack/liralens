@@ -1,0 +1,15 @@
+---
+// The Lira Basket weights caption (Story 5.1), directly under the Rate header of the Basket's
+// Currency page: "Lira Basket = 50% USD + 50% EUR" / "Lira Sepeti = %50 USD + %50 EUR". Built from
+// the registry weights (src/lib/currencies.ts) via src/i18n/format.ts; view logic in src/lib/rate-view.ts.
+import type { Locale } from "../../site.config";
+import { basketCaption } from "../lib/rate-view";
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+---
+
+<p class="basket-caption" data-basket-caption>{basketCaption(lang)}</p>

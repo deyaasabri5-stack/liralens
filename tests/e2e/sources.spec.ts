@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { launchCurrencies } from "../../src/lib/currencies";
+import { quotedCurrencies } from "../../src/lib/currencies";
 import { SOURCES } from "../../src/lib/sources";
 
 // Story 3.4: the Sources & Method page with its Data Sources section, its footer link and the Rate
@@ -12,7 +12,7 @@ import { SOURCES } from "../../src/lib/sources";
 // reviewed prose (src/content/fixed/sources-editorial, sources-corrections): not reviewed yet, so both
 // are absent. In the real build the drafts are unpublished.
 
-const PEGGED = launchCurrencies().filter((c) => c.peg !== null);
+const PEGGED = quotedCurrencies().filter((c) => c.peg !== null);
 
 /** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */
 const FIXTURE_ORIGIN = "http://localhost:4323";
@@ -147,7 +147,7 @@ for (const c of CASES) {
       await expect(ecbTable.locator("caption")).toHaveText(c.ecbCaption);
       const ecbRows = ecbTable.locator("tr[data-ecb-row]");
       expect(await ecbRows.evaluateAll((rows) => rows.map((r) => r.getAttribute("data-ecb-row")))).toEqual(
-        launchCurrencies().map((cur) => cur.code),
+        quotedCurrencies().map((cur) => cur.code),
       );
       // Each table scrolls inside its own focusable, labelled container.
       for (const scroller of [calc.locator("[data-peg-table]"), calc.locator("[data-ecb-table]")]) {

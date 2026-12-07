@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Rate } from "../../src/lib/data/schemas";
-import { changeBadgeView, derivedCaption, inputLabel, rateCaption, rateCaptionParts, rateValueText } from "../../src/lib/rate-view";
+import { basketCaption, changeBadgeView, derivedCaption, inputLabel, rateCaption, rateCaptionParts, rateValueText } from "../../src/lib/rate-view";
 
 const MINUS = "−";
 const rate = (over: Partial<Rate> & Pick<Rate, "date" | "value">): Rate => ({
@@ -82,6 +82,21 @@ describe("captions", () => {
 
   it("direct non-peg Rate: no derived caption", () => {
     expect(derivedCaption("en", usdLatest)).toBeNull();
+  });
+
+  it("the Lira Basket (Story 5.1): no derived caption, and the weights caption from the registry", () => {
+    const basket = rate({
+      pair: "BASKET/TRY",
+      date: "2026-11-27",
+      value: 36.107,
+      method: "derived",
+      inputs: ["TCMB_EVDS:USD/TRY", "TCMB_EVDS:EUR/TRY"],
+    });
+    expect(derivedCaption("en", basket)).toBeNull();
+    expect(derivedCaption("tr", { ...basket, source: "ECB", inputs: ["ECB:USD/TRY", "ECB:EUR/TRY"] })).toBeNull();
+    expect(rateCaption("en", basket)).toBe("TCMB EVDS · 27 Nov 2026");
+    expect(basketCaption("en")).toBe("Lira Basket = 50% USD + 50% EUR");
+    expect(basketCaption("tr")).toBe("Lira Sepeti = %50 USD + %50 EUR");
   });
 
   it("pegged currencies always get the peg text, direct or derived", () => {

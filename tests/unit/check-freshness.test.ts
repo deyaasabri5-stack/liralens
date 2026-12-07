@@ -4,22 +4,22 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { checkFreshness } from "../../pipeline/check-freshness";
-import { launchCurrencies } from "../../src/lib/currencies";
+import { quotedCurrencies } from "../../src/lib/currencies";
 import { dataDirWithCalendars } from "./pipeline-helpers";
 
 // Story 1.19: the final job of the daily refresh fails when any direct EVDS pair missed 2+ EVDS days.
 
-// `registry.empty` makes launchCurrencies() return no currencies (the "nothing to judge" case).
+// `registry.empty` makes quotedCurrencies() return no currencies (the "nothing to judge" case).
 const registry = vi.hoisted(() => ({ empty: false }));
 vi.mock("../../src/lib/currencies.ts", async (importOriginal) => {
   const orig = await importOriginal<typeof import("../../src/lib/currencies.ts")>();
-  return { ...orig, launchCurrencies: () => (registry.empty ? [] : orig.launchCurrencies()) };
+  return { ...orig, quotedCurrencies: () => (registry.empty ? [] : orig.quotedCurrencies()) };
 });
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 
-const direct = launchCurrencies().filter((c) => c.evdsSeries !== null);
-const pegged = launchCurrencies().filter((c) => c.evdsSeries === null);
+const direct = quotedCurrencies().filter((c) => c.evdsSeries !== null);
+const pegged = quotedCurrencies().filter((c) => c.evdsSeries === null);
 
 const dirs: string[] = [];
 afterEach(() => {
