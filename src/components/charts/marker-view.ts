@@ -22,6 +22,8 @@
  *   cluster holding the Event.
  */
 import type { Locale } from "../../../site.config";
+import { isolateFor } from "../../i18n/bidi";
+import { dirOf } from "../../i18n/locales";
 import { formatRateDate, formatRateDateRange } from "../../i18n/format";
 import { t } from "../../i18n/t";
 import type { EventSliceEntry } from "../../lib/content/event-slice";
@@ -108,6 +110,9 @@ function openCluster(layer: HTMLElement, button: HTMLElement): void {
   const list = listOf(button);
   if (!list) return;
   button.setAttribute("aria-expanded", "true");
+  // Measured at the layer's start edge, so the previous offset never squeezes its width.
+  list.style.insetInlineStart = "0px";
+  list.style.insetBlockStart = "0px";
   list.hidden = false;
   const cx = Number.parseFloat(button.style.insetInlineStart) || 0;
   const cy = Number.parseFloat(button.style.insetBlockStart) || 0;
@@ -120,7 +125,10 @@ function openCluster(layer: HTMLElement, button: HTMLElement): void {
   const above = cy - HALF_HIT - LIST_GAP - h;
   const preferred = below + h <= height || above < 0 ? below : above;
   const top = Math.min(Math.max(0, preferred), Math.max(0, height - h));
-  list.style.insetInlineStart = `${left}px`;
+  // `left` is from the layer's left edge (the layer is dir="ltr"); an Arabic list (dir="rtl", Story
+  // 7.6) resolves its inline start to its own right edge.
+  const rtl = getComputedStyle(list).direction === "rtl";
+  list.style.insetInlineStart = `${rtl ? width - left - w : left}px`;
   list.style.insetBlockStart = `${top}px`;
   list.querySelector<HTMLElement>("a")?.focus();
 }
@@ -236,6 +244,9 @@ function cluster(
   list.className = "rate-chart__cluster-list";
   list.id = id;
   list.hidden = true;
+  // Story 7.6: the list is page text, not plot: in Arabic it reads right to left (dates isolated),
+  // while it is still positioned in the ltr layer's coordinates.
+  if (dirOf(lang) === "rtl") list.dir = "rtl";
   for (const event of events) {
     const a = doc.createElement("a");
     a.className = "rate-chart__cluster-link";
@@ -249,7 +260,7 @@ function cluster(
     const title = doc.createElement("span");
     title.textContent = event.title;
     if (typeof event.titleLang === "string" && event.titleLang !== lang) title.lang = event.titleLang;
-    a.append(`${formatRateDate(event.rateDate, lang)} · `, title);
+    a.append(`${isolateFor(lang, formatRateDate(event.rateDate, lang))} · `, title);
     const li = doc.createElement("li");
     li.append(a);
     list.append(li);

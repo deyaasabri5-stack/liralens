@@ -60,12 +60,14 @@ describe("RateHeader.astro", () => {
       r({ pair: "USD/TRY", date: "2026-11-26", value: 34 }),
       "h1",
     );
-    expect(html).toMatch(/<h1 class="rate-header__pair"[^>]*>USD\/TRY<\/h1>/);
-    expect(html).toMatch(/class="rate-header__value"[^>]*>34\.7140</);
+    expect(html).toMatch(/<h1 class="rate-header__pair"[^>]*><bdi>USD\/TRY<\/bdi><\/h1>/);
+    expect(html).toMatch(/class="rate-header__value"[^>]*><bdi>34\.7140</);
     expect(html).toMatch(/role="img" aria-label="USD\/TRY rose 2\.1% since 26 Nov 2026"/);
     expect(html).toContain("change-badge--up");
     expect(html).toMatch(/<span class="change-badge__arrow"[^>]*aria-hidden="true"[^>]*>▲<\/span>/);
     expect(text(html)).toContain("▲ +2.1% vs 26 Nov 2026");
+    // Story 7.6 (D4): arrow and percent form one left-to-right unit.
+    expect(html).toMatch(/<bdi class="change-badge__move" dir="ltr"><span class="change-badge__arrow"[^>]*>▲<\/span><span class="change-badge__percent">\+2\.1%<\/span><\/bdi>/);
     expect(text(html)).toContain("TCMB EVDS · 27 Nov 2026");
     expect(html).not.toContain("data-derived");
   });
@@ -80,7 +82,7 @@ describe("RateHeader.astro", () => {
     expect(html).not.toContain("change-badge__arrow");
     expect(text(html)).toContain("0.0% vs 26 Nov 2026");
     expect(html).toContain('aria-label="EUR/TRY unchanged since 26 Nov 2026"');
-    expect(html).toMatch(/<p class="rate-header__pair"[^>]*>EUR\/TRY<\/p>/);
+    expect(html).toMatch(/<p class="rate-header__pair"[^>]*><bdi>EUR\/TRY<\/bdi><\/p>/);
   });
 
   it("JOD peg-derived: the derived-peg fixed text", async () => {
@@ -137,8 +139,8 @@ describe("RateHeader.astro", () => {
     const link = /<a [^>]*href="\/en\/currency\/usd\/"[^>]*>([\s\S]*)<\/a>/.exec(html);
     expect(link).not.toBeNull();
     const inside = link![1]!;
-    expect(inside).toMatch(/<p class="rate-header__pair"[^>]*>USD\/TRY<\/p>/);
-    expect(inside).toMatch(/class="rate-header__value"[^>]*>34\.7140</);
+    expect(inside).toMatch(/<p class="rate-header__pair"[^>]*><bdi>USD\/TRY<\/bdi><\/p>/);
+    expect(inside).toMatch(/class="rate-header__value"[^>]*><bdi>34\.7140</);
     expect(inside).toContain("change-badge--up");
     expect(text(inside)).toContain("TCMB EVDS · 27 Nov 2026");
     // The chevron is the link's last element and decorative.
@@ -180,12 +182,12 @@ describe("RateHeader.astro, caption source link (Story 3.4)", () => {
       for (const [lang, caption] of [["en", "TCMB EVDS · 27 Nov 2026"], ["tr", "TCMB EVDS · 27 Kasım 2026"]] as const) {
         const html = await render(lang, usd, usdPrev, "h1");
         expect(html).toMatch(
-          new RegExp(`<p class="rate-header__caption" data-rate-caption>\\s*<a class="rate-header__source-link" href="/${lang}/sources/#data-sources" data-rate-source-link>TCMB EVDS</a> · `),
+          new RegExp(`<p class="rate-header__caption" data-rate-caption>\\s*<a class="rate-header__source-link" href="/${lang}/sources/#data-sources" data-rate-source-link><bdi>TCMB EVDS</bdi></a> · `),
         );
         expect(text(html)).toContain(caption);
       }
       const ecb = await render("en", r({ pair: "GBP/TRY", date: "2026-11-27", value: 44, source: "ECB" }), null, "h1");
-      expect(ecb).toMatch(/href="\/en\/sources\/#data-sources" data-rate-source-link>ECB<\/a>/);
+      expect(ecb).toMatch(/href="\/en\/sources\/#data-sources" data-rate-source-link><bdi>ECB<\/bdi><\/a>/);
     });
   });
 
@@ -223,7 +225,7 @@ describe("the Lira Basket header and caption (Story 5.1)", () => {
 
   it("RateHeader: h1 BASKET/TRY with the normal source · Rate Date caption and no derived note", async () => {
     const html = await render("en", basket("2026-11-27", 36.107), basket("2026-11-26", 35.75), "h1");
-    expect(html).toMatch(/<h1 class="rate-header__pair"[^>]*>BASKET\/TRY<\/h1>/);
+    expect(html).toMatch(/<h1 class="rate-header__pair"[^>]*><bdi>BASKET\/TRY<\/bdi><\/h1>/);
     expect(text(html)).toContain("TCMB EVDS · 27 Nov 2026");
     expect(html).not.toContain("data-derived");
   });

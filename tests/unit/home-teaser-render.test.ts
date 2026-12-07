@@ -1,9 +1,15 @@
 import { readFileSync } from "node:fs";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { HomeTeaserData } from "../../src/lib/home";
 
 // Render tests for HomeTeaser.astro (Story 1.17): one link per card, the event accent only on "latest".
+
+// Arabic is not enabled outside the fixture build: aheadPath("ar") is stubbed for the Story 7.6 case.
+vi.mock("../../src/lib/routes", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/lib/routes")>();
+  return { ...actual, aheadPath: (lang: string) => (lang === "ar" ? "/ar/ahead/" : actual.aheadPath(lang as "tr" | "en")) };
+});
 
 const { default: HomeTeaser } = await import("../../src/components/HomeTeaser.astro");
 
@@ -20,7 +26,7 @@ const teaser = (variant: HomeTeaserData["variant"]): HomeTeaserData => ({
   sourceLabel: "TCMB",
 });
 
-const render = (lang: "tr" | "en", data: HomeTeaserData) =>
+const render = (lang: "tr" | "en" | "ar", data: HomeTeaserData) =>
   container.renderToString(HomeTeaser, { props: { lang, teaser: data }, request: new Request(`http://localhost/${lang}/`) });
 
 const text = (html: string) => html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
@@ -42,6 +48,12 @@ describe("HomeTeaser.astro", () => {
     expect(html).not.toContain("home-teaser--latest");
     expect(text(html)).toBe("Sıradaki olay Policy rate decision 27 Kasım 2026 · TCMB");
     expect(html.match(/<a\b/g)).toHaveLength(1);
+  });
+
+  it("Story 7.6 upcoming in Arabic: the accessible name isolates the date and source", async () => {
+    const html = await render("ar", { variant: "upcoming", title: "x", href: "/ar/ahead/", date: "2026-12-03", sourceLabel: "TÜİK", upcomingId: "id" });
+    const name = /aria-label="([^"]*)"/.exec(html)?.[1] ?? "";
+    expect(name).toContain("\u20683 ديسمبر 2026\u2069 · \u2068TÜİK\u2069");
   });
 
   it("Story 4.6 upcoming: one accessible name starting with the label, <time> date, data hooks for the re-pick", async () => {

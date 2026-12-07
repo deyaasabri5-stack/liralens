@@ -658,6 +658,14 @@ body {
   line-height: var(--type-label-line-height);
 }
 
+/* Story 7.6: the arrow and percent are one left-to-right unit (<bdi dir="ltr">), laid out in a row with a
+   --space-2 gap between them. */
+.change-badge__move {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
 .change-badge--up {
   background-color: var(--color-up-tint);
   color: var(--color-up);

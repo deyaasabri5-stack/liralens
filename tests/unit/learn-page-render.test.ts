@@ -165,7 +165,7 @@ describe("Learn Article page", () => {
     const rows = [...html.matchAll(/<li class="event-sources__item" data-source-id="([^"]+)"/g)].map((m) => m[1]);
     expect(rows).toEqual(["off", "data"]);
     expect(html).toContain("Accessed 2 Nov 2026");
-    expect(html).toContain('<span class="event-sources__outlet">Bank</span>');
+    expect(html).toContain('<span class="event-sources__outlet"><bdi>Bank</bdi></span>');
     expect(html).not.toContain("data-translation-notice");
     expect(html).toContain(`<link rel="canonical" href="${SITE}/en/learn/both/">`);
     expect(html).toMatch(/hreflang="tr" href="https:\/\/lira-lens\.workers\.dev\/tr\/learn\/both\/"/);

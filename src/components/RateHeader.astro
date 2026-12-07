@@ -4,7 +4,8 @@
 // pegged currencies show the reviewed `derived-peg` text, other derived Rates name their inputs.
 // With `href` (Home, Story 1.17) the pair, value, badge and caption form one link to that page, with
 // a trailing chevron; the reviewed peg text (which may hold links) then follows outside the link.
-// Takes Rate records, never bare numbers. View logic: src/lib/rate-view.ts.
+// Takes Rate records, never bare numbers. View logic: src/lib/rate-view.ts. Story 7.6: the pair, value,
+// source and date are each wrapped in <bdi> on every language, so they keep their order in Arabic.
 // Story 3.4: while the Sources & Method page resolves for the language, the source name in the caption
 // links to its #data-sources section; otherwise it is plain text. In `href` mode the caption then
 // follows the header link instead of sitting inside it, so links never nest.
@@ -43,11 +44,11 @@ const captionOutside = href !== undefined && sourcesHref !== null;
   {
     href === undefined ? (
       <>
-        <PairTag class="rate-header__pair">{latest.pair}</PairTag>
-        <p class="rate-header__value">{rateValueText(lang, latest)}</p>
+        <PairTag class="rate-header__pair"><bdi>{latest.pair}</bdi></PairTag>
+        <p class="rate-header__value"><bdi>{rateValueText(lang, latest)}</bdi></p>
         <ChangeBadge lang={lang} latest={latest} previous={previous} />
         <p class="rate-header__caption" data-rate-caption>
-          {sourcesHref === null ? caption.source : <a class="rate-header__source-link" href={sourcesHref} data-rate-source-link>{caption.source}</a>}{caption.separator}{caption.date}
+          {sourcesHref === null ? <bdi>{caption.source}</bdi> : <a class="rate-header__source-link" href={sourcesHref} data-rate-source-link><bdi>{caption.source}</bdi></a>}{caption.separator}<bdi>{caption.date}</bdi>
         </p>
         {derived?.kind === "calculated" && (
           <p class="rate-header__derived" data-derived="calculated">
@@ -58,12 +59,12 @@ const captionOutside = href !== undefined && sourcesHref !== null;
     ) : (
       <a class="rate-header__link" href={href} data-rate-link>
         <div class="rate-header__body">
-          <PairTag class="rate-header__pair">{latest.pair}</PairTag>
-          <p class="rate-header__value">{rateValueText(lang, latest)}</p>
+          <PairTag class="rate-header__pair"><bdi>{latest.pair}</bdi></PairTag>
+          <p class="rate-header__value"><bdi>{rateValueText(lang, latest)}</bdi></p>
           <ChangeBadge lang={lang} latest={latest} previous={previous} />
           {!captionOutside && (
             <p class="rate-header__caption" data-rate-caption>
-              {caption.source}{caption.separator}{caption.date}
+              <bdi>{caption.source}</bdi>{caption.separator}<bdi>{caption.date}</bdi>
             </p>
           )}
           {!captionOutside && derived?.kind === "calculated" && (
@@ -79,7 +80,7 @@ const captionOutside = href !== undefined && sourcesHref !== null;
   {
     captionOutside && (
       <p class="rate-header__caption" data-rate-caption>
-        <a class="rate-header__source-link" href={sourcesHref ?? undefined} data-rate-source-link>{caption.source}</a>{caption.separator}{caption.date}
+        <a class="rate-header__source-link" href={sourcesHref ?? undefined} data-rate-source-link><bdi>{caption.source}</bdi></a>{caption.separator}<bdi>{caption.date}</bdi>
       </p>
     )
   }

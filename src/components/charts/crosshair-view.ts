@@ -189,6 +189,10 @@ export function attachCrosshair(
       return line;
     });
     label.replaceChildren(...lines);
+    // Measured at the plot's start edge, so its width is never squeezed by the previous position
+    // (an absolutely positioned box shrinks to the room left before the plot's edge).
+    label.style.insetInlineStart = "0px";
+    label.style.insetBlockStart = "0px";
     label.hidden = false;
     // Beside the point, preferring above and to the inline end; flipped or clamped inside the plot,
     // and never over the point (when it cannot sit beside it, it sits above or below it).
@@ -210,7 +214,10 @@ export function attachCrosshair(
       top = py - CHIP_GAP - h >= 0 ? py - CHIP_GAP - h : py + CHIP_GAP;
       if (top + h > height && py - CHIP_GAP - h < 0) top = clamp(top, 0, height - h);
     }
-    label.style.insetInlineStart = `${left}px`;
+    // `left` is measured from the plot's left edge (the plot is dir="ltr"). The label carries the
+    // page direction (Story 7.6), and its inline start is its own right edge in Arabic.
+    const rtl = getComputedStyle(label).direction === "rtl";
+    label.style.insetInlineStart = `${rtl ? width - left - w : left}px`;
     label.style.insetBlockStart = `${top}px`;
   }
 

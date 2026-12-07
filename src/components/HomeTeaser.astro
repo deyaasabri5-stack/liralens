@@ -33,7 +33,7 @@ const upcomingAttrs =
         "aria-label": comingUpAccessibleName(
           label,
           teaser.title,
-          dateText === undefined ? undefined : { date: dateText, source: teaser.sourceLabel ?? "" },
+          dateText === undefined ? undefined : { date: dateText, source: teaser.sourceLabel ?? "", lang },
         ),
         "data-label": label,
         "data-empty-text": t(lang, "Ahead.empty"),
@@ -51,7 +51,7 @@ const upcomingAttrs =
     <span class="home-teaser__title" lang={teaser.titleLang}>{teaser.title}</span>
     {
       teaser.date !== undefined && (
-        <>{" "}<span class="home-teaser__caption"><time datetime={teaser.date}><bdi>{dateText}</bdi></time> · <span data-teaser-source>{teaser.sourceLabel}</span></span></>
+        <>{" "}<span class="home-teaser__caption"><time datetime={teaser.date}><bdi>{dateText}</bdi></time> · <bdi data-teaser-source>{teaser.sourceLabel}</bdi></span></>
       )
     }
   </span>

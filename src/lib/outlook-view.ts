@@ -20,6 +20,7 @@
  */
 import type { Locale } from "../../site.config";
 import { formatList, formatPercent, formatRate, formatRateDate, formatWholeNumber, formatWholePercent } from "../i18n/format";
+import { isolateFor } from "../i18n/bidi";
 import { t } from "../i18n/t";
 import { BAND_CONFIG } from "./analytics/outlook";
 import { byCode } from "./currencies";
@@ -280,7 +281,7 @@ export function outlookView(code: string, file: OutlookFile, rates: readonly Rat
         noChange: noChangeText,
       })),
     },
-    caption: `${sourceLabel("TCMB_EVDS", lang)} · ${asOfText}`,
+    caption: `${isolateFor(lang, sourceLabel("TCMB_EVDS", lang))} · ${isolateFor(lang, asOfText)}`,
     explanationVars: outlookExplanationVars(pair, selectedDays, lang),
     chartData: {
       lang,

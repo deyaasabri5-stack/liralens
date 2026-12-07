@@ -175,7 +175,7 @@ describe("Outlook page: Survey Marker panel (Story 5.7)", () => {
     expect(html).toContain("Professionals surveyed by TCMB expect 42.50 by year-end (median of the answers, survey of 13 Nov 2026).");
     expect(html).toContain("Target date: 31 Dec 2026");
     expect(html).toContain("This survey is shown separately and is not used for the shaded ranges.");
-    expect(html).toMatch(/data-survey-caption>TCMB Survey of Market Participants<\/p>/);
+    expect(html).toMatch(/data-survey-caption><bdi>TCMB Survey of Market Participants<\/bdi><\/p>/);
     const panel = html.indexOf("data-survey-marker");
     expect(html.lastIndexOf("data-outlook-chart", panel)).toBeGreaterThan(-1);
     expect(panel).toBeLessThan(html.indexOf("data-outlook-explanation"));

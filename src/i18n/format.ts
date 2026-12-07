@@ -23,6 +23,7 @@
  * `timeZone: "UTC"`, so the same text comes out in every visitor time zone. Years before 1900 are
  * rejected (no Rate Date is that old, and engines print two-digit years ambiguously).
  */
+import { isolate } from "./bidi.ts";
 import type { LocaleCode } from "./locales.ts";
 
 /** The `Intl` locale for each language. Arabic is pinned to Western digits and the Gregorian calendar. */
@@ -283,6 +284,18 @@ export function formatListParts(items: readonly string[], lang: LocaleCode): Lis
     }
   }
   return parts;
+}
+
+/**
+ * `formatList(items, lang)`, with each item bidi-isolated in Arabic (Story 7.6), so "ECB EUR/GBP" and
+ * "ECB EUR/TRY" stay whole and the Arabic "and" sits between them in reading order. Other languages
+ * get plain `formatList`.
+ */
+export function formatIsolatedList(items: readonly string[], lang: LocaleCode): string {
+  if (lang !== "ar") return formatList(items, lang);
+  return formatListParts(items, lang)
+    .map((part) => (part.type === "item" ? isolate(items[part.index] ?? "") : part.value))
+    .join("");
 }
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;

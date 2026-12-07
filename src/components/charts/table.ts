@@ -5,7 +5,7 @@
  * APIs. Change is `pctChange` vs the previous row (AD-5); numbers and dates via src/i18n/format.ts.
  */
 import type { Locale } from "../../../site.config";
-import { formatList, formatPercent, formatRate, formatRateDate } from "../../i18n/format";
+import { formatIsolatedList, formatPercent, formatRate, formatRateDate } from "../../i18n/format";
 import { t, type MessageKey } from "../../i18n/t";
 import { pctChange } from "../../lib/analytics/change";
 import type { SourceId } from "../../lib/data/schemas";
@@ -94,7 +94,7 @@ export function chartTable(
     pair,
     period: periodName(range, lang, center),
     granularity: t(lang, GRANULARITY_KEY[GRANULARITY[range]]),
-    sources: formatList(
+    sources: formatIsolatedList(
       ids.map((id) => sourceLabel(id, lang)),
       lang,
     ),

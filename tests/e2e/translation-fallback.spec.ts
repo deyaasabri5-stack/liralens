@@ -94,8 +94,8 @@ for (const { code, dir, dict } of LANGS) {
       const notice = page.locator("[data-translation-notice]");
       await expect(notice).toHaveCount(1);
       await expect(notice).toHaveAttribute("role", "status");
-      await expect(notice).toContainText(dict["TranslationNotice.notYet"]!.replace("{language}", dict[`LanguageName.${code}`]!));
-      await expect(notice).toContainText(dict["TranslationNotice.showOther"]!.replace("{language}", dict["LanguageName.en"]!));
+      await expect(notice).toContainText(dict["TranslationNotice.notYet"]!.replace("{language}", code === "ar" ? `\u2068${dict[`LanguageName.${code}`]!}\u2069` : dict[`LanguageName.${code}`]!));
+      await expect(notice).toContainText(dict["TranslationNotice.showOther"]!.replace("{language}", code === "ar" ? `\u2068${dict["LanguageName.en"]!}\u2069` : dict["LanguageName.en"]!));
       const link = notice.locator("a");
       await expect(link).toHaveAttribute("href", `/tr/events/${EVENT}/`);
       await expect(link).toHaveAttribute("hreflang", "tr");

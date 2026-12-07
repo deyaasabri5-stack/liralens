@@ -7,6 +7,7 @@
 import type { Locale } from "../../site.config";
 import { currencyName } from "../i18n/currency-name";
 import { formatAmount, formatRate, formatRateDate, parseAmount } from "../i18n/format";
+import { isolateFor, listSeparator } from "../i18n/bidi";
 import { t } from "../i18n/t";
 import { convertAmount, convertAmountBack, converterLeg, converterQuote, type ConverterQuote } from "./analytics/derive";
 import { byCode } from "./currencies";
@@ -50,7 +51,7 @@ export interface ConverterView {
   readonly notes: readonly string[];
   /** `Converter.noRate` naming the first missing pair, or `null`. */
   readonly noRate: string | null;
-  /** What the live region says: "{result}, {source}, {date}", the no-rate text, or `null` (nothing to say). */
+  /** What the live region says: "{result}, {source}, {date}" (joined with "، " in Arabic), the no-rate text, or `null` (nothing to say). */
   readonly announcement: string | null;
 }
 
@@ -171,10 +172,13 @@ export function converterView(lang: Locale, state: ConverterState, latest: Lates
   }
 
   const hasAmounts = state.top !== null && state.bottom !== null;
+  // In Arabic each "amount code" unit is bidi-isolated (Story 7.6, D8), so "2,500 TRY = 287.40 SAR"
+  // keeps its order inside right-to-left text.
+  const unit = (amount: string, code: string) => isolateFor(lang, `${amount} ${code}`);
   const result = hasAmounts
-    ? `${formatAmount(state.top as number, lang)} ${from} = ${formatAmount(state.bottom as number, lang)} ${to}`
+    ? `${unit(formatAmount(state.top as number, lang), from)} = ${unit(formatAmount(state.bottom as number, lang), to)}`
     : NO_VALUE;
-  const rateLine = `1 ${from} = ${formatRate(quote.value, lang)} ${to}`;
+  const rateLine = `${unit("1", from)} = ${unit(formatRate(quote.value, lang), to)}`;
   const legs = uniqueLegs(quote.legs);
   const sourceCaptions = legs.map((l) => rateCaption(lang, l));
   const caption = [rateLine, ...(sourceCaptions.length > 0 ? [sourceCaptions.join("; ")] : [])].join(" · ");
@@ -183,7 +187,11 @@ export function converterView(lang: Locale, state: ConverterState, latest: Lates
   const isTry = (code: string) => byCode(code)?.kind === "base";
   if (from !== to && !isTry(from) && !isTry(to)) {
     notes.push(
-      fillPlaceholders(texts.throughTry, { inputA: pairOf(from), inputB: pairOf(to), caption: sourceCaptions.join("; ") }),
+      fillPlaceholders(texts.throughTry, {
+        inputA: isolateFor(lang, pairOf(from)),
+        inputB: isolateFor(lang, pairOf(to)),
+        caption: sourceCaptions.join("; "),
+      }),
     );
   }
   if (from !== to && (byCode(from)?.peg || byCode(to)?.peg)) notes.push(texts.peg);
@@ -193,7 +201,10 @@ export function converterView(lang: Locale, state: ConverterState, latest: Lates
   }
 
   const announcement = hasAmounts
-    ? [result, ...legs.flatMap((l) => [sourceLabel(l.source, lang), formatRateDate(l.date, lang)])].join(", ")
+    ? [
+        result,
+        ...legs.flatMap((l) => [isolateFor(lang, sourceLabel(l.source, lang)), isolateFor(lang, formatRateDate(l.date, lang))]),
+      ].join(listSeparator(lang))
     : null;
   return { result, rateLine, sourceCaptions, caption, notes, noRate: null, announcement };
 }

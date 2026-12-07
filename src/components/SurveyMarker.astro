@@ -3,6 +3,7 @@
 // explanation: a small Card with its h2, the expected value sentence, the target date, a note that
 // the survey is not used for the shaded ranges, and a caption naming the source. Never drawn on the
 // chart. The page renders this only when surveyMarkerView() (src/lib/survey-view.ts) is not null.
+// Story 7.6: the values in the sentence and target line are isolated by t() in Arabic; the source is a <bdi>.
 import type { SurveyMarkerView } from "../lib/survey-view";
 
 interface Props {
@@ -18,5 +19,5 @@ const titleId = "survey-marker-title";
   <p data-survey-sentence>{view.sentence}</p>
   <p data-survey-target>{view.targetLine}</p>
   <p class="survey-marker__note" data-survey-note>{view.note}</p>
-  <p class="survey-marker__caption" data-survey-caption>{view.caption}</p>
+  <p class="survey-marker__caption" data-survey-caption><bdi>{view.caption}</bdi></p>
 </section>

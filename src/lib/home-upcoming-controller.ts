@@ -12,6 +12,7 @@
  * Imports only the pure pick (and through it the Istanbul clock) and the date formatter: never Plot,
  * never fetch.
  */
+import { isolateFor } from "../i18n/bidi";
 import { formatRateDate } from "../i18n/format";
 import type { LocaleCode } from "../i18n/locales";
 import { UPCOMING_EVENT_TYPES } from "./calendars";
@@ -31,8 +32,15 @@ interface SliceItem extends UpcomingKey {
  * text in order (WCAG 2.5.3; axe label-content-name-mismatch): "{label}: {title}, {date} · {source}",
  * or "{label}: {text}" for the empty state (no caption).
  */
-export function comingUpAccessibleName(label: string, title: string, caption?: { readonly date: string; readonly source: string }): string {
-  return caption === undefined ? `${label}: ${title}` : `${label}: ${title}, ${caption.date} · ${caption.source}`;
+export function comingUpAccessibleName(
+  label: string,
+  title: string,
+  caption?: { readonly date: string; readonly source: string; readonly lang: string },
+): string {
+  if (caption === undefined) return `${label}: ${title}`;
+  // Story 7.6: in Arabic the date and source name are bidi-isolated (the page language is required).
+  const iso = (s: string) => isolateFor(caption.lang, s);
+  return `${label}: ${title}, ${iso(caption.date)} · ${iso(caption.source)}`;
 }
 
 /** The data attribute holding the source name of an Upcoming Event type on the card. */
@@ -104,7 +112,7 @@ export function setUpHomeUpcoming(doc: Document, now: () => Date = () => new Dat
     sourceEl.textContent = sourceName;
     caption.hidden = false;
     card.href = `${aheadHref}#${upcomingRowId(next.id)}`;
-    card.setAttribute("aria-label", comingUpAccessibleName(label, next.title, { date: dateText, source: sourceName }));
+    card.setAttribute("aria-label", comingUpAccessibleName(label, next.title, { date: dateText, source: sourceName, lang }));
     card.setAttribute("data-upcoming-id", next.id);
   } catch {
     // Keep the build-time card.

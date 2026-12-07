@@ -21,8 +21,12 @@ interface Props {
   noindex?: boolean | undefined;
 }
 
-const { lang, pair, description, path, natives, shownLang, noindex } = Astro.props;
-const title = pageTitle(lang, Astro.props.pageTitle, pair);
+// Story 7.6: Arabic t() output carries bidi isolates (U+2066–2069); <title>, the description and the
+// Open Graph tags are read outside the page (tabs, search results, link previews), so they are stripped here.
+const stripIsolates = (s: string) => s.replace(/[\u2066-\u2069]/g, "");
+const { lang, pair, path, natives, shownLang, noindex } = Astro.props;
+const description = stripIsolates(Astro.props.description);
+const title = stripIsolates(pageTitle(lang, Astro.props.pageTitle, pair));
 const head = seoHead({ path, lang, natives, shownLang, noindex });
 ---
 
@@ -32,7 +36,7 @@ const head = seoHead({ path, lang, natives, shownLang, noindex });
 {head.canonical !== null && <link rel="canonical" href={head.canonical} />}
 {head.alternates.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
 <meta property="og:type" content="website" />
-<meta property="og:site_name" content={t(lang, "Site.name")} />
+<meta property="og:site_name" content={stripIsolates(t(lang, "Site.name"))} />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 {head.ogUrl !== null && <meta property="og:url" content={head.ogUrl} />}

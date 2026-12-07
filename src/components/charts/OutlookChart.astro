@@ -120,11 +120,11 @@ const id = `outlook-chart-${view.code.toLowerCase()}`;
                 <tr data-outlook-row={row.days}>
                   <th scope="row">{row.label}</th>
                   <td>
-                    <time datetime={row.endDate}>{row.endDateText}</time>
+                    <time datetime={row.endDate}><bdi>{row.endDateText}</bdi></time>
                   </td>
-                  <td>{row.lower}</td>
-                  <td>{row.upper}</td>
-                  <td>{row.noChange}</td>
+                  <td><bdi>{row.lower}</bdi></td>
+                  <td><bdi>{row.upper}</bdi></td>
+                  <td><bdi>{row.noChange}</bdi></td>
                 </tr>
               ))
             }

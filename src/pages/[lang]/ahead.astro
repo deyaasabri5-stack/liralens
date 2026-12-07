@@ -85,7 +85,7 @@ const calendars = UPCOMING_EVENT_TYPES.map((type) => ({ type, url: CALENDARS[typ
             <ul class="upcoming-row__links" role="list">
               <li>
                 <a class="upcoming-row__link" href={row.officialUrl} target="_blank" rel="noopener" data-official-link>
-                  <span>{t(lang, row.sourceLabelKey)}</span>
+                  <span><bdi>{t(lang, row.sourceLabelKey)}</bdi></span>
                   <Icon name="external" class="upcoming-row__link-icon" />
                   <span class="visually-hidden"> ({t(lang, "Ahead.opensNewTab")})</span>
                 </a>

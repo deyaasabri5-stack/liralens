@@ -112,7 +112,7 @@ describe("compareUpcoming", () => {
 describe("home-upcoming-controller helpers", async () => {
   const { comingUpAccessibleName, sourceNameAttr } = await import("../../src/lib/home-upcoming-controller");
   it("the accessible name starts with the visible label", () => {
-    expect(comingUpAccessibleName("Coming up", "TCMB rate decision", { date: "11 Dec 2026", source: "TCMB" })).toBe(
+    expect(comingUpAccessibleName("Coming up", "TCMB rate decision", { date: "11 Dec 2026", source: "TCMB", lang: "en" })).toBe(
       "Coming up: TCMB rate decision, 11 Dec 2026 · TCMB",
     );
     expect(comingUpAccessibleName("Coming up", "The next dates haven't been announced yet")).toBe("Coming up: The next dates haven't been announced yet");

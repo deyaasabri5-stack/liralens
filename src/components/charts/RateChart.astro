@@ -22,10 +22,13 @@
 // keyboard shortcuts note lists `[` / `]` (previous or next Event) and Enter (open the Event).
 // Story 2.9: `data-large-moves-url` (largeMovesDataPath) is the Large Moves file the controller
 // fetches for the crosshair's "No explanation recorded yet for this move." sentence.
+// Story 7.6: the Crosshair label sits inside the dir="ltr" plot but carries the page direction, so its
+// lines read right to left in Arabic (values bidi-isolated); it is still positioned in plot coordinates.
 // Story 4.5: below the Range chips (no centre only), an empty, hidden role="status" line; with a
 // past-effects `type` in the address the controller fills it ("Showing past TCMB rate decisions" and
 // a "Show all events" link) on each draw.
 import type { Locale } from "../../../site.config";
+import { dirOf } from "../../i18n/locales";
 import { t, type MessageKey } from "../../i18n/t";
 import { getFixedText } from "../../lib/content/fixed";
 import { plainText } from "../../lib/converter-view";
@@ -113,7 +116,7 @@ const pegText = pegFixed ? plainText(pegFixed.value.html) : undefined;
         <div class="rate-chart__rule" data-chart-crosshair-rule></div>
         <div class="rate-chart__dot" data-chart-crosshair-dot></div>
       </div>
-      <div class="rate-chart__label" aria-hidden="true" data-chart-label hidden></div>
+      <div class="rate-chart__label" dir={dirOf(lang)} aria-hidden="true" data-chart-label hidden></div>
     </div>
     {events.length > 0 && <div class="rate-chart__markers" dir="ltr" data-chart-markers></div>}
     <div class="rate-chart__error" role="alert" data-chart-error hidden>

@@ -10,6 +10,7 @@
  * dates go through src/i18n/format.ts only; the words are neutral and never forecast.
  */
 import type { Locale } from "../../../site.config";
+import { isolateFor } from "../../i18n/bidi";
 import { formatLevelPercent, formatMonth, formatRateDate } from "../../i18n/format";
 import { t, type MessageKey } from "../../i18n/t";
 import type { LearnChart } from "../../lib/content/learn-schemas";
@@ -263,9 +264,11 @@ export function seriesDateText(point: SeriesPoint, id: OfficialSeriesId, lang: L
   return OFFICIAL_SERIES[id].monthly ? formatMonth(point.date, lang) : formatRateDate(point.date, lang);
 }
 
-/** The Crosshair label's lines: the date, the value and the Data Source label. */
+/** The Crosshair label's lines: the date, the value and the Data Source label (each bidi-isolated in Arabic, Story 7.6). */
 export function seriesLabel(point: SeriesPoint, id: OfficialSeriesId, lang: Locale): string[] {
-  return [seriesDateText(point, id, lang), formatLevelPercent(point.value, lang), sourceLabel(point.source, lang)];
+  return [seriesDateText(point, id, lang), formatLevelPercent(point.value, lang), sourceLabel(point.source, lang)].map((s) =>
+    isolateFor(lang, s),
+  );
 }
 
 /**

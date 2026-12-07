@@ -38,7 +38,7 @@ const id = `events-in-range-${code.toLowerCase()}`;
             <a class="events-in-range__link" href={e.href}>
               <span class="events-in-range__dot" aria-hidden="true" />
               <span class="events-in-range__text">
-                <span class="events-in-range__date">{formatRateDate(e.rateDate, lang)}</span>
+                <span class="events-in-range__date"><bdi>{formatRateDate(e.rateDate, lang)}</bdi></span>
                 {" "}
                 <span class="events-in-range__type" data-event-type-word hidden>
                   {t(lang, EVENT_TYPE_KEY[e.type])}

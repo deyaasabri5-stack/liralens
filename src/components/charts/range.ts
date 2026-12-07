@@ -8,7 +8,7 @@
  * parts (`Date.UTC`), never local-time parsing.
  */
 import type { Locale } from "../../../site.config";
-import { formatChartTick, formatList, formatRateDate } from "../../i18n/format";
+import { formatChartTick, formatIsolatedList, formatRateDate } from "../../i18n/format";
 import { t } from "../../i18n/t";
 import type { SourceId } from "../../lib/data/schemas";
 import { sourceLabel } from "../../lib/sources";
@@ -210,7 +210,7 @@ export function chartCaptions(
   const last = records.at(-1);
   if (first === undefined || last === undefined) throw new RangeError("chartCaptions: no records");
   const ids = [...new Set(records.map((r) => r.source))];
-  const sources = formatList(
+  const sources = formatIsolatedList(
     ids.map((id) => sourceLabel(id, lang)),
     lang,
   );

@@ -170,7 +170,13 @@ export function buildTable(doc: Document, model: ReturnType<typeof chartTable>):
       const td: HTMLTableCellElement = i === 0 ? doc.createElement("th") : doc.createElement("td");
       if (i === 0) td.scope = "row";
       if (i === model.eventColumn) td.className = "rate-chart__cell--event";
-      if (cell.hiddenText === undefined) {
+      if (cell.hiddenText === undefined && i !== model.eventColumn) {
+        // Story 7.6: a lone value (date, Rate, change, source) sits in a <bdi>, so "+2.1%" keeps its
+        // sign on the left in a right-to-left table; no isolate characters reach a copied cell.
+        const value = doc.createElement("bdi");
+        value.textContent = cell.text;
+        td.append(value);
+      } else if (cell.hiddenText === undefined) {
         td.textContent = cell.text;
       } else {
         const shown = doc.createElement("span");

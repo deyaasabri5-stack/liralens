@@ -3,8 +3,9 @@
  * text out. All number and date text comes from src/i18n/format.ts; labels from src/i18n/{lang}.json.
  */
 import type { Locale } from "../../site.config";
-import { formatList, formatPercent, formatRate, formatRateDate, formatWholePercent } from "../i18n/format";
+import { formatIsolatedList, formatPercent, formatRate, formatRateDate, formatWholePercent } from "../i18n/format";
 import { currencyName } from "../i18n/currency-name";
+import { isolateFor } from "../i18n/bidi";
 import { t } from "../i18n/t";
 import { pctChange, previousRateDate } from "./analytics/change";
 import { BASKET_CODE, basketComponents, byCode } from "./currencies";
@@ -74,10 +75,10 @@ export function rateCaptionParts(lang: Locale, latest: Rate): RateCaptionParts {
   return { source: sourceLabel(latest.source, lang), separator: " · ", date: formatRateDate(latest.date, lang) };
 }
 
-/** The source and date caption, e.g. "TCMB EVDS · 27 Nov 2026". */
+/** The source and date caption, e.g. "TCMB EVDS · 27 Nov 2026"; source and date bidi-isolated in Arabic (Story 7.6). */
 export function rateCaption(lang: Locale, latest: Rate): string {
   const { source, separator, date } = rateCaptionParts(lang, latest);
-  return `${source}${separator}${date}`;
+  return `${isolateFor(lang, source)}${separator}${isolateFor(lang, date)}`;
 }
 
 const isSourceId = (id: string): id is RateSourceId => (RATE_SOURCE_IDS as readonly string[]).includes(id);
@@ -106,7 +107,7 @@ export function derivedCaption(lang: Locale, latest: Rate): DerivedCaption | nul
   if (base === BASKET_CODE) return null;
   if (byCode(base)?.peg) return { kind: "peg" };
   if (latest.method !== "derived") return null;
-  const inputs = formatList((latest.inputs ?? []).map((i) => inputLabel(i, lang)), lang);
+  const inputs = formatIsolatedList((latest.inputs ?? []).map((i) => inputLabel(i, lang)), lang);
   return { kind: "calculated", text: t(lang, "Rate.calculatedFrom", { inputs }) };
 }
 
@@ -116,7 +117,7 @@ export function derivedCaption(lang: Locale, latest: Rate): DerivedCaption | nul
  */
 export function basketCaption(lang: Locale): string {
   const parts = basketComponents()
-    .map((c) => `${formatWholePercent(c.basketWeight, lang)} ${c.code}`)
+    .map((c) => isolateFor(lang, `${formatWholePercent(c.basketWeight, lang)} ${c.code}`))
     .join(" + ");
   return t(lang, "Currency.basketCaption", { name: currencyName(BASKET_CODE, lang), parts });
 }

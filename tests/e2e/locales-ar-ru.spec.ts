@@ -112,7 +112,7 @@ for (const { code, dir, dict } of LANGS) {
       await page.goto(`${FIXTURE_ORIGIN}/${code}/about/`);
       const notice = page.locator("[data-translation-notice]");
       await expect(notice).toBeVisible();
-      await expect(notice).toContainText(dict["TranslationNotice.notYet"]!.replace("{language}", dict[`LanguageName.${code}`]!));
+      await expect(notice).toContainText(dict["TranslationNotice.notYet"]!.replace("{language}", code === "ar" ? `\u2068${dict[`LanguageName.${code}`]!}\u2069` : dict[`LanguageName.${code}`]!));
       expect(errors).toEqual([]);
     });
 

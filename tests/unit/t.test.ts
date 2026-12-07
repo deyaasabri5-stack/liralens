@@ -25,10 +25,37 @@ describe("t()", () => {
   it("has Arabic and Russian labels (Story 7.2)", () => {
     expect(t("ar", "Home.title")).toBe("الليرة اليوم");
     expect(t("ru", "Home.title")).toBe("Лира сегодня");
-    expect(t("ar", "TranslationNotice.notYet", { language: t("ar", "LanguageName.ar") })).toBe("غير متاحة بعد باللغة العربية.");
+    expect(t("ar", "TranslationNotice.notYet", { language: t("ar", "LanguageName.ar") })).toBe(
+      "غير متاحة بعد باللغة \u2068العربية\u2069.",
+    );
     expect(t("ru", "Stale.banner", { date: "27 ноября 2026" })).toBe(
       "Курсы могут быть устаревшими. Последний официальный курс: 27 ноября 2026.",
     );
+  });
+
+  it("isolates every filled value in Arabic only (Story 7.6, D2)", () => {
+    const vars = { pair: "USD/TRY", pct: "+2.1%", date: "26 Nov" };
+    const ar = t("ar", "Change.rose", vars);
+    for (const v of Object.values(vars)) expect(ar).toContain(`\u2068${v}\u2069`);
+    for (const lang of ["en", "tr", "ru"] as const) {
+      expect(t(lang, "Change.rose", vars)).not.toMatch(/[\u2066-\u2069]/);
+    }
+    // A value that is itself an isolated value is not wrapped twice.
+    const inner = t("ar", "LanguageName.ar", undefined);
+    const once = `\u2068${inner}\u2069`;
+    const outer = t("ar", "TranslationNotice.notYet", { language: once });
+    expect(outer).toContain(once);
+    expect(outer).not.toContain(`\u2068${once}\u2069`);
+    // A nested t() result holding its own isolates is wrapped once as a whole.
+    const nested = t("ar", "Change.vs", { date: "26 Nov" });
+    expect(nested).toContain("\u206826 Nov\u2069");
+    const wrapped = t("ar", "TranslationNotice.notYet", { language: nested });
+    expect(wrapped).toContain(`\u2068${nested}\u2069`);
+    expect(wrapped).not.toContain(`\u2068\u2068${nested}`);
+  });
+
+  it("leaves values bare in Arabic with { isolate: false }", () => {
+    expect(t("ar", "Change.vs", { date: "26 Nov" }, { isolate: false })).not.toMatch(/[\u2066-\u2069]/);
   });
 
   it("fills {name} placeholders from vars", () => {

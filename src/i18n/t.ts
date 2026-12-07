@@ -10,6 +10,7 @@ import ar from "./ar.json";
 import en from "./en.json";
 import ru from "./ru.json";
 import tr from "./tr.json";
+import { isolateFor } from "./bidi.ts";
 import { PLACEHOLDER, keyParityErrors, placeholdersOf, type Messages } from "./locale-gate.ts";
 
 export type MessageKey = keyof typeof en;
@@ -50,11 +51,22 @@ assertKeyParity();
 /** Values for a label's `{name}` placeholders. */
 export type MessageVars = Readonly<Record<string, string | number>>;
 
+/** Options of `t()`. */
+export interface TOptions {
+  /**
+   * `false` leaves filled values bare in Arabic too. Only for text that is not shown on a page and
+   * must stay machine-readable, e.g. the page address in the Report an error mail body.
+   */
+  readonly isolate?: boolean;
+}
+
 /**
  * The label for `key` in `lang`, with each `{name}` placeholder replaced from `vars`. Throws for a
  * missing key or locale and for a placeholder `vars` does not fill; never returns the raw key.
+ * In Arabic every filled value is bidi-isolated (U+2068…U+2069, Story 7.6), so pair codes, numbers,
+ * percentages and dates keep their order inside Arabic text; other languages get no isolates.
  */
-export function t(lang: Locale, key: MessageKey, vars?: MessageVars): string {
+export function t(lang: Locale, key: MessageKey, vars?: MessageVars, options?: TOptions): string {
   const dict = Object.hasOwn(DICTIONARIES, lang) ? DICTIONARIES[lang] : undefined;
   if (!dict) throw new Error(`t: no dictionary for locale ${JSON.stringify(lang)}`);
   const value = Object.hasOwn(dict, key) ? dict[key] : undefined;
@@ -65,6 +77,6 @@ export function t(lang: Locale, key: MessageKey, vars?: MessageVars): string {
     if (vars === undefined || !Object.hasOwn(vars, name)) {
       throw new Error(`t: missing value for {${name}} in i18n key ${JSON.stringify(key)} (${lang})`);
     }
-    return String(vars[name]);
+    return options?.isolate === false ? String(vars[name]) : isolateFor(lang, String(vars[name]));
   });
 }

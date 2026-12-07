@@ -8,7 +8,10 @@
 // and fills the rest. No Observation is ever inlined, so without JS the whole Card is hidden. The
 // plot sits in a dir="ltr" container (time always runs left to right) and is the chart's one
 // focusable element (role img, roledescription "chart", described by the summary and the keys note).
+// Story 7.6: the label chip carries the page direction (lines read right to left in Arabic, values
+// bidi-isolated) while it stays positioned in the ltr plot's coordinates.
 import type { Locale } from "../../../site.config";
+import { dirOf } from "../../i18n/locales";
 import { t } from "../../i18n/t";
 import type { OfficialSeriesId } from "../../lib/data/schemas";
 import { seriesDataPath } from "../../lib/routes";
@@ -51,7 +54,7 @@ const { lang, series, range, id } = Astro.props;
         <div class="series-chart__rule" data-series-crosshair-rule></div>
         <div class="series-chart__dot" data-series-crosshair-dot></div>
       </div>
-      <div class="series-chart__label" aria-hidden="true" data-series-label hidden></div>
+      <div class="series-chart__label" dir={dirOf(lang)} aria-hidden="true" data-series-label hidden></div>
     </div>
     <p class="series-chart__empty" data-series-empty hidden></p>
     <div class="series-chart__error" role="alert" data-series-error hidden>

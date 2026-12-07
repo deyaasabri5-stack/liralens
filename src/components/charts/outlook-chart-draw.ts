@@ -17,6 +17,7 @@
  */
 import * as Plot from "@observablehq/plot";
 import { formatRate } from "../../i18n/format";
+import { dirOf } from "../../i18n/locales";
 import type { OutlookChartData } from "../../lib/outlook-view";
 import { chartTicks, isoToUtcDate, tickLabel, utcDateToIso } from "./range";
 
@@ -50,6 +51,7 @@ export function readOutlookData(root: Element): OutlookChartData | null {
  */
 export function renderOutlook(container: HTMLElement, data: OutlookChartData, selectedDays: number | null): SVGSVGElement | HTMLElement {
   const { lang, asOf, noChange, lineEnd, history, bands } = data;
+  const rtl = dirOf(lang) === "rtl";
   const width = Math.max(1, Math.floor(container.clientWidth));
   const height = Math.max(1, Math.floor(cssLength(container, "--chart-block-size", container.clientHeight)));
   const fontSize = cssLength(container, "--chart-font-size", 12);
@@ -146,7 +148,9 @@ export function renderOutlook(container: HTMLElement, data: OutlookChartData, se
               x: "x",
               y: "y",
               text: "text",
-              textAnchor: "end",
+              // Story 7.6 (D6): in Arabic the label reads right to left (direction set below), so its
+              // anchor is "start" (the right edge): the same place, inside the plot, as "end" in LTR.
+              textAnchor: rtl ? "start" : "end",
               lineAnchor: "bottom",
               dy: -fontSize / 2,
               fill: "currentColor",
@@ -158,5 +162,6 @@ export function renderOutlook(container: HTMLElement, data: OutlookChartData, se
   });
   // Plot's inline <style> is removed before the SVG is attached, for the CSP (style-src 'self').
   svg.querySelector("style")?.remove();
+  if (rtl) for (const g of svg.querySelectorAll(".outlook-chart__label")) g.setAttribute("direction", "rtl");
   return svg;
 }

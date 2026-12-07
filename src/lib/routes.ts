@@ -72,7 +72,8 @@ export function reportErrorHref(lang: Locale, pageUrl: string): string {
     throw new Error(`reportErrorHref: ${JSON.stringify(pageUrl)} is not an http(s) URL`);
   }
   const subject = encodeURIComponent(t(locale, "ReportError.subject"));
-  const body = encodeURIComponent(t(locale, "ReportError.body", { url: pageUrl }));
+  // The address stays bare (no bidi isolates, Story 7.6) so mail apps still recognise it as a link.
+  const body = encodeURIComponent(t(locale, "ReportError.body", { url: pageUrl }, { isolate: false }));
   return `${mailtoHref(siteContact().email)}?subject=${subject}&body=${body}`;
 }
 

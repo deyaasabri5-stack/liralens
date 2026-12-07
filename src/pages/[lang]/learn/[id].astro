@@ -105,8 +105,8 @@ const charts = (meta.charts ?? []).map((chart, i) => {
             meta.sources.map((s) => (
               <li class="event-sources__item" data-source-id={s.id} data-source-kind={s.kind}>
                 <a class="event-sources__link" href={s.url} target="_blank" rel="noopener noreferrer">
-                  <span class="event-sources__title">{s.title}</span>
-                  {s.outlet !== undefined && <span class="event-sources__outlet">{s.outlet}</span>}
+                  <span class="event-sources__title"><bdi>{s.title}</bdi></span>
+                  {s.outlet !== undefined && <span class="event-sources__outlet"><bdi>{s.outlet}</bdi></span>}
                   <span class="event-sources__outlet learn-sources__accessed">
                     {t(lang, "Learn.accessed", { date: formatRateDate(s.accessed, lang) })}
                   </span>

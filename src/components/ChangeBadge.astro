@@ -2,7 +2,8 @@
 // The Change badge (Story 1.13): the change from the previous Rate Date, as a pill. Up and down use
 // the up/down tokens on their tints, flat is neutral with no arrow. The arrow is decorative; the
 // pill's accessible name says it in words ("USD/TRY rose 2.1% since 26 Nov 2026"). Renders nothing
-// without a previous Rate. View logic: src/lib/rate-view.ts.
+// without a previous Rate. View logic: src/lib/rate-view.ts. Story 7.6: the arrow and percent form one
+// left-to-right <bdi dir="ltr"> unit on every language, so "▲ +2.1%" never reorders in Arabic.
 import type { Locale } from "../../site.config";
 import type { Rate } from "../lib/data/schemas";
 import { changeBadgeView } from "../lib/rate-view";
@@ -20,8 +21,7 @@ const view = changeBadgeView(lang, latest, previous);
 {
   view && (
     <span class:list={["change-badge", `change-badge--${view.direction}`]} role="img" aria-label={view.label} data-change={view.direction}>
-      {view.arrow && <span class="change-badge__arrow" aria-hidden="true">{view.arrow}</span>}
-      <span class="change-badge__percent">{view.percent}</span>
+      <bdi class="change-badge__move" dir="ltr">{view.arrow && <span class="change-badge__arrow" aria-hidden="true">{view.arrow}</span>}<span class="change-badge__percent">{view.percent}</span></bdi>
       <span class="change-badge__vs">{view.vs}</span>
     </span>
   )

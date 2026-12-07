@@ -177,6 +177,20 @@ describe("SeoHead.astro", () => {
     expect(html).not.toContain("robots");
   });
 
+  it("Arabic head: no bidi isolates in the title, description or OG tags (Story 7.6)", async () => {
+    const html = await render({
+      lang: "ar",
+      pageTitle: "\u2068USD/TRY\u2069 سعر",
+      pair: "USD/TRY",
+      description: "سعر \u2068USD/TRY\u2069 في \u206827 نوفمبر 2026\u2069",
+      path: "/ar/x/",
+      natives: ["en"],
+      shownLang: "en",
+    });
+    expect(html).toContain("<title>");
+    expect(html).not.toMatch(/[\u2066-\u2069]/);
+  });
+
   it("fallback page: canonical to the shown language, no hreflang", async () => {
     const html = await render({ shownLang: "tr", natives: ["tr"] });
     expect(html).toContain(`<link rel="canonical" href="${URL_}/tr/x/">`);

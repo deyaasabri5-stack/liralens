@@ -112,9 +112,14 @@ export function buildSeriesTable(doc: Document, model: ReturnType<typeof seriesT
     // The month names its row: a row header, so each value is read with its month.
     const th = doc.createElement("th");
     th.scope = "row";
-    th.textContent = month;
+    // Story 7.6: each lone value in a <bdi> (no isolate characters in a copied cell).
+    const monthText = doc.createElement("bdi");
+    monthText.textContent = month;
+    th.append(monthText);
     const td = doc.createElement("td");
-    td.textContent = value;
+    const valueText = doc.createElement("bdi");
+    valueText.textContent = value;
+    td.append(valueText);
     tr.append(th, td);
     body.append(tr);
   }

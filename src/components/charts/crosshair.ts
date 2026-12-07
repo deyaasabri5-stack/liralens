@@ -8,6 +8,7 @@
  * a real record: the crosshair never lands on a weekend, holiday or outage day.
  */
 import type { Locale } from "../../../site.config";
+import { isolateFor } from "../../i18n/bidi";
 import { formatPercent, formatRate, formatRateDate } from "../../i18n/format";
 import { t } from "../../i18n/t";
 import { pctChange, previousRateDate } from "../../lib/analytics/change";
@@ -108,9 +109,13 @@ export function derivedLine(record: Rate, lang: Locale, pegText: string | null):
 /**
  * The Crosshair label's lines: the Rate Date, the Rate, the Data Source and, for a derived (or
  * pegged) Rate, the derived line (`pegText` is the reviewed `derived-peg` fixed text, plain).
+ * In Arabic the date, Rate and source are bidi-isolated (Story 7.6, D5).
  */
 export function crosshairLabel(record: Rate, lang: Locale, pegText: string | null = null): string[] {
-  const lines = [formatRateDate(record.date, lang), formatRate(record.value, lang), sourceLabel(record.source, lang)];
+  // Story 7.6: each value is bidi-isolated in Arabic (the label reads in the page direction).
+  const lines = [formatRateDate(record.date, lang), formatRate(record.value, lang), sourceLabel(record.source, lang)].map((s) =>
+    isolateFor(lang, s),
+  );
   const derived = derivedLine(record, lang, pegText);
   if (derived !== null) lines.push(derived);
   return lines;
