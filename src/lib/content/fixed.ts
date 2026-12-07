@@ -3,7 +3,7 @@
  * collections, applies the review gate and the translation fallback. The gate and the fallback
  * themselves are pure (gate.ts, translation.ts).
  */
-import { getCollection } from "astro:content";
+import { getCollection, type CollectionEntry } from "astro:content";
 import { LOCALES, enabledLocales } from "../../i18n/locales";
 import { isPublishable, type ItemMeta } from "./gate";
 import { resolveTranslation, type ContentLang, type ResolvedTranslation, type TranslationItem } from "./translation";
@@ -29,13 +29,29 @@ const isContentLang = (code: string): code is ContentLang => LOCALES.some((l) =>
  * getCollection reads an in-memory store, and the dev server must see edited files.
  */
 async function loadFixedTexts(): Promise<ReadonlyMap<string, FixedItem>> {
-  const [texts, metas] = await Promise.all([getCollection("fixed"), getCollection("fixedMeta")]);
+  const [texts, metas, overlayTexts, overlayMetas] = await Promise.all([
+    getCollection("fixed"),
+    getCollection("fixedMeta"),
+    getCollection("fixedOverlay"),
+    getCollection("fixedOverlayMeta"),
+  ]);
+  const items = collectItems(texts, metas, "src/content/fixed");
+  // Story 5.5: an overlay text (LL_FIXED_DIR, the e2e fixture build) replaces the whole item of its id.
+  for (const [id, item] of collectItems(overlayTexts ?? [], overlayMetas ?? [], "LL_FIXED_DIR")) items.set(id, item);
+  return items;
+}
+
+type FixedEntry = CollectionEntry<"fixed"> | CollectionEntry<"fixedOverlay">;
+type FixedMetaEntry = CollectionEntry<"fixedMeta"> | CollectionEntry<"fixedOverlayMeta">;
+
+/** The items of one fixed-text directory (`dir` only names it in errors), with the gate applied. */
+function collectItems(texts: readonly FixedEntry[], metas: readonly FixedMetaEntry[], dir: string): Map<string, FixedItem> {
   const items = new Map<string, FixedItem>();
   for (const meta of metas) items.set(meta.id, { meta: meta.data, item: {} });
   for (const text of texts) {
     const [id = "", lang = ""] = text.id.split("/");
     const owner = items.get(id);
-    if (!owner) throw new Error(`Fixed text "${id}" has no src/content/fixed/${id}/meta.yaml`);
+    if (!owner) throw new Error(`Fixed text "${id}" has no ${dir}/${id}/meta.yaml`);
     if (!isContentLang(lang)) throw new Error(`Fixed text "${text.id}": "${lang}" is not a content language`);
     const html = text.rendered?.html;
     if (html === undefined) throw new Error(`Fixed text "${text.id}" has no rendered body`);

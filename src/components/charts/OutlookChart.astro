@@ -1,0 +1,76 @@
+---
+// The Outlook chart (Story 5.5, FR-16, FR-18): a region with an h2, a static skeleton holding the
+// plot's space, then the server-rendered text summary, the source caption and "View as table". The
+// browser draws the plot from the page's inline data (script[data-outlook-data], built by
+// src/lib/outlook-view.ts) once the chart nears the viewport (outlook-chart-controller.ts → lazy
+// outlook-chart-draw.ts with Plot); nothing is fetched or recomputed. The plot sits in a dir="ltr"
+// container (time runs left to right) and is the chart's one focusable element (role img,
+// roledescription "chart", named "{pair} Outlook chart", described by the summary).
+// The summary and the table are in the HTML, so they work without JS (Story 5.5 D2); the table is a
+// native <details>. Without JS only the plot area is hidden. Held horizons are absent throughout.
+import type { Locale } from "../../../site.config";
+import { t } from "../../i18n/t";
+import { inlineJson } from "../../lib/data/slice";
+import type { OutlookView } from "../../lib/outlook-view";
+
+interface Props {
+  lang: Locale;
+  view: OutlookView;
+}
+
+const { lang, view } = Astro.props;
+const id = `outlook-chart-${view.code.toLowerCase()}`;
+---
+
+<section class="outlook-chart" aria-labelledby={`${id}-title`} data-outlook-chart data-selected-days={view.selectedDays ?? undefined}>
+  <h2 class="outlook-chart__title" id={`${id}-title`}>{t(lang, "Outlook.chartTitle")}</h2>
+  <div class="outlook-chart__stage" data-outlook-stage>
+    <div
+      class="outlook-chart__plot"
+      dir="ltr"
+      tabindex="0"
+      role="img"
+      aria-roledescription={t(lang, "Chart.roleDescription")}
+      aria-label={view.chartName}
+      aria-describedby={`${id}-summary`}
+      data-outlook-plot
+    >
+      <div class="outlook-chart__skeleton" data-outlook-skeleton></div>
+    </div>
+  </div>
+  <p class="outlook-chart__summary" id={`${id}-summary`} data-outlook-summary>{view.summary}</p>
+  <p class="outlook-chart__caption" data-outlook-caption>{view.caption}</p>
+  <details class="outlook-chart__details" data-outlook-table>
+    <summary class="outlook-chart__toggle">{t(lang, "Outlook.viewTable")}</summary>
+    <table class="outlook-chart__table">
+      <caption>{view.table.caption}</caption>
+      <thead>
+        <tr>
+          {view.table.headers.map((h) => <th scope="col">{h}</th>)}
+        </tr>
+      </thead>
+      <tbody>
+        {
+          view.table.rows.map((row) => (
+            <tr data-outlook-row={row.days}>
+              <th scope="row">{row.label}</th>
+              <td>
+                <time datetime={row.endDate}>{row.endDateText}</time>
+              </td>
+              <td>{row.lower}</td>
+              <td>{row.upper}</td>
+              <td>{row.noChange}</td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </details>
+  <script is:inline type="application/json" data-outlook-data set:html={inlineJson(view.chartData)} />
+</section>
+
+<script>
+  import { setUpOutlookCharts } from "./outlook-chart-controller";
+
+  setUpOutlookCharts(document);
+</script>

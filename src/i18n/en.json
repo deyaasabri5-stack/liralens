@@ -271,5 +271,22 @@
   "Ahead.opensNewTab": "opens in a new tab",
   "Ahead.empty": "The next dates haven't been announced yet",
   "Ahead.sourcesHeading": "Sources",
-  "Seo.aheadDescription": "What's Ahead lists the scheduled TCMB rate decisions and TÜİK inflation releases, with links to their official calendars."
+  "Seo.aheadDescription": "What's Ahead lists the scheduled TCMB rate decisions and TÜİK inflation releases, with links to their official calendars.",
+  "Outlook.title": "{pair} Outlook",
+  "Outlook.chartTitle": "Historical Range Bands",
+  "Outlook.chartName": "{pair} Outlook chart",
+  "Outlook.summaryNoChange": "No-Change Line at {noChange}.",
+  "Outlook.summaryBand": "Over {days} trading days, past moves stayed between {lower} and {upper} in {n} of {total} cases.",
+  "Outlook.tradingDays": "{days} trading days",
+  "Outlook.bandLabel": "{days} trading days: {lower}–{upper}",
+  "Outlook.viewTable": "View as table",
+  "Outlook.tableCaption": "{pair}: the No-Change Line and the Historical Range Bands from the rate of {date}",
+  "Outlook.colHorizon": "Horizon",
+  "Outlook.colEndDate": "End date",
+  "Outlook.colLower": "Lower",
+  "Outlook.colUpper": "Upper",
+  "Outlook.colNoChange": "No-Change Line",
+  "Outlook.explanationTitle": "What the shaded area shows",
+  "Outlook.methodLink": "How this is calculated →",
+  "Seo.outlookDescription": "The {pair} Outlook: the No-Change Line and how far the rate has moved in the past. A description of past variability, not a forecast."
 }

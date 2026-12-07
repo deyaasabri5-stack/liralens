@@ -130,6 +130,21 @@ export function currencyPath(lang: Locale, code: string, options: CurrencyPathOp
 }
 
 /**
+ * `/{lang}/outlook/{slug}/`: a pair's Outlook page (Story 5.5). `code` is a registry code with
+ * `outlook: true` (case-insensitive; the slug is the code in lowercase, `BASKET_SLUG` for the Lira
+ * Basket). Throws for any other code (and for a disabled locale).
+ */
+export function outlookPath(lang: Locale, code: string): string {
+  const locale = assertEnabledLocale(lang);
+  const currency = byCode(code);
+  if (!currency?.outlook) {
+    throw new Error(`outlookPath: ${JSON.stringify(code)} is not a registry currency code with outlook: true (src/lib/currencies.ts)`);
+  }
+  const slug = currency.code === BASKET_CODE ? BASKET_SLUG : currency.code.toLowerCase();
+  return `/${locale}/outlook/${slug}/`;
+}
+
+/**
  * `/{lang}/events/{id}/`: the standalone Event Summary page (Story 2.6). `id` must be a kebab-case
  * Event id; throws otherwise (and for a disabled locale).
  */

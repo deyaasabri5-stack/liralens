@@ -9,10 +9,13 @@ type Meta = { required: boolean; requiresLegal: boolean; legalReviewed: boolean 
 const store = vi.hoisted(() => ({
   texts: [] as { id: string; data: Flags; rendered?: { html: string } }[],
   metas: [] as { id: string; data: Meta }[],
+  overlayTexts: [] as { id: string; data: Flags; rendered?: { html: string } }[],
+  overlayMetas: [] as { id: string; data: Meta }[],
 }));
 
 vi.mock("astro:content", () => ({
-  getCollection: async (name: string) => (name === "fixed" ? store.texts : name === "fixedMeta" ? store.metas : []),
+  getCollection: async (name: string) =>
+    ({ fixed: store.texts, fixedMeta: store.metas, fixedOverlay: store.overlayTexts, fixedOverlayMeta: store.overlayMetas })[name] ?? [],
 }));
 
 const { assertRequiredFixedTexts, getFixedText, getFixedTextExact } = await import("../../src/lib/content/fixed");
@@ -122,5 +125,42 @@ describe("assertRequiredFixedTexts()", () => {
     store.texts = [text("note/ru")];
     await expect(assertRequiredFixedTexts(["ru"])).resolves.toBeUndefined();
     await expect(assertRequiredFixedTexts(["tr"])).rejects.toThrow(/"note" has no publishable text for "tr"/);
+  });
+});
+
+describe("the LL_FIXED_DIR overlay (Story 5.5)", () => {
+  const OPTIONAL: Meta = { required: false, requiresLegal: false, legalReviewed: false };
+  const DRAFT: Flags = { factChecked: false, languageReviewed: false };
+  beforeEach(() => {
+    store.metas = [
+      { id: "note", data: OPTIONAL },
+      { id: "other", data: OPTIONAL },
+    ];
+    store.texts = [text("note/en", DRAFT), text("note/tr", DRAFT), text("other/en")];
+    store.overlayTexts = [];
+    store.overlayMetas = [];
+  });
+
+  it("an overlay item replaces its id; other ids are unchanged", async () => {
+    expect(await getFixedText("note", "en")).toBeNull();
+    store.overlayMetas = [{ id: "note", data: OPTIONAL }];
+    store.overlayTexts = [{ id: "note/en", data: OK, rendered: { html: "<p>overlay</p>" } }];
+    expect(await getFixedText("note", "en")).toEqual({
+      value: { publishable: true, lang: "en", html: "<p>overlay</p>" },
+      shownLang: "en",
+      fallback: false,
+    });
+    // The whole item is replaced: the base tr draft is gone, so tr falls back to the overlay en.
+    expect(await getFixedTextExact("note", "tr")).toBeNull();
+    expect(await getFixedText("other", "en")).toEqual({
+      value: { publishable: true, lang: "en", html: "<p>other/en</p>" },
+      shownLang: "en",
+      fallback: false,
+    });
+  });
+
+  it("an overlay text without its overlay meta.yaml fails, naming the overlay directory", async () => {
+    store.overlayTexts = [text("note/en")];
+    await expect(getFixedText("note", "en")).rejects.toThrow(/has no LL_FIXED_DIR\/note\/meta\.yaml/);
   });
 });

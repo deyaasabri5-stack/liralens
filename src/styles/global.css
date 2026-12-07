@@ -1801,6 +1801,209 @@ body {
   }
 }
 
+/* ---------- Outlook page (Story 5.5): chart, summary, table, explanation ---------- */
+
+.outlook-chart {
+  position: relative;
+  margin-block: var(--space-6) var(--space-5);
+}
+
+.outlook-chart > * {
+  margin-block: 0;
+}
+
+.outlook-chart > * + * {
+  margin-block-start: var(--space-3);
+}
+
+.outlook-chart__title,
+.outlook-explanation__title {
+  font-size: var(--type-title-2-size);
+  font-weight: var(--type-title-2-weight);
+  line-height: var(--type-title-2-line-height);
+}
+
+/* The plot area keeps its block size while loading, so the page does not jump when the plot arrives. */
+.outlook-chart__stage {
+  position: relative;
+  min-block-size: var(--chart-block-size);
+}
+
+.outlook-chart__plot {
+  --chart-font-size: var(--type-caption-size);
+
+  position: relative;
+  block-size: var(--chart-block-size);
+  color: var(--color-text-secondary);
+}
+
+.outlook-chart__plot:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* A static block, no shimmer (UX-DR58). */
+.outlook-chart__skeleton {
+  block-size: 100%;
+  border-radius: var(--radius-md);
+  background-color: var(--color-border);
+}
+
+/* Plot's own defaults (its inline <style> is removed for the CSP), plus token-sized labels. */
+.outlook-chart__svg {
+  display: block;
+  block-size: auto;
+  max-inline-size: 100%;
+  font-family: inherit;
+  font-size: var(--chart-font-size);
+}
+
+.outlook-chart__svg text,
+.outlook-chart__svg tspan {
+  white-space: pre;
+}
+
+.outlook-chart__grid {
+  color: var(--color-border);
+}
+
+.outlook-chart__history,
+.outlook-chart__edge {
+  color: var(--color-chart-line);
+}
+
+/* The fill is decoration only: the edges, the label, the summary and the table carry the values. */
+.outlook-chart__band {
+  color: var(--color-outlook-band);
+}
+
+.outlook-chart__no-change {
+  color: var(--color-text-secondary);
+}
+
+.outlook-chart__label {
+  color: var(--color-text-primary);
+}
+
+.outlook-chart__summary {
+  color: var(--color-text-primary);
+}
+
+.outlook-chart__caption {
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-line-height);
+}
+
+/* "View as table": a native <details>, so it opens without JS; the summary is a 44px button. */
+.outlook-chart__details > * + * {
+  margin-block-start: var(--space-3);
+}
+
+.outlook-chart__toggle {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-5);
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius-full);
+  color: var(--color-brand);
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+  cursor: pointer;
+  list-style: none;
+}
+
+.outlook-chart__toggle::-webkit-details-marker {
+  display: none;
+}
+
+.outlook-chart__toggle:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* A plain table that wraps within the page at 320px, never scrolls sideways. */
+.outlook-chart__table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+.outlook-chart__table caption {
+  padding-block-end: var(--space-2);
+  color: var(--color-text-secondary);
+  text-align: start;
+}
+
+.outlook-chart__table th,
+.outlook-chart__table td {
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  border-block-end: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+
+.outlook-chart__table th {
+  font-weight: var(--type-label-weight);
+}
+
+.outlook-chart__table th:first-child {
+  text-align: start;
+}
+
+.outlook-chart [hidden] {
+  display: none;
+}
+
+/* Without JS nothing can draw the plot: hide its area. The summary and the table stay. */
+@media (scripting: none) {
+  .outlook-chart__stage {
+    display: none;
+  }
+}
+
+.outlook-explanation {
+  margin-block: var(--space-5);
+}
+
+.outlook-explanation > * {
+  margin-block: 0;
+}
+
+.outlook-explanation > * + * {
+  margin-block-start: var(--space-3);
+}
+
+/* "How this is calculated →": a 44px target. */
+.outlook-method-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  color: var(--color-brand);
+}
+
+@media (forced-colors: active) {
+  .outlook-chart__toggle {
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+
+  .outlook-chart__table th,
+  .outlook-chart__table td {
+    border-color: CanvasText;
+  }
+}
+
 /* ---------- Events in this range (Story 2.7): server-rendered, outside the chart, works without JS ---------- */
 
 .events-in-range {

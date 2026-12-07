@@ -43,6 +43,28 @@ if (EVENTS_DIR && (OUT_DIR === "" || OUT_DIR === "dist")) {
 }
 const EVENTS_BASE = EVENTS_DIR || "./src/content/events";
 
+// Fixed-text fixtures (Story 5.5): LL_FIXED_DIR points the overlay collections at another directory
+// (the e2e fixture build uses tests/fixtures/site-fixed). A fixed text there replaces the one with the
+// same id from src/content/fixed (src/lib/content/fixed.ts merges them); every other id is unchanged.
+// Refused, like LL_EVENTS_DIR, unless LL_OUT_DIR names another output than dist/. Default (unset or
+// empty): src/content/fixed itself, so the overlay changes nothing.
+const FIXED_OVERLAY_DIR = process.env.LL_FIXED_DIR;
+if (FIXED_OVERLAY_DIR && (OUT_DIR === "" || OUT_DIR === "dist")) {
+  throw new Error("LL_FIXED_DIR is set but LL_OUT_DIR is not (or is dist): fixture fixed texts must never build into dist/");
+}
+const FIXED_OVERLAY_BASE = FIXED_OVERLAY_DIR || FIXED_BASE;
+
+const fixedOverlay = defineCollection({
+  loader: glob({ pattern: "*/*.md", base: FIXED_OVERLAY_BASE, generateId: fixedTextId }),
+  schema: fixedTextSchema,
+});
+
+const fixedOverlayMeta = defineCollection({
+  loader: glob({ pattern: "*/meta.yaml", base: FIXED_OVERLAY_BASE, generateId: fixedMetaId }),
+  schema: fixedMetaSchema,
+});
+
+
 const events = defineCollection({
   loader: glob({ pattern: "*/*.md", base: EVENTS_BASE, generateId: eventTextId }),
   schema: eventTextSchema,
@@ -95,4 +117,4 @@ const upcomingMeta = defineCollection({
   schema: upcomingMetaSchema,
 });
 
-export const collections = { fixed, fixedMeta, events, eventMeta, pages, pageMeta, upcoming, upcomingMeta };
+export const collections = { fixed, fixedMeta, fixedOverlay, fixedOverlayMeta, events, eventMeta, pages, pageMeta, upcoming, upcomingMeta };

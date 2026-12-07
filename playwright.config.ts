@@ -20,11 +20,15 @@ const FIXTURE_PORT = 4323;
 // LL_UPCOMING_DIR (Story 4.3) points the Upcoming note collections at synthetic reviewed notes, joined to
 // tests/fixtures/site-data/calendar/events.json, so the fixture build has What's Ahead and its nav tab
 // (tests/e2e/ahead.spec.ts); the real build's notes are drafts, so it has neither.
+// LL_FIXED_DIR (Story 5.5) overlays reviewed copies of chosen fixed texts (tests/fixtures/site-fixed): the
+// Outlook explanation, so the fixture build has the Outlook pages (tests/e2e/outlook.spec.ts); the real
+// build's explanation is a draft, so it has none.
 const FIXTURE_ENV = {
   LL_DATA_DIR: "tests/fixtures/site-data",
   LL_EVENTS_DIR: "tests/fixtures/site-events/events",
   LL_PAGES_DIR: "tests/fixtures/site-pages",
   LL_UPCOMING_DIR: "tests/fixtures/site-upcoming/upcoming",
+  LL_FIXED_DIR: "tests/fixtures/site-fixed",
   LL_OUT_DIR: "dist-fixtures",
   LL_BUILD_NOW: "2026-11-30T09:00:00+03:00",
 };

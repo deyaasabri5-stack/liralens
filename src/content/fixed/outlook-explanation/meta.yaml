@@ -1,0 +1,9 @@
+# Reviewed fixed text (Story 5.5): the plain explanation shown below the chart on every Outlook page
+# (src/pages/[lang]/outlook/[code].astro), always visible, never in a tooltip. Optional
+# (required: false), but it gates the pages: a language's Outlook pages are built only while this
+# text resolves for it (translation fallback included). Each {lang}.md publishes only when
+# factChecked and languageReviewed are both true.
+#
+# The Markdown holds no digits: {pair} ("USD/TRY") and {days} (the selected horizon, in trading days)
+# are filled at build time (src/lib/outlook-view.ts). An unknown placeholder fails the build.
+required: false

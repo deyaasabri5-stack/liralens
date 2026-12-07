@@ -187,7 +187,7 @@ test.describe("Stale banner (fixture data)", () => {
   });
 
   test("one inline slice per page, carrying both calendars", async ({ page }) => {
-    for (const path of ["/en/", "/en/currency/usd/"]) {
+    for (const path of ["/en/", "/en/currency/usd/", "/en/outlook/usd/"]) {
       await page.goto(fx(path));
       const slices = page.locator("script[data-inline-slice]");
       await expect(slices, path).toHaveCount(1);
@@ -197,6 +197,18 @@ test.describe("Stale banner (fixture data)", () => {
       const slice = JSON.parse((await slices.textContent()) ?? "") as { calendars: Record<string, unknown> | null };
       expect(Object.keys(slice.calendars ?? {})).toEqual(["TCMB_EVDS", "ECB"]);
     }
+  });
+
+  test("the Outlook page (Story 5.5) has its Stale banner container before the h1", async ({ page }) => {
+    await page.goto(fx("/en/outlook/usd/"));
+    const banner = page.locator("[data-stale-banner]");
+    await expect(banner).toHaveCount(1);
+    await expect(banner).toHaveAttribute("data-pairs", "USD/TRY");
+    const before = await banner.evaluate((el) => {
+      const h1 = document.querySelector("h1");
+      return h1 !== null && (el.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    });
+    expect(before).toBe(true);
   });
 
   for (const scheme of ["light", "dark"] as const) {

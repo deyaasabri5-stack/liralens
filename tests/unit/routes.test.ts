@@ -19,12 +19,29 @@ import {
   homeSectionLinks,
   pathLocale,
   largeMovesDataPath,
+  outlookPath,
   ratesDataPath,
+  BASKET_SLUG,
 } from "../../src/lib/routes";
 import { homeTeasers } from "../../src/lib/home";
 import type { Locale } from "../../site.config";
 
 describe("routes", () => {
+  it("builds Outlook paths only for outlook: true codes (Story 5.5)", () => {
+    expect(outlookPath("en", "USD")).toBe("/en/outlook/usd/");
+    expect(outlookPath("tr", "eur")).toBe("/tr/outlook/eur/");
+    expect(outlookPath("en", "GBP")).toBe("/en/outlook/gbp/");
+    expect(outlookPath("tr", "BASKET")).toBe(`/tr/outlook/${BASKET_SLUG}/`);
+    expect(outlookPath("en", "basket")).toBe("/en/outlook/basket/");
+    for (const c of CURRENCIES) {
+      if (c.outlook) expect(outlookPath("en", c.code)).toBe(`/en/outlook/${c.code.toLowerCase()}/`);
+      else expect(() => outlookPath("en", c.code)).toThrow(/outlook: true/);
+    }
+    expect(() => outlookPath("en", "JPY")).toThrow(/outlook: true/);
+    expect(() => outlookPath("en", "XYZ")).toThrow(/outlook: true/);
+    expect(() => outlookPath("ar" as Locale, "USD")).toThrow();
+  });
+
   it("builds the trust page paths (Story 3.1)", () => {
     expect(aboutPath("tr")).toBe("/tr/about/");
     expect(aboutPath("en")).toBe("/en/about/");

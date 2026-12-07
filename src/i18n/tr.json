@@ -271,5 +271,22 @@
   "Ahead.opensNewTab": "yeni sekmede açılır",
   "Ahead.empty": "Sonraki tarihler henüz duyurulmadı",
   "Ahead.sourcesHeading": "Kaynaklar",
-  "Seo.aheadDescription": "Yaklaşan tarihler, planlanmış TCMB faiz kararlarını ve TÜİK enflasyon açıklamalarını resmî takvimlerinin bağlantılarıyla listeler."
+  "Seo.aheadDescription": "Yaklaşan tarihler, planlanmış TCMB faiz kararlarını ve TÜİK enflasyon açıklamalarını resmî takvimlerinin bağlantılarıyla listeler.",
+  "Outlook.title": "{pair} Görünümü",
+  "Outlook.chartTitle": "Tarihsel aralık bantları",
+  "Outlook.chartName": "{pair} Görünüm grafiği",
+  "Outlook.summaryNoChange": "Değişmezlik çizgisi: {noChange}.",
+  "Outlook.summaryBand": "{days} işlem günlük sürelerde geçmiş hareketler, {total} durumun {n} tanesinde {lower} ile {upper} arasında kaldı.",
+  "Outlook.tradingDays": "{days} işlem günü",
+  "Outlook.bandLabel": "{days} işlem günü: {lower}–{upper}",
+  "Outlook.viewTable": "Tablo olarak göster",
+  "Outlook.tableCaption": "{pair}: {date} kurundan değişmezlik çizgisi ve tarihsel aralık bantları",
+  "Outlook.colHorizon": "Süre",
+  "Outlook.colEndDate": "Bitiş tarihi",
+  "Outlook.colLower": "Alt sınır",
+  "Outlook.colUpper": "Üst sınır",
+  "Outlook.colNoChange": "Değişmezlik çizgisi",
+  "Outlook.explanationTitle": "Gölgeli alan ne gösteriyor",
+  "Outlook.methodLink": "Nasıl hesaplandığı →",
+  "Seo.outlookDescription": "{pair} Görünümü: değişmezlik çizgisi ve kurun geçmişte ne kadar hareket ettiği. Geçmişteki dalgalanmanın bir tarifi; tahmin değildir."
 }

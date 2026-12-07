@@ -1,0 +1,101 @@
+---
+// An Outlook page (Story 5.5, FR-16, FR-18, FR-20): one per `outlook: true` registry entry (USD,
+// EUR, GBP and the Lira Basket) and enabled language, at outlookPath(). It shows the No-Change Line
+// and the Historical Range Bands from data/derived/outlook-{code}.json, never recomputed
+// (src/lib/outlook-view.ts builds everything shown).
+//
+// The gate: a language's Outlook pages are built only while the fixed text `outlook-explanation`
+// resolves for it (translation fallback included), because the explanation must always be visible
+// (Story 5.5 D1). When any page is built, the backtest gate (assertOutlookFiles) runs first: a
+// missing Outlook file or an empty backtest fails the build, naming the pair and the file.
+//
+// Content order: the Stale banner (the pair's inline slice, as on Currency pages), the h1 ("USD/TRY
+// Outlook"), the Basket weights caption on BASKET only, the chart section (plot, summary, caption,
+// "View as table"), the explanation (with the Translation notice when it falls back), then "How
+// this is calculated →" to Sources & Method #outlook-method (only while that page is built, so
+// never a dead link). The title is "USD/TRY Outlook · Lira Lens".
+import type { GetStaticPaths } from "astro";
+import Base from "../../../layouts/Base.astro";
+import BasketCaption from "../../../components/BasketCaption.astro";
+import FixedText from "../../../components/FixedText.astro";
+import InlineSlice from "../../../components/InlineSlice.astro";
+import StaleBanner from "../../../components/StaleBanner.astro";
+import OutlookChart from "../../../components/charts/OutlookChart.astro";
+import { assertEnabledLocale, enabledLocales } from "../../../i18n/locales";
+import { t } from "../../../i18n/t";
+import { BASKET_CODE } from "../../../lib/currencies";
+import { getFixedText, type ResolvedFixedText } from "../../../lib/content/fixed";
+import { getPage } from "../../../lib/content/pages";
+import type { OutlookFile } from "../../../lib/data/schemas";
+import { dataDir, loadOutlookFile, loadRatesFile, loadSiteData } from "../../../lib/data/load";
+import { inlineSlice } from "../../../lib/data/slice";
+import { assertOutlookFiles, outlookCodes } from "../../../lib/outlook-method-view";
+import { outlookExplanationHtml, outlookExplanationVars, outlookView } from "../../../lib/outlook-view";
+import { outlookPath, sourcesPath } from "../../../lib/routes";
+import type { Locale } from "../../../../site.config";
+
+/** The Sources & Method section the explanation links to. */
+const METHOD_ANCHOR = "outlook-method";
+
+export const getStaticPaths = (async () => {
+  const langs: { lang: Locale; explanation: ResolvedFixedText }[] = [];
+  for (const { code: lang } of enabledLocales()) {
+    const explanation = await getFixedText("outlook-explanation", lang);
+    if (explanation !== null) langs.push({ lang, explanation });
+  }
+  if (langs.length === 0) return [];
+  // The backtest gate (FR-19): no Outlook page without a real, non-empty Outlook file.
+  const dir = dataDir();
+  const outlooks = assertOutlookFiles(Object.fromEntries(outlookCodes().map((code) => [code, loadOutlookFile(code, dir)])), dir);
+  return langs.flatMap(({ lang, explanation }) =>
+    outlooks.map(({ code, file }) => {
+      const slug = outlookPath(lang, code).split("/").at(-2) ?? "";
+      return { params: { lang, code: slug }, props: { lang, code, file, explanation } };
+    }),
+  );
+}) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+  code: string;
+  file: OutlookFile;
+  explanation: ResolvedFixedText;
+}
+
+const { lang, code, file, explanation } = Astro.props;
+const view = outlookView(code, file, loadRatesFile(code), lang);
+const data = loadSiteData();
+// The page's one inline slice: this pair's latest Rate, its meta and both calendars (Story 1.16).
+const slice = data.latest[view.pair] ? inlineSlice(data, [code]) : null;
+const pagePath = outlookPath(lang, code);
+// The explanation's placeholders are filled in the language it is shown in.
+const shownLang = assertEnabledLocale(explanation.shownLang);
+const explanationHtml = outlookExplanationHtml(
+  explanation.value.html,
+  outlookExplanationVars(view.pair, view.selectedDays, shownLang),
+  shownLang,
+);
+const methodHref = (await getPage("sources", lang)) === null ? null : `${sourcesPath(lang)}#${METHOD_ANCHOR}`;
+const explanationId = `outlook-explanation-${code.toLowerCase()}`;
+---
+
+<Base lang={lang} pageTitle={view.title} description={t(lang, "Seo.outlookDescription", { pair: view.pair })}>
+  {slice && <StaleBanner lang={lang} slice={slice} pairs={[view.pair]} />}
+  <h1>{view.title}</h1>
+  {code === BASKET_CODE && <BasketCaption lang={lang} />}
+  {slice && <InlineSlice slice={slice} />}
+  <OutlookChart lang={lang} view={view} />
+  <section class="outlook-explanation" aria-labelledby={`${explanationId}-title`} data-outlook-explanation>
+    <h2 class="outlook-explanation__title" id={`${explanationId}-title`}>{t(lang, "Outlook.explanationTitle")}</h2>
+    <FixedText lang={lang} pagePath={pagePath} text={explanation} html={explanationHtml} />
+    {
+      methodHref !== null && (
+        <p>
+          <a class="outlook-method-link" href={methodHref} data-outlook-method-link>
+            {t(lang, "Outlook.methodLink")}
+          </a>
+        </p>
+      )
+    }
+  </section>
+</Base>
