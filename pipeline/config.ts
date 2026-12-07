@@ -1,6 +1,7 @@
 /**
  * Pipeline constants (AD-2). Only the pipeline calls EVDS or the ECB.
  */
+import { SURVEY_USD_TRY_STATISTIC, type SurveyStatistic } from "../src/lib/data/constants.ts";
 
 /**
  * TCMB EVDS3 web-service base URL. The API key is sent in the HTTP header `key`, never in the URL.
@@ -48,6 +49,11 @@ export interface SurveySeriesConfig {
   readonly code: string | null;
   /** `true` only once the live query confirmed the code, the unit and the date fields. */
   readonly verified: boolean;
+  /**
+   * Whether the series is the median or the mean of the survey answers. Unconfirmed until the live
+   * query (like `code`); the Survey Marker sentence names it.
+   */
+  readonly statistic: SurveyStatistic;
   /** The unit every value is stored in (TRY per 1 USD). */
   readonly unit: "TRY";
   /** The date each survey answer refers to: "year-end" = 31 Dec of the survey's year. */
@@ -56,10 +62,17 @@ export interface SurveySeriesConfig {
 
 /**
  * The TCMB Survey of Market Participants: expected USD/TRY at year-end (Story 5.7). UNCONFIRMED:
- * the series code, unit and date fields were not checked against a live EVDS query, so the
- * pipeline step is off. The live EVDS query must set `code`, confirm `unit` and the date fields,
- * then set `verified: true` (docs/pre-launch-checklist.md). While `verified` is false the step logs
+ * the series code, unit, statistic (median or mean) and date fields were not checked against a
+ * live EVDS query, so the pipeline step is off. The live EVDS query must set `code`, confirm `unit`,
+ * `statistic` and the date fields, then set `verified: true` (docs/pre-launch-checklist.md). While `verified` is false the step logs
  * one line ("survey step disabled: series not confirmed") and does nothing else: it never blocks or
  * fails a run.
  */
-export const SURVEY_USD_TRY: SurveySeriesConfig = { code: null, verified: false, unit: "TRY", target: "year-end" };
+export const SURVEY_USD_TRY: SurveySeriesConfig = {
+  code: null,
+  verified: false,
+  // Default "median" (the planning docs do not say which); the live query must confirm it.
+  statistic: SURVEY_USD_TRY_STATISTIC,
+  unit: "TRY",
+  target: "year-end",
+};

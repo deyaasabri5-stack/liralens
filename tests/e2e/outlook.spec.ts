@@ -183,8 +183,8 @@ test.describe("Outlook pages (fixture build)", () => {
   for (const [path, scheme] of [
     ["/en/outlook/usd/", "light"],
     ["/en/outlook/usd/", "dark"],
-    ["/tr/outlook/basket/", "light"],
-    ["/tr/outlook/basket/", "dark"],
+    ["/tr/outlook/gbp/", "light"],
+    ["/tr/outlook/gbp/", "dark"],
   ] as const) {
     test(`${path}: no axe violations with the chart drawn and the table open (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
@@ -202,7 +202,7 @@ test.describe("Outlook pages (fixture build)", () => {
   ]) {
     test(`no sideways scroll at ${v.name}, chart drawn and table open`, async ({ page }) => {
       await page.setViewportSize({ width: v.width, height: v.height });
-      for (const path of ["/en/outlook/usd/", "/tr/outlook/basket/"]) {
+      for (const path of ["/en/outlook/usd/", "/tr/outlook/gbp/"]) {
         await openDrawn(page, path);
         await page.locator("[data-outlook-table] summary").click();
         await noSidewaysScroll(page);
@@ -307,11 +307,11 @@ test.describe("Horizon chips, caution and held notes (fixture build, Story 5.6)"
     await expect(page).toHaveURL(fx("/en/sources/#outlook-backtest"));
   });
 
-  test("BASKET (TR): the 60 caution note names 2018 in Turkish, with the link", async ({ page }) => {
-    await page.goto(fx("/tr/outlook/basket/"));
-    const caution = page.locator('[data-outlook-note="60"]');
+  test("GBP (TR): the 20 caution note names 2021 in Turkish, with the link", async ({ page }) => {
+    await page.goto(fx("/tr/outlook/gbp/"));
+    const caution = page.locator('[data-outlook-note="20"]');
     await expect(caution).toHaveText(
-      /^60 işlem günü — Uyarıyla gösteriliyor: 2018 testinde bu aralık zamanın %63,6 kadarında tuttu \(hedef %80\)\. Test sonuçlarını gör →$/,
+      /^20 işlem günü — Uyarıyla gösteriliyor: 2021 testinde bu aralık zamanın %64,8 kadarında tuttu \(hedef %80\)\. Test sonuçlarını gör →$/,
     );
     await expect(caution.getByRole("link")).toHaveAttribute("href", "/tr/sources/#outlook-backtest");
     await expect(page.getByRole("group", { name: "Süre" }).getByRole("radio", { name: "20 işlem günü" })).toBeChecked();
@@ -408,6 +408,55 @@ test.describe("Horizon chips, caution and held notes (fixture build, Story 5.6)"
   });
 });
 
+test.describe("All-held Outlook (fixture BASKET/TRY, every horizon held; user decision 2026-12-07)", () => {
+  const explanation = (page: Page) => page.locator("[data-outlook-explanation]");
+  const shown = (page: Page) => explanation(page).locator(".fixed-text:visible");
+  const EN =
+    "This page would normally show a shaded area: how far BASKET/TRY has moved over a set number of trading days in the past. Before we show such a range, we test it on past periods to see how often the rate stayed inside it. Right now no range passed that test, so we show none rather than a range we cannot back up. Even when it is shown, a range is not a forecast and not a probability. Nobody can reliably predict exchange rates.";
+
+  test("EN: the all-held line, then the separate all-held explanation instead of 'The shaded area shows…'; no table", async ({ page }) => {
+    await page.goto(fx("/en/outlook/basket/"));
+    await expect(explanation(page).locator("[data-outlook-all-held]")).toHaveText(
+      "No shaded area is shown for BASKET/TRY right now: none of the ranges passed our accuracy check.",
+    );
+    await expect(shown(page)).toHaveCount(1);
+    await expect(shown(page)).toHaveText(EN);
+    await expect(shown(page)).toHaveAttribute("data-outlook-explanation-all-held", "");
+    await expect(explanation(page)).not.toContainText("The shaded area shows");
+    await expect(page.locator("[data-outlook-method-link]")).toBeVisible();
+    await expect(page.locator("[data-outlook-table]")).toHaveCount(0);
+  });
+
+  test("TR: the Turkish all-held explanation", async ({ page }) => {
+    await page.goto(fx("/tr/outlook/basket/"));
+    await expect(shown(page)).toHaveText(/^Bu sayfada normalde gölgeli bir alan yer alır: BASKET\/TRY kurunun geçmişte .*Kimse döviz kurlarını güvenilir biçimde tahmin edemez\.\s*$/);
+    await expect(shown(page)).toHaveAttribute("lang", "tr");
+    await expect(explanation(page)).not.toContainText("Gölgeli alan, ");
+  });
+
+  test("every chip is held and none is checked; clicking a held chip leaves none checked", async ({ page }) => {
+    await openDrawn(page, "/en/outlook/basket/");
+    const radios = page.getByRole("group", { name: "Horizon" }).getByRole("radio");
+    await expect(radios).toHaveCount(3);
+    for (const r of await radios.all()) {
+      await expect(r).toHaveAttribute("aria-disabled", "true");
+      await expect(r).not.toBeChecked();
+    }
+    await expect(page.locator('[data-outlook-note][data-note-kind="held"]')).toHaveCount(3);
+    await radios.nth(1).click({ force: true });
+    for (const r of await radios.all()) await expect(r).not.toBeChecked();
+    await expect(shown(page)).toHaveText(EN);
+  });
+
+  for (const scheme of ["light", "dark"] as const) {
+    test(`/tr/outlook/basket/: no axe violations (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await openDrawn(page, "/tr/outlook/basket/");
+      await expectNoAxeViolations(page);
+    });
+  }
+});
+
 test.describe("Survey Marker panel (fixture build, Story 5.7)", () => {
   const panel = (page: Page) => page.locator("[data-survey-marker]");
 
@@ -420,7 +469,7 @@ test.describe("Survey Marker panel (fixture build, Story 5.7)", () => {
     await expect(panel(page)).toHaveAttribute("aria-labelledby", (await title.getAttribute("id")) ?? "");
     await expect(page.getByRole("region", { name: "What surveyed professionals expect" })).toHaveCount(1);
     await expect(panel(page).locator("[data-survey-sentence]")).toHaveText(
-      "Professionals surveyed by TCMB expect 42.5000 by year-end (survey of 13 Nov 2026).",
+      "Professionals surveyed by TCMB expect 42.50 by year-end (median of the answers, survey of 13 Nov 2026).",
     );
     await expect(panel(page).locator("[data-survey-target]")).toHaveText("Target date: 31 Dec 2026");
     await expect(panel(page).locator("[data-survey-note]")).toHaveText("This survey is shown separately and is not used for the shaded ranges.");
@@ -430,6 +479,9 @@ test.describe("Survey Marker panel (fixture build, Story 5.7)", () => {
   test("USD (TR): the Turkish panel", async ({ page }) => {
     await page.goto(fx("/tr/outlook/usd/"));
     await expect(panel(page).locator("h2")).toHaveText("Ankete katılan profesyonellerin beklentisi");
+    await expect(panel(page).locator("[data-survey-sentence]")).toHaveText(
+      "TCMB'nin anketine katılan profesyoneller yıl sonu için 42,50 bekliyor (yanıtların medyanı, 13 Kasım 2026 anketi).",
+    );
     await expect(panel(page).locator("[data-survey-target]")).toContainText("Hedef tarih:");
   });
 

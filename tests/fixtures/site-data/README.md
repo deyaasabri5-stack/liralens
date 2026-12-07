@@ -58,17 +58,19 @@ It runs the real `buildOutlook()` with `BAND_CONFIG` on the synthetic histories 
 `OutlookFile`. They feed the Sources & Method backtest tables (and its build gate).
 
 One **documented synthetic override** (a list, `HELD` in the generator): the synthetic history never
-yields a period below the held threshold, so each listed horizon has the reported run's period 2021
-hits lowered to just below `heldBelow` (`passed: false`) and its status set to `held`. Its retry run is
+yields a period below the held threshold, so each listed horizon has one period of the reported run
+(2021, or 2018 for BASKET/TRY 60) hits lowered to just below `heldBelow` (`passed: false`) and its status set to `held`. Its retry run is
 kept as built. The list: GBP/TRY 60 trading days (Story 5.4: a pair with caution and held) and EUR/TRY
-20 trading days (Story 5.6: the Outlook page falls back from 20 to 5 trading days).
+20 trading days (Story 5.6: the Outlook page falls back from 20 to 5 trading days), and all three
+BASKET/TRY horizons (user decision 2026-12-07: one all-held Outlook page, showing the all-held
+explanation text).
 
 | Pair       | 5 trading days                                                         | 20 trading days                                           | 60 trading days                                                      |
 |------------|------------------------------------------------------------------------|-----------------------------------------------------------|----------------------------------------------------------------------|
 | USD/TRY    | pass (standard)                                                        | pass (standard)                                           | pass (standard)                                                      |
 | EUR/TRY    | pass (standard)                                                        | **held** (override: 2021 below `heldBelow`; no retry run) | pass (standard)                                                      |
 | GBP/TRY    | pass with the recent window (the failed standard run is the retry row) | caution (2021 out of range; recent retry shown)           | **held** (override: 2021 below `heldBelow`; recent retry not tested) |
-| BASKET/TRY | pass (standard)                                                        | pass (standard)                                           | caution (2018 out of range; recent retry not tested)                 |
+| BASKET/TRY | **held** (override: 2021 below `heldBelow`)                            | **held** (override: 2021 below `heldBelow`)               | **held** (override: 2018 below `heldBelow`; recent retry not tested) |
 
 GBP/TRY's Outlook is as of 25 Nov 2026, its last EVDS Rate Date (its last two records are ECB-derived).
 

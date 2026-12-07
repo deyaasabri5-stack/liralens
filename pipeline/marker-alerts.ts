@@ -10,12 +10,17 @@
  * `CALENDAR_WINDOW_DAYS` old, with no published Event whose id equals the calendar id, gets one
  * issue titled `Marker owed: {id}`. It does not wait for `MARKER_ALERTS_FROM`.
  *
+ * Lira Basket Large Moves (BASKET/TRY) never open an issue (user decision, 2026-12-07): no Event can
+ * name BASKET/TRY (only a lira-wide one explains it), and the same shock already owes USD/TRY and
+ * EUR/TRY markers. They stay in `derived/large-moves.json`; only the alert skips them.
+ *
  * Nothing here throws: a GitHub failure is logged and the refresh's exit code never changes. The
  * token goes only in the `Authorization` header and is never logged. Plain, erasable TypeScript only.
  */
 import { explainingEvent, type LargeMove, type MatchableEvent } from "../src/lib/analytics/largeMoves.ts";
 import { formatPercent } from "../src/i18n/format.ts";
 import { MARKER_TARGET_DAYS } from "../src/lib/data/constants.ts";
+import { BASKET_CODE } from "../src/lib/currencies.ts";
 import type { UpcomingEventType } from "../src/lib/calendars.ts";
 import { MARKER_ISSUE_LABEL } from "./config.ts";
 
@@ -50,6 +55,9 @@ const MAX_PAGES = 10;
  * src/lib/data/constants.ts (shared with the Sources & Method editorial rules).
  */
 export const TARGET_DAYS = MARKER_TARGET_DAYS;
+
+/** The pair whose Large Moves never owe a marker (Lira Basket, user decision 2026-12-07). */
+export const NO_MARKER_PAIRS: ReadonlySet<string> = new Set([`${BASKET_CODE}/TRY`]);
 
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
@@ -207,7 +215,8 @@ export interface MarkerAlertSummary {
 
 /**
  * Opens one `marker-owed` issue per unexplained Large Move after `cutoff` whose title does not
- * exist yet, at most `max` of them. Never throws; every GitHub failure is logged.
+ * exist yet, at most `max` of them. Moves of `NO_MARKER_PAIRS` (the Lira Basket) are skipped. Never
+ * throws; every GitHub failure is logged.
  */
 export async function openMarkerOwedIssues(
   moves: readonly LargeMove[],
@@ -224,7 +233,7 @@ export async function openMarkerOwedIssues(
     log("pipeline: marker-owed alerts skipped: GITHUB_TOKEN or GITHUB_REPOSITORY is not set.");
     return { status: "no-client", ...none };
   }
-  const owedMoves = moves.filter((m) => m.date > cutoff && explainingEvent(m, events) === null);
+  const owedMoves = moves.filter((m) => !NO_MARKER_PAIRS.has(m.pair) && m.date > cutoff && explainingEvent(m, events) === null);
   const owed = owedMoves.map(issueTitle);
   if (owedMoves.length === 0) {
     log(`pipeline: marker-owed alerts: no unexplained Large Move after ${cutoff}.`);

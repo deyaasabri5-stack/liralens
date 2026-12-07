@@ -58,14 +58,16 @@ export interface OutlookConfig extends BandConfig {
 }
 
 /**
- * The single band and backtest configuration. All values are [ASSUMPTION]s:
+ * The single band and backtest configuration. Approved by the user on 2026-12-07 (proposed in
+ * Stories 5.2 and 5.3; still to be checked against real data after the EVDS backfill):
  * - `windowDays` (≈5 years of Rate Dates) and `minSample` (Story 5.2, D1).
  * - `recentWindowDays` (≈2 years; shorter would leave 5/20 days below `minSample`) (5.3 D2).
  * - `minSeparate`: with the standard window a 60-day band rests on 20 separate periods; with the
  *   recent window only 8, so it is insufficient (5.3 D3).
- * - `hitRate`: target 80%, pass 70–90%, held below 60% (more than 20 points under target) (5.3 D4).
- * - `testPeriods`: the calendar years 2018 and 2021, and from the June 2023 policy shift to the
- *   latest Rate (5.3 D1). An outcome may fall after a period's end.
+ * - `hitRate.heldBelow`: held below 60% (more than 20 points under target) (5.3 D4).
+ * - `testPeriods`: the calendar years 2018 and 2021, and from the June 2023 policy shift
+ *   (2023-06-01) to the latest Rate (5.3 D1). An outcome may fall after a period's end.
+ * The pass rule (target 80%, pass 70–90%) and the 10th–90th percentiles come from the PRD (FR-19).
  */
 export const BAND_CONFIG = {
   windowDays: 1260,

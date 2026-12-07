@@ -17,7 +17,11 @@
 //
 // Story 5.6: the explanation is filled once per visible horizon on the server; the selected one is
 // shown and the Horizon chips swap them (outlook-chart-controller.ts), so the browser never fills a
-// slot. With every horizon held, one explanation (the default horizon) follows the all-held line.
+// slot. With every horizon held, one explanation follows the all-held line: the separate fixed text
+// `outlook-explanation-all-held` (user decision 2026-12-07: it says what the method is and why no
+// shaded area is shown, with no horizon), or, while that text does not resolve for the language,
+// the normal explanation filled for the default horizon (the Story 5.6 behaviour). That text never
+// gates the pages: `outlook-explanation` alone does, so the explanation is always visible.
 // The chips' caution and held notes link to Sources & Method #outlook-backtest under the same rule.
 //
 // Story 5.8: "See the full history" (a link row to the pair's Currency page) directly after the
@@ -45,7 +49,7 @@ import type { OutlookFile } from "../../../lib/data/schemas";
 import { buildNow, dataDir, loadOutlookFile, loadRatesFile, loadSeriesFile, loadSiteData } from "../../../lib/data/load";
 import { inlineSlice } from "../../../lib/data/slice";
 import { assertOutlookFiles, outlookCodes } from "../../../lib/outlook-method-view";
-import { outlookExplanationHtml, outlookExplanationVars, outlookView } from "../../../lib/outlook-view";
+import { outlookAllHeldExplanationHtml, outlookExplanationHtml, outlookExplanationVars, outlookView } from "../../../lib/outlook-view";
 import { currencyPath, outlookPath, sourcesPath } from "../../../lib/routes";
 import { surveyMarkerView } from "../../../lib/survey-view";
 import { todayIstanbul } from "../../../lib/analytics/freshness";
@@ -57,19 +61,19 @@ const METHOD_ANCHOR = "outlook-method";
 const BACKTEST_ANCHOR = "outlook-backtest";
 
 export const getStaticPaths = (async () => {
-  const langs: { lang: Locale; explanation: ResolvedFixedText }[] = [];
+  const langs: { lang: Locale; explanation: ResolvedFixedText; allHeldExplanation: ResolvedFixedText | null }[] = [];
   for (const { code: lang } of enabledLocales()) {
     const explanation = await getFixedText("outlook-explanation", lang);
-    if (explanation !== null) langs.push({ lang, explanation });
+    if (explanation !== null) langs.push({ lang, explanation, allHeldExplanation: await getFixedText("outlook-explanation-all-held", lang) });
   }
   if (langs.length === 0) return [];
   // The backtest gate (FR-19): no Outlook page without a real, non-empty Outlook file.
   const dir = dataDir();
   const outlooks = assertOutlookFiles(Object.fromEntries(outlookCodes().map((code) => [code, loadOutlookFile(code, dir)])), dir);
-  return langs.flatMap(({ lang, explanation }) =>
+  return langs.flatMap(({ lang, explanation, allHeldExplanation }) =>
     outlooks.map(({ code, file }) => {
       const slug = outlookPath(lang, code).split("/").at(-2) ?? "";
-      return { params: { lang, code: slug }, props: { lang, code, file, explanation } };
+      return { params: { lang, code: slug }, props: { lang, code, file, explanation, allHeldExplanation } };
     }),
   );
 }) satisfies GetStaticPaths;
@@ -79,21 +83,28 @@ interface Props {
   code: string;
   file: OutlookFile;
   explanation: ResolvedFixedText;
+  /** The all-held explanation, `null` while it does not resolve for `lang` (absent in older tests). */
+  allHeldExplanation?: ResolvedFixedText | null;
 }
 
-const { lang, code, file, explanation } = Astro.props;
+const { lang, code, file, explanation: normalExplanation, allHeldExplanation = null } = Astro.props;
 const view = outlookView(code, file, loadRatesFile(code), lang);
 const data = loadSiteData();
 // The page's one inline slice: this pair's latest Rate, its meta and both calendars (Story 1.16).
 const slice = data.latest[view.pair] ? inlineSlice(data, [code]) : null;
 const pagePath = outlookPath(lang, code);
+// All held: the separate all-held text when it resolves, else the normal explanation.
+const useAllHeldText = view.allHeld && allHeldExplanation !== null;
+const explanation = useAllHeldText ? allHeldExplanation : normalExplanation;
 // The explanation's placeholders are filled in the language it is shown in.
 const shownLang = assertEnabledLocale(explanation.shownLang);
 // One prepared explanation per visible horizon (only the selected one shown); one when all are held.
 const explanationDays: (number | null)[] = view.allHeld ? [null] : view.horizons.map((h) => h.days);
 const explanations = explanationDays.map((days) => ({
   days,
-  html: outlookExplanationHtml(explanation.value.html, outlookExplanationVars(view.pair, days, shownLang), shownLang),
+  html: useAllHeldText
+    ? outlookAllHeldExplanationHtml(explanation.value.html, view.pair, shownLang)
+    : outlookExplanationHtml(explanation.value.html, outlookExplanationVars(view.pair, days, shownLang), shownLang),
 }));
 const sourcesBuilt = (await getPage("sources", lang)) !== null;
 const methodHref = sourcesBuilt ? `${sourcesPath(lang)}#${METHOD_ANCHOR}` : null;
@@ -122,6 +133,7 @@ const survey = code === "USD" ? surveyMarkerView(loadSeriesFile("survey-usd-try"
           dir={dirOf(shownLang)}
           hidden={e.days !== view.selectedDays}
           data-outlook-explanation-days={e.days ?? undefined}
+          data-outlook-explanation-all-held={useAllHeldText ? "" : undefined}
           set:html={e.html}
         />
       ))

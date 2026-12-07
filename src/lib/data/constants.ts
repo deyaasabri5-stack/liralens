@@ -22,3 +22,15 @@ export const VALUE_DECIMALS = 6;
  * marker alerts use it as `TARGET_DAYS`; the Sources & Method editorial rules quote it.
  */
 export const MARKER_TARGET_DAYS = 7;
+
+/** Which summary statistic of the survey answers a survey value is. */
+export type SurveyStatistic = "median" | "mean";
+
+/**
+ * The statistic of the TCMB Survey of Market Participants USD/TRY value the site shows (user
+ * decision 2026-12-07). UNCONFIRMED, like the rest of the survey series: the PRD, the epics and the
+ * research do not say whether the EVDS series is the median or the mean of the answers, so "median"
+ * is the default until the live EVDS query confirms it. `SURVEY_USD_TRY.statistic`
+ * (pipeline/config.ts) is this value, and the Survey Marker sentence names it.
+ */
+export const SURVEY_USD_TRY_STATISTIC: SurveyStatistic = "median";

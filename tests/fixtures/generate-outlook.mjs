@@ -12,7 +12,9 @@
 // horizon, period of the reported run, has its hits lowered to just below `heldBelow`,
 // `passed: false`, and the horizon's status set to "held". Its retry run is kept as built. The
 // entries are GBP/TRY 60 trading days "2021" (Story 5.4: caution + held) and EUR/TRY 20 trading
-// days "2021" (Story 5.6: the 20 → 5 fallback). See tests/fixtures/site-data/README.md.
+// days "2021" (Story 5.6: the 20 → 5 fallback), and all three BASKET/TRY horizons (5 and 20 "2021",
+// 60 "2018"), so the fixture build has one all-held Outlook page (user decision 2026-12-07: the
+// all-held explanation text). See tests/fixtures/site-data/README.md.
 //
 // Run after generate-history.mjs: node tests/fixtures/generate-outlook.mjs
 import { readFileSync, writeFileSync } from "node:fs";
@@ -28,6 +30,9 @@ const readJson = (rel) => JSON.parse(readFileSync(`${SITE_DATA}${rel}`, "utf8"))
 const HELD = [
   { code: "GBP", days: 60, period: "2021" },
   { code: "EUR", days: 20, period: "2021" },
+  { code: "BASKET", days: 5, period: "2021" },
+  { code: "BASKET", days: 20, period: "2021" },
+  { code: "BASKET", days: 60, period: "2018" },
 ];
 
 /** `outlook` with the held override `held` applied to its `held.days` horizon. */

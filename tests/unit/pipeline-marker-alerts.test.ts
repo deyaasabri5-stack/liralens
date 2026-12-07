@@ -16,6 +16,7 @@ import {
   githubClient,
   issueBody,
   issueTitle,
+  NO_MARKER_PAIRS,
   openCalendarMarkerIssues,
   openMarkerOwedIssues,
   type GitHubClient,
@@ -188,6 +189,26 @@ describe("openMarkerOwedIssues", () => {
     const again = await run(moves, [], client);
     expect(created).toHaveLength(2);
     expect(again.summary.opened).toEqual([]);
+  });
+
+  it("Lira Basket moves never open an issue; USD/TRY and EUR/TRY moves on the same day still do (user decision 2026-12-07)", async () => {
+    expect([...NO_MARKER_PAIRS]).toEqual(["BASKET/TRY"]);
+    const { client, created } = fakeClient();
+    const { summary } = await run([...moves, move("BASKET/TRY", "2026-11-27")], [], client);
+    expect(created.map((c) => c.title)).toEqual([
+      "Marker owed: USD/TRY 2026-11-26",
+      "Marker owed: USD/TRY 2026-11-27",
+      "Marker owed: EUR/TRY 2026-11-27",
+    ]);
+    expect(summary.owed).not.toContain("Marker owed: BASKET/TRY 2026-11-27");
+  });
+
+  it("only Lira Basket moves: nothing is owed and GitHub is never called", async () => {
+    const { client, created, listCalls } = fakeClient();
+    const { summary } = await run([move("BASKET/TRY", "2026-11-26"), move("BASKET/TRY", "2026-11-27")], [], client);
+    expect(created).toEqual([]);
+    expect(listCalls).toEqual([]);
+    expect(summary).toMatchObject({ status: "ran", owed: [], opened: [] });
   });
 
   it("cut-off: only moves strictly after it alert; none at all when nothing is owed (no API call)", async () => {

@@ -7,7 +7,8 @@ Fact-Checked Event within 7 calendar days of its Rate Date (FR-11, FR-12a). This
 
 - **Large Move:** the data pipeline opens a `marker-owed` issue by itself for each Large Move after
   `MARKER_ALERTS_FROM` that no published Event explains (`pipeline/README.md`, "Large Moves and
-  marker-owed issues").
+  marker-owed issues"). Lira Basket (BASKET/TRY) Large Moves are the exception: they never open an
+  issue (decided 2026-12-07), because the same day already owes USD/TRY and EUR/TRY markers.
 - **TCMB rate decision or TÜİK CPI release:** the data pipeline also opens these by itself (Story
   4.7). Each entry of `data/calendar/events.json` dated before today (Istanbul) and at most 30 days
   old with no published Event whose id equals the calendar id gets one issue titled

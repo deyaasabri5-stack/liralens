@@ -167,7 +167,10 @@ The gate only sees that a value is no longer a marked placeholder; it cannot tel
   the survey's own year); that the `dataUrl` query (`pipeline/evds.ts`, daily-style start and end
   dates) suits a series published at survey frequency, not daily (add a frequency parameter if
   needed); and the unit and any divisor, so stored values are not off by a factor (the fetcher
-  stores the raw value as TRY per 1 USD). Set `code`, then
+  stores the raw value as TRY per 1 USD); and whether the value is the **median or the mean** of the
+  answers: `statistic` defaults to `"median"` (`SURVEY_USD_TRY_STATISTIC` in
+  `src/lib/data/constants.ts`), and the panel's sentence names it, so set `"mean"` there if the series
+  is the mean. Set `code`, then
   `verified: true`, record a real response in place of the synthetic `tests/fixtures/evds/TP_TEST_SURVEY.json`
   if useful, and run the pipeline once to write `data/series/survey-usd-try.json`. The fixture
   values in `tests/fixtures/site-data/series/survey-usd-try.json` are synthetic, not real TCMB

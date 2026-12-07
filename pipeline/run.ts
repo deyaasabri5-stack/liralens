@@ -49,7 +49,8 @@
  *    writing. Survey values never reach the bands, the backtest or the Outlook files.
  * 8. Marker-owed alerts (Story 2.5), after a write and after an unchanged run only: every Large Move
  *    dated after `MARKER_ALERTS_FROM` that no published Event explains gets one `marker-owed` GitHub
- *    issue (deduplicated by title, at most `MAX_MARKER_ISSUES_PER_RUN` per run). Off while the
+ *    issue (deduplicated by title, at most `MAX_MARKER_ISSUES_PER_RUN` per run); Lira Basket moves
+ *    never do (user decision 2026-12-07, `NO_MARKER_PAIRS`). Off while the
  *    cut-off is `null`; skipped without `GITHUB_TOKEN` and `GITHUB_REPOSITORY`. A GitHub failure is
  *    logged and never changes the exit code. Then, on the same paths and independent of
  *    `MARKER_ALERTS_FROM`, the calendar step (Story 4.7): every entry of `calendar/events.json`

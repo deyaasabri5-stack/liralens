@@ -38,6 +38,13 @@ export const HISTORY_RECORDS = 120;
 export const OUTLOOK_EXPLANATION_PLACEHOLDERS = ["pair", "days"] as const;
 export type OutlookExplanationPlaceholder = (typeof OUTLOOK_EXPLANATION_PLACEHOLDERS)[number];
 
+/**
+ * Every placeholder the all-held explanation (`outlook-explanation-all-held`, user decision
+ * 2026-12-07) may use: no horizon is shown, so only the pair.
+ */
+export const OUTLOOK_ALL_HELD_PLACEHOLDERS = ["pair"] as const;
+export type OutlookAllHeldPlaceholder = (typeof OUTLOOK_ALL_HELD_PLACEHOLDERS)[number];
+
 /** One visible (not held) horizon, with its band. */
 export interface VisibleHorizon {
   readonly days: number;
@@ -332,4 +339,14 @@ export function outlookExplanationVars(
  */
 export function outlookExplanationHtml(html: string, vars: Readonly<Record<OutlookExplanationPlaceholder, string>>, lang: Locale): string {
   return fillPlaceholders(html, vars, `src/content/fixed/outlook-explanation/${lang}.md`);
+}
+
+/**
+ * The rendered all-held explanation `html` (fixed text `outlook-explanation-all-held`, shown in
+ * `lang`) with `{pair}` filled. Throws, naming the file, on an unknown placeholder (e.g. `{days}`:
+ * no horizon is shown) or a leftover brace.
+ */
+export function outlookAllHeldExplanationHtml(html: string, pair: string, lang: Locale): string {
+  const vars: Record<OutlookAllHeldPlaceholder, string> = { pair };
+  return fillPlaceholders(html, vars, `src/content/fixed/outlook-explanation-all-held/${lang}.md`);
 }

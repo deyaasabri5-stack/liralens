@@ -10,7 +10,9 @@ import { outlookCodes } from "../../src/lib/outlook-method-view";
 import {
   HISTORY_RECORDS,
   HORIZON_PREFERENCE,
+  OUTLOOK_ALL_HELD_PLACEHOLDERS,
   OUTLOOK_EXPLANATION_PLACEHOLDERS,
+  outlookAllHeldExplanationHtml,
   casesInTen,
   outlookExplanationHtml,
   outlookExplanationVars,
@@ -311,10 +313,11 @@ describe("outlookView: Basket and Turkish", () => {
     expect(view.pair).toBe("BASKET/TRY");
     expect(view.title).toBe("BASKET/TRY Görünümü");
     expect(view.caption).toBe("TCMB EVDS · 27 Kasım 2026");
-    expect(view.summary).toMatch(/^Değişmezlik çizgisi: 36,1070\. /);
-    expect(view.summary).toContain("10 durumun 8 tanesinde");
-    // 60 is caution: shown.
-    expect(view.horizons.map((h) => h.days)).toEqual([5, 20, 60]);
+    // The fixture Basket is all held (user decision 2026-12-07): the No-Change sentence only, no band.
+    expect(view.summary).toMatch(/^Değişmezlik çizgisi: 36,1070\./);
+    expect(view.allHeld).toBe(true);
+    expect(view.horizons).toEqual([]);
+    expect(view.allHeldText).toBe("BASKET/TRY için şu an gölgeli alan gösterilmiyor: aralıkların hiçbiri doğruluk kontrolümüzden geçmedi.");
   });
 
   it("throws for a code without an Outlook and for another pair's file", () => {
@@ -383,6 +386,60 @@ describe("src/content/fixed/outlook-explanation (the real drafts)", () => {
   it("an unknown placeholder fails, naming the file", () => {
     expect(() => outlookExplanationHtml("<p>{nope}</p>", outlookExplanationVars("USD/TRY", 20, "en"), "en")).toThrow(
       /outlook-explanation\/en\.md: unknown placeholder \{nope\}/,
+    );
+  });
+});
+
+const readAllHeld = (f: string) => readFileSync(new URL(`../../src/content/fixed/outlook-explanation-all-held/${f}`, import.meta.url), "utf8");
+const readAllHeldFixture = (f: string) => readFileSync(new URL(`../fixtures/site-fixed/outlook-explanation-all-held/${f}`, import.meta.url), "utf8");
+
+describe("src/content/fixed/outlook-explanation-all-held (user decision 2026-12-07, the real drafts)", () => {
+  it("is optional", () => {
+    expect(readAllHeld("meta.yaml")).toMatch(/^required: false$/m);
+  });
+
+  for (const lang of ["tr", "en"] as const) {
+    it(`${lang}.md: unreviewed, no digits, only {pair}, no hype or prediction words`, () => {
+      const file = readAllHeld(`${lang}.md`);
+      expect(file).toMatch(/factChecked: false\nlanguageReviewed: false/);
+      const body = bodyOf(file);
+      expect(body).not.toMatch(/[0-9]/);
+      const used = [...body.matchAll(/\{([^}]*)\}/g)].map((m) => m[1]!);
+      expect(new Set(used)).toEqual(new Set(OUTLOOK_ALL_HELD_PLACEHOLDERS));
+      expect(lintEventText(body, lang)).toEqual([]);
+      const lower = body.toLocaleLowerCase(lang);
+      for (const word of HYPE_WORDS[lang]!) expect(lower).not.toContain(word);
+    });
+
+    it(`${lang}.md: renders and {pair} fills`, async () => {
+      const { code } = await (await satteri().createRenderer({})).render(bodyOf(readAllHeld(`${lang}.md`)));
+      const html = outlookAllHeldExplanationHtml(code, "USD/TRY", lang);
+      expect(html).not.toMatch(/[{}]/);
+      expect(html).toContain("USD/TRY");
+    });
+
+    it(`${lang}.md: the fixture copy is the same text, marked reviewed`, () => {
+      expect(readAllHeldFixture(`${lang}.md`)).toMatch(/factChecked: true\nlanguageReviewed: true/);
+      expect(bodyOf(readAllHeldFixture(`${lang}.md`))).toBe(bodyOf(readAllHeld(`${lang}.md`)));
+    });
+  }
+
+  it("says the method, why nothing is shown, and that a range is not a forecast; never the normal 'The shaded area shows'", () => {
+    const en = bodyOf(readAllHeld("en.md"));
+    expect(en).toContain("how far {pair} has moved over a set number of trading days in the past");
+    expect(en).toContain("no range passed that test");
+    expect(en).toContain("not a forecast and not a probability");
+    expect(en).toContain("Nobody can reliably predict exchange rates.");
+    expect(en).not.toContain("The shaded area shows");
+    const tr = bodyOf(readAllHeld("tr.md"));
+    expect(tr).toContain("hiçbir aralık bu testi geçmedi");
+    expect(tr).toContain("tahmin ya da olasılık değildir");
+    expect(tr).toContain("Kimse döviz kurlarını güvenilir biçimde tahmin edemez.");
+  });
+
+  it("{days} is an unknown placeholder here (no horizon is shown), naming the file", () => {
+    expect(() => outlookAllHeldExplanationHtml("<p>{days}</p>", "USD/TRY", "tr")).toThrow(
+      /outlook-explanation-all-held\/tr\.md: unknown placeholder \{days\}/,
     );
   });
 });

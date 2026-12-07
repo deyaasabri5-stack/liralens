@@ -52,9 +52,15 @@ const explanation = (shownLang: "tr" | "en", fallback: boolean): ResolvedFixedTe
   fallback,
 });
 
-const render = (lang: "tr" | "en", file: OutlookFile, text: ResolvedFixedText, code = "USD") =>
+const allHeldText = (shownLang: "tr" | "en", fallback: boolean): ResolvedFixedText => ({
+  value: { publishable: true, lang: shownLang, html: "<p>No range of {pair} passed the test.</p>" },
+  shownLang,
+  fallback,
+});
+
+const render = (lang: "tr" | "en", file: OutlookFile, text: ResolvedFixedText, code = "USD", allHeldExplanation: ResolvedFixedText | null = null) =>
   container.renderToString(OutlookPage, {
-    props: { lang, code, file, explanation: text },
+    props: { lang, code, file, explanation: text, allHeldExplanation },
     params: { lang, code: code.toLowerCase() },
     request: new Request(`http://localhost/${lang}/outlook/${code.toLowerCase()}/`),
   });
@@ -75,7 +81,7 @@ describe("Outlook page", () => {
     expect(html).not.toContain("data-translation-notice");
   });
 
-  it("all held: the all-held line before the one shown explanation; no table", async () => {
+  it("all held without the all-held text: the all-held line before the normal explanation (default horizon); no table", async () => {
     const file = usd();
     const allHeld: OutlookFile = { ...file, horizons: file.horizons.map((h) => ({ ...h, status: "held" })) };
     const html = await render("en", allHeld, explanation("en", false));
@@ -88,6 +94,36 @@ describe("Outlook page", () => {
     expect(html).toContain("Range of USD/TRY over 20 trading days.");
     expect(html.indexOf("data-outlook-all-held")).toBeLessThan(html.indexOf('class="fixed-text"'));
     expect(html).not.toContain("data-outlook-table");
+  });
+
+  it("all held with the all-held text (user decision 2026-12-07): it replaces the normal explanation, after the all-held line", async () => {
+    const file = usd();
+    const allHeld: OutlookFile = { ...file, horizons: file.horizons.map((h) => ({ ...h, status: "held" })) };
+    const html = await render("en", allHeld, explanation("en", false), "USD", allHeldText("en", false));
+    const b = bodies(html);
+    expect(b).toHaveLength(1);
+    expect(b[0]).not.toMatch(/\shidden/);
+    expect(b[0]).toContain("data-outlook-explanation-all-held");
+    expect(b[0]).not.toContain("data-outlook-explanation-days");
+    expect(html).toContain("No range of USD/TRY passed the test.");
+    expect(html).not.toContain("Range of USD/TRY over");
+    expect(html.indexOf("data-outlook-all-held")).toBeLessThan(html.indexOf('class="fixed-text"'));
+    expect(html).not.toContain("data-translation-notice");
+  });
+
+  it("all held with the all-held text only in another language: its Translation notice and its language", async () => {
+    const file = usd();
+    const allHeld: OutlookFile = { ...file, horizons: file.horizons.map((h) => ({ ...h, status: "held" })) };
+    const html = await render("en", allHeld, explanation("en", false), "USD", allHeldText("tr", true));
+    expect([...html.matchAll(/data-translation-notice/g)]).toHaveLength(1);
+    expect(bodies(html)[0]).toContain('lang="tr"');
+  });
+
+  it("not all held: the all-held text is never used", async () => {
+    const html = await render("en", usd(), explanation("en", false), "USD", allHeldText("en", false));
+    expect(html).not.toContain("No range of USD/TRY passed the test.");
+    expect(html).not.toContain("data-outlook-explanation-all-held");
+    expect(bodies(html)).toHaveLength(3);
   });
 
   it("a fallback explanation: one Translation notice; every body in the shown language and its direction", async () => {
@@ -136,7 +172,7 @@ describe("Outlook page: Survey Marker panel (Story 5.7)", () => {
     expect([...html.matchAll(/data-survey-marker/g)]).toHaveLength(1);
     expect(html).toMatch(/<section class="survey-marker" aria-labelledby="survey-marker-title" data-survey-marker>/);
     expect(html).toMatch(/<h2 class="survey-marker__title" id="survey-marker-title">What surveyed professionals expect<\/h2>/);
-    expect(html).toContain("Professionals surveyed by TCMB expect 42.5000 by year-end (survey of 13 Nov 2026).");
+    expect(html).toContain("Professionals surveyed by TCMB expect 42.50 by year-end (median of the answers, survey of 13 Nov 2026).");
     expect(html).toContain("Target date: 31 Dec 2026");
     expect(html).toContain("This survey is shown separately and is not used for the shaded ranges.");
     expect(html).toMatch(/data-survey-caption>TCMB Survey of Market Participants<\/p>/);

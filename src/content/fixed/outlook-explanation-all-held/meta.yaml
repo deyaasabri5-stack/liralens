@@ -1,0 +1,11 @@
+# Reviewed fixed text (user decision 2026-12-07): the explanation shown on an Outlook page instead of
+# `outlook-explanation` when every horizon is held, so no shaded area is shown
+# (src/pages/[lang]/outlook/[code].astro). It still says what the method is and why nothing is
+# shown. Optional (required: false): while it does not resolve for a language (translation
+# fallback included), an all-held page keeps the normal explanation. It never gates the pages;
+# `outlook-explanation` does. Each {lang}.md publishes only when factChecked and languageReviewed
+# are both true.
+#
+# The Markdown holds no digits: {pair} ("USD/TRY") is its only placeholder, filled at build time
+# (src/lib/outlook-view.ts). An unknown placeholder fails the build.
+required: false

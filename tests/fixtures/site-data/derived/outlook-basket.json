@@ -28,10 +28,10 @@
           "start": "2021-01-01",
           "end": "2021-12-31",
           "tested": 261,
-          "hits": 211,
-          "hitRate": 80.84291187739464,
+          "hits": 156,
+          "hitRate": 59.77011494252874,
           "separate": 53,
-          "passed": true
+          "passed": false
         },
         {
           "period": "post-2023",
@@ -45,7 +45,7 @@
         }
       ],
       "retry": null,
-      "status": "pass"
+      "status": "held"
     },
     {
       "days": 20,
@@ -72,10 +72,10 @@
           "start": "2021-01-01",
           "end": "2021-12-31",
           "tested": 261,
-          "hits": 207,
-          "hitRate": 79.3103448275862,
+          "hits": 156,
+          "hitRate": 59.77011494252874,
           "separate": 14,
-          "passed": true
+          "passed": false
         },
         {
           "period": "post-2023",
@@ -89,7 +89,7 @@
         }
       ],
       "retry": null,
-      "status": "pass"
+      "status": "held"
     },
     {
       "days": 60,
@@ -106,8 +106,8 @@
           "start": "2018-01-01",
           "end": "2018-12-31",
           "tested": 261,
-          "hits": 166,
-          "hitRate": 63.601532567049816,
+          "hits": 156,
+          "hitRate": 59.77011494252874,
           "separate": 5,
           "passed": false
         },
@@ -168,7 +168,7 @@
           }
         ]
       },
-      "status": "caution"
+      "status": "held"
     }
   ]
 }

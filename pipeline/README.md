@@ -166,8 +166,10 @@ the Outlook's own `asOf`.
 After the Outlook files, the run builds `data/series/survey-usd-try.json` (`SeriesFile` of
 `Observation`s in `src/lib/data/schemas.ts`) for the Survey Marker panel on the USD/TRY Outlook page.
 **The step ships disabled:** `SURVEY_USD_TRY` in `config.ts` has `code: null, verified: false`
-because the EVDS series code, unit and date fields have not been confirmed with a live query
-(docs/pre-launch-checklist.md). While `verified` is false the run logs one line, `survey step
+because the EVDS series code, unit, statistic and date fields have not been confirmed with a live
+query (docs/pre-launch-checklist.md). `statistic` (`"median" | "mean"`, default `"median"` because the
+planning docs do not say which; the value is `SURVEY_USD_TRY_STATISTIC` in
+`src/lib/data/constants.ts`) decides whether the panel says "median" or "mean" of the answers. While `verified` is false the run logs one line, `survey step
 disabled: series not confirmed`, fetches nothing and leaves any stored survey file alone (a `null`
 `code` counts as disabled too). The step runs only on runs that reach the write step (step 7): an
 early return before it (EVDS and the ECB both bringing nothing, no complete stored data, a rejected
@@ -214,6 +216,9 @@ language-review, then a PR with `Closes #<issue>` merged by the target date.
   the rest are logged and opened on the next run. The first failed create (401, 403, 429…) stops the
 run and defers every remaining title. Each GitHub call times out after 15 s and the issue list reads
 at most 10 pages, so a hanging GitHub cannot outlast the refresh job.
+- **Not for the Lira Basket:** BASKET/TRY Large Moves stay in `large-moves.json` but never open an
+  issue (`NO_MARKER_PAIRS` in `marker-alerts.ts`, user decision 2026-12-07): no Event can name
+  BASKET/TRY, and the same day already owes USD/TRY and EUR/TRY markers.
 - **Off** while `MARKER_ALERTS_FROM` is `null` (as shipped): one log line per run. Set it to the
   launch date once the launch Events are in; only moves strictly after it alert.
 - **Skipped** (one log line) without `GITHUB_TOKEN` and `GITHUB_REPOSITORY`. In `data-refresh.yml`

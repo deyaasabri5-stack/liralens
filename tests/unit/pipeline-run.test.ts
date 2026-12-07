@@ -544,6 +544,22 @@ describe("runPipeline: Large Moves and marker-owed alerts (Story 2.5)", () => {
     expect(moves.filter((m) => m.pair === "BASKET/TRY").map((m) => m.date)).toEqual(["2026-11-10", "2026-11-25"]);
   });
 
+  it("Basket Large Moves stay in large-moves.json but open no marker-owed issue; USD and EUR keep theirs (user decision 2026-12-07)", async () => {
+    const dir = dataDir();
+    const gh = fakeGitHub();
+    const both = fixtureFetch((series, body) =>
+      series === "TP.DK.USD.A" || series === "TP.DK.EUR.A"
+        ? { ...body, totalCount: undefined, items: usdHistory(series.replaceAll(".", "_")) }
+        : body,
+    );
+    expect(await runPipeline(ENV, withAlerts(dir, both.fetch, gh.client))).toBe(0);
+    const moves = LargeMovesFile.parse(JSON.parse(readFileSync(join(dir, "derived", "large-moves.json"), "utf8")));
+    expect(moves.filter((m) => m.pair === "BASKET/TRY")).toHaveLength(2);
+    expect(gh.created.filter((t) => t.includes("BASKET"))).toEqual([]);
+    expect(gh.created).toContain("Marker owed: USD/TRY 2026-11-25");
+    expect(gh.created).toContain("Marker owed: EUR/TRY 2026-11-25");
+  });
+
   it("rejection: nothing is written (large-moves.json included) and no alert runs", async () => {
     const dir = dataDir();
     const gh = fakeGitHub();

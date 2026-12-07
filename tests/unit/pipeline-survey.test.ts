@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SURVEY_USD_TRY, type SurveySeriesConfig } from "../../pipeline/config";
+import { SURVEY_USD_TRY_STATISTIC } from "../../src/lib/data/constants";
 import { fetchSurveySeries } from "../../pipeline/fetch-survey";
 import { runPipeline, type PipelineDeps } from "../../pipeline/run";
 import { parseDataFile } from "../../src/lib/data/load";
@@ -27,7 +28,7 @@ const ENV = { EVDS_KEY: KEY };
 /** Fri 2026-11-27 18:00 Istanbul: no missed EVDS days, no ECB request. */
 const NOW = "2026-11-27T15:00:00.000Z";
 /** The enabled config, with the fixture's clearly fake series code. */
-const ENABLED: SurveySeriesConfig = { code: "TP.TEST.SURVEY", verified: true, unit: "TRY", target: "year-end" };
+const ENABLED: SurveySeriesConfig = { code: "TP.TEST.SURVEY", verified: true, statistic: "median", unit: "TRY", target: "year-end" };
 const SURVEY = "series/survey-usd-try.json";
 const SURVEY_FIELD = "TP_TEST_SURVEY";
 
@@ -72,8 +73,9 @@ const withStoredSurvey = () => {
 };
 
 describe("SURVEY_USD_TRY (shipped config)", () => {
-  it("is unconfirmed: no code, not verified, TRY at year-end", () => {
-    expect(SURVEY_USD_TRY).toEqual({ code: null, verified: false, unit: "TRY", target: "year-end" });
+  it("is unconfirmed: no code, not verified, median by default (user decision 2026-12-07), TRY at year-end", () => {
+    expect(SURVEY_USD_TRY).toEqual({ code: null, verified: false, statistic: "median", unit: "TRY", target: "year-end" });
+    expect(SURVEY_USD_TRY.statistic).toBe(SURVEY_USD_TRY_STATISTIC);
   });
 });
 

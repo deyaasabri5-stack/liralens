@@ -8,6 +8,7 @@ replaces the fixed text with the same id from `src/content/fixed/` (all its lang
 | Id                    | Why                                                                                   |
 |-----------------------|---------------------------------------------------------------------------------------|
 | `outlook-explanation` | The Outlook pages are built only while it is publishable, so the fixture build has them (tests/e2e/outlook.spec.ts). |
+| `outlook-explanation-all-held` | Shown instead of `outlook-explanation` on an all-held Outlook page (the fixture BASKET/TRY), so e2e can test it (tests/e2e/outlook.spec.ts). |
 
 The text is a copy of the drafts in `src/content/fixed/`; the review flags are `true` only so the gate
 lets it through in that build. `src/content.config.ts` refuses `LL_FIXED_DIR` unless `LL_OUT_DIR`

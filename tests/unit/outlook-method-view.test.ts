@@ -202,10 +202,11 @@ describe("backtest tables (fixture Outlook files)", () => {
     }
   });
 
-  it("BASKET 60: caution; TR labels", () => {
+  it("BASKET (all held in the fixture): TR labels", () => {
     const table = backtestTable("BASKET", fixture("BASKET"), "tr");
     expect(table.caption).toBe("BASKET/TRY: geçme aralığı %70–%90 (hedef %80), 27 Kasım 2026 itibarıyla".replace("27 Kasım 2026", formatRateDate("2026-11-27", "tr")));
-    expect(table.horizons[2]!.statusText).toBe("Uyarıyla gösteriliyor");
+    expect(table.horizons.map((h) => h.statusText)).toEqual(["Geri tutuldu", "Geri tutuldu", "Geri tutuldu"]);
+    expect(backtestTable("GBP", fixture("GBP"), "tr").horizons[1]!.statusText).toBe("Uyarıyla gösteriliyor");
     expect(table.horizons[2]!.rows[0]!.window).toBe("Standart (1.260 işlem günü)");
     expect(table.horizons[2]!.rows[0]!.separate).toBe("yaklaşık 5");
   });
@@ -271,9 +272,9 @@ describe("the fixture Outlook files", () => {
       "GBP 5 pass recent",
       "GBP 20 caution standard",
       "GBP 60 held standard",
-      "BASKET 5 pass standard",
-      "BASKET 20 pass standard",
-      "BASKET 60 caution standard",
+      "BASKET 5 held standard",
+      "BASKET 20 held standard",
+      "BASKET 60 held standard",
     ]);
   });
 
