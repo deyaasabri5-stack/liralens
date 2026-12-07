@@ -6,19 +6,28 @@
  *   (b) a restricted-currency reference: its ISO code as a whole word, any of its names in
  *       src/i18n/currency-names.json (every field) or a registry `streetAliases` entry, matched case-insensitively with Turkish casing
  *       (İ/I, ı/i fold together) at a word start, so suffixed forms ("Suriye lirasının") match,
- *   (c) a street term from the union of the TR and EN lists (one union for every language, D2).
+ *   (c) a street term from the union of the TR, EN, AR, RU and Persian lists (one union for every language, D2).
+ * Story 7.8: folding also applies the Arabic normalisation of the editorial lint (harakat, tatweel,
+ * أ/إ/آ, ى/ی → ي, ک → ك) and reads ё as е. Each word of a multi-word term or name matches as a
+ * word-start prefix (so "черн рын" matches «чёрного рынка»), and an Arabic word may carry ال or a
+ * one-letter proclitic (so "ليرة سورية" matches «الليرة السورية»). The AR/RU/FA terms are agent
+ * drafts pending review (docs/language-review.md).
  * Link targets and bare URLs are stripped first (`stripLinkTargets`), so a source id or URL never
  * counts. Pure apart from reading the names table; run by scripts/check-learn.ts, check-events.ts and
  * check-upcoming.ts on every title, description and body, published or not.
  */
 import { readFileSync } from "node:fs";
 import { streetRestrictedCurrencies } from "../currencies.ts";
-import { lower, stripLinkTargets, termsRegex } from "./editorial-lint.ts";
+import { ARABIC_PREFIX, foldArabic, lower, stripLinkTargets } from "./editorial-lint.ts";
 
 /** Street, parallel and black-market terms, matched at a word start (stems: "streets" matches). */
-export const STREET_TERMS: Readonly<Record<"en" | "tr", readonly string[]>> = {
+export const STREET_TERMS: Readonly<Record<"en" | "tr" | "ar" | "ru" | "fa", readonly string[]>> = {
   en: ["street", "parallel", "black market", "black-market", "unofficial", "informal", "free market", "free-market", "open market", "open-market"],
   tr: ["sokak", "paralel", "karaborsa", "kayıt dışı", "serbest piyasa", "serbest kur", "açık piyasa"],
+  // Agent drafts (Story 7.8), pending review. RU entries are stems: "черн рын" is черный/чёрного рынок/рынка/рынке.
+  ar: ["السوق السوداء", "السوق الموازية", "سعر موازي", "موازي", "غير رسمي", "الصرافة"],
+  ru: ["черн рын", "параллельн курс", "уличн курс", "неофициальн курс"],
+  fa: ["بازار آزاد", "بازار سیاه", "دلار آزاد"],
 };
 
 export interface StreetRateHit {
@@ -28,8 +37,39 @@ export interface StreetRateHit {
   readonly sentence: string;
 }
 
-/** Turkish-aware case folding for matching only: Turkish lower case, then dotless ı as i. */
-const fold = (text: string): string => lower(text, "tr").replace(/ı/g, "i");
+/**
+ * Case folding for matching only: Turkish lower case, then dotless ı as i, the Arabic normalisation
+ * (`foldArabic`) and ё as е.
+ */
+const fold = (text: string): string => foldArabic(lower(text, "tr").replace(/ı/g, "i")).replace(/ё/g, "е");
+
+const escape = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const ARABIC_LETTER = /^\p{Script=Arabic}/u;
+/** Arabic- or Cyrillic-script words match as word-start prefixes inside a multi-word term (Story 7.8). */
+const PREFIX_SCRIPT = /^[\p{Script=Arabic}\p{Script=Cyrillic}]/u;
+
+/**
+ * The street-match regex (Story 7.8): any of the folded `terms` at a word start, spaces matching any
+ * whitespace. Inside a multi-word term an Arabic- or Cyrillic-script word matches as a word-start
+ * prefix (so "черн рын" matches «чёрного рынка»); Latin-script words keep the exact join of
+ * `termsRegex`, so the EN/TR matching is unchanged. An Arabic-script word may carry a one-letter
+ * proclitic or ال (`ARABIC_PREFIX`); its own leading ال is dropped so the bare form matches too.
+ * Used only here: the editorial lints keep `termsRegex`.
+ */
+function streetRegex(terms: readonly string[]): RegExp {
+  const alts = terms.map((t) => {
+    const words = t.split(/\s+/);
+    return words
+      .map((w, i) => {
+        let re = escape(w);
+        if (ARABIC_LETTER.test(w)) re = `${ARABIC_PREFIX}${escape(w.startsWith("ال") && w.length > 3 ? w.slice(2) : w)}`;
+        const last = i === words.length - 1;
+        return last ? re : `${re}${PREFIX_SCRIPT.test(w) ? "[\\p{L}\\p{M}\\p{N}]*" : ""}\\s+`;
+      })
+      .join("");
+  });
+  return new RegExp(`(?<![\\p{L}\\p{N}])(?:${alts.join("|")})`, "gu");
+}
 
 const NAMES = JSON.parse(readFileSync(new URL("../../i18n/currency-names.json", import.meta.url), "utf8")) as Readonly<
   Record<string, Readonly<Record<string, string>> | undefined>
@@ -53,8 +93,8 @@ function restrictedReferences(): string[] {
 const CODES = RESTRICTED.map((c) => fold(c.code));
 /** An ISO code as a whole word. */
 const CODE_RE = new RegExp(`(?<![\\p{L}\\p{N}])(?:${CODES.join("|")})(?![\\p{L}\\p{N}])`, "u");
-const NAME_RE = termsRegex(restrictedReferences());
-const STREET_RE = termsRegex([...STREET_TERMS.en, ...STREET_TERMS.tr].map(fold));
+const NAME_RE = streetRegex(restrictedReferences());
+const STREET_RE = streetRegex(Object.values(STREET_TERMS).flat().map(fold));
 const DIGIT = /\p{Nd}/u;
 /** A sentence end: `.`, `?`, `!`, `…` or Arabic `؟`, followed by whitespace or the end of the line. */
 const TERMINATORS = new Set([".", "?", "!", "…", "؟"]);

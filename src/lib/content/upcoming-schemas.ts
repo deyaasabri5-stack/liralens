@@ -7,6 +7,7 @@
  * place a date lives is the calendar file, so a `date` key fails with a message saying so.
  */
 import { z } from "astro/zod";
+import { reviewedAgainstSchema } from "./schemas.ts";
 import { EVENT_LANGS, KEBAB_ID, eventSourceSchema } from "./event-schemas.ts";
 
 export const UPCOMING_LANGS: readonly string[] = EVENT_LANGS;
@@ -41,6 +42,8 @@ export const upcomingTextSchema = z
     factChecked: z.boolean(),
     languageReviewed: z.boolean(),
     date: noDate,
+    /** The source a translation was reviewed against (Story 7.8, D2). */
+    reviewedAgainst: reviewedAgainstSchema,
   })
   .strict();
 export type UpcomingText = z.infer<typeof upcomingTextSchema>;

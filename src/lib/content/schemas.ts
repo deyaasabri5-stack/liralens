@@ -9,6 +9,21 @@ import { LOCALES } from "../../i18n/locales.ts";
 const CONTENT_LANGS: readonly string[] = LOCALES.map((l) => l.code);
 
 /**
+ * `reviewedAgainst` (Story 7.8, D2): the source file an `ar`/`ru` translation was reviewed against,
+ * as its language and the SHA-256 hex of its title (if any) + "\n" + its Markdown body, LF-normalised
+ * and trimmed (`sourceHash` in translation-checks.ts). A publishable `ar`/`ru` file must carry it
+ * and it must match the current source, so a TR/EN edit after the review fails
+ * scripts/check-translations.ts. Optional in every text schema; drafts need none.
+ */
+export const reviewedAgainstSchema = z
+  .object({
+    lang: z.enum(["en", "tr"]),
+    sha256: z.string().regex(/^[0-9a-f]{64}$/, "Expected the 64-character lower-case SHA-256 hex of the source text"),
+  })
+  .strict()
+  .optional();
+
+/**
  * Frontmatter of `src/content/fixed/{id}/{lang}.md`. `requiresLegal`/`legalReviewed` (Story 7.7, D1)
  * are the file's own legal gate: an `ar`/`ru` file of an item whose meta.yaml requires a legal review
  * must declare `requiresLegal: true` itself, so a lawyer's review of TR/EN never publishes it.
@@ -19,6 +34,7 @@ export const fixedTextSchema = z
     languageReviewed: z.boolean(),
     requiresLegal: z.boolean().default(false),
     legalReviewed: z.boolean().default(false),
+    reviewedAgainst: reviewedAgainstSchema,
   })
   .strict();
 
@@ -67,6 +83,7 @@ export const pageTextSchema = z
     languageReviewed: z.boolean(),
     requiresLegal: z.boolean().default(false),
     legalReviewed: z.boolean().default(false),
+    reviewedAgainst: reviewedAgainstSchema,
   })
   .strict();
 

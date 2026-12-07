@@ -75,7 +75,9 @@ export default defineConfig({
       // checks) then previews the fixture build. The env sets astro.config.mjs's outDir, the data dir
       // and the Events dir; check-upcoming reads LL_UPCOMING_DIR, LL_DATA_DIR and LL_BUILD_NOW from it; check-events, check-learn, check-dist and check-budgets get their dirs explicitly.
       // check-learn also gets EVENTS_DIR explicitly, for its linked-Event check (Story 6.7).
-      command: `EVENTS_DIR=${FIXTURE_ENV.LL_EVENTS_DIR} node scripts/check-events.ts && node scripts/check-upcoming.ts && LEARN_DIR=${FIXTURE_ENV.LL_LEARN_DIR} EVENTS_DIR=${FIXTURE_ENV.LL_EVENTS_DIR} node scripts/check-learn.ts && npx astro build && node scripts/check-dist.mjs ${FIXTURE_ENV.LL_OUT_DIR} && node scripts/check-budgets.ts ${FIXTURE_ENV.LL_OUT_DIR} && npx astro preview --port ${FIXTURE_PORT} --ignore-lock`,
+      // check-translations (Story 7.8) reads the LL_* dirs from the env, so it checks the fixture AR/RU files
+      // (sources, reviewedAgainst hashes) and skips the review-log binding.
+      command: `EVENTS_DIR=${FIXTURE_ENV.LL_EVENTS_DIR} node scripts/check-events.ts && node scripts/check-upcoming.ts && LEARN_DIR=${FIXTURE_ENV.LL_LEARN_DIR} EVENTS_DIR=${FIXTURE_ENV.LL_EVENTS_DIR} node scripts/check-learn.ts && node scripts/check-translations.ts && npx astro build && node scripts/check-dist.mjs ${FIXTURE_ENV.LL_OUT_DIR} && node scripts/check-budgets.ts ${FIXTURE_ENV.LL_OUT_DIR} && npx astro preview --port ${FIXTURE_PORT} --ignore-lock`,
       url: `http://localhost:${FIXTURE_PORT}/tr/`,
       env: FIXTURE_ENV,
       // Always rebuild: a reused server could be serving a stale fixture build.

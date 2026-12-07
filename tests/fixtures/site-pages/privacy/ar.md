@@ -5,6 +5,10 @@ factChecked: true
 languageReviewed: true
 requiresLegal: true
 legalReviewed: true
+# Story 7.8 (D2): the fixture en.md this copy is treated as reviewed against: sha256 of its title, description and correction notes when present (none here), then its body.
+reviewedAgainst:
+  lang: en
+  sha256: 95193d0b5261aa769323b1fe68e7daac930c0956c6e42ead8553bfd0f8a0b540
 ---
 
 يشرح هذا الإشعار البيانات الشخصية التي يعالجها <bdi>Lira Lens</bdi> عند زيارتك، ولماذا، وإلى أين تذهب، وكم من الوقت تُحفظ، وكيف يمكنك ممارسة حقوقك. وهو إشعار الإعلام الذي تشترطه المادة 10 من قانون حماية البيانات الشخصية التركي رقم 6698 (<bdi>KVKK</bdi>). ويشمل أيضًا الزوار من الاتحاد الأوروبي بموجب اللائحة العامة لحماية البيانات (<bdi>GDPR</bdi>). وترد أدناه بيانات المسؤول عن البيانات ووسائل التواصل معه.

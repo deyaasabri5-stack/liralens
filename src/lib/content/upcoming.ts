@@ -46,9 +46,9 @@ export interface UpcomingNoteFile {
 /**
  * Every problem in one note file (empty = ok); the caller prefixes the id and file. `meta` is the
  * note's parsed meta.yaml, or `undefined` when it is missing or invalid (citations are then skipped).
- * Every file, draft or not, gets the no-prediction lint, so drafts are clean before review. A file
- * in a language with no word list (AR/RU until Story 7.8) gets only the language-independent rules
- * (images, quotes, `!`, rate-level numbers) and fails once published.
+ * Every file, draft or not, gets the no-prediction lint, so drafts are clean before review. Every
+ * LOCALES language has word lists since Story 7.8; the missing-list error stays as a generic guard,
+ * so a file in a language with no list fails once published.
  */
 export function upcomingNoteChecks(
   file: UpcomingNoteFile,
@@ -62,7 +62,7 @@ export function upcomingNoteChecks(
   }
   if (meta) errors.push(...checkCitations(file.body, meta));
   if (!hasUpcomingWordList(file.lang) && file.publishable) {
-    errors.push(`no word list for ${file.lang}: a published ${file.lang} note cannot be linted for predictions (lists come with Story 7.8)`);
+    errors.push(`no word list for ${file.lang}: a published ${file.lang} note cannot be linted for predictions`);
   }
   // Without a word list only the language-independent rules apply (images, quotes, `!`, numbers).
   for (const h of lintUpcomingText(file.title, file.lang)) errors.push(`title: no-prediction lint: ${h.rule}: "${h.match}"`);

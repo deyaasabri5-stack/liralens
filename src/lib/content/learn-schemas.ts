@@ -5,6 +5,7 @@
  * so every import carries its `.ts` extension. Every schema is strict: an unknown key fails.
  */
 import { z } from "astro/zod";
+import { reviewedAgainstSchema } from "./schemas.ts";
 import { LOCALES } from "../../i18n/locales.ts";
 import { byCode, isStreetRestricted } from "../currencies.ts";
 import { SeriesId } from "../data/schemas.ts";
@@ -130,6 +131,8 @@ export const learnTextSchema = z
     languageReviewed: z.boolean(),
     /** What each correction in meta.yaml changed, in this language: `[{id, note}]`. */
     corrections: correctionTextSchema,
+    /** The source a translation was reviewed against (Story 7.8, D2). */
+    reviewedAgainst: reviewedAgainstSchema,
   })
   .strict();
 export type LearnText = z.infer<typeof learnTextSchema>;

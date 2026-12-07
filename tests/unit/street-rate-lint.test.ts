@@ -114,6 +114,57 @@ describe("lintStreetRates (TR)", () => {
   });
 });
 
+// Story 7.8: AR, RU and Persian street terms (agent drafts, pending review), the Arabic article and
+// proclitics, the ي/ی and ك/ک variants, harakat, ё/е and Russian case forms.
+describe("lintStreetRates (AR, RU, FA)", () => {
+  it("flags an Arabic sentence with the definite article on the name and the street term", () => {
+    expect(lintStreetRates("سعر الليرة السورية في السوق السوداء 15000")).toHaveLength(1);
+    expect(lintStreetRates("بلغ سعر الدولار مقابل الليرة السورية في السوق الموازية 15000.")).toHaveLength(1);
+    expect(lintStreetRates("سعر الصرف غير الرسمي لليرة السورية 15000.")).toHaveLength(1);
+    expect(lintStreetRates("وفي السوق السوداء بلغ الريال الإيراني ٩٠٠٠٠.")).toHaveLength(1);
+    expect(lintStreetRates("سعر التومان لدى الصرافة 90000.")).toHaveLength(1);
+  });
+
+  it("flags a Russian sentence in any case form, ё or е", () => {
+    expect(lintStreetRates("курс сирийского фунта на чёрном рынке 15000")).toHaveLength(1);
+    expect(lintStreetRates("Курс сирийского фунта на черном рынке 15000.")).toHaveLength(1);
+    expect(lintStreetRates("Параллельный курс иранского риала достиг 900000.")).toHaveLength(1);
+    expect(lintStreetRates("Уличный курс сирийского фунта был 15000.")).toHaveLength(1);
+    expect(lintStreetRates("Неофициальный курс иранского риала был 900000.")).toHaveLength(1);
+  });
+
+  it("flags Persian street terms with Persian ی/ک and Persian digits", () => {
+    expect(lintStreetRates("قیمت دلار در بازار آزاد ۹۰۰۰۰ تومان است.")).toHaveLength(1);
+    expect(lintStreetRates("ریال ایران در بازار سیاه ۵۰۰۰۰۰.")).toHaveLength(1);
+    expect(lintStreetRates("دلار آزاد ۹۰۰۰۰ تومان شد.")).toHaveLength(1);
+    // The same name with Arabic ي, and with Persian ی, matches the same alias.
+    expect(lintStreetRates("ريال ايران في السوق السوداء 5.")).toHaveLength(1);
+    expect(lintStreetRates("ریال ایران في السوق السوداء 5.")).toHaveLength(1);
+    // Harakat fold away.
+    expect(lintStreetRates("سِعْرُ الليرة السورية في السوق السوداء 5.")).toHaveLength(1);
+    // A listed term in the other yeh: the Persian term بازار سیاه in Arabic ي, the Arabic term غير رسمي
+    // in Persian ی, and the alias ليرة سوري in Persian ی with Persian ک around it.
+    expect(lintStreetRates("تومان في بازار سياه 5.")).toHaveLength(1);
+    expect(lintStreetRates("سعر غیر رسمی لليرة السورية 5.")).toHaveLength(1);
+    expect(lintStreetRates("یک لیره سوری در بازار آزاد ۵.".replace("لیره", "ليرة"))).toHaveLength(1);
+    // No listed term or name contains a kaf, so ک/ك folding is unit-tested on lower() in event-lint.test.ts.
+  });
+
+  it("keeps the exact multi-word join for Latin-script terms and names (EN/TR unchanged)", () => {
+    expect(lintStreetRates("The Syrian pound was freely marketed at 15,000.")).toEqual([]);
+    expect(lintStreetRates("The Syrian pound was openly marketed at 15,000.")).toEqual([]);
+    expect(lintStreetRates("The Syrians pounded the table at 15,000 street names.")).toEqual([]);
+    expect(lintStreetRates("The Syrian pound on the free market was 15,000.")).toHaveLength(1);
+  });
+
+  it("passes a name and a figure with no street term, and a street term for an unrestricted currency", () => {
+    expect(lintStreetRates("الليرة السورية 13000 رسمي.")).toEqual([]);
+    expect(lintStreetRates("сирийский фунт 13000 по официальному курсу.")).toEqual([]);
+    expect(lintStreetRates("الجنيه المصري في السوق السوداء 50.")).toEqual([]);
+    expect(lintStreetRates("Египетский фунт на чёрном рынке 50.")).toEqual([]);
+  });
+});
+
 describe("lintStreetRateFile", () => {
   const raw = [
     "---",

@@ -1,0 +1,90 @@
+# Language review log (Arabic and Russian)
+
+This file records every Arabic (`ar`) and Russian (`ru`) text that has passed a language review.
+`npm run lint` and `npm run build` read it (`scripts/check-translations.ts`, Story 7.8).
+
+## The rule
+
+- **Review flags are set only after a separate review pass.** `languageReviewed` (and
+  `factChecked`, and a translation's own `legalReviewed`) become `true` on an `ar.md`/`ru.md` file
+  only after a separate Claude Language-Review pass has compared it with its source language (the
+  English or Turkish file it was translated from). That pass is a later step. It is never part of
+  the build story that wrote the text.
+- **Agent-written text is never marked reviewed inside a build story.** A build story ships its
+  Arabic and Russian text with the flags `false`, and lists it under "Pending review" below.
+- **A text that fails the review stays `false`.** The page then falls back to English (or Turkish)
+  with the missing-translation notice (Story 7.4). Nobody ever reads an unreviewed translation.
+- **Every review gets a row in the Reviews table**, in the same change that sets the flags. The
+  build fails when a publishable `ar`/`ru` file in `src/content/` has no row with its item id,
+  collection and language.
+- **Every reviewed file records what it was reviewed against** (`reviewedAgainst`, below). When
+  the English or Turkish source changes after the review, the build fails until the translation is
+  reviewed again and the new hash is recorded.
+- **Native spot-check.** The last column stays empty until a native Arabic or Russian speaker has
+  checked a sample. Epic 8 carries its status onto the pre-launch checklist.
+
+Collections, as written in the table: `events` (Event Summaries), `upcoming` (Upcoming notes),
+`learn` (Learn Articles), `fixed` (fixed texts) and `pages` (trust pages). The item id is the
+directory name, e.g. `2018-08-currency-crisis` or `disclaimer`.
+
+## Recording the source hash
+
+A reviewed `ar.md`/`ru.md` carries, in its frontmatter:
+
+```yaml
+reviewedAgainst:
+  lang: en        # the source language the reviewer compared it with: en or tr
+  sha256: "3f2a…" # the full 64-character hash of that source file, quoted (an all-digit or
+                  # "1e5…"-like hash would otherwise be read as a number)
+```
+
+The hash is the SHA-256 hex of the source file's reader-facing text, joined with newlines: its
+`title` (when it has one), its `description` (Learn) and each correction note
+(`corrections[].note`) when present, then its Markdown body after the frontmatter. The text is
+NFC-normalised, line endings are turned into LF and the whole is trimmed (`sourceHash` in
+`src/lib/content/translation-checks.ts`). Compute it with:
+
+```sh
+node scripts/check-translations.ts --hash src/content/events/2018-08-currency-crisis/en.md
+```
+
+It prints the full hash (for `reviewedAgainst.sha256`) and its first 12 characters (for the
+"source" column below, e.g. `en 3f2a9c0d41b7`). Review flags do not change the hash; an edit to the
+title, description, a correction note or the body does.
+
+The build checks each publishable translation's row: it needs a date, a reviewer and a source cell
+equal to `{reviewedAgainst.lang} {first 12 of reviewedAgainst.sha256}`. So recording a new hash
+needs a new logged review (a new row, or the row updated with the new date and source).
+
+## Reviews
+
+| item id | collection | language | date | reviewer | source (lang + sha256 first 12) | native spot-check |
+|---|---|---|---|---|---|---|
+
+## Pending review
+
+Agent drafts. None of these has been reviewed; their review flags stay `false` until a separate
+Claude Language-Review pass (and, where possible, a native-speaker check) moves them into the
+Reviews table above.
+
+- **Story 7.7 fixed texts and trust pages (30 files):** `src/content/fixed/{id}/ar.md` and
+  `ru.md` for `derived-peg`, `derived-through-try`, `disclaimer`, `outlook-explanation`,
+  `outlook-explanation-all-held`, `sources-calculations`, `sources-corrections`, `sources-data`,
+  `sources-editorial`, `sources-outlook-backtest` and `sources-outlook-method`; and
+  `src/content/pages/{id}/ar.md` and `ru.md` for `about`, `privacy`, `sources` and `terms`. The
+  Disclaimer and the legal pages also wait for the legal confirmation of their wording (Epic 8).
+- **Story 7.4 translation notice:** `src/content/fixed/translation-notice/ar.md` and `ru.md`.
+- **Story 7.8 word lists (agent draft, Story 7.8, for Claude Language-Review pass and native-speaker
+  check):** the `ar` and `ru` entries of `HYPE_WORDS`, `PREDICTION_PHRASES` and
+  `EXPECTATION_PHRASES` in `src/lib/content/editorial-lint.ts`; the `ar`, `ru` and `fa` entries of
+  `STREET_TERMS` in `src/lib/content/street-rate-lint.ts`; and the RU and AR `streetAliases` of SYP
+  and IRR in `src/lib/currencies.ts`. They are active in the lints already, because linting with a
+  draft list is stricter than linting with none. The review checks that they catch the usual ways
+  of saying "will rise", "expected to", "crash" or "black market" and do not flag neutral wording.
+  The Persian (`fa`) street terms are reviewed in the same Claude pass (and, ideally, by a Persian
+  reader) and logged with language `fa`.
+- **Interface strings:** `src/i18n/ar.json` and `src/i18n/ru.json` (`src/i18n/ui-review.json` still
+  records them as unreviewed; a locale is enabled only after a reviewer commit
+  "Language-Reviewed: ar.json" / "Language-Reviewed: ru.json").
+- **Currency names:** the `ar` and `ru` names in `src/i18n/currency-names.json`
+  (`src/i18n/currency-names-review.json` records none as reviewed yet).

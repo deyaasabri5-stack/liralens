@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import ar from "../../src/i18n/ar.json";
 import en from "../../src/i18n/en.json";
+import ru from "../../src/i18n/ru.json";
 import tr from "../../src/i18n/tr.json";
 import { EXPECTATION_PHRASES, hasUpcomingWordList, lintEventText, lintUpcomingText } from "../../src/lib/content/editorial-lint";
 import { countSentences, resolveUpcomingNote, upcomingNoteChecks, upcomingSourceErrors } from "../../src/lib/content/upcoming";
@@ -72,16 +74,39 @@ describe("lintUpcomingText()", () => {
     expect(lintEventText("The rate was 34.82, expected to stay.", "en")).toEqual([]);
   });
 
-  it("has word lists for TR and EN only (AR/RU come with Story 7.8)", () => {
-    expect(Object.keys(EXPECTATION_PHRASES).sort()).toEqual(["en", "tr"]);
-    expect(hasUpcomingWordList("en")).toBe(true);
-    expect(hasUpcomingWordList("tr")).toBe(true);
-    expect(hasUpcomingWordList("ar")).toBe(false);
-    expect(hasUpcomingWordList("ru")).toBe(false);
+  it("has word lists for every LOCALES language (AR/RU since Story 7.8), none for others", () => {
+    expect(Object.keys(EXPECTATION_PHRASES).sort()).toEqual(["ar", "en", "ru", "tr"]);
+    for (const lang of ["en", "tr", "ar", "ru"]) expect(hasUpcomingWordList(lang)).toBe(true);
+    expect(hasUpcomingWordList("fa")).toBe(false);
   });
 
-  it("passes every Calendar.* and Ahead.* UI string in TR and EN", () => {
-    for (const [lang, messages] of [["en", en], ["tr", tr]] as const) {
+  it.each<[string, string, string]>([
+    ["من المتوقع أن", "من المتوقع أن يبقى السعر كما هو.", "ar"],
+    ["يُتوقع (with harakat)", "يُتوقَّع صدور القرار.", "ar"],
+    ["مرجح after ال", "من المرجح أن يبقى السعر.", "ar"],
+    ["يتوقع أن", "يتوقع المحللون أن يبقى السعر.".replace("المحللون ", ""), "ar"],
+    ["ожидается", "Ожидается решение по ставке.", "ru"],
+    ["прогноз (stem)", "Аналитики прогнозируют рост.", "ru"],
+    ["вероятно", "Вероятно, ставка не изменится.", "ru"],
+  ])("fails the AR/RU expectation phrase %s", (_name, text, lang) => {
+    expect(lintUpcomingText(text, lang).map((h) => h.rule)).toContain("expectation phrase");
+  });
+
+  it("fails the AR analytic future and the RU compound future (as predictions)", () => {
+    expect(rules("سوف يصل السعر إلى مستوى جديد.", "ar")).toEqual(["prediction: سوف يصل"]);
+    expect(rules("Курс будет расти.", "ru")).toEqual(["prediction: будет расти"]);
+  });
+
+  it("passes neutral AR/RU note text", () => {
+    expect(lintUpcomingText("قرارات الفائدة السابقة حرّكت الليرة ([TCMB](#src-a)).", "ar")).toEqual([]);
+    expect(lintUpcomingText("Прошлые решения по ставке двигали курс лиры ([TCMB](#src-a)).", "ru")).toEqual([]);
+    // A past comparison with expectations stays allowed, as EN "expectations" and TR "beklenti" do.
+    expect(lintUpcomingText("جاءت البيانات أقل من توقعات السوق.", "ar")).toEqual([]);
+    expect(lintUpcomingText("Данные оказались ниже ожиданий рынка.", "ru")).toEqual([]);
+  });
+
+  it("passes every Calendar.* and Ahead.* UI string in all four languages", () => {
+    for (const [lang, messages] of [["en", en], ["tr", tr], ["ar", ar], ["ru", ru]] as const) {
       for (const [key, value] of Object.entries(messages)) {
         if (/^(?:(?:Calendar|Ahead)\.|Home\.comingUp)/.test(key)) expect(lintUpcomingText(value, lang), `${lang} ${key}`).toEqual([]);
       }
@@ -132,16 +157,27 @@ describe("upcomingNoteChecks()", () => {
     expect(upcomingNoteChecks(file({ title: "It will rise" }), meta)).toEqual(['title: no-prediction lint: prediction: "will rise"']);
   });
 
-  it("runs only the language-independent rules for a draft without a word list and fails it once published", () => {
+  it("lints a published AR/RU note with the Story 7.8 lists: neutral text passes, an expectation fails", () => {
     const ar = file({ lang: "ar", title: "قرار", body: "نص تجريبي." });
-    expect(upcomingNoteChecks(ar, meta)).toEqual([]);
-    expect(upcomingNoteChecks(file({ lang: "ar", title: "قرار!", body: "نص تجريبي 34.82." }), meta)).toEqual([
+    expect(upcomingNoteChecks({ ...ar, publishable: true }, meta)).toEqual([]);
+    expect(upcomingNoteChecks({ ...ar, publishable: true, body: "من المتوقع أن يبقى السعر." }, meta)).toEqual([
+      'body: no-prediction lint: expectation phrase: "من المتوقع ان"',
+    ]);
+    const ru = file({ lang: "ru", title: "Решение", body: "Прошлые решения двигали курс." });
+    expect(upcomingNoteChecks({ ...ru, publishable: true }, meta)).toEqual([]);
+    expect(upcomingNoteChecks({ ...ru, publishable: true, body: "Курс вырастет." }, meta)).toEqual([
+      'body: no-prediction lint: prediction: "вырастет"',
+    ]);
+  });
+
+  it("keeps the missing-list guard: a language without a list runs only the language-independent rules and fails once published", () => {
+    const fa = file({ lang: "fa", title: "تصمیم", body: "متن آزمایشی." });
+    expect(upcomingNoteChecks(fa, meta)).toEqual([]);
+    expect(upcomingNoteChecks(file({ lang: "fa", title: "تصمیم!", body: "متن 34.82." }), meta)).toEqual([
       'title: no-prediction lint: exclamation mark: "!"',
       'body: no-prediction lint: rate-level number: "34.82"',
     ]);
-    expect(upcomingNoteChecks({ ...ar, publishable: true }, meta)).toEqual([
-      expect.stringContaining("no word list for ar"),
-    ]);
+    expect(upcomingNoteChecks({ ...fa, publishable: true }, meta)).toEqual([expect.stringContaining("no word list for fa")]);
   });
 });
 

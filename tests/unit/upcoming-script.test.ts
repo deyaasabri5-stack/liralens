@@ -33,7 +33,8 @@ const EXPECTED: Record<string, string> = {
   "four-sentences": "/en.md: body has 4 sentence(s); a note is 1 to 3 sentences",
   "hype-exclamation": '/en.md: body: no-prediction lint: exclamation mark: "!"',
   "no-meta": "/meta.yaml: missing",
-  "published-ar": "/ar.md: no word list for ar",
+  // Story 7.8: AR has a word list now, so a published AR note is linted like TR/EN (was "no word list for ar").
+  "published-ar": '/ar.md: body: no-prediction lint: expectation phrase: "من المتوقع ان"',
   "src-duplicate-id": '/meta.yaml: sources.2.id: Duplicate source id "official-page"',
   "src-news-first": '/meta.yaml: sources: the first source must be official (it is "news-report", kind news)',
   "src-no-official": "/meta.yaml: sources: needs at least one official source",

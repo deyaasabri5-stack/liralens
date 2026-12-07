@@ -136,7 +136,13 @@ describe("the fixture copies (Story 7.7, D4)", () => {
   it.each(Object.entries(COPIES))("%s: the draft's body, with the intended fixture flags", (fixture, [draft, flags]) => {
     const copy = split(readFixture(fixture));
     expect(copy.body).toBe(split(read(draft)).body.replaceAll("[PLACEHOLDER]", "(fixture)"));
-    expect(parseYaml(copy.front)).toEqual(flags);
+    const { reviewedAgainst, ...front } = parseYaml(copy.front) as Record<string, unknown>;
+    expect(front).toEqual(flags);
+    // Story 7.8 (D2): a publishable AR/RU copy records the source it is treated as reviewed against
+    // (check-translations verifies the hash); drafts and TR/EN copies carry none.
+    const publishable = flags.factChecked && flags.languageReviewed && (flags.requiresLegal !== true || flags.legalReviewed === true);
+    const translation = /\/(?:ar|ru)\.md$/.test(fixture);
+    expect(reviewedAgainst === undefined ? undefined : (reviewedAgainst as { lang: string }).lang).toBe(publishable && translation ? "en" : undefined);
   });
 
   it("the Disclaimer overlay keeps the real meta.yaml (required)", () => {

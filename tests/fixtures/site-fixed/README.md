@@ -14,6 +14,10 @@ replaces the fixed text with the same id from `src/content/fixed/` (all its lang
 | `disclaimer` (Story 7.7) | Overlay of the real Disclaimer: `tr.md`, `en.md` and `meta.yaml` are the real files; `ar.md` and `ru.md` are fixture copies of the agent drafts, marked reviewed and with their own `legalReviewed: true`, so every /ar/ and /ru/ page shows the Turkish text, then the native translation (tests/e2e/trust-pages-ar-ru.spec.ts). The English fallback (D2) is tested by tests/unit/disclaimer-fallback-render.test.ts. |
 | `sources-outlook-method` (Story 7.7) | Fixture copies of the TR, EN and AR drafts marked reviewed, so the fixture Sources & Method page shows the Outlook bands prose with every BAND_CONFIG value filled in, Arabic included; there is no `ru.md`, so Russian falls back to English. |
 
+Story 7.8: each reviewed `ar.md`/`ru.md` copy records `reviewedAgainst` (the sha256 of this fixture's own
+`en.md`, from `node scripts/check-translations.ts --hash`), which check-translations verifies in the fixture
+build. Editing a fixture `en.md` needs a new hash in its reviewed translations.
+
 The text is a copy of the drafts in `src/content/fixed/` (tests/unit/translations-ar-ru.test.ts and
 outlook-view.test.ts keep the bodies equal); the review flags are `true` only so the gate lets it through
 in that build. The real AR/RU drafts in `src/content/fixed/` always stay unreviewed. `src/content.config.ts` refuses `LL_FIXED_DIR` unless `LL_OUT_DIR`

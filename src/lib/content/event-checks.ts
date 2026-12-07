@@ -17,6 +17,21 @@ export function checkSources(meta: Pick<EventMeta, "sources">): string[] {
   return errors;
 }
 
+/** Reference definitions that cite a source: `[r]: #src-{id}` (also `<#src-{id}>`). */
+export const REFERENCE_CITATION = /^ {0,3}\[[^\]]+\]:\s*<?#src-([^\s>]*)/gm;
+
+/**
+ * The source ids cited in `body`: inline `(#src-{id})` targets and reference definitions
+ * `[r]: #src-{id}`. Shared by the Learn citation rules and the translation source-integrity check
+ * (Story 7.8).
+ */
+export function citedSourceIds(body: string): Set<string> {
+  return new Set([
+    ...[...body.matchAll(/\(\s*#src-([^)\s]*)/g)].map((m) => m[1] ?? ""),
+    ...[...body.matchAll(REFERENCE_CITATION)].map((m) => m[1] ?? ""),
+  ]);
+}
+
 /** Every `(#src-{id})` link target in `body` must name a listed source (Events and Upcoming notes). */
 export function checkCitations(body: string, meta: { readonly sources: readonly { readonly id: string }[] }): string[] {
   const ids = new Set(meta.sources.map((s) => s.id));

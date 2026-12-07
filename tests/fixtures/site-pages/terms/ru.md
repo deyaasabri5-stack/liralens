@@ -5,6 +5,10 @@ factChecked: true
 languageReviewed: true
 requiresLegal: true
 legalReviewed: true
+# Story 7.8 (D2): the fixture en.md this copy is treated as reviewed against: sha256 of its title, description and correction notes when present (none here), then its body.
+reviewedAgainst:
+  lang: en
+  sha256: fcf67568391b10b20a307798a28894013049dd8c4d8b169ba4a16aed44b5a6d3
 ---
 
 Lira Lens — это сайт, который ведёт один независимый разработчик. Контактные данные владельца находятся на странице «О проекте». Пользуясь сайтом, вы принимаете эти условия.

@@ -3,6 +3,10 @@
 # the e2e fixture build publishes it natively.
 factChecked: true
 languageReviewed: true
+# Story 7.8 (D2): the fixture en.md this copy is treated as reviewed against: sha256 of its title, description and correction notes when present (none here), then its body.
+reviewedAgainst:
+  lang: en
+  sha256: 4c392f7efbd8c85fecab0f2f16f2d6c692500c8dd5951c38aebd57ec4aee8b3f
 ---
 
 يبني <bdi>Lira Lens</bdi> ويديره مطوّر مستقل واحد يعيش في تركيا. وهو ليس تابعًا لشركة أو بنك أو شركة وساطة.

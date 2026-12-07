@@ -3,6 +3,10 @@
 # reviewed only so the e2e fixture build shows it.
 factChecked: true
 languageReviewed: true
+# Story 7.8 (D2): the fixture en.md this copy is treated as reviewed against: sha256 of its title, description and correction notes when present (none here), then its body.
+reviewedAgainst:
+  lang: en
+  sha256: 6e8fef724064890d1a1b153e798292ab79b7ac57282e5efe65dd0557b7ddd759
 ---
 
 لا أحد يستطيع التنبؤ بأسعار الصرف بشكل موثوق. والنظرة لا تحاول ذلك. بل تُظهر مدى تحرّك زوج العملات في الماضي خلال بضع مدد زمنية محدّدة، موضوعًا حول أحدث سعر له. إنها وصف للتقلّب في الماضي، وليست توقعًا وليست احتمالًا.

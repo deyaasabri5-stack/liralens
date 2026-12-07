@@ -141,10 +141,12 @@ export const CURRENCIES = [
     nativeLang: "ar",
   },
   phase2("TMT", 16, "tk"),
-  // No street or parallel figure is ever shown for these (Story 6.8).
-  phase2("SYP", 17, "ar", { streetFigures: "never", streetAliases: ["Syrian lira", "Suriye poundu"] }),
+  // No street or parallel figure is ever shown for these (Story 6.8). The RU and AR aliases are stems
+  // (Story 7.8, agent drafts pending review): each word matches as a word-start prefix, so
+  // "сирийск фунт" matches «сирийского фунта» and "ليرة سوري" matches «الليرة السورية».
+  phase2("SYP", 17, "ar", { streetFigures: "never", streetAliases: ["Syrian lira", "Suriye poundu", "сирийск фунт", "ليرة سوري"] }),
   // The toman (10 rials) is how prices and street rates are commonly quoted in Iran.
-  phase2("IRR", 18, "fa", { streetFigures: "never", streetAliases: ["toman", "tümen", "تومان"] }),
+  phase2("IRR", 18, "fa", { streetFigures: "never", streetAliases: ["toman", "tümen", "تومان", "иранск риал", "ريال إيران"] }),
   phase2("UZS", 19, "uz"),
   phase2("AFN", 20, "ps"),
   phase2("IQD", 21, "ar"),

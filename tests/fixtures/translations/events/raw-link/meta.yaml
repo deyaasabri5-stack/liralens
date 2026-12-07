@@ -1,0 +1,17 @@
+# Synthetic (Story 7.8): only the source ids matter to check-translations.
+sources:
+  - id: tcmb-press
+    kind: official
+    title: "Synthetic official source"
+    url: "https://example.org/official"
+    accessed: 2026-12-01
+  - id: news-report
+    kind: news
+    title: "Synthetic news report"
+    url: "https://example.org/news"
+    accessed: 2026-12-01
+  - id: other-report
+    kind: news
+    title: "A listed source the English text does not cite"
+    url: "https://example.org/other"
+    accessed: 2026-12-01

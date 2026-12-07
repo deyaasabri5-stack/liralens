@@ -29,3 +29,7 @@ equal to `src/content/pages/` by tests/unit/translations-ar-ru.test.ts (placehol
 
 The review flags are `true` only so the gate lets them through in that build; the real drafts in
 `src/content/pages/` stay unreviewed.
+
+Story 7.8: each publishable `ar.md`/`ru.md` copy above also records `reviewedAgainst` (the sha256 of the
+fixture's own `en.md`, from `node scripts/check-translations.ts --hash`), which check-translations
+verifies in the fixture build. Editing a fixture `en.md` needs a new hash in its reviewed translations.

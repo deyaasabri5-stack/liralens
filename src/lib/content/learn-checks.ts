@@ -4,18 +4,7 @@
  * citation ids reuse `checkCitations` (event-checks.ts).
  */
 import { LEARN_PAGE_LINKS, LEARN_PAGE_LINKS_TEXT, eventIdOfPageLink } from "../learn-citations.ts";
-import { checkCitations as checkInlineCitations } from "./event-checks.ts";
-
-/** Reference definitions that cite a source: `[r]: #src-{id}` (also `<#src-{id}>`). */
-const REFERENCE_CITATION = /^ {0,3}\[[^\]]+\]:\s*<?#src-([^\s>]*)/gm;
-
-/** The source ids cited in `body`: inline `(#src-{id})` targets and reference definitions. */
-function citedIds(body: string): Set<string> {
-  return new Set([
-    ...[...body.matchAll(/\(\s*#src-([^)\s]*)/g)].map((m) => m[1] ?? ""),
-    ...[...body.matchAll(REFERENCE_CITATION)].map((m) => m[1] ?? ""),
-  ]);
-}
+import { REFERENCE_CITATION, citedSourceIds as citedIds, checkCitations as checkInlineCitations } from "./event-checks.ts";
 
 /**
  * Every `#src-{id}` citation must name a listed source: inline links (`checkCitations` of
