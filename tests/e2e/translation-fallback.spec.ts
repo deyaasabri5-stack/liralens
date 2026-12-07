@@ -6,11 +6,11 @@ import { siteConfig } from "../../site.config";
 // Story 7.4: the translation fallback, the not-an-official-translation line and SEO for Arabic and
 // Russian. Runs against the fixture build, where PUBLIC_LL_FIXTURE_LOCALES=ar,ru (playwright.config.ts)
 // enables both and tests/fixtures/site-fixed/translation-notice gives the line a reviewed English
-// text. No fixture Event has a ru.md, and only two have a reviewed fixture ar.md (Story 7.9:
+// text. Only two fixture Events have a reviewed fixture ar.md and ru.md (Stories 7.9 and 7.10:
 // 2025-03-fixture-rate-decision and 2024-08-fixture-unclear-move, tested in
-// tests/e2e/events-upcoming-ar.spec.ts); EVENT below has neither, so its /ar/ and /ru/ pages fall
-// back to English. The real build's side (TR/EN only) is in tests/e2e/seo.spec.ts. Keep FIXTURE_ORIGIN in
-// sync with FIXTURE_PORT in playwright.config.ts.
+// tests/e2e/events-upcoming-ar.spec.ts and events-upcoming-ru.spec.ts); EVENT below has neither, so
+// its /ar/ and /ru/ pages fall back to English. The real build's side (TR/EN only) is in
+// tests/e2e/seo.spec.ts. Keep FIXTURE_ORIGIN in sync with FIXTURE_PORT in playwright.config.ts.
 const FIXTURE_ORIGIN = "http://localhost:4323";
 const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
 const SITE = siteConfig.url.replace(/\/+$/, "");
@@ -18,8 +18,11 @@ const SITE = siteConfig.url.replace(/\/+$/, "");
 /** A fixture Event with tr.md and en.md only (keep it without ar.md/ru.md: it is the fallback case). */
 const EVENT = "2023-06-fixture-rate-decision";
 
-/** The fixture Events with a reviewed fixture ar.md (Story 7.9); every other AR/RU Event page falls back. */
-const NATIVE_AR_EVENTS = ["2025-03-fixture-rate-decision", "2024-08-fixture-unclear-move"];
+/**
+ * The fixture Events with a reviewed fixture ar.md (Story 7.9) and ru.md (Story 7.10); every other
+ * AR/RU Event page falls back.
+ */
+const NATIVE_EVENTS = ["2025-03-fixture-rate-decision", "2024-08-fixture-unclear-move"];
 
 type Dict = Record<string, string>;
 const readDict = (lang: string): Dict =>
@@ -179,10 +182,10 @@ test("the sitemap lists native AR/RU pages and leaves out the fallback Event pag
   }
   expect(locs).toContain(`${SITE}/en/events/${EVENT}/`);
   expect(locs).toContain(`${SITE}/tr/events/${EVENT}/`);
-  // No fallback Event page of AR/RU is listed at all: only the natively translated Arabic ones
-  // (Story 7.9 fixture translations).
+  // No fallback Event page of AR/RU is listed at all: only the natively translated Arabic and
+  // Russian ones (Story 7.9 and 7.10 fixture translations).
   expect(locs.filter((l) => /\/(ar|ru)\/events\/[^/]+\/$/.test(l)).sort()).toEqual(
-    NATIVE_AR_EVENTS.map((id) => `${SITE}/ar/events/${id}/`).sort(),
+    ["ar", "ru"].flatMap((code) => NATIVE_EVENTS.map((id) => `${SITE}/${code}/events/${id}/`)).sort(),
   );
 });
 

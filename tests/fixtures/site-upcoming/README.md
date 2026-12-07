@@ -9,8 +9,8 @@ built into dist/ (src/content.config.ts refuses `LL_UPCOMING_DIR` without anothe
 | Calendar id                | Notes                          | On the page                                   |
 |----------------------------|--------------------------------|-----------------------------------------------|
 | `tcmb-decision-2026-11-19` | TR + EN published              | absent: the date has passed                   |
-| `cpi-release-2026-12-03`   | TR + EN + fixture AR published | first row                                     |
-| `tcmb-decision-2026-12-10` | TR + EN + fixture AR published | second row (same day: rate decision first)    |
+| `cpi-release-2026-12-03`   | TR + EN + fixture AR, RU published | first row                                     |
+| `tcmb-decision-2026-12-10` | TR + EN + fixture AR, RU published | second row (same day: rate decision first)    |
 | `cpi-release-2026-12-10`   | TR + EN published              | third row                                     |
 | `tcmb-decision-2027-01-21` | TR published, EN draft         | EN page shows the TR text with a notice       |
 | `cpi-release-2027-02-03`   | EN published, TR draft         | TR page shows the EN text with a notice       |
@@ -18,4 +18,5 @@ built into dist/ (src/content.config.ts refuses `LL_UPCOMING_DIR` without anothe
 
 Story 7.9: the two fixture `ar.md` notes are agent-written fixture translations, marked reviewed only so
 `/ar/ahead/` shows native Arabic rows; their sources carry `lang: en`. Every other row falls back on
-`/ar/ahead/` (English, with the notice).
+`/ar/ahead/` (English, with the notice). Story 7.10 adds reviewed fixture `ru.md` files to the same two
+notes, on the same terms, for `/ru/ahead/`.

@@ -82,6 +82,44 @@ Reviews table above.
   outlet names kept in Latin script inside `<bdi>` (except Anadolu Agency, written «وكالة الأناضول»
   everywhere), «سعر الفائدة الرئيسي» for "policy rate" throughout, and present-tense headline titles such as
   «الليرة تضعف» (2025-03), which pass the lint but should read as headlines, not forecasts.
+- **Story 7.10 Russian Event Summaries and Upcoming notes (33 files):** `src/content/events/{id}/ru.md`
+  for all 27 Events and `src/content/upcoming/{id}/ru.md` for all 6 Upcoming notes (the 5 TCMB
+  notes have identical en.md files, so their ru.md files are identical too; nothing checks that they
+  stay identical). Each starts with a header comment
+  naming the en.md hash it was translated from; the TR/EN texts are themselves unreviewed drafts, so
+  a review compares against the fact-checked version once it exists. No lint-list word had to be
+  rephrased; the drafts avoid «прогноз», «ожидается/ожидают» and «вероятно» altogether ("forecast"
+  is «медианная оценка», «оценки» or «ждали»; "Reuters poll" is «опрос Reuters») and one
+  draft avoids «опустилась» (close to the listed «опустится») with «достигла … минимума»; other
+  forms of the verb («опустился», «опускалась») remain in 2014-01, 2016-11, 2017-12 and 2018-05 and
+  pass the lint, but the reviewer should check them. Glossary
+  used throughout, for the reviewer to check:
+  - policy rate «ключевая ставка», glossed on first use in each file (e.g. «основная процентная
+    ставка, которую устанавливает центральный банк»; where en.md names it, «ставка аукционов
+    недельного репо»);
+  - TCMB «Центральный банк Турецкой Республики (TCMB)» on first use, then «TCMB» or «центральный
+    банк» (in 2018-10, 2021-12 and 2022-11, where en.md never names TCMB, the drafts say only
+    «центральный банк»; 2025-03 spells the full name out where en.md says "the central bank's
+    Monetary Policy Committee");
+  - TÜİK «Турецкий статистический институт (TÜİK)»; Monetary Policy Committee «Комитет по
+    денежно-кредитной политике»; lira «лира» («турецкая лира» only where en.md says "Turkish
+    lira"); US Federal Reserve «Федеральная резервная система США (ФРС)»;
+  - overnight borrowing / lending rate «ставка по однодневным депозитам / кредитам»; late
+    liquidity window «окно поздней ликвидности»; marginal funding rate «ставка маржинального
+    фондирования»; interim meeting «внеплановое заседание»; extraordinary meeting «внеочередное
+    заседание»; easing cycle «цикл смягчения»; tightening «ужесточение политики»; median forecast
+    «медианная оценка»; record / all-time low «рекордный / исторический минимум»;
+  - link text: «пресс-релиз TCMB», «опрос Reuters», «Reuters через Euronews / Cyprus Mail»; outlet
+    and source names (Reuters, Daily Sabah, Anadolu Agency, Bloomberg, Hürriyet Daily News, AP, Resmî
+    Gazete) stay in Latin script;
+  - people's names in Cyrillic (e.g. Наджи Агбал, Хафизе Гайе Эркан, Мехмет Шимшек, Экрем Имамоглу,
+    Мурат Уйсал, Мурат Четинкая, Шахап Кавджиоглу, Бен Бернанке);
+  - numbers: decimal comma, a no-break space before `%`, dates as «25 июня 2006 года», times in
+    24-hour form. Event titles are past-tense headlines («TCMB повысил…») or noun phrases
+    («Кратковременное движение лиры без явной причины»), and Upcoming titles are noun phrases
+    («Решение TCMB по процентной ставке»), so none reads as a forecast. In 2006-06 "one of its policy
+    rates" is «одна из ставок, которыми центральный банк проводит денежно-кредитную политику», so
+    that «ключевая ставка» keeps meaning the single policy rate.
 - **Story 7.4 translation notice:** `src/content/fixed/translation-notice/ar.md` and `ru.md`.
 - **Story 7.8 word lists (agent draft, Story 7.8, for Claude Language-Review pass and native-speaker
   check):** the `ar` and `ru` entries of `HYPE_WORDS`, `PREDICTION_PHRASES` and
