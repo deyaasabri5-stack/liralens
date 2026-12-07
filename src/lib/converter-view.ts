@@ -12,7 +12,7 @@ import { convertAmount, convertAmountBack, converterLeg, converterQuote, type Co
 import { byCode } from "./currencies";
 import type { Rate } from "./data/schemas";
 import { derivedCaption, rateCaption } from "./rate-view";
-import { sourceById } from "./sources";
+import { sourceLabel } from "./sources";
 
 /** The latest Rate per `CODE/TRY` pair, as in the inline slice. */
 export type LatestRates = Readonly<Record<string, Rate | undefined>>;
@@ -193,7 +193,7 @@ export function converterView(lang: Locale, state: ConverterState, latest: Lates
   }
 
   const announcement = hasAmounts
-    ? [result, ...legs.flatMap((l) => [sourceById(l.source).label, formatRateDate(l.date, lang)])].join(", ")
+    ? [result, ...legs.flatMap((l) => [sourceLabel(l.source, lang), formatRateDate(l.date, lang)])].join(", ")
     : null;
   return { result, rateLine, sourceCaptions, caption, notes, noRate: null, announcement };
 }

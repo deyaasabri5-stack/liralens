@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RATE_SOURCE_IDS, SOURCES, SOURCE_IDS, localizedSourceText, sourceById } from "../../src/lib/sources";
+import { RATE_SOURCE_IDS, SOURCES, SOURCE_IDS, localizedSourceText, sourceById, sourceLabel } from "../../src/lib/sources";
 
 /** The licensed sources (NFR-C1). Changing this list needs a licensing review. */
 const ALLOWED = ["TCMB_EVDS", "ECB", "TCMB_SURVEY", "TUIK_EVDS"];
@@ -16,8 +16,7 @@ describe("data source registry", () => {
 
   it("gives every source a label, TR and EN use/attribution/license texts, https URL and dated terms link", () => {
     for (const s of SOURCES) {
-      expect(s.label.trim()).not.toBe("");
-      for (const text of [s.usedFor, s.attribution, s.license]) {
+      for (const text of [s.label, s.usedFor, s.attribution, s.license]) {
         for (const lang of ["tr", "en"] as const) {
           expect(text[lang].trim(), `${s.id} ${lang}`).not.toBe("");
           expect(text[lang], `${s.id} ${lang}`).not.toContain("!");
@@ -35,7 +34,7 @@ describe("data source registry", () => {
       expect(s.attribution.tr).toMatch(/^Kaynak: /);
       // Acronyms ("TCMB", "EVDS", "ECB", "TÜİK") appear in brackets in both languages; the rest of the
       // label ("Survey of Market Participants", "via") appears as written in the EN attribution.
-      const words = s.label.split(" ");
+      const words = s.label.en.split(" ");
       const acronym = (w: string) => /^\p{Lu}+$/u.test(w);
       for (const word of words.filter(acronym)) {
         expect(s.attribution.en).toContain(`(${word})`);
@@ -53,7 +52,7 @@ describe("data source registry", () => {
 
   it("names the Learn charts each source feeds (Story 6.4): CPI from TÜİK, the policy rate from TCMB EVDS, nothing else", () => {
     const tuik = sourceById("TUIK_EVDS");
-    expect(tuik.label).toBe("TÜİK via TCMB EVDS");
+    expect(tuik.label).toEqual({ en: "TÜİK via TCMB EVDS", tr: "TÜİK (TCMB EVDS üzerinden)" });
     expect(tuik.usedFor.en).toMatch(/CPI.*Learn inflation chart/);
     expect(tuik.usedFor.tr).toMatch(/TÜFE/);
     expect(tuik.attribution.en).toMatch(/Turkish Statistical Institute \(TÜİK\).*via.*\(EVDS\)/);
@@ -75,8 +74,14 @@ describe("data source registry", () => {
   });
 
   it("looks sources up by id", () => {
-    expect(sourceById("ECB").label).toBe("ECB");
-    expect(sourceById("TCMB_SURVEY").label).toBe("TCMB Survey of Market Participants");
+    expect(sourceById("ECB").label.en).toBe("ECB");
+    expect(sourceById("TCMB_SURVEY").label.en).toBe("TCMB Survey of Market Participants");
+  });
+
+  it("gives each source label in the page language: TÜİK in Turkish on TR pages, EN for AR and RU (until Epic 7)", () => {
+    expect(sourceLabel("TUIK_EVDS", "tr")).toBe("TÜİK (TCMB EVDS üzerinden)");
+    for (const lang of ["en", "ar", "ru"] as const) expect(sourceLabel("TUIK_EVDS", lang)).toBe("TÜİK via TCMB EVDS");
+    for (const lang of ["tr", "en"] as const) expect(sourceLabel("TCMB_EVDS", lang)).toBe("TCMB EVDS");
   });
 
   it("points the survey and TÜİK CPI at the EVDS pages they are delivered through (no invented URLs)", () => {

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { launchCurrencies, quotedCurrencies } from "../../src/lib/currencies";
-import { SOURCES } from "../../src/lib/sources";
+import { SOURCES, localizedSourceText } from "../../src/lib/sources";
 
 // Story 3.4: the Sources & Method page with its Data Sources section, its footer link and the Rate
 // caption links to it. The page is built only in the fixture build (tests/fixtures/site-pages/sources:
@@ -105,7 +105,7 @@ for (const c of CASES) {
       expect(headings).toEqual([
         `h1 ${c.h1}`,
         `h2 ${c.h2}`,
-        ...SOURCES.map((s) => `h3 ${s.label}`),
+        ...SOURCES.map((s) => `h3 ${localizedSourceText(s.label, c.lang)}`),
         `h2 ${c.calc}`,
         `h2 ${c.outlookMethod}`,
         `h2 ${c.outlookBacktest}`,
@@ -145,7 +145,7 @@ for (const c of CASES) {
         await expect(link).toHaveAttribute("href", s.termsUrl);
         await expect(link).toHaveAttribute("target", "_blank");
         await expect(link).toHaveAttribute("rel", "noopener noreferrer");
-        await expect(link).toContainText(c.terms(s.label));
+        await expect(link).toContainText(c.terms(localizedSourceText(s.label, c.lang)));
         await expect(link.locator("svg.icon--external")).toHaveCount(1);
         await expect(link.locator(".visually-hidden")).toHaveText(` (${c.newTab})`);
         expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);

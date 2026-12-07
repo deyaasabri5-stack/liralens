@@ -15,7 +15,7 @@ import { formatAmount, formatRateDate } from "../i18n/format";
 import { t } from "../i18n/t";
 import { SURVEY_USD_TRY_STATISTIC, type SurveyStatistic } from "./data/constants";
 import type { Observation } from "./data/schemas";
-import { sourceById } from "./sources";
+import { sourceLabel } from "./sources";
 
 export interface SurveyMarkerView {
   /** "What surveyed professionals expect". */
@@ -57,6 +57,6 @@ export function surveyMarkerView(
       : t(lang, "Outlook.surveyByDate", { value, targetDate, statistic: stat, surveyDate }),
     targetLine: t(lang, "Outlook.surveyTargetDate", { date: targetDate }),
     note: t(lang, "Outlook.surveyNote"),
-    caption: sourceById(latest.source).label,
+    caption: sourceLabel(latest.source, lang),
   };
 }

@@ -71,7 +71,7 @@ export async function fetchSurveySeries(config: SurveySeriesConfig, deps: FetchS
   if (isTruncated(body)) return { status: "unavailable", reason: `survey ${code}: truncated response (totalCount above items received)` };
   if (!items.some((i) => i.value !== null)) return { status: "unavailable", reason: `survey ${code}: EVDS returned no values` };
 
-  const sourceLabel = sourceById(SURVEY_SERIES.source).label;
+  const sourceLabel = sourceById(SURVEY_SERIES.source).label.en;
   const observations: FetchedObservation[] = [];
   for (const item of items) {
     if (item.value === null) continue;

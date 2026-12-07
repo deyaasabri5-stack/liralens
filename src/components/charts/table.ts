@@ -9,7 +9,7 @@ import { formatList, formatPercent, formatRate, formatRateDate } from "../../i18
 import { t, type MessageKey } from "../../i18n/t";
 import { pctChange } from "../../lib/analytics/change";
 import type { SourceId } from "../../lib/data/schemas";
-import { sourceById } from "../../lib/sources";
+import { sourceLabel } from "../../lib/sources";
 import { periodName, type CentredPeriod } from "./summary";
 import { eventsByRow } from "./events";
 import { dayNumber, type Range } from "./range";
@@ -95,7 +95,7 @@ export function chartTable(
     period: periodName(range, lang, center),
     granularity: t(lang, GRANULARITY_KEY[GRANULARITY[range]]),
     sources: formatList(
-      ids.map((id) => sourceById(id).label),
+      ids.map((id) => sourceLabel(id, lang)),
       lang,
     ),
   });
@@ -114,7 +114,7 @@ export function chartTable(
       const change: TableCell =
         prev === undefined ? { text: "—", hiddenText: t(lang, "Chart.noPrevious") } : { text: pct === null ? "—" : formatPercent(pct, lang) };
       const cells: TableCell[] = [{ text: formatRateDate(r.date, lang) }, { text: formatRate(r.value, lang) }, change];
-      if (mixed) cells.push({ text: sourceById(r.source).label });
+      if (mixed) cells.push({ text: sourceLabel(r.source, lang) });
       if (withEvents) cells.push({ text: (byRow[i] ?? []).map((e) => t(lang, "Chart.eventCell", { title: e.title })).join("; ") });
       return cells;
     }),

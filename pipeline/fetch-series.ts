@@ -103,7 +103,7 @@ export async function fetchOfficialSeries(config: OfficialSeriesConfig, deps: Fe
   if (isTruncated(body)) return { status: "unavailable", reason: `${label}: truncated response (totalCount above items received)` };
 
   const rules = OFFICIAL_SERIES[config.id];
-  const sourceLabel = sourceById(rules.source).label;
+  const sourceLabel = sourceById(rules.source).label.en;
   const observations: FetchedOfficialObservation[] = [];
   for (const item of items) {
     if (item.value === null) continue;

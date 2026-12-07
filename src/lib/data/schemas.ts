@@ -343,7 +343,7 @@ export const Observation = z
   })
   .strict()
   .superRefine((o, ctx) => {
-    const label = sourceById(o.source).label;
+    const label = sourceById(o.source).label.en;
     if (o.sourceLabel !== label) {
       ctx.addIssue({ code: "custom", path: ["sourceLabel"], message: `sourceLabel must be the registry label "${label}"` });
     }

@@ -26,7 +26,7 @@ import { byCode } from "./currencies";
 import type { OutlookFile, OutlookHorizon, Rate } from "./data/schemas";
 import { fillPlaceholders } from "./fill-placeholders";
 import { periodLabel } from "./outlook-method-view";
-import { sourceById } from "./sources";
+import { sourceLabel } from "./sources";
 
 /** The order a horizon is selected in: 20 trading days, else 5, else 60 (Story 5.5). */
 export const HORIZON_PREFERENCE = [20, 5, 60] as const;
@@ -280,7 +280,7 @@ export function outlookView(code: string, file: OutlookFile, rates: readonly Rat
         noChange: noChangeText,
       })),
     },
-    caption: `${sourceById("TCMB_EVDS").label} · ${asOfText}`,
+    caption: `${sourceLabel("TCMB_EVDS", lang)} · ${asOfText}`,
     explanationVars: outlookExplanationVars(pair, selectedDays, lang),
     chartData: {
       lang,

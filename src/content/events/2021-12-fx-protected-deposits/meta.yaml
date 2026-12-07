@@ -36,6 +36,12 @@ sources:
     outlet: "Al Jazeera"
     url: "https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan"
     accessed: "2026-12-01"
+  - id: reuters-2021-year-end
+    kind: news
+    title: "Turkey's lira logs worst year in two decades under Erdogan"
+    outlet: "Investing.com (Reuters)"
+    url: "https://www.investing.com/news/economy/turkeys-lira-logs-worst-year-in-two-decades-under-erdogan-2728253"
+    accessed: "2026-12-07"
   - id: bloomberght
     kind: news
     title: "TL'yi özendirme paketi"

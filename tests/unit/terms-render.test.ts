@@ -134,7 +134,7 @@ describe("Terms page, TR published, EN falling back to TR", () => {
           `<li data-source="${s.id}"[^>]*>\\s*<a class="external-link" href="${s.url}" target="_blank" rel="noopener noreferrer"[^>]*>([\\s\\S]*?)</a>`,
         ).exec(sources);
         expect(link, s.id).not.toBeNull();
-        expect(link![1]).toContain(`<span>${s.label}</span>`);
+        expect(link![1]).toContain(`<span>${s.label[lang]}</span>`);
         expect(link![1]).toContain("icon--external");
         expect(link![1]).toContain(`<span class="visually-hidden"> (${hidden})</span>`);
       }

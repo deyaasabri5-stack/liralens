@@ -6,6 +6,7 @@
  * Observation one of these ids.
  * Adding an entry requires updating the allow-list test in tests/unit/sources.test.ts.
  *
+ * `label` is per language too (TR approved by the user on 2026-12-07 for TÜİK); AR and RU show EN.
  * `usedFor`, `attribution` and `license` are shown on the Sources & Method page (Story 3.4) in TR and
  * EN; AR and RU show the EN text until Epic 7 (`localizedSourceText`). The TR texts are agent
  * translations awaiting language review (docs/pre-launch-checklist.md). `usedFor` names what the site
@@ -22,8 +23,11 @@ export interface SourceText {
 export interface DataSource {
   /** Stable id stored in data files (`Rate.source`). */
   readonly id: string;
-  /** Short label for captions, e.g. "TCMB EVDS · 27 Nov 2026". */
-  readonly label: string;
+  /**
+   * Short label for captions, e.g. "TCMB EVDS · 27 Nov 2026" (read it with `sourceLabel`). `label.en`
+   * is the canonical form stored in data files (`Observation.sourceLabel`).
+   */
+  readonly label: SourceText;
   /** What Lira Lens uses the source for, today. */
   readonly usedFor: SourceText;
   /** Attribution text that must accompany any number from this source. */
@@ -41,7 +45,7 @@ export interface DataSource {
 export const SOURCES = [
   {
     id: "TCMB_EVDS",
-    label: "TCMB EVDS",
+    label: { en: "TCMB EVDS", tr: "TCMB EVDS" },
     usedFor: {
       en: "The primary source of every Turkish lira Rate on Lira Lens, and of the TCMB policy rate shown in the Learn policy rate chart.",
       tr: "Lira Lens'teki her Türk lirası kurunun birincil kaynağı ve Öğren bölümündeki politika faizi grafiğinde gösterilen TCMB politika faizinin kaynağı.",
@@ -61,7 +65,7 @@ export const SOURCES = [
   },
   {
     id: "ECB",
-    label: "ECB",
+    label: { en: "ECB", tr: "ECB" },
     usedFor: {
       en: "A backup for days when TCMB EVDS has no Rate, and a cross-check of TCMB EVDS Rates.",
       tr: "TCMB EVDS'de kur bulunmayan günler için yedek kaynak ve TCMB EVDS kurlarının çapraz kontrolü.",
@@ -84,7 +88,7 @@ export const SOURCES = [
     // the EVDS ones. Whether the EVDS terms cover the survey is a pre-launch human check
     // (docs/pre-launch-checklist.md), as are the TR texts (agent drafts). Never a Rate source.
     id: "TCMB_SURVEY",
-    label: "TCMB Survey of Market Participants",
+    label: { en: "TCMB Survey of Market Participants", tr: "TCMB Survey of Market Participants" },
     usedFor: {
       en: "The USD/TRY value that surveyed professionals expect, shown in its own panel on the USD/TRY Outlook and never used for the shaded ranges.",
       tr: "Ankete katılan profesyonellerin beklediği USD/TRY değeri; USD/TRY Görünümü'nde ayrı bir panelde gösterilir ve gölgeli aralıklarda hiç kullanılmaz.",
@@ -107,7 +111,7 @@ export const SOURCES = [
     // `termsCheckedOn` are the EVDS ones. Whether TÜİK's own terms also apply is a pre-launch human
     // check (docs/pre-launch-checklist.md), as are the TR texts (agent drafts). Never a Rate source.
     id: "TUIK_EVDS",
-    label: "TÜİK via TCMB EVDS",
+    label: { en: "TÜİK via TCMB EVDS", tr: "TÜİK (TCMB EVDS üzerinden)" },
     usedFor: {
       en: "The annual consumer price (CPI) inflation rate shown in the Learn inflation chart.",
       tr: "Öğren bölümündeki enflasyon grafiğinde gösterilen yıllık tüketici fiyatları (TÜFE) enflasyonu.",
@@ -149,4 +153,9 @@ export function sourceById(id: SourceId): (typeof SOURCES)[number] {
 /** `text` in `lang`: TR for Turkish, else EN (AR and RU read EN until Epic 7). */
 export function localizedSourceText(text: SourceText, lang: ContentLang): string {
   return lang === "tr" ? text.tr : text.en;
+}
+
+/** The caption label of source `id` in `lang` (AR and RU read EN until Epic 7). */
+export function sourceLabel(id: SourceId, lang: ContentLang): string {
+  return localizedSourceText(sourceById(id).label, lang);
 }

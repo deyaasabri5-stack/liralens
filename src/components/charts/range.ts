@@ -11,7 +11,7 @@ import type { Locale } from "../../../site.config";
 import { formatChartTick, formatList, formatRateDate } from "../../i18n/format";
 import { t } from "../../i18n/t";
 import type { SourceId } from "../../lib/data/schemas";
-import { sourceById } from "../../lib/sources";
+import { sourceLabel } from "../../lib/sources";
 
 /** The Range chips, in display order. */
 export const RANGES = ["1M", "1Y", "5Y", "All"] as const;
@@ -211,7 +211,7 @@ export function chartCaptions(
   if (first === undefined || last === undefined) throw new RangeError("chartCaptions: no records");
   const ids = [...new Set(records.map((r) => r.source))];
   const sources = formatList(
-    ids.map((id) => sourceById(id).label),
+    ids.map((id) => sourceLabel(id, lang)),
     lang,
   );
   const range = !startsAtEarliest

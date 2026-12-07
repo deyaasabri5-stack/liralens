@@ -14,6 +14,7 @@ import { formatLevelPercent, formatMonth, formatRateDate } from "../../i18n/form
 import { t, type MessageKey } from "../../i18n/t";
 import type { LearnChart } from "../../lib/content/learn-schemas";
 import { OFFICIAL_SERIES, type OfficialSeriesId } from "../../lib/data/schemas";
+import { sourceLabel, type SourceId } from "../../lib/sources";
 import { STEP_KEYS, type StepKey } from "./crosshair";
 import { dayNumber, minusMonths } from "./range";
 
@@ -26,7 +27,8 @@ export type SeriesRange = LearnChart["range"];
 export interface SeriesPoint {
   readonly date: string;
   readonly value: number;
-  readonly sourceLabel: string;
+  /** Its Data Source; captions show the source's label in the page language (`sourceLabel`). */
+  readonly source: SourceId;
 }
 
 /** The series a SeriesChart may draw: the official ones (never the survey, never FX Rates). */
@@ -149,23 +151,23 @@ export function seriesTable(records: readonly SeriesPoint[], id: OfficialSeriesI
     caption: t(lang, OFFICIAL_SERIES[id].monthly ? "SeriesChart.tableCaption" : "SeriesChart.tableCaptionDecisions", {
       name: seriesName(id, lang),
       period: t(lang, PERIOD_NAME[range]),
-      source: sourceLabels(rows),
+      source: sourceLabels(rows, lang),
     }),
     headers: [t(lang, "SeriesChart.colMonth"), t(lang, "SeriesChart.colValue")],
     rows: rows.map((r) => [formatMonth(r.date, lang), formatLevelPercent(r.value, lang)] as const),
   };
 }
 
-/** The distinct source labels of `records`, in first-appearance order, joined by ", ". */
-function sourceLabels(records: readonly SeriesPoint[]): string {
-  return [...new Set(records.map((r) => r.sourceLabel))].join(", ");
+/** The distinct source labels of `records` in `lang`, in first-appearance order, joined by ", ". */
+function sourceLabels(records: readonly SeriesPoint[], lang: Locale): string {
+  return [...new Set(records.map((r) => sourceLabel(r.source, lang)))].join(", ");
 }
 
 /** The caption under the plot: "{source} · {latest month}", or null with no Observation. */
 export function seriesCaption(records: readonly SeriesPoint[], lang: Locale): string | null {
   const last = records.at(-1);
   if (last === undefined) return null;
-  return t(lang, "SeriesChart.caption", { source: sourceLabels(records), month: formatMonth(last.date, lang) });
+  return t(lang, "SeriesChart.caption", { source: sourceLabels(records, lang), month: formatMonth(last.date, lang) });
 }
 
 /**
@@ -263,14 +265,17 @@ export function seriesDateText(point: SeriesPoint, id: OfficialSeriesId, lang: L
 
 /** The Crosshair label's lines: the date, the value and the Data Source label. */
 export function seriesLabel(point: SeriesPoint, id: OfficialSeriesId, lang: Locale): string[] {
-  return [seriesDateText(point, id, lang), formatLevelPercent(point.value, lang), point.sourceLabel];
+  return [seriesDateText(point, id, lang), formatLevelPercent(point.value, lang), sourceLabel(point.source, lang)];
 }
 
-/** The live-region text (D7): "Oct 2026, 47.1 percent, source TÜİK via TCMB EVDS". */
+/**
+ * The live-region text (D7): "Oct 2026, 47.1 percent, source TÜİK via TCMB EVDS"; in TR the source
+ * reads "TÜİK (TCMB EVDS üzerinden)".
+ */
 export function seriesAnnouncement(point: SeriesPoint, id: OfficialSeriesId, lang: Locale): string {
   return t(lang, "SeriesChart.announce", {
     date: seriesDateText(point, id, lang),
     value: formatLevelPercent(point.value, lang, { symbol: false }),
-    source: point.sourceLabel,
+    source: sourceLabel(point.source, lang),
   });
 }

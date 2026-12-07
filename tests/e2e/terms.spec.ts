@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { SOURCES } from "../../src/lib/sources";
+import { SOURCES, localizedSourceText } from "../../src/lib/sources";
 
 // Story 3.3: the Terms of use page and its footer link. The page is built only in the fixture build
 // (tests/fixtures/site-pages/terms: legal-reviewed, TR published, EN not language-reviewed, so
@@ -106,7 +106,7 @@ for (const c of CASES) {
         await expect(link).toHaveAttribute("href", s.url);
         await expect(link).toHaveAttribute("target", "_blank");
         await expect(link).toHaveAttribute("rel", "noopener noreferrer");
-        await expect(link).toContainText(s.label);
+        await expect(link).toContainText(localizedSourceText(s.label, c.lang));
         await expect(link.locator("svg.icon--external")).toHaveCount(1);
         await expect(link.locator(".visually-hidden")).toHaveText(` (${c.newTab})`);
         const box = (await link.boundingBox())!;

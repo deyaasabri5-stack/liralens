@@ -124,7 +124,7 @@ const cardTextLang = lang === "tr" || lang === "en" ? undefined : "en";
 const cards = SOURCES.map((s) => ({
   id: s.id,
   headingId: `source-${s.id.toLowerCase().replaceAll("_", "-")}`,
-  label: s.label,
+  label: localizedSourceText(s.label, lang),
   rows: [
     { key: "usedFor", label: t(lang, "Sources.usedFor"), value: localizedSourceText(s.usedFor, lang) },
     { key: "attribution", label: t(lang, "Sources.attribution"), value: localizedSourceText(s.attribution, lang) },

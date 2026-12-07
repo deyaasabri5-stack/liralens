@@ -128,9 +128,9 @@ describe("captions", () => {
   });
 
   it("inputLabel uses the source label and leaves other inputs as stored", () => {
-    expect(inputLabel("ECB:EUR/USD")).toBe("ECB EUR/USD");
-    expect(inputLabel("TCMB_EVDS:USD/TRY")).toBe("TCMB EVDS USD/TRY");
-    expect(inputLabel("USD/TRY")).toBe("USD/TRY");
-    expect(inputLabel("peg:JOD")).toBe("peg:JOD");
+    expect(inputLabel("ECB:EUR/USD", "en")).toBe("ECB EUR/USD");
+    expect(inputLabel("TCMB_EVDS:USD/TRY", "en")).toBe("TCMB EVDS USD/TRY");
+    expect(inputLabel("USD/TRY", "en")).toBe("USD/TRY");
+    expect(inputLabel("peg:JOD", "en")).toBe("peg:JOD");
   });
 });

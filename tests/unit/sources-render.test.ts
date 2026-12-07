@@ -218,13 +218,15 @@ describe("Sources & Method page, fixture state (intro TR+EN, prose unpublished)"
       expect([...found.keys()]).toEqual(SOURCES.map((s) => s.id));
       for (const s of SOURCES) {
         const card = unescape(found.get(s.id)!);
-        expect(card).toMatch(new RegExp(`<h3 id="source-[a-z-]+" class="source-card__title">${s.label}</h3>`));
+        const label = s.label[lang];
+        expect(card).toContain(`class="source-card__title">${label}</h3>`);
+        expect(card).toMatch(/<h3 id="source-[a-z-]+" class="source-card__title">/);
         expect([...card.matchAll(/<dt>([^<]+)<\/dt>/g)].map((m) => m[1])).toEqual(labels);
         expect([...card.matchAll(/<dd>([^<]+)<\/dd>/g)].map((m) => m[1])).toEqual([s.usedFor[lang], s.attribution[lang], s.license[lang]]);
         expect(card).toContain(`<time datetime="${s.termsCheckedOn}">${formatRateDate(s.termsCheckedOn, lang)}</time>`);
         const link = new RegExp(`<a class="external-link" href="${s.termsUrl.replace(/[.?]/g, "\\$&")}" target="_blank" rel="noopener noreferrer" data-source-terms-link>([\\s\\S]*?)</a>`).exec(card);
         expect(link, s.id).not.toBeNull();
-        const name = lang === "en" ? `Terms of use of ${s.label}` : `${s.label} kullanım koşulları`;
+        const name = lang === "en" ? `Terms of use of ${label}` : `${label} kullanım koşulları`;
         expect(link![1]).toContain(`<span>${name}</span>`);
         expect(link![1]).toContain("icon--external");
         expect(link![1]).toContain(`<span class="visually-hidden"> (${hidden})</span>`);
@@ -315,6 +317,8 @@ describe("Sources & Method texts (voice and review state)", () => {
     expect(en).toContain("primary source");
     expect(en).toMatch(/ECB.*backup.*cross-check/s);
     expect(en).toContain("TÜİK via TCMB EVDS");
+    const tr = readFileSync(new URL("../../src/content/fixed/sources-data/tr.md", import.meta.url), "utf8");
+    expect(tr).toContain('"TÜİK (TCMB EVDS üzerinden)"');
     expect(en).toMatch(/never uses the TCMB today\.xml file, the TCMB kurlar web pages or any API tier that allows only non-commercial use/);
   });
 });

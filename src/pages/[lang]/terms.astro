@@ -17,7 +17,7 @@ import { dirOf, enabledLocales, isEnabledLocale } from "../../i18n/locales";
 import { t } from "../../i18n/t";
 import { getPage, pageNatives, type ResolvedPage } from "../../lib/content/pages";
 import { sourcesPath, termsPath } from "../../lib/routes";
-import { SOURCES } from "../../lib/sources";
+import { SOURCES, localizedSourceText } from "../../lib/sources";
 import type { Locale } from "../../../site.config";
 
 export const getStaticPaths = (async () => {
@@ -89,7 +89,7 @@ const [notAdviceBefore, notAdviceAfter] = notAdviceParts as [string, string];
           SOURCES.map((s) => (
             <li data-source={s.id}>
               <a class="external-link" href={s.url} target="_blank" rel="noopener noreferrer" data-source-link>
-                <span>{s.label}</span>
+                <span>{localizedSourceText(s.label, lang)}</span>
                 <Icon name="external" class="external-link__icon" />
                 <span class="visually-hidden"> ({t(lang, "Terms.opensNewTab")})</span>
               </a>

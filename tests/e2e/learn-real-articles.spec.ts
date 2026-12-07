@@ -128,6 +128,7 @@ const CHART_CASES = [
     events: "Past TCMB rate decisions",
     // Markdown smart quotes render the apostrophe as ’.
     ahead: "What’s Ahead",
+    cpiCaption: /^TÜİK via TCMB EVDS · /,
   },
   {
     lang: "tr",
@@ -135,6 +136,7 @@ const CHART_CASES = [
     ratesTitle: "TCMB faizleri lirayı nasıl etkiler?",
     events: "Geçmiş TCMB faiz kararları",
     ahead: "Yaklaşan tarihler",
+    cpiCaption: /^TÜİK \(TCMB EVDS üzerinden\) · /,
   },
 ] as const;
 
@@ -155,7 +157,7 @@ test.describe("The inflation and interest-rate Articles (fixture build, reviewed
     const inflationPath = `/${c.lang}/learn/${INFLATION}/`;
     const ratesPath = `/${c.lang}/learn/${RATES}/`;
 
-    test(`${inflationPath}: one h1, one drawn CPI chart credited to TÜİK via TCMB EVDS`, async ({ page }) => {
+    test(`${inflationPath}: one h1, one drawn CPI chart credited to TÜİK`, async ({ page }) => {
       await page.goto(fx(inflationPath));
       await expect(page).toHaveTitle(`${c.inflationTitle} · Lira Lens`);
       await expect(page.locator("h1")).toHaveCount(1);
@@ -163,7 +165,7 @@ test.describe("The inflation and interest-rate Articles (fixture build, reviewed
       await expect(charts(page)).toHaveCount(1);
       await expect(charts(page).first()).toHaveAttribute("data-series", "cpi-yoy");
       await expectChartsDrawn(page);
-      await expect(charts(page).first().locator("[data-series-caption]")).toHaveText(/^TÜİK via TCMB EVDS · /);
+      await expect(charts(page).first().locator("[data-series-caption]")).toHaveText(c.cpiCaption);
     });
 
     test(`${ratesPath}: two drawn charts (policy rate first), same-tab Events and Ahead links`, async ({ page, request }) => {
@@ -176,7 +178,7 @@ test.describe("The inflation and interest-rate Articles (fixture build, reviewed
       await expectChartsDrawn(page);
       await expect(charts(page).first().locator("[data-series-caption]")).toHaveText(/^TCMB EVDS · /);
       await expect(charts(page).nth(1)).toHaveAttribute("data-series", "cpi-yoy");
-      await expect(charts(page).nth(1).locator("[data-series-caption]")).toHaveText(/^TÜİK via TCMB EVDS · /);
+      await expect(charts(page).nth(1).locator("[data-series-caption]")).toHaveText(c.cpiCaption);
 
       const body = page.locator("[data-learn-body]");
       const events = body.getByRole("link", { name: c.events, exact: true });

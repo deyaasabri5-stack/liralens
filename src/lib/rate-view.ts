@@ -9,7 +9,7 @@ import { t } from "../i18n/t";
 import { pctChange, previousRateDate } from "./analytics/change";
 import { BASKET_CODE, basketComponents, byCode } from "./currencies";
 import type { Rate } from "./data/schemas";
-import { RATE_SOURCE_IDS, sourceById, type RateSourceId } from "./sources";
+import { RATE_SOURCE_IDS, sourceLabel, type RateSourceId } from "./sources";
 
 export type ChangeDirection = "up" | "down" | "flat";
 
@@ -71,7 +71,7 @@ export interface RateCaptionParts {
 
 /** The source and date caption in parts: `{ source: "TCMB EVDS", separator: " · ", date: "27 Nov 2026" }`. */
 export function rateCaptionParts(lang: Locale, latest: Rate): RateCaptionParts {
-  return { source: sourceById(latest.source).label, separator: " · ", date: formatRateDate(latest.date, lang) };
+  return { source: sourceLabel(latest.source, lang), separator: " · ", date: formatRateDate(latest.date, lang) };
 }
 
 /** The source and date caption, e.g. "TCMB EVDS · 27 Nov 2026". */
@@ -83,11 +83,11 @@ export function rateCaption(lang: Locale, latest: Rate): string {
 const isSourceId = (id: string): id is RateSourceId => (RATE_SOURCE_IDS as readonly string[]).includes(id);
 
 /** One `inputs` entry as text: "ECB:EUR/USD" → "ECB EUR/USD"; anything else is shown as stored. */
-export function inputLabel(input: string): string {
+export function inputLabel(input: string, lang: Locale): string {
   const colon = input.indexOf(":");
   if (colon <= 0) return input;
   const prefix = input.slice(0, colon);
-  return isSourceId(prefix) ? `${sourceById(prefix).label} ${input.slice(colon + 1)}` : input;
+  return isSourceId(prefix) ? `${sourceLabel(prefix, lang)} ${input.slice(colon + 1)}` : input;
 }
 
 export type DerivedCaption =
@@ -106,7 +106,7 @@ export function derivedCaption(lang: Locale, latest: Rate): DerivedCaption | nul
   if (base === BASKET_CODE) return null;
   if (byCode(base)?.peg) return { kind: "peg" };
   if (latest.method !== "derived") return null;
-  const inputs = formatList((latest.inputs ?? []).map(inputLabel), lang);
+  const inputs = formatList((latest.inputs ?? []).map((i) => inputLabel(i, lang)), lang);
   return { kind: "calculated", text: t(lang, "Rate.calculatedFrom", { inputs }) };
 }
 

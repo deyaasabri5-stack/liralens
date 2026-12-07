@@ -28,8 +28,9 @@ const { loadSeries } = await import("../../src/components/charts/series-chart-dr
 
 const TUIK = "TÜİK via TCMB EVDS";
 const TCMB = "TCMB EVDS";
-const cpi = (date: string, value: number): SeriesPoint => ({ date, value, sourceLabel: TUIK });
-const policy = (date: string, value: number): SeriesPoint => ({ date, value, sourceLabel: TCMB });
+const TUIK_TR = "TÜİK (TCMB EVDS üzerinden)";
+const cpi = (date: string, value: number): SeriesPoint => ({ date, value, source: "TUIK_EVDS" });
+const policy = (date: string, value: number): SeriesPoint => ({ date, value, source: "TCMB_EVDS" });
 
 /** Monthly CPI Observations from `first` (YYYY-MM-01), one per month, with the given values. */
 function monthly(first: string, values: readonly number[]): SeriesPoint[] {
@@ -151,7 +152,7 @@ describe("seriesTableRows and seriesTable (D4)", () => {
       ],
     });
     expect(seriesTable(CPI_12, "cpi-yoy", "1y", "tr")).toMatchObject({
-      caption: "Yıllık tüketici enflasyonu, son bir yıl: her ayın son değeri. Kaynak: TÜİK via TCMB EVDS.",
+      caption: "Yıllık tüketici enflasyonu, son bir yıl: her ayın son değeri. Kaynak: TÜİK (TCMB EVDS üzerinden).",
       headers: ["Ay", "Değer"],
     });
     expect(seriesTable(CPI_12, "cpi-yoy", "1y", "tr").rows[0]).toEqual(["Ara 2025", "%30,0"]);
@@ -168,7 +169,7 @@ describe("seriesTableRows and seriesTable (D4)", () => {
 describe("seriesCaption", () => {
   it('is "{source} · {latest month}", or null with no Observation', () => {
     expect(seriesCaption(CPI_12, "en")).toBe("TÜİK via TCMB EVDS · Nov 2026");
-    expect(seriesCaption(CPI_12, "tr")).toBe("TÜİK via TCMB EVDS · Kas 2026");
+    expect(seriesCaption(CPI_12, "tr")).toBe("TÜİK (TCMB EVDS üzerinden) · Kas 2026");
     expect(seriesCaption(POLICY, "en")).toBe("TCMB EVDS · Nov 2026");
     expect(seriesCaption([], "en")).toBeNull();
   });
@@ -277,13 +278,14 @@ describe("seriesStepIndex (D6)", () => {
 describe("crosshair label and announcement (D7)", () => {
   it("announces date, value in words and source", () => {
     expect(seriesAnnouncement(cpi("2026-10-01", 47.1), "cpi-yoy", "en")).toBe("Oct 2026, 47.1 percent, source TÜİK via TCMB EVDS");
-    expect(seriesAnnouncement(cpi("2026-10-01", 47.1), "cpi-yoy", "tr")).toBe("Eki 2026, yüzde 47,1, kaynak TÜİK via TCMB EVDS");
+    expect(seriesAnnouncement(cpi("2026-10-01", 47.1), "cpi-yoy", "tr")).toBe("Eki 2026, yüzde 47,1, kaynak TÜİK (TCMB EVDS üzerinden)");
     expect(seriesAnnouncement(policy("2026-11-27", 10), "policy-rate", "en")).toBe("27 Nov 2026, 10.0 percent, source TCMB EVDS");
     expect(seriesAnnouncement(policy("2026-11-27", 10), "policy-rate", "tr")).toBe("27 Kasım 2026, yüzde 10,0, kaynak TCMB EVDS");
   });
 
   it("labels the point with date, value and source", () => {
     expect(seriesLabel(cpi("2026-10-01", 47.1), "cpi-yoy", "en")).toEqual(["Oct 2026", "47.1%", TUIK]);
+    expect(seriesLabel(cpi("2026-10-01", 47.1), "cpi-yoy", "tr")).toEqual(["Eki 2026", "%47,1", TUIK_TR]);
     expect(seriesLabel(policy("2026-11-27", 10), "policy-rate", "tr")).toEqual(["27 Kasım 2026", "%10,0", TCMB]);
   });
 });

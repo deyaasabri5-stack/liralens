@@ -13,7 +13,7 @@ import { t } from "../../i18n/t";
 import { pctChange, previousRateDate } from "../../lib/analytics/change";
 import type { Rate } from "../../lib/data/schemas";
 import { derivedCaption } from "../../lib/rate-view";
-import { sourceById } from "../../lib/sources";
+import { sourceLabel } from "../../lib/sources";
 import { dayNumber, minusMonths, type Range } from "./range";
 
 /** The keys that move the crosshair on the focused plot. */
@@ -110,7 +110,7 @@ export function derivedLine(record: Rate, lang: Locale, pegText: string | null):
  * pegged) Rate, the derived line (`pegText` is the reviewed `derived-peg` fixed text, plain).
  */
 export function crosshairLabel(record: Rate, lang: Locale, pegText: string | null = null): string[] {
-  const lines = [formatRateDate(record.date, lang), formatRate(record.value, lang), sourceById(record.source).label];
+  const lines = [formatRateDate(record.date, lang), formatRate(record.value, lang), sourceLabel(record.source, lang)];
   const derived = derivedLine(record, lang, pegText);
   if (derived !== null) lines.push(derived);
   return lines;
@@ -173,7 +173,7 @@ export function crosshairAnnouncement(
     date: formatRateDate(cur.date, lang),
     rate: formatRate(cur.value, lang),
     code: cur.pair.split("/")[0] ?? cur.pair,
-    source: sourceById(cur.source).label,
+    source: sourceLabel(cur.source, lang),
   };
   const event = events.length === 0 ? null : events.map((e) => e.title).join("; ");
   let text: string;
