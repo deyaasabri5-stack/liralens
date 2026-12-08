@@ -228,7 +228,12 @@ main:focus {
   min-block-size: var(--nav-bar-min-height);
   min-inline-size: var(--target-min);
   padding-block: var(--space-1);
-  padding-inline: var(--space-1);
+  /*
+   * No inline padding on the phone bar: with five tabs a 320px cell is 64px, and the longest
+   * one-word label (TR "Yaklaşanlar", about 64px) then wraps between words only. Labels are centred,
+   * so neighbours keep a visible gap; the focus ring is drawn inside the tab.
+   */
+  padding-inline: 0;
   /* The 2px indicator; transparent on inactive tabs so every tab lines up. */
   border-block-start: 2px solid transparent;
   color: var(--color-text-secondary);

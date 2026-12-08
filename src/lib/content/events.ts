@@ -112,6 +112,14 @@ export async function getPublishedEvents(lang: ContentLang): Promise<ResolvedEve
   return (await loadEvents()).flatMap((e) => resolveEvent(e, lang) ?? []);
 }
 
+/**
+ * True when the Events list for `lang` shows at least one Event: the gate of the nav's Events item,
+ * so the bar never points at the empty (thin, noindex) list.
+ */
+export async function eventsListHasEvents(lang: ContentLang): Promise<boolean> {
+  return (await getPublishedEvents(lang)).length > 0;
+}
+
 /** The published Event `id` for `lang`, or `null` when it does not exist or nothing resolves. */
 export async function getEvent(id: string, lang: ContentLang): Promise<ResolvedEvent | null> {
   const found = (await loadEvents()).find((e) => e.id === id);

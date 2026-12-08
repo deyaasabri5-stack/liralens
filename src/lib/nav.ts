@@ -1,17 +1,17 @@
 /**
  * The Navigation bar items (Story 1.9, UX-DR: Navigation bar). This list is the only place that
  * decides which items the bar shows; it lists only items whose pages exist (Charts since 1.13,
- * Ahead in Epic 4, Learn in Epic 6). Paths come from src/lib/routes.ts.
+ * Ahead in Epic 4, Learn in Epic 6, Events since the owner asked for the news in the main nav). Paths come from src/lib/routes.ts.
  */
 import type { Locale } from "../../site.config";
 import type { MessageKey } from "../i18n/t";
-import { aheadPath, currenciesPath, currencyPathPrefix, homePath, learnIndexPath, liraPath } from "./routes";
+import { aheadPath, currenciesPath, currencyPathPrefix, eventsPath, homePath, learnIndexPath, liraPath } from "./routes";
 
 /** Icons the shell can draw (src/components/Icon.astro). */
-export type IconName = "home" | "chart" | "globe" | "close" | "error" | "warning" | "chevron" | "external" | "share" | "calendar" | "info" | "book";
+export type IconName = "home" | "chart" | "globe" | "close" | "error" | "warning" | "chevron" | "external" | "share" | "calendar" | "info" | "book" | "history";
 
 /** Items shown only while their page is built; the caller says which are (`navItems` `shown`). */
-export type NavGate = "ahead" | "learn";
+export type NavGate = "events" | "ahead" | "learn";
 
 export interface NavItemDef {
   readonly id: string;
@@ -38,6 +38,16 @@ export const NAV_ITEMS = [
     icon: "chart",
     sectionPrefix: currencyPathPrefix,
     alsoCurrentOn: (lang: Locale) => [liraPath(lang)],
+  },
+  // Events: the Events list and every Event page under it, only while the list shows an Event (the
+  // list page is always built, but an empty one is a thin noindex page, so the bar never points at it).
+  {
+    id: "events",
+    labelKey: "Nav.events",
+    path: (lang: Locale) => eventsPath(lang),
+    icon: "history",
+    sectionPrefix: (lang: Locale) => eventsPath(lang),
+    gate: "events",
   },
   // What's Ahead (Story 4.3): only while the page is built (`aheadPageExists()`, D1).
   { id: "ahead", labelKey: "Nav.ahead", path: aheadPath, icon: "calendar", gate: "ahead" },

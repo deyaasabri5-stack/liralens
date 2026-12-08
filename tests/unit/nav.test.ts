@@ -1,12 +1,14 @@
 import { describe, expect, it } from "vitest";
 import en from "../../src/i18n/en.json";
 import tr from "../../src/i18n/tr.json";
+import ar from "../../src/i18n/ar.json";
+import ru from "../../src/i18n/ru.json";
 import { NAV_ITEMS, navItems, normalizePath } from "../../src/lib/nav";
-import { aheadPath, currenciesPath, currencyPath, homePath, learnIndexPath, learnPath } from "../../src/lib/routes";
+import { aheadPath, currenciesPath, currencyPath, eventPath, eventsPath, homePath, learnIndexPath, learnPath } from "../../src/lib/routes";
 
 describe("navItems", () => {
   it("has Home then Charts, with addresses from routes.ts", () => {
-    expect(NAV_ITEMS.map((i) => i.id)).toEqual(["home", "charts", "ahead", "learn"]);
+    expect(NAV_ITEMS.map((i) => i.id)).toEqual(["home", "charts", "events", "ahead", "learn"]);
     expect(navItems("tr").map((i) => i.href)).toEqual([homePath("tr"), currenciesPath("tr")]);
     expect(navItems("en").map((i) => i.href)).toEqual([homePath("en"), currenciesPath("en")]);
     expect(navItems("en").map((i) => [i.labelKey, i.icon])).toEqual([
@@ -60,6 +62,30 @@ describe("navItems", () => {
     expect(current("en", currenciesPath("en"))).toEqual(["charts"]);
   });
 
+  it("shows Events after Charts and before Ahead only while its list shows an Event", () => {
+    expect(navItems("en", undefined, { events: false }).map((i) => i.id)).toEqual(["home", "charts"]);
+    const items = navItems("tr", undefined, { events: true, ahead: true, learn: true });
+    expect(items.map((i) => i.id)).toEqual(["home", "charts", "events", "ahead", "learn"]);
+    expect(items[2]).toMatchObject({ href: eventsPath("tr"), labelKey: "Nav.events", icon: "history", current: false });
+    expect(navItems("en", undefined, { events: true })[2]!.href).toBe("/en/events/");
+  });
+
+  it("Events is current on the Events list and on every Event page, in its own language only", () => {
+    const current = (lang: "tr" | "en", path: string) =>
+      navItems(lang, path, { events: true, ahead: true, learn: true }).filter((i) => i.current).map((i) => i.id);
+    expect(current("en", eventsPath("en"))).toEqual(["events"]);
+    expect(current("en", "/en/events")).toEqual(["events"]);
+    expect(current("tr", "/tr/events/index.html")).toEqual(["events"]);
+    expect(current("en", "/en/events/?type=tcmb-decision&pair=usd")).toEqual(["events"]);
+    expect(current("en", eventPath("en", "tcmb-hike-2023-06"))).toEqual(["events"]);
+    expect(current("tr", "/tr/events/x/index.html")).toEqual(["events"]);
+    expect(current("en", eventsPath("tr"))).toEqual([]);
+    expect(current("en", eventPath("tr", "x"))).toEqual([]);
+    expect(current("en", "/en/eventsx/")).toEqual([]);
+    expect(current("en", currencyPath("en", "USD", { event: "x" }))).toEqual(["charts"]);
+    expect(current("en", aheadPath("en"))).toEqual(["ahead"]);
+  });
+
   it("Charts is current on the Currencies list and on every Currency page, never with Home", () => {
     const current = (lang: "tr" | "en", path: string) => navItems(lang, path).filter((i) => i.current).map((i) => i.id);
     expect(current("en", currenciesPath("en"))).toEqual(["charts"]);
@@ -97,6 +123,8 @@ describe("navItems", () => {
   it.each(NAV_ITEMS.map((i) => [i.id, i.labelKey] as const))("item %s has label key %s in every dictionary", (_id, key) => {
     expect(Object.hasOwn(en, key)).toBe(true);
     expect(Object.hasOwn(tr, key)).toBe(true);
+    expect(Object.hasOwn(ar, key)).toBe(true);
+    expect(Object.hasOwn(ru, key)).toBe(true);
   });
 
   it("has unique ids", () => {
