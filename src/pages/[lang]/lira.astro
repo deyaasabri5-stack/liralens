@@ -1,0 +1,93 @@
+---
+// The Turkish lira page (follow-up of 2026-12-08, approved by the user): the lira strength index against
+// the Lira Basket, `index = 100 × Basket(2005-01-03) / Basket(t)` (src/lib/analytics/liraIndex.ts), so
+// 3 Jan 2005 is 100 and a lower value is a weaker lira. Derived from the published Basket data only: no
+// pipeline output of its own. Descriptive only (no forecast, no advice).
+// With data (the Basket's latest Rate and a history holding the base day) the page has, in order: the
+// Rate Date line / Stale banner for BASKET/TRY (the same inline slice as the Basket's Currency page),
+// the h1, a value block (label, value, the summary sentence, "TCMB EVDS · {Rate Date}" with the source
+// linked to Sources & Method while that page resolves), the explanation and calculation paragraphs,
+// then the History Chart in index mode (the same chips, frame, table, crosshair and no-JS hiding as
+// every chart; it fetches the Basket's history and derives the index in the browser). With no data it
+// says so (Rate.noData), shows no number and stays out of search (noindex), like a Currency page.
+// Every page ends its main content with the "Report an error" link.
+import type { GetStaticPaths } from "astro";
+import Base from "../../layouts/Base.astro";
+import InlineSlice from "../../components/InlineSlice.astro";
+import ReportErrorLink from "../../components/ReportErrorLink.astro";
+import StaleBanner from "../../components/StaleBanner.astro";
+import RateChart from "../../components/charts/RateChart.astro";
+import { enabledLocales } from "../../i18n/locales";
+import { t } from "../../i18n/t";
+import { getPage } from "../../lib/content/pages";
+import { BASKET_CODE } from "../../lib/currencies";
+import { loadRatesFile, loadSiteData } from "../../lib/data/load";
+import { inlineSlice } from "../../lib/data/slice";
+import { liraExplanation, liraIndexNow, liraTexts } from "../../lib/lira-view";
+import { rateCaptionParts } from "../../lib/rate-view";
+import { sourcesPath } from "../../lib/routes";
+import { absoluteUrl } from "../../lib/seo";
+import type { Locale } from "../../../site.config";
+
+export const getStaticPaths = (() =>
+  enabledLocales().map(({ code }) => ({ params: { lang: code }, props: { lang: code } }))) satisfies GetStaticPaths;
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const pair = `${BASKET_CODE}/TRY`;
+const data = loadSiteData();
+const entry = Object.hasOwn(data.latest, pair) ? data.latest[pair] : undefined;
+const now = liraIndexNow(loadRatesFile(BASKET_CODE), entry?.latest ?? null);
+const slice = now ? inlineSlice(data, [BASKET_CODE]) : null;
+const texts = now ? liraTexts(lang, now) : null;
+const caption = now ? rateCaptionParts(lang, now.latest) : null;
+const sourcesHref = (await getPage("sources", lang)) === null ? null : `${sourcesPath(lang)}#data-sources`;
+const [intro, method] = liraExplanation(lang);
+const title = t(lang, "Lira.title");
+---
+
+<Base lang={lang} pageTitle={title} description={t(lang, "Seo.liraDescription")} noindex={now === null}>
+  {
+    now && slice && texts && caption ? (
+      <>
+        <StaleBanner lang={lang} slice={slice} pairs={[pair]} />
+        <h1>{title}</h1>
+        <section class="lira-header" data-lira-header aria-labelledby="lira-value-label">
+          <p class="lira-header__label" id="lira-value-label">
+            {texts.valueLabel}
+          </p>
+          <p class="lira-header__value" data-lira-value>
+            <bdi>{texts.value}</bdi>
+          </p>
+          <p class="lira-header__summary" data-lira-summary>
+            {texts.summary}
+          </p>
+          <p class="lira-header__caption" data-lira-caption>
+            {sourcesHref === null ? <bdi>{caption.source}</bdi> : <a class="rate-header__source-link" href={sourcesHref} data-rate-source-link><bdi>{caption.source}</bdi></a>}{caption.separator}<bdi>{caption.date}</bdi>
+          </p>
+        </section>
+        <InlineSlice slice={slice} />
+        <div class="lira-explanation" data-lira-explanation>
+          <p>{intro}</p>
+          <p>{method}</p>
+        </div>
+        <RateChart lang={lang} code={BASKET_CODE} pair={pair} index />
+      </>
+    ) : (
+      <>
+        <h1>{title}</h1>
+        <p role="status" data-no-data>
+          {t(lang, "Rate.noData")}
+        </p>
+        <div class="lira-explanation" data-lira-explanation>
+          <p>{intro}</p>
+          <p>{method}</p>
+        </div>
+      </>
+    )
+  }
+  <ReportErrorLink lang={lang} pageUrl={absoluteUrl(Astro.url.pathname)} />
+</Base>

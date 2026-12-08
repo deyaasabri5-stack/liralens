@@ -25,10 +25,11 @@ import { t } from "../../i18n/t";
 import { getPublishedEvents } from "../../lib/content/events";
 import { learnIndexHasArticles } from "../../lib/content/learn";
 import { getAheadPage } from "../../lib/content/upcoming-load";
-import { DEFAULT_CONVERTER_PAIR, HOME_RATE_CODE, convertibleCurrencies } from "../../lib/currencies";
-import { loadSiteData } from "../../lib/data/load";
+import { BASKET_CODE, DEFAULT_CONVERTER_PAIR, HOME_RATE_CODE, convertibleCurrencies } from "../../lib/currencies";
+import { loadRatesFile, loadSiteData } from "../../lib/data/load";
 import { inlineJson, inlineSlice } from "../../lib/data/slice";
 import { homeTeasers, homeUpcomingItems } from "../../lib/home";
+import { liraIndexNow } from "../../lib/lira-view";
 import { outlookPagesBuilt } from "../../lib/outlook-links";
 import { currencyPath, homeSectionLinks } from "../../lib/routes";
 import { absoluteUrl } from "../../lib/seo";
@@ -60,7 +61,15 @@ const upcomingItems = aheadPage === null ? null : homeUpcomingItems(aheadPage.ro
 const teasers = homeTeasers(lang, await getPublishedEvents(lang), upcomingItems);
 // Story 5.8: the Outlook link only while this language's Outlook pages are built (never a dead link);
 // Story 6.2: the Learn link only while this language's Learn index lists an Article.
-const sectionLinks = homeSectionLinks(lang, { outlook: await outlookPagesBuilt(lang), learn: await learnIndexHasArticles(lang) });
+// Follow-up of 2026-12-08: the Turkish lira link while that page shows the index (it has data).
+const basketPair = `${BASKET_CODE}/TRY`;
+const basketLatest = Object.hasOwn(data.latest, basketPair) ? (data.latest[basketPair]?.latest ?? null) : null;
+const liraBuilt = liraIndexNow(loadRatesFile(BASKET_CODE), basketLatest) !== null;
+const sectionLinks = homeSectionLinks(lang, {
+  lira: liraBuilt,
+  outlook: await outlookPagesBuilt(lang),
+  learn: await learnIndexHasArticles(lang),
+});
 ---
 
 <Base lang={lang} pageTitle={t(lang, "Home.title")} description={t(lang, "Seo.homeDescription")}>

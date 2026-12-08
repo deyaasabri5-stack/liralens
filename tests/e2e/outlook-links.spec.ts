@@ -135,9 +135,9 @@ test.describe("Ways into the Outlook (real build)", () => {
   test.skip(reviewed("tr") || reviewed("en"), "an Outlook explanation is reviewed: the real build has Outlook pages");
 
   for (const lang of ["tr", "en"] as const) {
-    test(`/${lang}/: no Home section links; USD and SAR pages: no row, no pointer, no /outlook/ link`, async ({ page }) => {
+    test(`/${lang}/: no Outlook Home link (only the Turkish lira one); USD and SAR pages: no row, no pointer, no /outlook/ link`, async ({ page }) => {
       await page.goto(`/${lang}/`);
-      await expect(page.locator("[data-home-links]")).toHaveCount(0);
+      expect(await page.locator("[data-home-links] a").evaluateAll((as) => as.map((a) => a.getAttribute("data-home-link")))).toEqual(["lira"]);
       await expect(page.locator("a[href*='/outlook/']")).toHaveCount(0);
       for (const slug of ["usd", "sar"]) {
         await page.goto(`/${lang}/currency/${slug}/`);

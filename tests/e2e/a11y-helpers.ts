@@ -276,6 +276,8 @@ export const TEMPLATES = [
   "currencies/",
   "currency/usd/",
   "currency/basket/",
+  // The Turkish lira page (follow-up of 2026-12-08).
+  "lira/",
   "events/",
   "events/2023-06-fixture-rate-decision/",
   "learn/",
@@ -319,6 +321,7 @@ export const REAL_TEMPLATES = [
   "currency/usd/",
   "currency/basket/",
   "currency/aed/",
+  "lira/",
   "events/",
   "learn/",
   "404.html",

@@ -24,6 +24,14 @@ export function currenciesPath(lang: Locale): string {
   return `/${assertEnabledLocale(lang)}/currencies/`;
 }
 
+/**
+ * `/{lang}/lira/`: the Turkish lira page (follow-up of 2026-12-08): the lira strength index against the
+ * Lira Basket (src/lib/analytics/liraIndex.ts). The first entry of the Charts list.
+ */
+export function liraPath(lang: Locale): string {
+  return `/${assertEnabledLocale(lang)}/lira/`;
+}
+
 /** `/{lang}/about/`: About & İletişim (Story 3.1). */
 export function aboutPath(lang: Locale): string {
   return `/${assertEnabledLocale(lang)}/about/`;
@@ -290,6 +298,11 @@ export interface HomeSectionLink {
 
 /** Which of Home's sections have their pages built for a language (so a link would not be dead). */
 export interface HomeSectionsBuilt {
+  /**
+   * The Turkish lira page shows the index (it has data, `liraIndexNow` in src/lib/lira-view.ts is not
+   * null). Optional: absent means false.
+   */
+  readonly lira?: boolean;
   /** The language's Outlook pages are built (`outlookPagesBuilt(lang)`, src/lib/outlook-links.ts). */
   readonly outlook: boolean;
   /** The language's Learn index lists at least one Article (`learnIndexHasArticles(lang)`, Story 6.2). */
@@ -298,12 +311,15 @@ export interface HomeSectionsBuilt {
 
 /**
  * The section links Home shows for `lang`: only sections whose pages are generated, so never a dead
- * link. The Outlook link (Story 5.8) opens the `HOME_OUTLOOK_CODE` Outlook while `built.outlook`;
+ * link. The Turkish lira link (follow-up of 2026-12-08) comes first, while `built.lira`. The Outlook link (Story 5.8) opens the `HOME_OUTLOOK_CODE` Outlook while `built.outlook`;
  * the Learn link (Story 6.2) opens the Learn index while `built.learn` (it lists an Article).
  */
 export function homeSectionLinks(lang: Locale, built: HomeSectionsBuilt): HomeSectionLink[] {
   assertEnabledLocale(lang);
   const links: HomeSectionLink[] = [];
+  if (built.lira === true) {
+    links.push({ id: "lira", labelKey: "Home.liraLink", href: liraPath(lang) });
+  }
   if (built.outlook) {
     links.push({
       id: "outlook",

@@ -393,9 +393,10 @@ describe("Sources & Method page, #calculations (Story 3.5)", () => {
         const pegCaption = lang === "en" ? "Calculated from USD/TRY and the official USD peg." : "USD/TRY kuru ve resmî USD sabit kurundan hesaplanmıştır.";
         const vars = calculationVars(lang, { pegCaption });
         for (const name of CALCULATION_PLACEHOLDERS) expect(calc, name).toContain(escapeHtml(vars[name]));
-        // Four subsections; the peg table sits in Derived Rates, the ECB table in the out-of-date part.
+        // Five subsections (the fifth, the lira strength index, since 2026-12-08); the peg table sits in
+        // Derived Rates, the ECB table in the out-of-date part.
         const h3 = [...calc.matchAll(/<h3>([^<]+)<\/h3>/g)].map((m) => m.index!);
-        expect(h3).toHaveLength(4);
+        expect(h3).toHaveLength(5);
         const peg = calc.indexOf("data-peg-table");
         const ecb = calc.indexOf("data-ecb-table");
         expect(peg).toBeGreaterThan(h3[1]!);

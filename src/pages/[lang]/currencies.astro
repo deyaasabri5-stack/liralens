@@ -1,14 +1,17 @@
 ---
 // The Currencies list (Story 1.13): the 13 Launch Currencies and the Lira Basket (Story 5.1, right
 // after GBP) in registry order, each a link to its Currency page with its code, native name and
-// English name; then the Phase-2 Currencies as plain text under "Coming later". TRY is not listed.
+// English name; then the Phase-2 Currencies as plain text under "Coming later". TRY has no Currency page.
+// Follow-up of 2026-12-08 (TRY labelling, approved by the user): a line under the h1 says every chart is
+// priced in Turkish lira (up = lira weaker), each row shows its pair ("USD/TRY"), and the first entry is
+// "Turkish lira (TRY)", the lira strength index page (liraPath), marked `data-lira-entry`.
 import type { GetStaticPaths } from "astro";
 import Base from "../../layouts/Base.astro";
 import { currencyName } from "../../i18n/currency-name";
 import { enabledLocales } from "../../i18n/locales";
 import { t } from "../../i18n/t";
-import { launchCurrencies, phase2Currencies } from "../../lib/currencies";
-import { currencyPath } from "../../lib/routes";
+import { allCurrencies, launchCurrencies, phase2Currencies } from "../../lib/currencies";
+import { currencyPath, liraPath } from "../../lib/routes";
 import type { Locale } from "../../../site.config";
 
 export const getStaticPaths = (() =>
@@ -27,6 +30,7 @@ const rows = launchCurrencies().map((c) => {
   const english = currencyName(c.code, "en");
   return {
     code: c.code,
+    pair: `${c.code}/TRY`,
     href: currencyPath(lang, c.code),
     native,
     nativeLang: c.nativeLang,
@@ -35,16 +39,33 @@ const rows = launchCurrencies().map((c) => {
   };
 });
 const later = phase2Currencies().map((c) => currencyName(c.code, lang));
+// The Turkish lira entry: TRY's own names, like a currency row, plus what its chart shows.
+const baseCode = allCurrencies().find((c) => c.kind === "base")?.code ?? "";
+const tryNative = currencyName(baseCode, "native");
+const tryEnglish = currencyName(baseCode, "en");
 ---
 
 <Base lang={lang} pageTitle={t(lang, "Currencies.title")} description={t(lang, "Seo.currenciesDescription")}>
   <h1>{t(lang, "Currencies.title")}</h1>
+  <p class="currency-explainer" data-try-explainer>{t(lang, "Currencies.tryExplainer")}</p>
   <ul class="currency-list" data-currency-list>
+    <li class="currency-list__item">
+      <a class="currency-list__link" href={liraPath(lang)} data-code={baseCode} data-lira-entry>
+        <span class="currency-list__code">{baseCode}</span>
+        <span class="currency-list__names">
+          <span class="currency-list__native" lang={langAttr("tr")}>{tryNative}</span>
+          <span class="currency-list__english" lang={langAttr("en")}>{tryEnglish}</span>
+          <span class="currency-list__hint">{t(lang, "Currencies.liraHint")}</span>
+        </span>
+      </a>
+    </li>
     {
       rows.map((row) => (
         <li class="currency-list__item">
           <a class="currency-list__link" href={row.href} data-code={row.code}>
-            <span class="currency-list__code">{row.code}</span>
+            <span class="currency-list__code">
+              <bdi>{row.pair}</bdi>
+            </span>
             <span class="currency-list__names">
               <span class="currency-list__native" lang={langAttr(row.nativeLang)} dir="auto">
                 {row.native}

@@ -5,7 +5,7 @@
  */
 import type { Locale } from "../../site.config";
 import type { MessageKey } from "../i18n/t";
-import { aheadPath, currenciesPath, currencyPathPrefix, homePath, learnIndexPath } from "./routes";
+import { aheadPath, currenciesPath, currencyPathPrefix, homePath, learnIndexPath, liraPath } from "./routes";
 
 /** Icons the shell can draw (src/components/Icon.astro). */
 export type IconName = "home" | "chart" | "globe" | "close" | "error" | "warning" | "chevron" | "external" | "share" | "calendar" | "info" | "book";
@@ -22,14 +22,23 @@ export interface NavItemDef {
   readonly icon: IconName;
   /** The item is also current on every page whose address starts with this prefix. */
   readonly sectionPrefix?: (lang: Locale) => string;
+  /** Other pages (exact addresses) on which the item is also current. */
+  readonly alsoCurrentOn?: (lang: Locale) => readonly string[];
   /** Shown only while `shown[gate]` is true (a page that may not be built). */
   readonly gate?: NavGate;
 }
 
 export const NAV_ITEMS = [
   { id: "home", labelKey: "Nav.home", path: homePath, icon: "home" },
-  // Charts: the Currencies list and every Currency page under it.
-  { id: "charts", labelKey: "Nav.charts", path: currenciesPath, icon: "chart", sectionPrefix: currencyPathPrefix },
+  // Charts: the Currencies list, every Currency page under it and the Turkish lira page (its first entry).
+  {
+    id: "charts",
+    labelKey: "Nav.charts",
+    path: currenciesPath,
+    icon: "chart",
+    sectionPrefix: currencyPathPrefix,
+    alsoCurrentOn: (lang: Locale) => [liraPath(lang)],
+  },
   // What's Ahead (Story 4.3): only while the page is built (`aheadPageExists()`, D1).
   { id: "ahead", labelKey: "Nav.ahead", path: aheadPath, icon: "calendar", gate: "ahead" },
   // Learn (Story 6.2): the index and every Article under it, only while the index lists an Article.
@@ -53,8 +62,8 @@ export function normalizePath(path: string): string {
 
 /**
  * The bar's items for `lang`. `currentPath` is the page's own path (`Astro.url.pathname`); omit it
- * on pages that match no item. An item is current on its own address and, when it has a
- * `sectionPrefix`, on any page below that prefix. A gated item shows only while `shown[gate]` is
+ * on pages that match no item. An item is current on its own address, on any `alsoCurrentOn` address
+ * and, when it has a `sectionPrefix`, on any page below that prefix. A gated item shows only while `shown[gate]` is
  * true (default: hidden), so the bar never links to a page that is not built.
  */
 export function navItems(lang: Locale, currentPath?: string, shown: Readonly<Partial<Record<NavGate, boolean>>> = {}): NavItem[] {
@@ -64,8 +73,10 @@ export function navItems(lang: Locale, currentPath?: string, shown: Readonly<Par
     const { id, labelKey, icon } = item;
     const href = item.path(lang);
     const prefix = item.sectionPrefix?.(lang);
+    const also = item.alsoCurrentOn?.(lang).map(normalizePath) ?? [];
     const current =
-      here !== undefined && (normalizePath(href) === here || (prefix !== undefined && here.startsWith(prefix) && here !== prefix));
+      here !== undefined &&
+      (normalizePath(href) === here || also.includes(here) || (prefix !== undefined && here.startsWith(prefix) && here !== prefix));
     return [{ id, labelKey, href, icon, current }];
   });
 }

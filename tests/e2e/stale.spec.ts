@@ -50,7 +50,7 @@ async function choose(page: Page, side: "top" | "bottom", code: string) {
 }
 
 test.describe("Stale banner (fixture data)", () => {
-  for (const path of ["/en/", "/tr/", "/en/currency/usd/", "/tr/currency/usd/"]) {
+  for (const path of ["/en/", "/tr/", "/en/currency/usd/", "/tr/currency/usd/", "/en/lira/", "/tr/lira/"]) {
     test(`${path}: Monday morning, a Friday Rate is fresh: the quiet Rate Date line, no warning`, async ({ page }) => {
       await openAt(page, MONDAY_MORNING, path);
       await expect(container(page)).toHaveCount(1);
@@ -75,6 +75,8 @@ test.describe("Stale banner (fixture data)", () => {
       await expect(container(page).getByRole("button")).toHaveCount(0);
       if (path.includes("/currency/")) {
         await expect(page.locator(".rate-header__value")).toHaveText(/34[.,]7140/);
+      } else if (path.includes("/lira/")) {
+        await expect(page.locator("[data-lira-value]")).toHaveText(/4[.,]39/);
       } else {
         await expect(page.locator("[data-result]")).not.toHaveText("—");
       }

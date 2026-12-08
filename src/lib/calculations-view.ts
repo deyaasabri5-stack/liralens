@@ -21,6 +21,7 @@ import {
 import { t } from "../i18n/t";
 import { PUBLISH_CUTOFF, STALE_AFTER_MISSED_DAYS } from "./analytics/freshness";
 import { LARGE_MOVE_PERCENTILE, MIN_CHANGES } from "./analytics/largeMoves";
+import { LIRA_INDEX_BASE, LIRA_INDEX_BASE_DATE } from "./analytics/liraIndex";
 import { CURRENCIES, quotedCurrencies, type Currency } from "./currencies";
 import { FIRST_DATE, VALUE_DECIMALS } from "./data/constants";
 import { assertNoBraces, replacePlaceholders } from "./fill-placeholders";
@@ -43,6 +44,8 @@ export const CALCULATION_PLACEHOLDERS = [
   "minChanges",
   "pegCaption",
   "noExplanation",
+  "liraIndexBase",
+  "liraIndexBaseDate",
 ] as const;
 export type CalculationPlaceholder = (typeof CALCULATION_PLACEHOLDERS)[number];
 
@@ -65,6 +68,8 @@ export function calculationVars(lang: Locale, texts: CalculationTexts): Record<C
     minChanges: formatWholeNumber(MIN_CHANGES, lang),
     pegCaption: texts.pegCaption,
     noExplanation: t(lang, "Chart.noExplanation"),
+    liraIndexBase: formatWholeNumber(LIRA_INDEX_BASE, lang),
+    liraIndexBaseDate: formatRateDate(LIRA_INDEX_BASE_DATE, lang),
   };
 }
 

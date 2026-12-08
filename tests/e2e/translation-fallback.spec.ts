@@ -39,6 +39,7 @@ const TEMPLATES = [
   "currencies/",
   "currency/usd/",
   "currency/basket/",
+  "lira/",
   "events/",
   `events/${EVENT}/`,
   "learn/",

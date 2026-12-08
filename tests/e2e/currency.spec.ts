@@ -165,20 +165,26 @@ test.describe("Currencies list (fixture data)", () => {
     expect(quotedCurrencies()).toHaveLength(13);
     // Story 5.1: the Basket row comes right after GBP.
     expect(launch.indexOf("BASKET")).toBe(launch.indexOf("GBP") + 1);
-    await expect(links).toHaveCount(14);
+    // Follow-up of 2026-12-08: the Turkish lira entry comes first, then the 14 Currency pages.
+    await expect(links).toHaveCount(15);
     const basket = page.locator('[data-currency-list] a[data-code="BASKET"]');
     await expect(basket.locator(".currency-list__native")).toHaveText("Lira Sepeti");
     await expect(basket.locator(".currency-list__native")).toHaveAttribute("lang", "tr");
     await expect(basket.locator(".currency-list__english")).toHaveText("Lira Basket");
-    expect(await links.evaluateAll((els) => els.map((el) => el.getAttribute("data-code")))).toEqual(launch);
-    expect(await links.evaluateAll((els) => els.map((el) => el.getAttribute("href")))).toEqual(
-      launch.map((c) => `/en/currency/${c.toLowerCase()}/`),
+    expect(await links.evaluateAll((els) => els.map((el) => el.getAttribute("data-code")))).toEqual(["TRY", ...launch]);
+    expect(await links.evaluateAll((els) => els.map((el) => el.getAttribute("href")))).toEqual([
+      "/en/lira/",
+      ...launch.map((c) => `/en/currency/${c.toLowerCase()}/`),
+    ]);
+    // Every Currency row shows its pair, so the lira side is always named.
+    expect(await page.locator("[data-currency-list] a:not([data-lira-entry]) .currency-list__code").allTextContents()).toEqual(
+      launch.map((c) => `${c}/TRY`),
     );
     expect(launch).not.toContain("TRY");
 
     // Native names carry their own language; English names on an English page do not.
     const jod = page.locator('[data-currency-list] a[data-code="JOD"]');
-    await expect(jod.locator(".currency-list__code")).toHaveText("JOD");
+    await expect(jod.locator(".currency-list__code")).toHaveText("JOD/TRY");
     await expect(jod.locator(".currency-list__native")).toHaveAttribute("lang", "ar");
     await expect(jod.locator(".currency-list__english")).toHaveText("Jordanian dinar");
     expect(await jod.locator(".currency-list__english").getAttribute("lang")).toBeNull();

@@ -41,3 +41,7 @@ Bir paritenin {firstDate} tarihinden bu yana sayılan günlük değişimleri bü
 Bir günlük değişim, yalnızca iki günün verisi de TCMB EVDS verisiyse sayılır. ECB'den doldurulan günler hesaba katılmaz. Bir paritenin {minChanges} sayılan değişimi olana kadar büyük hareketi olmaz. Eşik, yeni veriler geldikçe yeniden hesaplanır.
 
 Bir olay işareti, aynı kur tarihine sahipse ve ya liranın geneliyle ilgiliyse ya da o pariteyi adıyla anıyorsa bir büyük hareketi açıklar. Eşleşen bir olay yoksa sitede şu yazar: {noExplanation} Hiçbir zaman tahmine dayalı bir neden gösterilmez.
+
+### Lira güç endeksi
+
+Türk lirası sayfası bir lira güç endeksi gösterir. Endeks, Lira Sepeti kurundan (ABD doları ve eurodan oluşan Lira Sepeti'nin lira cinsinden fiyatı) hesaplanır: bir günün endeksi = {liraIndexBase} × {liraIndexBaseDate} tarihindeki sepet kuru ÷ o günün sepet kuru. Endeks, yeni liranın ilk TCMB yayım günü olan {liraIndexBaseDate} tarihinde {liraIndexBase} değerindedir; lira sepete karşı değer kaybettiğinde daha düşüktür. Her değer, sepet kurunun kur tarihini ve kaynağını alır; sepette boşluk olan her yerde endekste de boşluk vardır. Endeks yalnızca geçmişi anlatır.

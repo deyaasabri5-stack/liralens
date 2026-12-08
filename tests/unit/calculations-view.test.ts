@@ -13,6 +13,7 @@ import {
 import { t } from "../../src/i18n/t";
 import { PUBLISH_CUTOFF, STALE_AFTER_MISSED_DAYS } from "../../src/lib/analytics/freshness";
 import { LARGE_MOVE_PERCENTILE, MIN_CHANGES } from "../../src/lib/analytics/largeMoves";
+import { LIRA_INDEX_BASE, LIRA_INDEX_BASE_DATE } from "../../src/lib/analytics/liraIndex";
 import {
   CALCULATION_PLACEHOLDERS,
   TABLE_MARKERS,
@@ -96,6 +97,8 @@ describe("calculationVars()", () => {
         minChanges: formatWholeNumber(MIN_CHANGES, lang),
         pegCaption: "PEG",
         noExplanation: t(lang, "Chart.noExplanation"),
+        liraIndexBase: formatWholeNumber(LIRA_INDEX_BASE, lang),
+        liraIndexBaseDate: formatRateDate(LIRA_INDEX_BASE_DATE, lang),
       });
     }
   });
@@ -177,8 +180,9 @@ describe("src/content/fixed/sources-calculations (the real drafts)", () => {
       const used = [...body.matchAll(/\{([^}]*)\}/g)].map((m) => m[1]!);
       expect(used.filter((name) => !KNOWN.has(name))).toEqual([]);
       expect(new Set(used)).toEqual(KNOWN);
-      // Four subsections: Rates and Rate Dates; Derived Rates; out of date (incl. ECB backup); Large Moves.
-      expect(body.match(/^### /gm)).toHaveLength(4);
+      // Five subsections: Rates and Rate Dates; Derived Rates; out of date (incl. ECB backup); Large Moves;
+      // the lira strength index (follow-up of 2026-12-08).
+      expect(body.match(/^### /gm)).toHaveLength(5);
       expect(body).not.toMatch(/^#{1,2} /m);
       expect(body).not.toMatch(/outlook|coming soon|yakında/i);
     });
@@ -228,7 +232,7 @@ describe("the real drafts through Astro's own Markdown pipeline", () => {
       const segments = calculationSegments(code, calculationVars(lang, { pegCaption: "PEG" }), `${lang}.md`);
       expect(segments.filter((s) => s.kind === "table").map((s) => s.kind === "table" && s.table)).toEqual(["pegTable", "ecbTable"]);
       expect(segments.filter((s) => s.kind === "html")).toHaveLength(3);
-      expect(code.match(/<h3[ >]/g)).toHaveLength(4);
+      expect(code.match(/<h3[ >]/g)).toHaveLength(5);
     });
   }
 });

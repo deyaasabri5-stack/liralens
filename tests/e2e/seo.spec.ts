@@ -134,7 +134,7 @@ for (const [path, want] of Object.entries(PAGES)) {
   });
 }
 
-test("the sitemap lists each language's Home, Currencies list and the Currency pages that have data", async ({ request }) => {
+test("the sitemap lists each language's Home, Currencies list, Turkish lira page and the Currency pages that have data", async ({ request }) => {
   const index = await request.get("/sitemap-index.xml");
   expect(index.status()).toBe(200);
   const sitemaps = [...(await index.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!);
@@ -149,6 +149,8 @@ test("the sitemap lists each language's Home, Currencies list and the Currency p
   const expected = (["tr", "en"] as const).flatMap((lang) => [
     `${SITE}/${lang}/`,
     `${SITE}/${lang}/currencies/`,
+    // The Turkish lira page (follow-up of 2026-12-08): indexable while the Basket has data, as in the real build.
+    ...(Object.hasOwn(REAL_LATEST, "BASKET/TRY") ? [`${SITE}/${lang}/lira/`] : []),
     // A Currency page with no Rate yet is noindex and out of the sitemap (Story 1.13).
     ...launchCurrencies()
       .filter((c) => Object.hasOwn(REAL_LATEST, `${c.code}/TRY`))

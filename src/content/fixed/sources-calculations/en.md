@@ -41,3 +41,7 @@ A Large Move is a daily change larger than {largeMovePercentile} of that pair's 
 A daily change is counted only when both days are TCMB EVDS data. Days filled from the ECB are left out. A pair has no Large Moves until it has {minChanges} counted changes. The threshold is recomputed as new data arrive.
 
 An Event Marker explains a Large Move when it has the same Rate Date and is either lira-wide or names that pair. When no Event matches, the site says: {noExplanation} It never guesses a reason.
+
+### Lira strength index
+
+The Turkish lira page shows a lira strength index, calculated from the Lira Basket Rate (the price in lira of the Lira Basket of US dollars and euros): the index on a day is {liraIndexBase} × the Basket Rate on {liraIndexBaseDate} ÷ the Basket Rate on that day. It is {liraIndexBase} on {liraIndexBaseDate}, the first TCMB publishing day of the new lira, and it is lower when the lira has weakened against the basket. Each value takes the Rate Date and the source of its Basket Rate, and the index has a gap wherever the Basket has one. It describes the past only.
