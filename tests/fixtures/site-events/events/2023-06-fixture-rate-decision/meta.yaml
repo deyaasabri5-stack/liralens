@@ -2,7 +2,7 @@
 type: tcmb-decision
 scope: lira-wide
 date: "2023-06-22"
-time: "14:00"
+time: "11:00"              # synthetic; before the 14:00 rateDate cutoff, so rateDate stays the same day
 rateDate: "2023-06-22"
 causeUnclear: false
 sources:

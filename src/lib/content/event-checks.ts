@@ -80,12 +80,23 @@ export interface RateDateContext {
 
 export type RateDateResult = string[] | { readonly skipped: string };
 
-/** True when `time` (Istanbul `HH:MM`) is after the 15:30 rate fixing, so the next publishing day applies. */
-const afterFixing = (time: string | undefined): boolean => time !== undefined && time > "15:30";
+/**
+ * The Rate Date cutoff (Istanbul `HH:MM`, user decision 2026-12-08). TCMB's indicative rate is
+ * announced at 15:30, but it reflects interbank prices from about 10:00 to 15:00, so news at 14:00
+ * (the scheduled TCMB rate decisions) barely shows in that day's bulletin and shows in the next one:
+ * the 2018-09, 2021-11, 2023-06, 2023-08 and 2024-03 decisions moved the lira by under 0.6% in the
+ * same-day bulletin, against Large Moves in the next. An Event at or after this time takes the next
+ * publishing day. Evidence: _bmad-output/implementation-artifacts/factcheck/events-batch-{2,3}.md.
+ */
+export const RATE_DATE_CUTOFF = "14:00";
+
+/** True when `time` is at or after {@link RATE_DATE_CUTOFF}, so the next publishing day applies. */
+export const takesNextPublishingDay = (time: string | undefined): boolean =>
+  time !== undefined && time >= RATE_DATE_CUTOFF;
 
 /**
  * rateDate must be a TCMB publishing day and the first publishing day on or after `date` (after
- * `date` when `time` is after 15:30). When both years are in the calendar, publishing days are
+ * `date` when `time` is at or after {@link RATE_DATE_CUTOFF}). When both years are in the calendar, publishing days are
  * weekdays that are not listed holidays; otherwise they are the USD TCMB_EVDS Rate Dates. Without
  * USD.json the check is skipped with a reason.
  */
@@ -94,8 +105,8 @@ export function checkRateDate(
   ctx: RateDateContext,
 ): RateDateResult {
   const { date, time, rateDate } = meta;
-  const strict = afterFixing(time);
-  const when = strict ? `after ${date} ${time} (after 15:30)` : `on or after ${date}`;
+  const strict = takesNextPublishingDay(time);
+  const when = strict ? `after ${date} ${time} (at or after ${RATE_DATE_CUTOFF})` : `on or after ${date}`;
   const years = new Map<number, Set<string>>();
   for (const e of ctx.calendar ?? []) {
     if (e.source === "TCMB_EVDS") years.set(e.year, new Set(e.holidays));

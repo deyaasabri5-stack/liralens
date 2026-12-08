@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { checkCitations, checkRateDate, checkSources } from "../../src/lib/content/event-checks";
+import {
+  RATE_DATE_CUTOFF,
+  checkCitations,
+  checkRateDate,
+  checkSources,
+  takesNextPublishingDay,
+} from "../../src/lib/content/event-checks";
 import type { EventSource } from "../../src/lib/content/event-schemas";
 
 // Cross-file Event rules (Story 2.4): sources, citations, rateDate.
@@ -54,8 +60,23 @@ describe("checkRateDate() with the calendar", () => {
     expect(checkRateDate({ date: "2026-11-27", rateDate: "2026-11-27" }, ctx)).toEqual([]);
     expect(checkRateDate({ date: "2026-11-27", rateDate: "2026-11-30" }, ctx)).toHaveLength(1);
   });
-  it("15:30 exactly is still the same day", () => {
-    expect(checkRateDate({ date: "2026-11-27", time: "15:30", rateDate: "2026-11-27" }, ctx)).toEqual([]);
+  it("13:59 is still the same day", () => {
+    expect(checkRateDate({ date: "2026-11-27", time: "13:59", rateDate: "2026-11-27" }, ctx)).toEqual([]);
+    expect(checkRateDate({ date: "2026-11-27", time: "10:00", rateDate: "2026-11-27" }, ctx)).toEqual([]);
+  });
+  it("14:00 exactly (a scheduled TCMB decision) takes the next publishing day", () => {
+    expect(checkRateDate({ date: "2026-11-26", time: "14:00", rateDate: "2026-11-27" }, ctx)).toEqual([]);
+    expect(first(checkRateDate({ date: "2026-11-26", time: "14:00", rateDate: "2026-11-26" }, ctx))).toMatch(
+      /at or after 14:00.*expected 2026-11-27/,
+    );
+  });
+  it("15:00 and 15:30 (before the 15:30 announcement) also take the next publishing day", () => {
+    expect(checkRateDate({ date: "2026-11-27", time: "15:00", rateDate: "2026-11-30" }, ctx)).toEqual([]);
+    expect(checkRateDate({ date: "2026-11-27", time: "15:30", rateDate: "2026-11-30" }, ctx)).toEqual([]);
+    expect(checkRateDate({ date: "2026-11-27", time: "15:30", rateDate: "2026-11-27" }, ctx)).toHaveLength(1);
+  });
+  it("14:00 the day before a holiday skips the holiday", () => {
+    expect(checkRateDate({ date: "2026-10-27", time: "14:00", rateDate: "2026-10-30" }, ctx)).toEqual([]);
   });
   it("a holiday or weekend rateDate fails", () => {
     expect(first(checkRateDate({ date: "2026-10-29", rateDate: "2026-10-29" }, ctx))).toMatch(/holiday/);
@@ -72,9 +93,12 @@ describe("checkRateDate() with the calendar", () => {
 
 describe("checkRateDate() with USD Rate Dates", () => {
   const ctx = { calendar: [], usdDates: ["2019-03-07", "2019-03-08", "2019-03-11"] };
-  it("passes the first USD date on or after date, or after it past 15:30", () => {
+  it("passes the first USD date on or after date, or after it from 14:00", () => {
     expect(checkRateDate({ date: "2019-03-09", rateDate: "2019-03-11" }, ctx)).toEqual([]);
     expect(checkRateDate({ date: "2019-03-08", time: "17:00", rateDate: "2019-03-11" }, ctx)).toEqual([]);
+    expect(checkRateDate({ date: "2019-03-07", time: "14:00", rateDate: "2019-03-08" }, ctx)).toEqual([]);
+    expect(checkRateDate({ date: "2019-03-07", time: "13:59", rateDate: "2019-03-07" }, ctx)).toEqual([]);
+    expect(first(checkRateDate({ date: "2019-03-07", time: "14:00", rateDate: "2019-03-07" }, ctx))).toMatch(/expected 2019-03-08/);
   });
   it("fails a rateDate with no USD Rate, or not the first", () => {
     expect(first(checkRateDate({ date: "2019-03-09", rateDate: "2019-03-10" }, ctx))).toMatch(/no TCMB_EVDS USD Rate/);
@@ -87,5 +111,18 @@ describe("checkRateDate() with USD Rate Dates", () => {
   it("skips with a reason when USD.json is absent", () => {
     expect(checkRateDate({ date: "2019-03-09", rateDate: "2019-03-11" }, { calendar: null, usdDates: null, usdFile: "d/rates/USD.json" }))
       .toEqual({ skipped: "d/rates/USD.json absent (no EVDS history yet)" });
+  });
+});
+
+describe("takesNextPublishingDay()", () => {
+  it("is true from the 14:00 cutoff on, false before it and with no time", () => {
+    expect(RATE_DATE_CUTOFF).toBe("14:00");
+    expect(takesNextPublishingDay(undefined)).toBe(false);
+    expect(takesNextPublishingDay("00:00")).toBe(false);
+    expect(takesNextPublishingDay("10:00")).toBe(false);
+    expect(takesNextPublishingDay("13:59")).toBe(false);
+    expect(takesNextPublishingDay("14:00")).toBe(true);
+    expect(takesNextPublishingDay("15:30")).toBe(true);
+    expect(takesNextPublishingDay("23:59")).toBe(true);
   });
 });

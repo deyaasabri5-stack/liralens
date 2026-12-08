@@ -4,7 +4,7 @@ scope: pairs
 pairs:
   - USD/TRY
 date: "2025-03-10"
-time: "14:00"
+time: "11:00"              # synthetic; before the 14:00 rateDate cutoff, so rateDate stays the same day
 rateDate: "2025-03-10"
 causeUnclear: false
 sources:

@@ -28,7 +28,8 @@ Every issue is titled `Marker owed: {what} {YYYY-MM-DD}`, ending with the Rate D
 issue, the event date), so manual and pipeline issues look the same: `Marker owed: USD/TRY
 2026-11-27`, `Marker owed: tcmb-decision-2026-12-10`, `Marker owed: TCMB rate decision
 2027-01-22`. The Rate Date is the first TCMB publishing day on or after the Event, or the next one
-for an Event after 15:30 Istanbul (`docs/editorial-checklist.md`, "Dates and scope").
+for an Event at or after 14:00 Istanbul, such as a scheduled TCMB rate decision
+(`docs/editorial-checklist.md`, "Dates and scope").
 
 ## The 7-day target
 
