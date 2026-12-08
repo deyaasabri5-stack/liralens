@@ -1,0 +1,244 @@
+{
+  "pair": "EUR/TRY",
+  "asOf": "2026-12-08",
+  "noChange": 55.2517,
+  "horizons": [
+    {
+      "days": 5,
+      "endDate": "2026-12-15",
+      "calendarIncomplete": false,
+      "lower": 54.74841718811881,
+      "upper": 56.43418887472536,
+      "window": "standard",
+      "windowDays": 1260,
+      "sampleSize": 1255,
+      "hitRate": [
+        {
+          "period": "2018",
+          "start": "2018-01-01",
+          "end": "2018-12-31",
+          "tested": 254,
+          "hits": 157,
+          "hitRate": 61.811023622047244,
+          "separate": 51,
+          "passed": false
+        },
+        {
+          "period": "2021",
+          "start": "2021-01-01",
+          "end": "2021-12-31",
+          "tested": 249,
+          "hits": 180,
+          "hitRate": 72.28915662650603,
+          "separate": 50,
+          "passed": true
+        },
+        {
+          "period": "post-2023",
+          "start": "2023-06-01",
+          "end": "2026-12-08",
+          "tested": 878,
+          "hits": 816,
+          "hitRate": 92.9384965831435,
+          "separate": 176,
+          "passed": false
+        }
+      ],
+      "retry": {
+        "window": "recent",
+        "windowDays": 504,
+        "hitRate": [
+          {
+            "period": "2018",
+            "start": "2018-01-01",
+            "end": "2018-12-31",
+            "tested": 254,
+            "hits": 151,
+            "hitRate": 59.4488188976378,
+            "separate": 51,
+            "passed": false
+          },
+          {
+            "period": "2021",
+            "start": "2021-01-01",
+            "end": "2021-12-31",
+            "tested": 249,
+            "hits": 176,
+            "hitRate": 70.68273092369478,
+            "separate": 50,
+            "passed": true
+          },
+          {
+            "period": "post-2023",
+            "start": "2023-06-01",
+            "end": "2026-12-08",
+            "tested": 878,
+            "hits": 754,
+            "hitRate": 85.87699316628702,
+            "separate": 176,
+            "passed": true
+          }
+        ]
+      },
+      "status": "caution"
+    },
+    {
+      "days": 20,
+      "endDate": "2027-01-06",
+      "calendarIncomplete": false,
+      "lower": 54.35816533946984,
+      "upper": 58.38213066536741,
+      "window": "standard",
+      "windowDays": 1260,
+      "sampleSize": 1240,
+      "hitRate": [
+        {
+          "period": "2018",
+          "start": "2018-01-01",
+          "end": "2018-12-31",
+          "tested": 254,
+          "hits": 152,
+          "hitRate": 59.84251968503938,
+          "separate": 13,
+          "passed": false
+        },
+        {
+          "period": "2021",
+          "start": "2021-01-01",
+          "end": "2021-12-31",
+          "tested": 249,
+          "hits": 152,
+          "hitRate": 61.044176706827315,
+          "separate": 13,
+          "passed": false
+        },
+        {
+          "period": "post-2023",
+          "start": "2023-06-01",
+          "end": "2026-12-08",
+          "tested": 863,
+          "hits": 808,
+          "hitRate": 93.6268829663963,
+          "separate": 44,
+          "passed": false
+        }
+      ],
+      "retry": {
+        "window": "recent",
+        "windowDays": 504,
+        "hitRate": [
+          {
+            "period": "2018",
+            "start": "2018-01-01",
+            "end": "2018-12-31",
+            "tested": 254,
+            "hits": 153,
+            "hitRate": 60.23622047244095,
+            "separate": 13,
+            "passed": false
+          },
+          {
+            "period": "2021",
+            "start": "2021-01-01",
+            "end": "2021-12-31",
+            "tested": 249,
+            "hits": 157,
+            "hitRate": 63.05220883534136,
+            "separate": 13,
+            "passed": false
+          },
+          {
+            "period": "post-2023",
+            "start": "2023-06-01",
+            "end": "2026-12-08",
+            "tested": 863,
+            "hits": 728,
+            "hitRate": 84.35689455388182,
+            "separate": 44,
+            "passed": true
+          }
+        ]
+      },
+      "status": "held"
+    },
+    {
+      "days": 60,
+      "endDate": "2027-03-03",
+      "calendarIncomplete": false,
+      "lower": 55.45969993137896,
+      "upper": 63.20802266003826,
+      "window": "standard",
+      "windowDays": 1260,
+      "sampleSize": 1200,
+      "hitRate": [
+        {
+          "period": "2018",
+          "start": "2018-01-01",
+          "end": "2018-12-31",
+          "tested": 254,
+          "hits": 96,
+          "hitRate": 37.79527559055118,
+          "separate": 5,
+          "passed": false
+        },
+        {
+          "period": "2021",
+          "start": "2021-01-01",
+          "end": "2021-12-31",
+          "tested": 249,
+          "hits": 141,
+          "hitRate": 56.62650602409639,
+          "separate": 5,
+          "passed": false
+        },
+        {
+          "period": "post-2023",
+          "start": "2023-06-01",
+          "end": "2026-12-08",
+          "tested": 823,
+          "hits": 746,
+          "hitRate": 90.64398541919806,
+          "separate": 14,
+          "passed": false
+        }
+      ],
+      "retry": {
+        "window": "recent",
+        "windowDays": 504,
+        "hitRate": [
+          {
+            "period": "2018",
+            "start": "2018-01-01",
+            "end": "2018-12-31",
+            "tested": 0,
+            "hits": 0,
+            "hitRate": null,
+            "separate": 0,
+            "passed": false
+          },
+          {
+            "period": "2021",
+            "start": "2021-01-01",
+            "end": "2021-12-31",
+            "tested": 0,
+            "hits": 0,
+            "hitRate": null,
+            "separate": 0,
+            "passed": false
+          },
+          {
+            "period": "post-2023",
+            "start": "2023-06-01",
+            "end": "2026-12-08",
+            "tested": 0,
+            "hits": 0,
+            "hitRate": null,
+            "separate": 0,
+            "passed": false
+          }
+        ]
+      },
+      "status": "held"
+    }
+  ]
+}

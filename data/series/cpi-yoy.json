@@ -1,0 +1,2010 @@
+[
+  {
+    "series": "cpi-yoy",
+    "date": "2006-01-01",
+    "value": 7.934997,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2006-02-01",
+    "value": 8.144856,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2006-03-01",
+    "value": 8.161305,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2006-04-01",
+    "value": 8.829875,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2006-05-01",
+    "value": 9.863756,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2006-06-01",
+    "value": 10.118996,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2006-07-01",
+    "value": 11.692791,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2006-08-01",
+    "value": 10.262102,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2006-09-01",
+    "value": 10.546785,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2006-10-01",
+    "value": 9.979246,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2006-11-01",
+    "value": 9.857534,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2006-12-01",
+    "value": 9.653476,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2007-01-01",
+    "value": 9.929604,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2007-02-01",
+    "value": 10.158264,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2007-03-01",
+    "value": 10.863276,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2007-04-01",
+    "value": 10.719975,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2007-05-01",
+    "value": 9.227764,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2007-06-01",
+    "value": 8.598308,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2007-07-01",
+    "value": 6.899475,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2007-08-01",
+    "value": 7.394507,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2007-09-01",
+    "value": 7.124851,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2007-10-01",
+    "value": 7.699873,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2007-11-01",
+    "value": 8.399166,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2007-12-01",
+    "value": 8.387237,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2008-01-01",
+    "value": 8.171366,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2008-02-01",
+    "value": 9.104241,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2008-03-01",
+    "value": 9.152309,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2008-04-01",
+    "value": 9.660516,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2008-05-01",
+    "value": 10.740551,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2008-06-01",
+    "value": 10.609207,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2008-07-01",
+    "value": 12.064616,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2008-08-01",
+    "value": 11.766403,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2008-09-01",
+    "value": 11.125377,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2008-10-01",
+    "value": 11.985693,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2008-11-01",
+    "value": 10.759731,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2008-12-01",
+    "value": 10.063804,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2009-01-01",
+    "value": 9.50049,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2009-02-01",
+    "value": 7.733147,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2009-03-01",
+    "value": 7.885816,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2009-04-01",
+    "value": 6.126055,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2009-05-01",
+    "value": 5.236348,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2009-06-01",
+    "value": 5.734263,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2009-07-01",
+    "value": 5.392542,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2009-08-01",
+    "value": 5.334793,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2009-09-01",
+    "value": 5.272279,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2009-10-01",
+    "value": 5.076052,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2009-11-01",
+    "value": 5.530717,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2009-12-01",
+    "value": 6.525798,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2010-01-01",
+    "value": 8.185192,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2010-02-01",
+    "value": 10.127829,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2010-03-01",
+    "value": 9.5608,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2010-04-01",
+    "value": 10.194264,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2010-05-01",
+    "value": 9.099834,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2010-06-01",
+    "value": 8.367506,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2010-07-01",
+    "value": 7.577244,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2010-08-01",
+    "value": 8.334859,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2010-09-01",
+    "value": 9.235656,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2010-10-01",
+    "value": 8.619254,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2010-11-01",
+    "value": 7.287799,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2010-12-01",
+    "value": 6.401027,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2011-01-01",
+    "value": 4.90033,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2011-02-01",
+    "value": 4.156531,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2011-03-01",
+    "value": 3.986044,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2011-04-01",
+    "value": 4.264615,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2011-05-01",
+    "value": 7.172546,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2011-06-01",
+    "value": 6.235885,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2011-07-01",
+    "value": 6.311353,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2011-08-01",
+    "value": 6.653471,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2011-09-01",
+    "value": 6.154012,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2011-10-01",
+    "value": 7.6556,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2011-11-01",
+    "value": 9.484662,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2011-12-01",
+    "value": 10.448187,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2012-01-01",
+    "value": 10.613368,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2012-02-01",
+    "value": 10.433318,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2012-03-01",
+    "value": 10.427721,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2012-04-01",
+    "value": 11.137935,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2012-05-01",
+    "value": 8.280482,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2012-06-01",
+    "value": 8.868562,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2012-07-01",
+    "value": 9.065193,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2012-08-01",
+    "value": 8.883246,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2012-09-01",
+    "value": 9.185129,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2012-10-01",
+    "value": 7.798887,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2012-11-01",
+    "value": 6.36955,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2012-12-01",
+    "value": 6.163799,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2013-01-01",
+    "value": 7.307653,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2013-02-01",
+    "value": 7.025405,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2013-03-01",
+    "value": 7.29065,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2013-04-01",
+    "value": 6.133785,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2013-05-01",
+    "value": 6.514688,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2013-06-01",
+    "value": 8.297523,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2013-07-01",
+    "value": 8.884433,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2013-08-01",
+    "value": 8.168222,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2013-09-01",
+    "value": 7.88243,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2013-10-01",
+    "value": 7.711938,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2013-11-01",
+    "value": 7.315688,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2013-12-01",
+    "value": 7.400459,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2014-01-01",
+    "value": 7.751223,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2014-02-01",
+    "value": 7.889046,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2014-03-01",
+    "value": 8.385495,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2014-04-01",
+    "value": 9.383392,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2014-05-01",
+    "value": 9.656017,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2014-06-01",
+    "value": 9.163465,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2014-07-01",
+    "value": 9.319359,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2014-08-01",
+    "value": 9.536036,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2014-09-01",
+    "value": 8.856233,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2014-10-01",
+    "value": 8.962884,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2014-11-01",
+    "value": 9.150737,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2014-12-01",
+    "value": 8.16995,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2015-01-01",
+    "value": 7.240736,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2015-02-01",
+    "value": 7.546685,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2015-03-01",
+    "value": 7.610264,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2015-04-01",
+    "value": 7.912808,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2015-05-01",
+    "value": 8.09299,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2015-06-01",
+    "value": 7.204523,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2015-07-01",
+    "value": 6.814168,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2015-08-01",
+    "value": 7.140503,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2015-09-01",
+    "value": 7.946999,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2015-10-01",
+    "value": 7.581435,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2015-11-01",
+    "value": 8.10224,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2015-12-01",
+    "value": 8.808326,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2016-01-01",
+    "value": 9.578755,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2016-02-01",
+    "value": 8.777353,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2016-03-01",
+    "value": 7.459928,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2016-04-01",
+    "value": 6.565399,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2016-05-01",
+    "value": 6.582322,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2016-06-01",
+    "value": 7.637481,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2016-07-01",
+    "value": 8.793404,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2016-08-01",
+    "value": 8.045094,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2016-09-01",
+    "value": 7.282131,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2016-10-01",
+    "value": 7.15943,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2016-11-01",
+    "value": 7.000524,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2016-12-01",
+    "value": 8.53306,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2017-01-01",
+    "value": 9.218768,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2017-02-01",
+    "value": 10.128291,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2017-03-01",
+    "value": 11.2918,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2017-04-01",
+    "value": 11.869615,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2017-05-01",
+    "value": 11.722177,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2017-06-01",
+    "value": 10.901075,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2017-07-01",
+    "value": 9.788379,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2017-08-01",
+    "value": 10.679307,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2017-09-01",
+    "value": 11.198488,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2017-10-01",
+    "value": 11.89886,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2017-11-01",
+    "value": 12.984259,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2017-12-01",
+    "value": 11.919732,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2018-01-01",
+    "value": 10.345633,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2018-02-01",
+    "value": 10.259127,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2018-03-01",
+    "value": 10.234566,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2018-04-01",
+    "value": 10.849528,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2018-05-01",
+    "value": 12.147072,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2018-06-01",
+    "value": 15.385115,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2018-07-01",
+    "value": 15.849022,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2018-08-01",
+    "value": 17.896423,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2018-09-01",
+    "value": 24.518928,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2018-10-01",
+    "value": 25.240324,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2018-11-01",
+    "value": 21.618793,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2018-12-01",
+    "value": 20.301771,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2019-01-01",
+    "value": 20.353746,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2019-02-01",
+    "value": 19.671634,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2019-03-01",
+    "value": 19.71291,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2019-04-01",
+    "value": 19.502308,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2019-05-01",
+    "value": 18.711601,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2019-06-01",
+    "value": 15.720124,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2019-07-01",
+    "value": 16.646727,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2019-08-01",
+    "value": 15.008433,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2019-09-01",
+    "value": 9.262102,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2019-10-01",
+    "value": 8.552841,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2019-11-01",
+    "value": 10.561853,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2019-12-01",
+    "value": 11.836087,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2020-01-01",
+    "value": 12.153639,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2020-02-01",
+    "value": 12.367386,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2020-03-01",
+    "value": 11.859194,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2020-04-01",
+    "value": 10.9367,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2020-05-01",
+    "value": 11.390021,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2020-06-01",
+    "value": 12.622389,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2020-07-01",
+    "value": 11.764144,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2020-08-01",
+    "value": 11.770404,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2020-09-01",
+    "value": 11.748318,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2020-10-01",
+    "value": 11.889627,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2020-11-01",
+    "value": 14.026294,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2020-12-01",
+    "value": 14.599322,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2021-01-01",
+    "value": 14.973684,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2021-02-01",
+    "value": 15.610911,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2021-03-01",
+    "value": 16.190243,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2021-04-01",
+    "value": 17.140151,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2021-05-01",
+    "value": 16.592853,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2021-06-01",
+    "value": 17.525329,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2021-07-01",
+    "value": 18.951681,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2021-08-01",
+    "value": 19.25266,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2021-09-01",
+    "value": 19.582572,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2021-10-01",
+    "value": 19.890022,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2021-11-01",
+    "value": 21.31253,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2021-12-01",
+    "value": 36.080897,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2022-01-01",
+    "value": 48.690823,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2022-02-01",
+    "value": 54.438566,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2022-03-01",
+    "value": 61.144534,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2022-04-01",
+    "value": 69.971077,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2022-05-01",
+    "value": 73.495944,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2022-06-01",
+    "value": 78.618401,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2022-07-01",
+    "value": 79.602055,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2022-08-01",
+    "value": 80.2076,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2022-09-01",
+    "value": 83.452491,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2022-10-01",
+    "value": 85.514782,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2022-11-01",
+    "value": 84.389262,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2022-12-01",
+    "value": 64.269599,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2023-01-01",
+    "value": 57.682483,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2023-02-01",
+    "value": 55.179832,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2023-03-01",
+    "value": 50.508513,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2023-04-01",
+    "value": 43.684167,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2023-05-01",
+    "value": 39.585302,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2023-06-01",
+    "value": 38.213519,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2023-07-01",
+    "value": 47.831733,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2023-08-01",
+    "value": 58.943531,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2023-09-01",
+    "value": 61.529866,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2023-10-01",
+    "value": 61.357013,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2023-11-01",
+    "value": 61.980166,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2023-12-01",
+    "value": 64.772918,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2024-01-01",
+    "value": 64.856913,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2024-02-01",
+    "value": 67.069192,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2024-03-01",
+    "value": 68.495372,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2024-04-01",
+    "value": 69.802469,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2024-05-01",
+    "value": 75.445949,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2024-06-01",
+    "value": 71.597157,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2024-07-01",
+    "value": 61.781002,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2024-08-01",
+    "value": 51.974528,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2024-09-01",
+    "value": 49.384992,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2024-10-01",
+    "value": 48.584708,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2024-11-01",
+    "value": 47.092721,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2024-12-01",
+    "value": 44.378772,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2025-01-01",
+    "value": 42.118023,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2025-02-01",
+    "value": 39.050958,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2025-03-01",
+    "value": 38.103829,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2025-04-01",
+    "value": 37.858664,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2025-05-01",
+    "value": 35.405044,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2025-06-01",
+    "value": 35.048657,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2025-07-01",
+    "value": 33.522409,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2025-08-01",
+    "value": 32.950182,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2025-09-01",
+    "value": 33.294012,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2025-10-01",
+    "value": 32.866856,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2025-11-01",
+    "value": 31.074841,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2025-12-01",
+    "value": 30.892329,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-01-01",
+    "value": 30.65278,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-02-01",
+    "value": 31.534837,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-03-01",
+    "value": 30.865454,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-04-01",
+    "value": 32.37174,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-05-01",
+    "value": 32.614803,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-06-01",
+    "value": 32.109036,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-07-01",
+    "value": 31.754097,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-08-01",
+    "value": 31.507343,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-09-01",
+    "value": 29.731511,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-10-01",
+    "value": 29.768749,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  },
+  {
+    "series": "cpi-yoy",
+    "date": "2026-11-01",
+    "value": 30.0816,
+    "unit": "percent",
+    "source": "TUIK_EVDS",
+    "sourceLabel": "TÜİK via TCMB EVDS"
+  }
+]

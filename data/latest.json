@@ -1,0 +1,278 @@
+{
+  "USD/TRY": {
+    "latest": {
+      "pair": "USD/TRY",
+      "date": "2026-12-08",
+      "value": 50.9287,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.USD.A"
+    },
+    "previous": {
+      "pair": "USD/TRY",
+      "date": "2026-12-07",
+      "value": 50.8084,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.USD.A"
+    }
+  },
+  "EUR/TRY": {
+    "latest": {
+      "pair": "EUR/TRY",
+      "date": "2026-12-08",
+      "value": 55.2517,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.EUR.A"
+    },
+    "previous": {
+      "pair": "EUR/TRY",
+      "date": "2026-12-07",
+      "value": 54.8849,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.EUR.A"
+    }
+  },
+  "GBP/TRY": {
+    "latest": {
+      "pair": "GBP/TRY",
+      "date": "2026-12-08",
+      "value": 66.0875,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.GBP.A"
+    },
+    "previous": {
+      "pair": "GBP/TRY",
+      "date": "2026-12-07",
+      "value": 65.6076,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.GBP.A"
+    }
+  },
+  "BASKET/TRY": {
+    "latest": {
+      "pair": "BASKET/TRY",
+      "date": "2026-12-08",
+      "value": 53.0902,
+      "source": "TCMB_EVDS",
+      "method": "derived",
+      "inputs": [
+        "TCMB_EVDS:USD/TRY",
+        "TCMB_EVDS:EUR/TRY"
+      ]
+    },
+    "previous": {
+      "pair": "BASKET/TRY",
+      "date": "2026-12-07",
+      "value": 52.84665,
+      "source": "TCMB_EVDS",
+      "method": "derived",
+      "inputs": [
+        "TCMB_EVDS:USD/TRY",
+        "TCMB_EVDS:EUR/TRY"
+      ]
+    }
+  },
+  "AZN/TRY": {
+    "latest": {
+      "pair": "AZN/TRY",
+      "date": "2026-12-08",
+      "value": 29.7901,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.AZN.A"
+    },
+    "previous": {
+      "pair": "AZN/TRY",
+      "date": "2026-12-07",
+      "value": 29.7198,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.AZN.A"
+    }
+  },
+  "RUB/TRY": {
+    "latest": {
+      "pair": "RUB/TRY",
+      "date": "2026-12-08",
+      "value": 0.60974,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.RUB.A"
+    },
+    "previous": {
+      "pair": "RUB/TRY",
+      "date": "2026-12-07",
+      "value": 0.6081,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.RUB.A"
+    }
+  },
+  "KZT/TRY": {
+    "latest": {
+      "pair": "KZT/TRY",
+      "date": "2026-12-08",
+      "value": 0.11041,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.KZT.A"
+    },
+    "previous": {
+      "pair": "KZT/TRY",
+      "date": "2026-12-07",
+      "value": 0.11016,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.KZT.A"
+    }
+  },
+  "SAR/TRY": {
+    "latest": {
+      "pair": "SAR/TRY",
+      "date": "2026-12-08",
+      "value": 13.5674,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.SAR.A"
+    },
+    "previous": {
+      "pair": "SAR/TRY",
+      "date": "2026-12-07",
+      "value": 13.5365,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.SAR.A"
+    }
+  },
+  "AED/TRY": {
+    "latest": {
+      "pair": "AED/TRY",
+      "date": "2026-12-08",
+      "value": 13.7887,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.AED.A"
+    },
+    "previous": {
+      "pair": "AED/TRY",
+      "date": "2026-12-07",
+      "value": 13.756,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.AED.A"
+    }
+  },
+  "QAR/TRY": {
+    "latest": {
+      "pair": "QAR/TRY",
+      "date": "2026-12-08",
+      "value": 13.8915,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.QAR.A"
+    },
+    "previous": {
+      "pair": "QAR/TRY",
+      "date": "2026-12-07",
+      "value": 13.8573,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.QAR.A"
+    }
+  },
+  "KWD/TRY": {
+    "latest": {
+      "pair": "KWD/TRY",
+      "date": "2026-12-08",
+      "value": 163.6292,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.KWD.A"
+    },
+    "previous": {
+      "pair": "KWD/TRY",
+      "date": "2026-12-07",
+      "value": 163.2427,
+      "source": "TCMB_EVDS",
+      "method": "direct",
+      "series": "TP.DK.KWD.A"
+    }
+  },
+  "JOD/TRY": {
+    "latest": {
+      "pair": "JOD/TRY",
+      "date": "2026-12-08",
+      "value": 71.831735,
+      "source": "TCMB_EVDS",
+      "method": "derived",
+      "inputs": [
+        "USD/TRY",
+        "peg:JOD"
+      ]
+    },
+    "previous": {
+      "pair": "JOD/TRY",
+      "date": "2026-12-07",
+      "value": 71.662059,
+      "source": "TCMB_EVDS",
+      "method": "derived",
+      "inputs": [
+        "USD/TRY",
+        "peg:JOD"
+      ]
+    }
+  },
+  "BHD/TRY": {
+    "latest": {
+      "pair": "BHD/TRY",
+      "date": "2026-12-08",
+      "value": 135.44867,
+      "source": "TCMB_EVDS",
+      "method": "derived",
+      "inputs": [
+        "USD/TRY",
+        "peg:BHD"
+      ]
+    },
+    "previous": {
+      "pair": "BHD/TRY",
+      "date": "2026-12-07",
+      "value": 135.128723,
+      "source": "TCMB_EVDS",
+      "method": "derived",
+      "inputs": [
+        "USD/TRY",
+        "peg:BHD"
+      ]
+    }
+  },
+  "OMR/TRY": {
+    "latest": {
+      "pair": "OMR/TRY",
+      "date": "2026-12-08",
+      "value": 132.454356,
+      "source": "TCMB_EVDS",
+      "method": "derived",
+      "inputs": [
+        "USD/TRY",
+        "peg:OMR"
+      ]
+    },
+    "previous": {
+      "pair": "OMR/TRY",
+      "date": "2026-12-07",
+      "value": 132.141482,
+      "source": "TCMB_EVDS",
+      "method": "derived",
+      "inputs": [
+        "USD/TRY",
+        "peg:OMR"
+      ]
+    }
+  }
+}

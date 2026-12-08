@@ -610,6 +610,9 @@ requires is not complete.
   `SURVEY_USD_TRY`; **or** it is not confirmed and the Survey Marker panel stays hidden
   (`verified: false`; `npm run check:launch` prints this as a note). Series code: ____ · Query date:
   ____ · Median or mean: ____ · or "panel hidden": ____ · Status: ____
+  *Agent-observed 2026-12-08 (not a sign-off):* candidate `TP.BEK.S05.B.M` (median, end of current
+  year, TRY, monthly 2013-01 to 2026-11; mean `TP.BEK.S05.B.A`); left off, so the panel is hidden,
+  because EVDS dates each survey by month only (overnight log, "Needs the user's attention").
 
 ## NFR-L6 — Outlook backtest (Story 8.11)
 
@@ -620,6 +623,9 @@ requires is not complete.
   horizon's band (evidence: `tests/e2e/outlook.spec.ts` held-back states; check the real pages too).
   Statuses (20 / 60 / 120 trading days) USD: ____ · EUR: ____ · GBP: ____ · Basket: ____ ·
   Date: ____ · Status: ____
+  *Agent-observed 2026-12-08 (not a sign-off; the files use 5 / 20 / 60 publishing days):* USD
+  held / caution / held · EUR caution / held / held · GBP held / caution / held · Basket held / held /
+  held. No horizon passes; hit rates per period are in the overnight log (Phase C).
 
 ## NFR-L7 — "Official vs street exchange rates" (Story 8.11)
 

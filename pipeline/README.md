@@ -5,7 +5,7 @@ The pipeline is the only code that calls TCMB EVDS or the ECB, and the only code
 
 | File | Role |
 | ---- | ---- |
-| `evds.ts` | Shared EVDS helpers: URLs, `DD-MM-YYYY` dates, fetch with a 30 s timeout, response parsing. Used by the probe and the fetcher. |
+| `evds.ts` | Shared EVDS helpers: URLs, `DD-MM-YYYY` dates, fetch with a 30 s timeout, response parsing, and `getEvdsRange()`, which asks in ranges under the EVDS3 1000-row cap (see "The EVDS3 row cap" below). Used by the probe and every fetcher. |
 | `fetch-evds.ts` | `fetchEvdsSeries(code, deps)`: returns `{status:"ok",records}` or `{status:"unavailable",reason}`. Divides by the unit, rounds to 6 decimals, drops records before `FIRST_DATE` (2005-01-01, in `config.ts`), never writes files. Calls `assertVerifiedSeries()` first. |
 | `ecb.ts` | ECB data-API helpers: the `EXR/D.TRY+USD+GBP.EUR.SP00.A` URL for a date range (currencies taken from the registry), fetch with a 30 s timeout, SDMX-CSV parsing. |
 | `fetch-ecb.ts` | `fetchEcbRates(dates, deps)`: the ECB TRY, USD and GBP rates per EUR for the given dates, as `{status:"ok",records}` or `{status:"unavailable",reason}`. One request, none for no dates; never writes files. |
@@ -31,8 +31,9 @@ is never logged). Then, in order:
    `verified: false`, or when `EVDS_KEY` is missing. Then takes the lock `data/.pipeline.lock`
    (refuses if another run holds it) and refuses if a `data/.staging-*` directory exists (see
    "Interrupted write" below).
-2. Fetches the full daily history (`FIRST_DATE` 2005-01-01 to today in Europe/Istanbul) of every
-   Launch Currency with a direct EVDS series. The registry `unit` is a **divisor**: stored value =
+2. Fetches the full daily history (`FIRST_DATE` 2005-01-01, or a series' later `since` date, to today
+   in Europe/Istanbul) of every Launch Currency with a direct EVDS series, in ranges of 900 days
+   (see "The EVDS3 row cap" below). The registry `unit` is a **divisor**: stored value =
    raw ÷ unit (unit 100, raw 1234 → 12.34). Values are rounded to 6 decimal places.
    **If EVDS is unavailable** for any series (network error, timeout, HTTP 5xx, truncated response,
    unexpected body or no values) it logs the reason; all of EVDS then counts as unavailable for that
@@ -56,6 +57,25 @@ is never logged). Then, in order:
    nothing changed, nothing is written, so `meta.json` `generatedAt` changes only with the content.
    Files are replaced one by one; in `data/rates/` only stale files of registry currencies are
    removed. `data/calendar/` and any other file are never touched.
+
+### The EVDS3 row cap (checked live 2026-12-08)
+
+EVDS3 answers a data request with **at most 1000 rows, the last 1000 of the range**, and then says
+`totalCount: 1000`; nothing marks the reply as cut short. A daily series has one row per calendar
+day (weekends come back with a `null` value), so one request for 2005..today silently returned only
+the last ~2.7 years. Every EVDS query (rates, survey, CPI, policy rate, the probe) therefore goes
+through `getEvdsRange()` in `evds.ts`:
+
+- the range is split into consecutive ranges of `EVDS_CHUNK_DAYS` (900) calendar days, oldest first;
+- a reply holding (or claiming) 1000 or more rows is split in half and asked again (a 1000-day range
+  came back as exactly 1000 rows, the same answer as a capped one); a one-day range that still does
+  is a truncation error, so the series counts as unavailable rather than losing rows;
+- a row whose `Tarih` came in an earlier range is dropped (monthly rows repeat at range edges: a
+  range ending 19 June and one starting 20 June both return month `YYYY-6`); repeats inside one
+  reply are kept so validation still reports them;
+- HTTP, network and non-JSON errors pass through unchanged, so the 4xx and outage rules above hold.
+
+A full backfill makes about 9 requests per daily series and takes roughly 15 s on a good connection.
 
 Exit codes: `0` written, unchanged, or nothing new because EVDS (and the ECB) were unavailable;
 `1` refused, rejected or failed (including an EVDS 4xx, and an ECB client error, which still
@@ -99,16 +119,13 @@ euro reference rates (`ECB_BASE_URL` in `config.ts`, free, no key) for **those d
 - `meta.json` lists, for each pair, the latest Rate Date per source (`TCMB_EVDS`, and `ECB` while
   the pair has an ECB record).
 
-> **Live ECB check: pending.** Tests use the synthetic SDMX-CSV in `tests/fixtures/ecb/`; no live
-> ECB request has been made yet. With the batch of live steps:
->
-> 1. Run `curl -s 'https://data-api.ecb.europa.eu/service/data/EXR/D.TRY+USD+GBP.EUR.SP00.A?startPeriod=2026-11-23&endPeriod=2026-11-27&format=csvdata&detail=dataonly'`
->    (adjust the dates to a recent week) and check that the columns `CURRENCY`, `CURRENCY_DENOM`,
->    `TIME_PERIOD` and `OBS_VALUE` are present.
-> 2. Replace `tests/fixtures/ecb/exr-daily-eur.csv` with a short recorded response and re-run `npm test`.
-> 3. Check how the ECB answers a range with no data yet (for example today, before its ~16:00 CET
->    publication). The pipeline expects **404** and treats it as "no data yet"; if the ECB answers
->    differently, adjust `fetch-ecb.ts`.
+> **Live ECB check: done 2026-12-08 (agent-run).** The query for 2026-11-23..2026-12-08 answered
+> HTTP 200 SDMX-CSV with `\r\n` line ends and the columns `KEY,FREQ,CURRENCY,CURRENCY_DENOM,EXR_TYPE,EXR_SUFFIX,TIME_PERIOD,OBS_VALUE`;
+> the parser reads it, and it is now the recorded fixture `tests/fixtures/ecb/exr-daily-eur.csv`.
+> A range with **no data yet** (that day before the ~16:00 CET publication, a weekend) is answered
+> with an **empty HTTP 200** (0 bytes, `text/csv`), not 404: `fetch-ecb.ts` now treats an empty body
+> as "no data yet" (no records), like a 404. One request for 25–26 December answered a 503 HTML page
+> once (an outage, logged as `ECB unavailable`, as designed).
 
 ### Reviewed moves (the 20% rule)
 
@@ -166,9 +183,13 @@ the Outlook's own `asOf`.
 
 After the Outlook files, the run builds `data/series/survey-usd-try.json` (`SeriesFile` of
 `Observation`s in `src/lib/data/schemas.ts`) for the Survey Marker panel on the USD/TRY Outlook page.
-**The step ships disabled:** `SURVEY_USD_TRY` in `config.ts` has `code: null, verified: false`
-because the EVDS series code, unit, statistic and date fields have not been confirmed with a live
-query (docs/pre-launch-checklist.md). `statistic` (`"median" | "mean"`, default `"median"` because the
+**The step is still off:** `SURVEY_USD_TRY` in `config.ts` has `code: null, verified: false`. The
+live query of 2026-12-08 found the series, `TP.BEK.S05.B.M` ("5B. (Median) Expectation of US Dollar
+Rate in the Interbank Foreign Exchange Market by the End of the Current Year (TRY)", group
+`bie_urbek`, monthly 2013-01 to 2026-11; the mean is `TP.BEK.S05.B.A`, the modified mean
+`TP.PKAUO.S05.B.U`), but EVDS dates each survey by **month only** (`Tarih` "2026-11"), while this
+step and the panel need the survey's day ("survey of 13 Nov 2026"). Turning it on needs a decision
+first (overnight log, "Needs the user's attention"). `statistic` (`"median" | "mean"`, default `"median"` because the
 planning docs do not say which; the value is `SURVEY_USD_TRY_STATISTIC` in
 `src/lib/data/constants.ts`) decides whether the panel says "median" or "mean" of the answers. While `verified` is false the run logs one line, `survey step
 disabled: series not confirmed`, fetches nothing and leaves any stored survey file alone (a `null`
@@ -188,7 +209,7 @@ sourceLabel, surveyDate, targetDate}` (`unit` is TRY) with `date` = `surveyDate`
   written, and the run exits 1 (like an ECB client error).
 - Survey values never reach `computeBands`, the backtest or the Outlook files.
 
-### Learn chart series: CPI inflation and the policy rate (Story 6.4, off)
+### Learn chart series: CPI inflation and the policy rate (Story 6.4, on since 2026-12-08)
 
 After the survey (step 7c), the run builds `data/series/cpi-yoy.json` (TÜİK annual CPI inflation,
 source `TUIK_EVDS`, "TÜİK via TCMB EVDS") and `data/series/policy-rate.json` (the TCMB policy rate,
@@ -196,17 +217,25 @@ source `TCMB_EVDS`) for the Learn charts. Both are `SeriesFile`s of `Observation
 `unit: "percent"`; the schema (`OFFICIAL_SERIES` in `src/lib/data/schemas.ts`) also checks the
 source, the value range (CPI −50…500, policy rate 0…200), dates on or after 2005-01-01, and for CPI
 a first-of-month date: a `cpi-yoy` date is the reference month (its first day), not TÜİK's release
-date. **Both steps ship disabled:** `CPI_YOY` and `POLICY_RATE` in `config.ts` have
-`code: null, verified: false` because no live EVDS query has confirmed the codes, units, frequency,
-earliest dates, formula or date fields (docs/pre-launch-checklist.md). While off, the run logs one
-line per series, `<id> step disabled: series not confirmed`, fetches nothing and leaves any stored
-file alone. Like the survey, the step runs only on runs that reach the write step, and both files
+date. **Both are on** since the live EVDS query of 2026-12-08 (agent-run; details in the comments of
+`CPI_YOY` and `POLICY_RATE` in `config.ts`):
+
+| Series | EVDS code | Query | First Observation | What it is |
+| --- | --- | --- | --- | --- |
+| `cpi-yoy` | `TP.TUKFIY2025.GENEL` | `frequency=5&formulas=3`, from 2006-01-01 | 2006-01 (7.93) | TÜİK CPI index 2025=100; formula 3 = annual % change, matching TÜİK's figures (Oct 2022 85.51, Dec 2024 44.38, Dec 2025 30.89) |
+| `policy-rate` | `TP.PY.P02.1H` | business days, from 2018-09-14, `changesOnly` | 2018-09-14 (24) | TCMB 1-week quotation (offer), equal to the one-week repo (policy) rate on every decision checked 2018–2025; 0 before 2018-09-14, so earlier decisions are not covered |
+
+EVDS sends a formula's missing values as the string `"ND"` (read as no value). `changesOnly` keeps
+the first value and each change, so the daily quote becomes one Observation per decision (its
+effective date), the shape the Learn chart was designed for. With `verified: false` (or a `null`
+`code`) a step is off: the run logs one line per series, `<id> step disabled: series not
+confirmed`, fetches nothing and leaves any stored file alone. Like the survey, the step runs only on runs that reach the write step, and both files
 count as content for the unchanged check.
 
-Once verified: `fetchOfficialSeries()` asks EVDS from `FIRST_DATE` (or the later `earliestDate`) with
+When on: `fetchOfficialSeries()` asks EVDS from `FIRST_DATE` (or the later `earliestDate`), in ranges under the row cap, with
 the optional `frequency` (monthly = 5, daily = 1) and `formulas` parameters (CPI may be an index
 that needs the annual-%-change formula; with a formula the value field is read as `{CODE}-{formula}`,
-unconfirmed). Item dates `DD-MM-YYYY` become ISO, monthly `YYYY-M` / `YYYY-MM` become `YYYY-MM-01`,
+confirmed live 2026-12-08, e.g. `TP_TUKFIY2025_GENEL-3`). Item dates `DD-MM-YYYY` become ISO, monthly `YYYY-M` / `YYYY-MM` become `YYYY-MM-01`,
 and any other date is kept so validation reports it. Records before 2005-01-01 are dropped; items
 without a value are skipped (nothing is invented or interpolated).
 
@@ -302,33 +331,52 @@ restore any missing file from its `old/` folder, delete the staging directory an
 Tests run against synthetic fixtures in `tests/fixtures/evds/` and `tests/fixtures/ecb/` and never
 call the network.
 
-## First backfill (pending)
+## First backfill (done 2026-12-08, agent-run)
 
-> **Status: pending, blocked on the live probe.** No `data/rates` files are committed yet. Once the
-> probe below has run and every series is `verified: true`:
->
-> 1. `npm run pipeline` locally with the key in `.env`.
-> 2. Check the output: every pair starts at or after 2005-01-03 and `latest.json` shows the last
->    EVDS publishing day. If the 20% check rejects a real historical move, record the date and
->    decide how to proceed before committing anything.
-> 3. Replace the synthetic fixtures in `tests/fixtures/evds/` with short recorded responses (with
->    the key removed) and re-run `npm test`.
-> 4. Commit `data/rates/`, `data/latest.json` and `data/meta.json` exactly as written by the pipeline
->    (never hand-edit them).
+`npm run pipeline` with the live key wrote 23 files (14 pairs, latest EVDS date 2026-12-08, 2,926
+Large Moves, `cpi-yoy.json` and `policy-rate.json`) in about 15 s. The only moves the 20% check
+rejected were on **2021-12-22** (−25% for every pair quoted then: the lira's rally after the
+FX-protected deposit announcement of the evening of 20 Dec 2021); they are in
+`reviewed-moves.json` with sources. No move was rejected for KZT (EVDS has KZT only from
+2025-11-03), RUB in 2022, or USD/TRY in 2018.
+
+| Pair | First Rate Date | Last | Records | Why it starts there |
+| --- | --- | --- | --- | --- |
+| USD, EUR, GBP, SAR, KWD | 2005-01-03 | 2026-12-08 | 5,518 | first trading day of the new lira |
+| JOD, BHD, OMR (pegs), BASKET | 2005-01-03 | 2026-12-08 | 5,518 | derived from USD (and EUR) |
+| RUB | 2010-04-12 | 2026-12-08 | 4,188 | EVDS series start |
+| QAR | 2018-07-02 | 2026-12-08 | 2,115 | EVDS has one stray `0` on 2013-08-19, then nothing until 2018-07-02; the registry's `since` drops it |
+| AED | 2021-12-21 | 2026-12-08 | 1,249 | EVDS series start |
+| AZN | 2021-12-22 | 2026-12-08 | 1,248 | EVDS series start |
+| KZT | 2025-11-03 | 2026-12-08 | 277 | EVDS series start (the real start, not the cap: the series metadata says `START_DATE` 03-11-2025) |
+
+The EVDS fixtures in `tests/fixtures/evds/` are now short recorded answers (see its README); the
+three `TP_TEST_*` edge-case fixtures stay synthetic and say so.
+
+### How EVDS dates a Rate (checked live 2026-12-08: read before trusting a Rate Date)
+
+EVDS dates each indicative rate by the **working day it applies to**, which is the working day
+**after** TCMB announces it at 15:30. TCMB's `today.xml` bulletin dated 07.12.2026 (No. 2026/230)
+has USD buying 50.9287; EVDS stores 50.9287 under **08-12-2026**, and it was already there at 15:01
+Istanbul time on 8 December, before that day's announcement. The same shift shows in history: the
+crash day Fri 10 Aug 2018 is EVDS 13-08-2018 (+10.0%), and the 20 Dec 2021 evening announcement shows
+on EVDS 22-12-2021. A rate announced on a half-day eve does not exist (the half day ends before
+15:30), which is why EVDS has a Rate on every eve but a third-party list of bulletins does not.
+Consequences are listed in the overnight log ("Needs the user's attention"); the code is unchanged.
 
 ## EVDS3 live probe
 
-> **Status: pending.** No EVDS key was available when Story 1.2 was built (2026-11-30). Every
-> `evdsSeries` entry in `src/lib/currencies.ts` uses the researched pattern `TP.DK.{CODE}.A` with
-> unit 1 and carries `verified: false`. The base URL in `config.ts` is likewise unconfirmed.
-> Run the probe and fill in the table below **before Story 1.4 fetches real data**.
+> **Status: done 2026-12-08 (agent-run, results below).** Every `evdsSeries` entry in
+> `src/lib/currencies.ts` keeps the pattern `TP.DK.{CODE}.A`, unit 1, now `verified: true`; the base
+> URL in `config.ts` is confirmed.
 
 What it checks, for every Launch Currency with a direct EVDS series (USD, EUR, GBP, AZN, RUB, KZT,
 SAR, AED, QAR, KWD):
 
 - the series code answers at the EVDS3 base URL;
 - the series name (read the unit from it, e.g. "1 unit" vs "100 units");
-- the earliest date with a value;
+- the earliest date with a value (walking the history oldest first in ranges under the 1000-row
+  cap, stopping at the first value);
 - that USD, EUR and GBP daily history reaches back to at least 2005-01-03 (NFR-C7).
 
 ### How to run
@@ -348,8 +396,9 @@ SAR, AED, QAR, KWD):
    ```
 
 The key is sent only in the HTTP header `key` and is never printed. Each request times out after
-30 s. A row marked `CHECK UNIT` has a series name that does not clearly say "1 unit": confirm the
-multiplier by hand. Exit codes: `0` all checks pass, `1` no key, nothing probed or a series failed,
+30 s. A row marked `CHECK UNIT` has no name or a name with a multiplier other than 1 (EVDS writes it
+before the currency name, e.g. "(JPY) 100 Japanese Yen"): confirm the unit by hand. EVDS names
+never say "1 unit"; a name without a multiplier is per 1 unit. Exit codes: `0` all checks pass, `1` no key, nothing probed or a series failed,
 `2` the 2005 history check failed.
 
 ### After the run
@@ -362,10 +411,43 @@ multiplier by hand. Exit codes: `0` all checks pass, `1` no key, nothing probed 
 
 ### Results
 
-Query date: _not yet run_
+Query date: **2026-12-08** (agent-run with the user's key; agent-observed, not independently reviewed).
+`npm run probe:evds` exit code 0.
 
 | Currency | Series | Name | Unit check | Earliest date | Earliest value | Problem |
 | -------- | ------ | ---- | ---------- | ------------- | -------------- | ------- |
-|          |        |      |            |               |                |         |
+| USD | TP.DK.USD.A | (USD) US Dollar (Buying) (Archive) | ok (per 1) | 1990-01-02 | 2311.37 | |
+| EUR | TP.DK.EUR.A | (EUR) Euro (Buying) (Archive) | ok (per 1) | 1999-01-04 | 366190 | |
+| GBP | TP.DK.GBP.A | (GBP) Pound Sterling (Buying) (Archive) | ok (per 1) | 1990-01-02 | 3730.54 | |
+| AZN | TP.DK.AZN.A | (AZN) Azerbaijan New Manat (Buying) (Archive) | ok (per 1) | 2021-12-22 | 7.5704 | |
+| RUB | TP.DK.RUB.A | (RUB) Russia Rouble (Buying) (Archive) | ok (per 1) | 2010-04-12 | 0.05022 | |
+| KZT | TP.DK.KZT.A | (KZT) Kazakhstan Tenge (Buying) (Archive) | ok (per 1) | 2025-11-03 | 0.07861 | |
+| SAR | TP.DK.SAR.A | (SAR) S.Arabian Riyal (Buying) (Archive) | ok (per 1) | 1990-01-02 | 616.43 | |
+| AED | TP.DK.AED.A | (AED) UAE Dirham (Buying) (Archive) | ok (per 1) | 2021-12-21 | 4.7304 | |
+| QAR | TP.DK.QAR.A | (QAR) Qatar Rial (Buying) (Archive) | ok (per 1) | 2013-08-19 | 0 | a lone 0, then no value until 2018-07-02 (1.2456): registry `since: "2018-07-02"` |
+| KWD | TP.DK.KWD.A | (KWD) Kuwait Dinar (Buying) (Archive) | ok (per 1) | 1990-01-02 | 7924.6 | |
 
-History check (USD, EUR, GBP from 2005-01-03): _not yet run_
+Values before 2005 are in old lira (e.g. USD 2311.37 in 1990); the pipeline stores from 2005-01-01.
+
+History check (USD, EUR, GBP from 2005-01-03): **pass**. USD/TRY on 2005-01-03 is 1.3363.
+
+Notes from the same session:
+
+- **Units.** Per 1 unit for all ten: the names carry no multiplier, while the same data group writes
+  one where it applies ("(JPY) 100 Japanese Yen", "(IRR) 100 Iranian Riyal"); recent values are
+  plausible per 1 unit (RUB 0.61, KZT 0.110, KWD 163.6 on 2026-12-08). The earlier "CHECK UNIT" flags
+  came from the probe expecting the words "1 unit", which EVDS never uses.
+- **"(Archive)".** These codes are in data group `bie_dkdovizgn`, named "(Archive)", but every one
+  runs to today (`END_DATE` 08-12-2026). The current group `bie_dkdovytl` ("Exchange Rates") has
+  `TP.DK.{CODE}.A.YTL` with the same values on every date from 2005, except that it repeats the
+  31 Aug 2017 rate on three days TCMB did not publish (30 Aug, 1 and 4 Sep 2017; the archive codes
+  leave them empty). The archive codes are kept; if TCMB stops them, switch to `.A.YTL` and drop
+  those three dates.
+- **Earlier "earliest 2024-03-14".** That was the 1000-row cap (one request for 1990..today), not
+  the series start; fixed in every query (see "The EVDS3 row cap").
+- **KZT.** 2025-11-03 is the real start: the series metadata says so, and the chunked query finds no
+  earlier value.
+- **`EVDS_BASE_URL`** `https://evds3.tcmb.gov.tr/igmevdsms-dis/` answers for data, `serieList`,
+  `datagroups` and `categories`; confirmed.
+- **Half-day eves.** EVDS has a Rate on every weekday eve from 2021 to 2026 (13 checked), so the eves
+  were removed from `data/calendar/tcmb.json` (details in `data/calendar/README.md`).
