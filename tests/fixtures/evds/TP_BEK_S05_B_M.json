@@ -1,0 +1,33 @@
+{
+  "totalCount": 4,
+  "items": [
+    {
+      "Tarih": "2026-8",
+      "TP_BEK_S05_B_M": "51.70000000",
+      "UNIXTIME": {
+        "$numberLong": "1785531600"
+      }
+    },
+    {
+      "Tarih": "2026-9",
+      "TP_BEK_S05_B_M": "51.50000000",
+      "UNIXTIME": {
+        "$numberLong": "1788210000"
+      }
+    },
+    {
+      "Tarih": "2026-10",
+      "TP_BEK_S05_B_M": "51.50000000",
+      "UNIXTIME": {
+        "$numberLong": "1790802000"
+      }
+    },
+    {
+      "Tarih": "2026-11",
+      "TP_BEK_S05_B_M": "51.59000000",
+      "UNIXTIME": {
+        "$numberLong": "1793480400"
+      }
+    }
+  ]
+}

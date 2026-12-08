@@ -7,6 +7,7 @@ import {
   formatExactNumber,
   formatLevelPercent,
   formatList,
+  formatLongMonth,
   formatMonth,
   formatPercent,
   formatRate,
@@ -294,6 +295,16 @@ describe("Story 3.5 helpers: decimals constants, whole numbers and percents, exa
     expect(formatTimeOfDay({ hour: 9, minute: 5 }, "tr")).toBe("09:05");
     expect(() => formatTimeOfDay({ hour: 24, minute: 0 }, "en")).toThrow(RangeError);
     expect(() => formatTimeOfDay({ hour: 1, minute: 60 }, "en")).toThrow(RangeError);
+  });
+});
+
+describe("formatLongMonth (Survey Marker month, user decision 2026-12-08)", () => {
+  it("gives the full month name and year in each language, Western digits, no direction marks", () => {
+    expect(formatLongMonth("2026-11-01", "en")).toBe("November 2026");
+    expect(formatLongMonth("2026-11-01", "tr")).toBe("Kasım 2026");
+    expect(formatLongMonth("2026-11-01", "ar")).toBe("نوفمبر 2026");
+    expect(formatLongMonth("2026-11-01", "ru")).toBe("ноябрь 2026 г.");
+    expect(() => formatLongMonth("2026-11", "en")).toThrow(RangeError);
   });
 });
 

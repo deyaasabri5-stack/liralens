@@ -477,7 +477,7 @@ test.describe("Survey Marker panel (fixture build, Story 5.7)", () => {
     await expect(panel(page)).toHaveAttribute("aria-labelledby", (await title.getAttribute("id")) ?? "");
     await expect(page.getByRole("region", { name: "What surveyed professionals expect" })).toHaveCount(1);
     await expect(panel(page).locator("[data-survey-sentence]")).toHaveText(
-      "Professionals surveyed by TCMB expect 42.50 by year-end (median of the answers, survey of 13 Nov 2026).",
+      "Professionals surveyed by TCMB expect 42.50 by year-end (median of the answers, November 2026 survey).",
     );
     await expect(panel(page).locator("[data-survey-target]")).toHaveText("Target date: 31 Dec 2026");
     await expect(panel(page).locator("[data-survey-note]")).toHaveText("This survey is shown separately and is not used for the shaded ranges.");
@@ -488,7 +488,7 @@ test.describe("Survey Marker panel (fixture build, Story 5.7)", () => {
     await page.goto(fx("/tr/outlook/usd/"));
     await expect(panel(page).locator("h2")).toHaveText("Ankete katılan profesyonellerin beklentisi");
     await expect(panel(page).locator("[data-survey-sentence]")).toHaveText(
-      "TCMB'nin anketine katılan profesyoneller yıl sonu için 42,50 bekliyor (yanıtların medyanı, 13 Kasım 2026 anketi).",
+      "TCMB'nin anketine katılan profesyoneller yıl sonu için 42,50 bekliyor (yanıtların medyanı, Kasım 2026 anketi).",
     );
     await expect(panel(page).locator("[data-survey-target]")).toContainText("Hedef tarih:");
   });

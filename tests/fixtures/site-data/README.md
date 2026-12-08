@@ -75,15 +75,15 @@ explanation text).
 GBP/TRY's Outlook is as of 25 Nov 2026, its last EVDS Rate Date (its last two records are ECB-derived).
 
 **Survey Marker (Story 5.7).** `series/survey-usd-try.json` is hand-written and **synthetic, not real
-TCMB figures**: the values (41.2 and 42.5) and the survey dates (18 Sep and 13 Nov 2026) are made up.
+TCMB figures**: the values (41.2 and 42.5) and the survey months (September and November 2026, dated on their first day as EVDS dates surveys by month) are made up.
 It follows `SeriesFile` (`src/lib/data/schemas.ts`) and exists only so the fixture build shows the
 Survey Marker panel on the USD/TRY Outlook (tests/e2e/outlook.spec.ts). The latest record's target
 date is 2026-12-31, after the fixture build's clock (2026-11-30), so the panel is shown.
 
 | Survey date | Value (TRY) | Target date |
 |-------------|-------------|-------------|
-| 2026-09-18  | 41.2        | 2026-12-31  |
-| 2026-11-13  | 42.5        | 2026-12-31  |
+| 2026-09-01  | 41.2        | 2026-12-31  |
+| 2026-11-01  | 42.5        | 2026-12-31  |
 
 **Learn chart series (Story 6.4).** `series/cpi-yoy.json` and `series/policy-rate.json` are
 hand-written and **synthetic, not real TÜİK or TCMB figures**: every value and every policy-rate

@@ -326,7 +326,9 @@ export type OfficialSeriesId = keyof typeof OFFICIAL_SERIES;
  * One value of a non-Rate series (Story 5.7; Epic 6's `<SeriesChart>` reuses it). `sourceLabel`
  * repeats the registry label of `source` so a file is readable on its own. A `survey-usd-try`
  * Observation is the year-end (or other target date) expectation of the TCMB Survey of Market
- * Participants: `targetDate` required, `unit` "TRY", `source` "TCMB_SURVEY". A `cpi-yoy` or
+ * Participants: `targetDate` required, `unit` "TRY", `source` "TCMB_SURVEY". EVDS dates each survey
+ * by month only, so `date` is the survey month as its first day (`2026-11-01` = the November 2026
+ * survey) and `surveyDate`, when present, equals it (user decision 2026-12-08). A `cpi-yoy` or
  * `policy-rate` Observation (Story 6.4) follows its `OFFICIAL_SERIES` rules.
  */
 export const Observation = z
@@ -359,6 +361,12 @@ export const Observation = z
       }
       if (o.source !== SURVEY_SERIES.source) {
         ctx.addIssue({ code: "custom", path: ["source"], message: `A survey Observation comes from ${SURVEY_SERIES.source}` });
+      }
+      if (!o.date.endsWith("-01")) {
+        ctx.addIssue({ code: "custom", path: ["date"], message: "A survey Observation is monthly: its date must be the first day of the survey month" });
+      }
+      if (o.surveyDate !== undefined && o.surveyDate !== o.date) {
+        ctx.addIssue({ code: "custom", path: ["surveyDate"], message: "A survey Observation's surveyDate must equal its date (the survey month)" });
       }
     } else {
       const rules = OFFICIAL_SERIES[o.series];

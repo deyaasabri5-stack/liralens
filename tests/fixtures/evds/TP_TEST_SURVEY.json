@@ -1,10 +1,10 @@
 {
-  "_note": "SYNTHETIC fixture for Story 5.7, shaped like the EVDS3 JSON layout. TP.TEST.SURVEY is a fake series code and the values are made up: they are not real TCMB Survey of Market Participants figures.",
+  "_note": "SYNTHETIC fixture for Story 5.7, shaped like the EVDS3 JSON layout (monthly Tarih YYYY-M, as the real TP.BEK.S05.B.M). TP.TEST.SURVEY is a fake series code and the values are made up: they are not real TCMB Survey of Market Participants figures.",
   "totalCount": 4,
   "items": [
-    { "Tarih": "18-09-2026", "TP_TEST_SURVEY": "41.20" },
-    { "Tarih": "16-10-2026", "TP_TEST_SURVEY": null },
-    { "Tarih": "30-10-2026", "TP_TEST_SURVEY": "" },
-    { "Tarih": "13-11-2026", "TP_TEST_SURVEY": 42.5 }
+    { "Tarih": "2026-8", "TP_TEST_SURVEY": "41.20" },
+    { "Tarih": "2026-9", "TP_TEST_SURVEY": null },
+    { "Tarih": "2026-10", "TP_TEST_SURVEY": "" },
+    { "Tarih": "2026-11", "TP_TEST_SURVEY": 42.5 }
   ]
 }

@@ -70,24 +70,24 @@ export interface SurveySeriesConfig {
 }
 
 /**
- * The TCMB Survey of Market Participants: expected USD/TRY at year-end (Story 5.7). OFF.
+ * The TCMB Survey of Market Participants: expected USD/TRY at year-end (Story 5.7). ON since
+ * 2026-12-08 (user decision: show the survey by month).
  *
- * Live EVDS query of 2026-12-08 (agent-observed): the candidate is `TP.BEK.S05.B.M`, "5B. (Median)
- * Expectation of US Dollar Rate in the Interbank Foreign Exchange Market by the End of the Current
- * Year (TRY)", data group `bie_urbek` (the mean is `TP.BEK.S05.B.A`, the modified mean
- * `TP.PKAUO.S05.B.U`), monthly from 2013-01 to 2026-11, TRY per 1 USD (2026-11: 51.59). It stays
- * off because EVDS dates each survey by month only (`Tarih` "2026-11"): the fetcher expects a day
- * and the panel prints "survey of {day month year}", so a real survey day would have to be invented.
- * Enabling it needs a decision (show the survey month instead, or take the publication day from
- * the TCMB release calendar); see the overnight log. The live EVDS query must set `code`, confirm `unit`,
- * `statistic` and the date fields, then set `verified: true` (docs/pre-launch-checklist.md). While `verified` is false the step logs
- * one line ("survey step disabled: series not confirmed") and does nothing else: it never blocks or
- * fails a run.
+ * Live EVDS query of 2026-12-08 (agent-run; series metadata and data): `TP.BEK.S05.B.M`, "5B.
+ * (Median) Expectation of US Dollar Rate in the Interbank Foreign Exchange Market by the End of the
+ * Current Year (TRY)", data group `bie_urbek`, frequency monthly ("AYLIK"), source TCMB, from
+ * 2013-01 to 2026-11, TRY per 1 USD (2013-01: 1.81; 2026-11: 51.59). The median, as the default
+ * statistic (the mean is `TP.BEK.S05.B.A`, the modified mean `TP.PKAUO.S05.B.U`). "Current year":
+ * the January 2026 survey already expects end-2026 (51.00 after 43.00 in December 2025), so the
+ * target is 31 Dec of the survey month's year. EVDS dates each survey by month only (`Tarih`
+ * "2026-11"): the Observation is dated on the month's first day and the panel names the month
+ * ("November 2026 survey"), never an invented day. While `verified` is false the step logs one line
+ * ("survey step disabled: series not confirmed") and does nothing else: it never blocks or fails a run.
  */
 export const SURVEY_USD_TRY: SurveySeriesConfig = {
-  code: null,
-  verified: false,
-  // Default "median" (the planning docs do not say which); the live query must confirm it.
+  code: "TP.BEK.S05.B.M",
+  verified: true,
+  // The median: the series name says "(Median)" (live query 2026-12-08).
   statistic: SURVEY_USD_TRY_STATISTIC,
   unit: "TRY",
   target: "year-end",

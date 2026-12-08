@@ -9,15 +9,15 @@ import { CalendarFile, MetaFile, Observation, Rate, SeriesFile } from "../../src
 
 const survey = {
   series: "survey-usd-try",
-  date: "2026-11-13",
+  date: "2026-11-01",
   value: 42.5,
   unit: "TRY",
   source: "TCMB_SURVEY",
   sourceLabel: "TCMB Survey of Market Participants",
-  surveyDate: "2026-11-13",
+  surveyDate: "2026-11-01",
   targetDate: "2026-12-31",
 } as const;
-const later = { ...survey, date: "2026-12-11", surveyDate: "2026-12-11", value: 43.1 } as const;
+const later = { ...survey, date: "2026-12-01", surveyDate: "2026-12-01", value: 43.1 } as const;
 /** Story 6.4: one valid Observation of each official series (synthetic values). */
 const cpi = { series: "cpi-yoy", date: "2026-10-01", value: 32.9, unit: "percent", source: "TUIK_EVDS", sourceLabel: "TÜİK via TCMB EVDS" } as const;
 const policy = { series: "policy-rate", date: "2026-10-23", value: 39.5, unit: "percent", source: "TCMB_EVDS", sourceLabel: "TCMB EVDS" } as const;
@@ -37,6 +37,13 @@ describe("Observation", () => {
     expect(Observation.safeParse({ ...survey, date: "2026-02-30" }).success).toBe(false);
     expect(Observation.safeParse({ ...survey, targetDate: "2026/12/31" }).success).toBe(false);
     expect(Observation.safeParse({ ...survey, surveyDate: "2026-13-01" }).success).toBe(false);
+  });
+
+  it("a survey is monthly (user decision 2026-12-08): dated on the survey month's first day, surveyDate equal to it", () => {
+    expect(Observation.safeParse({ ...survey, date: "2026-11-13", surveyDate: "2026-11-13" }).success).toBe(false);
+    expect(Observation.safeParse({ ...survey, surveyDate: "2026-10-01" }).success).toBe(false);
+    const { surveyDate: _omit, ...noSurveyDate } = survey;
+    expect(Observation.safeParse(noSurveyDate).success).toBe(true);
   });
 
   it("rejects a missing or wrong sourceLabel", () => {

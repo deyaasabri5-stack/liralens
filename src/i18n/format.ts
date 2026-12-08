@@ -320,7 +320,7 @@ function isoDateMs(iso: string): number {
   return ms;
 }
 
-function dateFormat(lang: LocaleCode, kind: "date" | "day" | "month" | "year"): Intl.DateTimeFormat {
+function dateFormat(lang: LocaleCode, kind: "date" | "day" | "month" | "longMonth" | "year"): Intl.DateTimeFormat {
   const key = `${lang}:${kind}`;
   let df = dateFormats.get(key);
   if (!df) {
@@ -331,7 +331,9 @@ function dateFormat(lang: LocaleCode, kind: "date" | "day" | "month" | "year"): 
           ? { day: "numeric", month: "short" }
           : kind === "month"
           ? { month: "short", year: "numeric" }
-          : { year: "numeric" };
+          : kind === "longMonth"
+            ? { month: "long", year: "numeric" }
+            : { year: "numeric" };
     df = new Intl.DateTimeFormat(INTL_LOCALE[lang], { timeZone: "UTC", ...options });
     dateFormats.set(key, df);
   }
@@ -394,6 +396,18 @@ export function formatMonth(iso: string, lang: LocaleCode): string {
   assertLang(lang);
   const ms = isoDateMs(iso);
   return latinDigits(dateFormat(lang, "month").format(ms)).replace(BIDI_MARKS, "");
+}
+
+/**
+ * The month of `iso` (`YYYY-MM-DD`) with the full month name and year, for a sentence (the Survey
+ * Marker's survey month, user decision 2026-12-08): "November 2026" (en), "Kasım 2026" (tr),
+ * "نوفمبر 2026" (ar), "ноябрь 2026 г." (ru). Read and formatted in UTC like `formatRateDate`, with
+ * the same input checks.
+ */
+export function formatLongMonth(iso: string, lang: LocaleCode): string {
+  assertLang(lang);
+  const ms = isoDateMs(iso);
+  return latinDigits(dateFormat(lang, "longMonth").format(ms)).replace(BIDI_MARKS, "");
 }
 
 /** Why an input could not be read as an amount. */

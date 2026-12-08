@@ -182,9 +182,9 @@ describe("auditContent(): editorial lint (c)", () => {
     expect(Object.keys(LINT_EXEMPTIONS.uiKeys).sort()).toEqual(["Outlook.surveyByDate", "Outlook.surveyYearEnd"]);
     // The attributed "expect" wording passes in every locale.
     const real = [
-      ["en", "Professionals surveyed by TCMB expect {value} by year-end ({statistic}, survey of {surveyDate})."],
-      ["ar", "يتوقع المختصون الذين استطلع TCMB آراءهم {value} بنهاية العام ({statistic}، استطلاع {surveyDate})."],
-      ["ru", "Специалисты, опрошенные TCMB, ожидают {value} к концу года ({statistic}, опрос от {surveyDate})."],
+      ["en", "Professionals surveyed by TCMB expect {value} by year-end ({statistic}, {surveyMonth} survey)."],
+      ["ar", "يتوقع المختصون الذين استطلع TCMB آراءهم {value} بنهاية العام ({statistic}، استطلاع شهر {surveyMonth})."],
+      ["ru", "Специалисты, опрошенные TCMB, ожидают {value} к концу года ({statistic}, опрос за {surveyMonth})."],
     ];
     for (const [lang, value] of real) {
       expect(auditContent(input([], [{ lang: lang!, path: `${lang}.json`, messages: { "Outlook.surveyYearEnd": value } }])).errors).toEqual([]);

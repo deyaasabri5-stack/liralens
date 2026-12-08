@@ -168,7 +168,7 @@ describe("other composed strings in Arabic", () => {
 
   it("the Survey Marker isolates its values", () => {
     const obs: Observation[] = [
-      { series: "survey-usd-try", date: "2026-11-13", surveyDate: "2026-11-13", targetDate: "2026-12-31", value: 42.5, source: "TCMB_SURVEY" } as Observation,
+      { series: "survey-usd-try", date: "2026-11-01", surveyDate: "2026-11-01", targetDate: "2026-12-31", value: 42.5, source: "TCMB_SURVEY" } as Observation,
     ];
     const view = surveyMarkerView(obs, "ar", "2026-11-30")!;
     expect(view.sentence).toContain(isolated("42.50"));

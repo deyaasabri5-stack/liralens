@@ -190,7 +190,7 @@ the Outlook's own `asOf`.
 - EVDS unavailable: no Outlook file is built; the stored ones stay byte-identical (one log line) and
   the exit code is unaffected.
 
-### Survey Marker series (Story 5.7, off)
+### Survey Marker series (Story 5.7, on since 2026-12-08)
 
 After the Outlook files, the run builds `data/series/survey-usd-try.json` (`SeriesFile` of
 `Observation`s in `src/lib/data/schemas.ts`) for the Survey Marker panel on the USD/TRY Outlook page.
@@ -213,7 +213,7 @@ rate series) skips it, with no log line. Its file counts as content for the unch
 
 Once verified: `fetchSurveySeries()` reads the series from EVDS (same key header and timeout); each
 item with a value becomes `{series:"survey-usd-try", date, value, unit, source:"TCMB_SURVEY",
-sourceLabel, surveyDate, targetDate}` (`unit` is TRY) with `date` = `surveyDate` = the item date and `targetDate` =
+sourceLabel, surveyDate, targetDate}` (`unit` is TRY) with `date` = `surveyDate` = the survey month's first day (monthly `YYYY-M` → `YYYY-MM-01`) and `targetDate` =
 31 Dec of that year. The result is checked with `SeriesFile` and written with the other files.
 
 - Unavailable (network, timeout, 5xx, no items, truncated, no values) or invalid data: the reason

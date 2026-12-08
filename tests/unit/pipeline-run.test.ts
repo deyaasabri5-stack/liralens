@@ -544,7 +544,7 @@ describe("runPipeline: Large Moves and marker-owed alerts (Story 2.5)", () => {
     const text = readFileSync(join(dir, "derived", "large-moves.json"), "utf8");
     expect(text).toBe("[]\n");
     expect(LargeMovesFile.parse(JSON.parse(text))).toEqual([]);
-    expect(out.join("\n")).toMatch(/wrote 23 files .*0 Large Moves/);
+    expect(out.join("\n")).toMatch(/wrote 24 files .*0 Large Moves/);
   });
 
   it("finds the Large Moves over the full series, by registry pair order then date, 4 decimals", async () => {
@@ -715,7 +715,7 @@ describe("runPipeline: overdue marker-owed issues (Story 2.16)", () => {
   it("runs once after a written run (alerts off) without changing the exit code", async () => {
     const gh = overdueGitHub();
     expect(await runPipeline(ENV, { ...deps(dataDir(), fixtureFetch().fetch), github: gh.client })).toBe(0);
-    expect(out.join("\n")).toMatch(/wrote 23 files/);
+    expect(out.join("\n")).toMatch(/wrote 24 files/);
     expect(gh.calls).toEqual(["list marker-owed", "label #1 overdue", "comment #1"]);
   });
 
@@ -884,7 +884,7 @@ describe("runPipeline: marker-owed alerts for passed calendar events (Story 4.7)
     const dir = withCalendar();
     const gh = calendarGitHub(true);
     expect(await runPipeline(ENV, { ...deps(dir, fixtureFetch().fetch), github: gh.client, eventsDir: tempDir(), markerAlertsFrom: null })).toBe(0);
-    expect(out.join("\n")).toMatch(/wrote 23 files/);
+    expect(out.join("\n")).toMatch(/wrote 24 files/);
     expect(readdirSync(dir).sort()).toEqual(["calendar", "derived", "latest.json", "meta.json", "rates", "series"]);
     expect(out.join("\n")).toMatch(/calendar marker-owed alerts failed \(the refresh is unaffected\): .*HTTP 503/);
   });

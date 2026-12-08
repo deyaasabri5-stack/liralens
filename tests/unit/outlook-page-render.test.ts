@@ -172,7 +172,7 @@ describe("Outlook page: Survey Marker panel (Story 5.7)", () => {
     expect([...html.matchAll(/data-survey-marker/g)]).toHaveLength(1);
     expect(html).toMatch(/<section class="survey-marker" aria-labelledby="survey-marker-title" data-survey-marker>/);
     expect(html).toMatch(/<h2 class="survey-marker__title" id="survey-marker-title">What surveyed professionals expect<\/h2>/);
-    expect(html).toContain("Professionals surveyed by TCMB expect 42.50 by year-end (median of the answers, survey of 13 Nov 2026).");
+    expect(html).toContain("Professionals surveyed by TCMB expect 42.50 by year-end (median of the answers, November 2026 survey).");
     expect(html).toContain("Target date: 31 Dec 2026");
     expect(html).toContain("This survey is shown separately and is not used for the shaded ranges.");
     expect(html).toMatch(/data-survey-caption><bdi>TCMB Survey of Market Participants<\/bdi><\/p>/);

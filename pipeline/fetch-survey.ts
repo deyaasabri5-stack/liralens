@@ -4,10 +4,12 @@
  * the same key header and the same outage rules apply.
  *
  * Each EVDS item with a value becomes one `survey-usd-try` Observation: `date` = `surveyDate` = the
- * item date, `targetDate` from `config.target` ("year-end" = 31 Dec of that year), `unit` "TRY", `source`
- * "TCMB_SURVEY". Records keep the order EVDS sent them in, so validation (`SeriesFile`) catches
- * duplicates and out-of-order dates; an item date that is not `DD-MM-YYYY` is kept as received so
- * validation reports it.
+ * survey month as its first day (EVDS dates each survey by month only, `Tarih` "2026-11" →
+ * `2026-11-01`; user decision 2026-12-08), `targetDate` from `config.target` ("year-end" = 31 Dec of
+ * that year), `unit` "TRY", `source` "TCMB_SURVEY". Records keep the order EVDS sent them in, so
+ * validation (`SeriesFile`) catches duplicates and out-of-order dates; an item date that is neither
+ * monthly nor `DD-MM-YYYY` is kept as received so validation reports it (as is a day that is not
+ * the first of a month).
  *
  * Plain, erasable TypeScript only: Node runs pipeline files with built-in type stripping.
  */
@@ -16,6 +18,7 @@ import { sourceById } from "../src/lib/sources.ts";
 import { FIRST_DATE, type SurveySeriesConfig } from "./config.ts";
 import { EvdsHttpError, getEvdsRange, isTruncated, parseSeriesItems } from "./evds.ts";
 import { roundValue } from "./fetch-evds.ts";
+import { normaliseEvdsDate } from "./fetch-series.ts";
 
 /** A survey Observation, not yet validated (`date` may be a raw string, `value` NaN). */
 export interface FetchedObservation {
@@ -76,7 +79,7 @@ export async function fetchSurveySeries(config: SurveySeriesConfig, deps: FetchS
   const observations: FetchedObservation[] = [];
   for (const item of items) {
     if (item.value === null) continue;
-    const date = item.date ?? String(item.tarih);
+    const date = normaliseEvdsDate(item.tarih, item.date);
     observations.push({
       series: SURVEY_SERIES.id,
       date,
