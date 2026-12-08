@@ -440,8 +440,45 @@ initial transfer ≤ 300 KB per page.
   manual pass.
   Date: ____ · Status: ____
 
+## Content and source integrity audit (Story 8.9)
+
+- [ ] **`check-content` passes on the launch build.** Automated: `node scripts/check-content.ts` runs
+  in `npm run lint` and `npm run build`, so the deploy fails on any problem. It checks that every
+  published language file of every Event, Upcoming note, Learn Article, fixed text and trust page has
+  `factChecked`, `languageReviewed` and, where required, `legalReviewed` set to true; that every
+  published Event Summary has an official source first and a news source, and news sources carry only
+  a title and outlet; and the editorial lint (no hype words, predictions, `!`, images or long quotes)
+  over every text and every UI string in TR, EN, AR and RU (exemptions: `LINT_EXEMPTIONS` in
+  `src/lib/content/content-audit.ts`). Record the summary it prints for the launch build.
+  Date: ____ · Status: ____
+
+- [ ] **Published Event Marker count: `____`** (27 Event Summaries drafted today, 0 published).
+  `npm run check:launch` fails until at least 20 are published, with at least one in 2018, one
+  between September 2021 and March 2022 and one from June 2023 on; it prints the actual count.
+  Date: ____ · Status: ____
+
+- [ ] **External links checked: `npm run links:check`** (by hand; never in CI or the build). Run it
+  before launch, then monthly. It checks every source URL, every link in Event, Upcoming, Learn,
+  fixed-text and trust-page bodies and UI strings, and every data-source and calendar URL, and lists
+  each broken one with where it is used. Fix or replace every broken link (a replaced source URL is a
+  content change: re-check the fact and the `accessed` date). Links answering 401, 403 or 429 (often
+  a bot wall) are listed apart as "blocked": open each in a browser and record any that is really gone.
+  Date: ____ · Status: ____
+
+- [ ] **UX-DR56 key strings compared for meaning across the enabled languages** (manual). The
+  automated test (`tests/unit/key-strings.test.ts`) only proves each key string exists, is non-empty
+  and has the English placeholders in TR, EN, AR and RU; it does not check meaning. Compare each one
+  with English in every enabled language and list the fixes made: `____`
+  Date: ____ · Status: ____
+
+- [ ] **Every fact corrected during the audit has its dated "Corrected on…" note** (FR-40): the
+  correction is in the item's meta.yaml `corrections` (id and date) and each published language file
+  has its note (the existing corrections mechanism, checked by check-events and check-learn).
+  Corrections made: `____`
+  Date: ____ · Status: ____
+
 ## Later sections
 
-Stories 8.8 to 8.11 add their own sections here: NFR-L3 to NFR-L7; the rest of NFR-L8 (the KVKK
-Art. 9 lawyer view, the AR/RU not-an-official-translation line and the terms of use); the
-accessibility and content audits; and the go-live review.
+Stories 8.8, 8.10 and 8.11 add their own sections here: NFR-L3 to NFR-L7; the rest of NFR-L8 (the
+KVKK Art. 9 lawyer view, the AR/RU not-an-official-translation line and the terms of use); the
+accessibility audit; and the go-live review.

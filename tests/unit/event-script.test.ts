@@ -102,3 +102,42 @@ describe("check-events", () => {
     expect(res.status, res.stderr).toBe(0);
   });
 });
+
+describe("check-events: quoted headline of a declared source (Story 8.9, exemption ii)", () => {
+  const meta = `type: other
+scope: lira-wide
+date: "2026-11-27"
+rateDate: "2026-11-27"
+causeUnclear: false
+sources:
+  - {id: off, kind: official, title: "Synthetic official source", url: "https://example.org/official", accessed: "2026-12-01"}
+  - {id: news, kind: news, title: "The lira will rise, says a synthetic analyst", outlet: "Example News", url: "https://example.org/news", accessed: "2026-12-01"}
+corrections: []
+`;
+  const check = (body: string) => {
+    const dir = mkdtempSync(join(tmpdir(), "check-events-quote-"));
+    try {
+      mkdirSync(join(dir, "2026-11-quoted"));
+      writeFileSync(join(dir, "2026-11-quoted", "meta.yaml"), meta);
+      writeFileSync(join(dir, "2026-11-quoted", "en.md"), `---\ntitle: "Synthetic event"\nfactChecked: false\nlanguageReviewed: false\n---\n\nAs the press put it, ${body} ([official](#src-off)).\n`);
+      return spawnSync(process.execPath, [join(root, "scripts", "check-events.ts")], {
+        cwd: root,
+        env: { ...process.env, EVENTS_DIR: dir, LL_DATA_DIR: join(fixtures, "data") },
+        encoding: "utf8",
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  it('passes a quoted declared-source headline holding "will rise"', () => {
+    const res = check('["The lira will rise"](https://example.org/news)');
+    expect(res.status, res.stderr).toBe(0);
+  });
+
+  it("fails the same headline unquoted", () => {
+    const res = check("[The lira will rise](https://example.org/news)");
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain('2026-11-quoted/en.md: body: editorial lint: prediction: "will rise"');
+  });
+});

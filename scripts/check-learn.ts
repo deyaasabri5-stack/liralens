@@ -43,6 +43,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseDocument } from "yaml";
 import { todayIstanbul } from "../src/lib/analytics/freshness.ts";
+import { blankQuotedSourceLinks, declaredSourceTitles } from "../src/lib/content/content-audit.ts";
 import { correctionErrors } from "../src/lib/content/corrections.ts";
 import { lintEventText, stripLinkTargets } from "../src/lib/content/editorial-lint.ts";
 import { assertOwnLegalFlag, isPublishable } from "../src/lib/content/gate.ts";
@@ -210,7 +211,8 @@ function checkArticle(id: string, articleDir: string): void {
       if (v !== undefined) for (const h of lintEventText(v, lang)) err(file, `${key}: editorial lint: ${h.rule}: "${h.match}"`);
     }
     // Link targets stripped, so a `#src-`/`#page-event-` id holding a listed stem is no false hit.
-    for (const h of lintEventText(stripLinkTargets(body), lang)) err(file, `body: editorial lint: ${h.rule}: "${h.match}"`);
+    // A quoted headline of a declared source is not linted (Story 8.9, exemption ii, as check-content).
+    for (const h of lintEventText(stripLinkTargets(blankQuotedSourceLinks(body, declaredSourceTitles(meta))), lang)) err(file, `body: editorial lint: ${h.rule}: "${h.match}"`);
     // Street-rate lint (Story 6.8): title, description and body, whatever the review flags.
     errors.push(...lintStreetRateFile(`${id}/${file}`, raw, body, fields, notes));
     if (body.trim() === "") err(file, "empty body");

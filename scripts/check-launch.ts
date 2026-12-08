@@ -20,7 +20,11 @@
 //   - site.config.ts `analytics` (as configured, ignoring the test-only fixture switch) is not
 //     "umami", or `umami.websiteId` is still a placeholder (all zeros, or containing "placeholder")
 //     or not a lowercase UUID, or `umami.origin` is not a bare https origin: Story 8.2,
-//     the Umami LIVE STEP (docs/launch/checklist.md, NFR-L8).
+//     the Umami LIVE STEP (docs/launch/checklist.md, NFR-L8);
+//   - Event coverage (Story 8.9, D3, eventCoverageErrors): fewer than 20 published Event Summaries,
+//     or none published in 2018, none between September 2021 and March 2022, or none from June 2023
+//     on. The CLI prints the actual published count. launchErrors() runs it only when given an
+//     `eventsDir` (the CLI always gives one: EVENTS_DIR, then LL_EVENTS_DIR, then src/content/events).
 // An invalid contact or page file is reported too (the build fails on those as well).
 //
 // LL_PAGES_DIR overrides the pages directory (the same variable as src/content.config.ts); the default
@@ -37,6 +41,8 @@ import { requiredNativeErrors, trustPageCoverageErrors } from "../src/lib/conten
 import { pageMetaSchema, pageTextSchema, type PageMeta } from "../src/lib/content/schemas.ts";
 import type { ContentLang, TranslationItem } from "../src/lib/content/translation.ts";
 import { LOCALES } from "../src/i18n/locales.ts";
+import { publishedEventDates } from "../src/lib/content/content-audit.ts";
+import { DEFAULT_CONTENT_DIRS, readCollection } from "./check-content.ts";
 import { DEFAULT_DATA_DIR, DEFAULT_UPCOMING_DIR, upcomingLaunchErrors } from "./check-upcoming.ts";
 import { siteUrlLaunchProblems } from "./site-url.mjs";
 
@@ -177,6 +183,39 @@ export function analyticsProblems(config: AnalyticsConfig): string[] {
   return problems;
 }
 
+/** The fewest published Event Summaries the site may launch with (Story 8.9, D3). */
+export const MIN_PUBLISHED_EVENTS = 20;
+
+/** The periods that must each hold at least one published Event Summary (Story 8.9, D3), ISO dates inclusive. */
+export const EVENT_COVERAGE_WINDOWS: readonly { readonly label: string; readonly from: string; readonly to: string }[] = [
+  { label: "in 2018", from: "2018-01-01", to: "2018-12-31" },
+  { label: "between September 2021 and March 2022", from: "2021-09-01", to: "2022-03-31" },
+  { label: "from June 2023 on", from: "2023-06-01", to: "9999-12-31" },
+];
+
+/** The ISO dates of the published Event Summaries under `eventsDir`, by the site's gate. */
+export function publishedEventDatesIn(eventsDir: string = DEFAULT_CONTENT_DIRS.events): string[] {
+  return publishedEventDates(readCollection(eventsDir, "events"));
+}
+
+/**
+ * Event coverage (Story 8.9, D3): at least {@link MIN_PUBLISHED_EVENTS} published Event Summaries
+ * (the message gives the actual count) and one in each {@link EVENT_COVERAGE_WINDOWS} period.
+ * `dates` are the published Events' ISO dates.
+ */
+export function eventCoverageErrors(dates: readonly string[]): string[] {
+  const errors: string[] = [];
+  if (dates.length < MIN_PUBLISHED_EVENTS) {
+    errors.push(
+      `published Event Summaries: ${dates.length}, needs at least ${MIN_PUBLISHED_EVENTS} (fact-check and language-review the drafts in src/content/events/)`,
+    );
+  }
+  for (const w of EVENT_COVERAGE_WINDOWS) {
+    if (!dates.some((d) => d >= w.from && d <= w.to)) errors.push(`no published Event Summary ${w.label} (Event coverage, Story 8.9)`);
+  }
+  return errors;
+}
+
 export interface LaunchOptions {
   /** The public origin (default: site.config.ts `siteUrl`). */
   readonly siteUrl?: unknown;
@@ -194,6 +233,8 @@ export interface LaunchOptions {
   readonly dataDir?: string;
   /** Istanbul today, `YYYY-MM-DD` (default: todayIstanbul(buildNow())). */
   readonly today?: string;
+  /** The Events directory for the Event coverage rule (Story 8.9, D3); absent = the rule is not run. */
+  readonly eventsDir?: string;
 }
 
 /** Every launch-blocking problem; empty when the site may launch. */
@@ -208,6 +249,7 @@ export function launchErrors(options: LaunchOptions = {}): string[] {
     upcomingDir = DEFAULT_UPCOMING_DIR,
     dataDir = DEFAULT_DATA_DIR,
     today,
+    eventsDir,
   } = options;
   const errors: string[] = [...siteUrlProblems(siteUrl), ...analyticsProblems(analytics)];
   const parsed = contactSchema.safeParse(contact);
@@ -223,6 +265,7 @@ export function launchErrors(options: LaunchOptions = {}): string[] {
   errors.push(...requiredNativeErrors(items));
   errors.push(...placeholderTextErrors(pagesDir));
   errors.push(...upcomingLaunchErrors({ upcomingDir, dataDir, ...(today === undefined ? {} : { today }) }));
+  if (eventsDir !== undefined) errors.push(...eventCoverageErrors(publishedEventDatesIn(eventsDir)));
   return errors;
 }
 
@@ -235,10 +278,13 @@ const isMain = (() => {
 })();
 
 if (isMain) {
+  const eventsDir = process.env.EVENTS_DIR || process.env.LL_EVENTS_DIR || DEFAULT_CONTENT_DIRS.events;
+  console.log(`check-launch: ${publishedEventDatesIn(eventsDir).length} published Event Summaries (needs at least ${MIN_PUBLISHED_EVENTS})`);
   const errors = launchErrors({
     pagesDir: process.env.LL_PAGES_DIR || DEFAULT_PAGES_DIR,
     upcomingDir: process.env.LL_UPCOMING_DIR || DEFAULT_UPCOMING_DIR,
     dataDir: process.env.LL_DATA_DIR || DEFAULT_DATA_DIR,
+    eventsDir,
   });
   if (errors.length > 0) {
     console.error(`check-launch: ${errors.length} problem(s) block the launch:`);
@@ -246,6 +292,6 @@ if (isMain) {
     process.exit(1);
   }
   console.log(
-    "check-launch: ok (real siteUrl, analytics on with a real Umami website id, contact details filled in, every trust page published in every enabled locale, Privacy native in TR, no [PLACEHOLDER] texts, every upcoming calendar entry has a published note)",
+    "check-launch: ok (real siteUrl, analytics on with a real Umami website id, contact details filled in, every trust page published in every enabled locale, Privacy native in TR, no [PLACEHOLDER] texts, every upcoming calendar entry has a published note, Event coverage met)",
   );
 }

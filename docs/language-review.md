@@ -172,8 +172,12 @@ Reviews table above.
     Latin name wrap it in `<bdi>`.
 - **Story 7.4 translation notice:** `src/content/fixed/translation-notice/ar.md` and `ru.md`.
 - **Story 7.8 word lists (agent draft, Story 7.8, for Claude Language-Review pass and native-speaker
-  check):** the `ar` and `ru` entries of `HYPE_WORDS`, `PREDICTION_PHRASES` and
-  `EXPECTATION_PHRASES` in `src/lib/content/editorial-lint.ts`; the `ar`, `ru` and `fa` entries of
+  check):** the `ar` and `ru` entries of `EDITORIAL_WORDS` (hype, prediction and expectation
+  lists; moved from `editorial-lint.ts` in Story 8.9, which also added agent-draft AR/RU "good news",
+  "bad news" and "expected to reach" entries) in `src/lib/content/word-lists.ts`; the Story 8.9 RU
+  rewording in `src/content/fixed/sources-calculations/ru.md` (draft; it avoids the RU prediction
+  entry «достигнет», which also matches a factual "until it reaches N": a false-positive candidate
+  for the review to weigh); the `ar`, `ru` and `fa` entries of
   `STREET_TERMS` in `src/lib/content/street-rate-lint.ts`; and the RU and AR `streetAliases` of SYP
   and IRR in `src/lib/currencies.ts`. They are active in the lints already, because linting with a
   draft list is stricter than linting with none. The review checks that they catch the usual ways

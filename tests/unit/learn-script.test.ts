@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -185,5 +185,39 @@ describe("check-learn", () => {
         `lira-in-2018-and-2021/en.md: page link (#page-event-2025-03-fixture-other): Event "2025-03-fixture-other" does not exist (${join("src", "content", "events", "2025-03-fixture-other")})`,
       );
     });
+  });
+});
+
+describe("check-learn: quoted headline of a declared source (Story 8.9, exemption ii)", () => {
+  const meta = `order: 1
+sources:
+  - {id: off, kind: official, title: "Synthetic official source", url: "https://example.org/official", accessed: "2026-12-01"}
+  - {id: news, kind: news, title: "The lira will rise, says a synthetic analyst", outlet: "Example News", url: "https://example.org/news", accessed: "2026-12-01"}
+corrections: []
+`;
+  const check = (body: string) => {
+    const dir = mkdtempSync(join(tmpdir(), "check-learn-quote-"));
+    try {
+      mkdirSync(join(dir, "quoted"));
+      writeFileSync(join(dir, "quoted", "meta.yaml"), meta);
+      writeFileSync(
+        join(dir, "quoted", "en.md"),
+        `---\ntitle: "Synthetic article"\ndescription: "A draft."\nfactChecked: false\nlanguageReviewed: false\n---\n\nAs the press put it, ${body} ([a](#src-off), [b](#src-news)).\n`,
+      );
+      return run(dir);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+
+  // A raw external link is its own Learn rule (checkRawLinks); here only the editorial lint matters.
+  it('does not lint a quoted declared-source headline holding "will rise"', () => {
+    expect(check('["The lira will rise"](https://example.org/news)').stderr).not.toContain("editorial lint");
+  });
+
+  it("lints the same headline unquoted", () => {
+    const res = check("[The lira will rise](https://example.org/news)");
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain('quoted/en.md: body: editorial lint: prediction: "will rise"');
   });
 });

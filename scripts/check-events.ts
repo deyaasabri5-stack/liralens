@@ -16,6 +16,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parseDocument } from "yaml";
 import { todayIstanbul } from "../src/lib/analytics/freshness.ts";
+import { blankQuotedSourceLinks, declaredSourceTitles } from "../src/lib/content/content-audit.ts";
 import { correctionErrors } from "../src/lib/content/corrections.ts";
 import { lintEventText } from "../src/lib/content/editorial-lint.ts";
 import { checkCitations, checkRateDate, checkSources, type CalendarEntry } from "../src/lib/content/event-checks.ts";
@@ -141,7 +142,8 @@ function checkEvent(id: string, eventDir: string, dates: RateData | null): void 
     if (title !== undefined) {
       for (const h of lintEventText(title, lang)) err(file, `title: editorial lint: ${h.rule}: "${h.match}"`);
     }
-    for (const h of lintEventText(body, lang)) err(file, `body: editorial lint: ${h.rule}: "${h.match}"`);
+    // A quoted headline of a declared source is not linted (Story 8.9, exemption ii, as check-content).
+    for (const h of lintEventText(blankQuotedSourceLinks(body, declaredSourceTitles(meta)), lang)) err(file, `body: editorial lint: ${h.rule}: "${h.match}"`);
     // Street-rate lint (Story 6.8), on every file whatever its review flags.
     errors.push(...lintStreetRateFile(`${id}/${file}`, raw, body, { title }, notes));
   }

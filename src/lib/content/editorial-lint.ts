@@ -9,82 +9,14 @@
  * than linting with none. A LOCALES language without a list gets a "no word list" hit.
  */
 import { LOCALES } from "../../i18n/locales.ts";
+import { EXPECTATION_PHRASES, HYPE_WORDS, PREDICTION_PHRASES } from "./word-lists.ts";
 
 /**
- * Hype words, matched case-insensitively at a word start. EN entries are stems, so inflections
- * match too; TR entries are explicit forms (past, present continuous, reported past, noun).
+ * The word lists (Story 8.9, D1) live in word-lists.ts (`EDITORIAL_WORDS`); these are its derived
+ * per-kind views, kept under their old names so callers and tests stay valid. The lints below read
+ * only these views.
  */
-export const HYPE_WORDS: Readonly<Record<string, readonly string[]>> = {
-  en: ["crash", "explod", "skyrocket", "plung", "soar", "tumbl", "collaps", "freefall", "free-fall", "meltdown", "rocket"],
-  tr: [
-    "çöktü", "çöküyor", "çökmüş", "çöküş",
-    "patladı", "patlıyor", "patlamış",
-    "çakıldı", "çakılıyor", "çakılmış",
-    "fırladı", "fırlıyor", "fırlamış",
-    "eridi", "eriyor", "erimiş",
-    "uçtu", "uçuyor", "uçmuş",
-    "dibe vurdu", "tavan yaptı", "rekor kırdı",
-  ],
-  // Agent draft (Story 7.8), pending review. Matched after harakat/tatweel stripping and alef/yeh
-  // unification (`lower`), also after a one-letter proclitic (و ف ب ل ك) or ال.
-  ar: [
-    "انهيار", "انهار", "ينهار", "تنهار",
-    "انفجار", "انفجر", "ينفجر", "تنفجر",
-    "صاروخي", "حلقت", "تحليق",
-    "تهاوى", "تهاوت", "يتهاوى", "تتهاوى",
-    "سقوط حر", "السقوط الحر", "جنوني",
-  ],
-  // Agent draft (Story 7.8), pending review. Stems, so case and aspect forms match (ё is read as е).
-  ru: [
-    "обвал", "рухн", "обруш", "крах", "взлет", "взлёт", "взмы", "взрыв", "взорва", "подскоч",
-    "свободное падение", "свободного падения", "свободном падении", "свободным падением",
-  ],
-};
-
-/** Arabic imperfect verbs: rise, fall, reach, retreat, drop, weaken, strengthen, exceed, improve. */
-const AR_IMPERFECT = [
-  "يرتفع", "ترتفع", "ينخفض", "تنخفض", "يصل", "تصل", "يتراجع", "تتراجع",
-  "يهبط", "تهبط", "يضعف", "تضعف", "يقوى", "تقوى", "يتجاوز", "تتجاوز", "يتحسن", "تتحسن",
-];
-
-/** Arabic future forms of {@link AR_IMPERFECT}: the س prefix and the analytic سوف. */
-const AR_FUTURE = [...AR_IMPERFECT.map((v) => `س${v}`), ...AR_IMPERFECT.map((v) => `سوف ${v}`)];
-
-/** Russian future (perfective) forms of rise, fall, reach, weaken, strengthen, get dearer or cheaper. */
-const RU_FUTURE = [
-  "вырастет", "вырастут", "упадет", "упадут", "достигнет", "поднимется", "поднимутся", "снизится", "снизятся",
-  "понизится", "повысится", "повысятся", "ослабнет", "ослабнут", "укрепится", "укрепятся",
-  "подорожает", "подорожают", "подешевеет", "подешевеют", "опустится",
-  // The compound future (будет + imperfective infinitive), plural будут too.
-  ...["будет", "будут"].flatMap((aux) =>
-    ["расти", "падать", "снижаться", "дорожать", "дешеветь", "укрепляться", "слабеть", "ослабевать", "повышаться"].map((v) => `${aux} ${v}`),
-  ),
-];
-
-/** Prediction phrases, matched case-insensitively at a word start. */
-export const PREDICTION_PHRASES: Readonly<Record<string, readonly string[]>> = {
-  en: [
-    "will rise", "will fall", "will reach", "will weaken", "will strengthen",
-    "expected to reach", "expected to rise", "expected to fall",
-    "is set to rise", "is set to fall", "is likely to rise", "is likely to fall",
-  ],
-  tr: [
-    "yükselecek", "düşecek", "değer kaybedecek", "değer kazanacak",
-    "ulaşması bekleniyor", "yükselmesi bekleniyor", "düşmesi bekleniyor",
-  ],
-  // Agent draft (Story 7.8), pending review: future forms (the س prefix) and "expected to" + a verb.
-  ar: [
-    ...AR_FUTURE,
-    ...["من المتوقع أن", "يتوقع أن", "يُتوقع أن"].flatMap((lead) =>
-      ["يرتفع", "ترتفع", "ينخفض", "تنخفض", "يصل", "تصل", "يتراجع", "تتراجع"].map((verb) => `${lead} ${verb}`),
-    ),
-  ],
-  // Agent draft (Story 7.8), pending review: future perfective forms and "expected" + a direction.
-  ru: [
-    ...RU_FUTURE,
-    "ожидается рост", "ожидается снижение", "ожидается падение", "ожидается укрепление", "ожидается ослабление",
-  ],
-};
+export { EDITORIAL_WORDS, EXPECTATION_PHRASES, HYPE_WORDS, PREDICTION_PHRASES } from "./word-lists.ts";
 
 export interface LintHit {
   /** The rule broken, e.g. `hype word`. */
@@ -178,35 +110,11 @@ export function lintEventText(text: string, lang: string): LintHit[] {
   return hits;
 }
 
-/**
- * The no-prediction lint for Upcoming Event notes and the What's Ahead UI strings (Story 4.2).
- * Expectation phrases, matched case-insensitively at a word start: future-tense forecasts and the
- * words that announce an expected direction or level. EN "forecast" and "predict" are stems
- * ("forecasts", "predicted"). The nouns "expectations", "surprise" and TR "beklenti" stay allowed: a
- * note may say how past outcomes compared with expectations. The AR and RU lists (Story 7.8) are
- * agent drafts pending review; a language without a list fails once published (see
- * {@link hasUpcomingWordList}).
+/*
+ * The no-prediction lint for Upcoming Event notes and the What's Ahead UI strings (Story 4.2) adds
+ * the expectation phrases (EXPECTATION_PHRASES, word-lists.ts); a language without a list fails once
+ * published (see {@link hasUpcomingWordList}).
  */
-export const EXPECTATION_PHRASES: Readonly<Record<string, readonly string[]>> = {
-  en: [
-    "will rise", "will fall", "will weaken", "will strengthen", "will reach", "will drop", "will climb",
-    "will increase", "will decrease", "will cut", "will hike", "will raise", "will lower",
-    "will likely", "is going to", "set to rise", "set to fall",
-    "expected to", "likely to", "poised to", "forecast", "predict",
-  ],
-  tr: [
-    "yükselecek", "düşecek", "değer kaybedecek", "değer kazanacak", "artacak", "azalacak", "ulaşacak",
-    "zayıflayacak", "güçlenecek", "gerileyecek",
-    "bekleniyor", "beklenmektedir", "tahmin ediliyor", "tahmin edilmektedir", "öngörülüyor", "öngörülmektedir",
-  ],
-  // Agent draft (Story 7.8), pending review.
-  // The nouns توقعات/توقع stay allowed, as EN "expectations" and TR "beklenti" do: a note may compare
-  // a past outcome with expectations («أقل من توقعات السوق»). Note: يُتوقع is matched without its
-  // harakat, so it also covers the unvowelled يتوقع.
-  ar: [...AR_FUTURE, "من المتوقع أن", "يتوقع أن", "يُتوقع", "مرجح", "من المرجح"],
-  // Agent draft (Story 7.8), pending review. Stems: прогноз also matches прогнозы, прогнозирует.
-  ru: [...RU_FUTURE, "ожидается", "ожидают", "ожидаем", "вероятно", "скорее всего", "прогноз", "должен вырасти", "должен упасть"],
-};
 
 /** True when `lang` has the word lists `lintUpcomingText` needs (hype words and expectation phrases). */
 export function hasUpcomingWordList(lang: string): boolean {

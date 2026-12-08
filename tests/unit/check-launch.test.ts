@@ -4,7 +4,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { analyticsProblems, DEFAULT_PAGES_DIR, launchErrors, placeholderTextErrors, readPageItems, siteUrlProblems } from "../../scripts/check-launch.ts";
+import {
+  analyticsProblems,
+  DEFAULT_PAGES_DIR,
+  EVENT_COVERAGE_WINDOWS,
+  eventCoverageErrors,
+  launchErrors,
+  MIN_PUBLISHED_EVENTS,
+  placeholderTextErrors,
+  publishedEventDatesIn,
+  readPageItems,
+  siteUrlProblems,
+} from "../../scripts/check-launch.ts";
 import { DEFAULT_DATA_DIR } from "../../scripts/check-upcoming.ts";
 import { contactPlaceholderFields, siteContact } from "../../src/lib/contact.ts";
 import { CONFIGURED_ANALYTICS, siteConfig } from "../../site.config.ts";
@@ -282,5 +293,58 @@ describe("analyticsProblems() (Story 8.2)", () => {
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('site.config.ts analytics is "none", not "umami"');
     expect(run.stderr).toContain("site.config.ts umami.websiteId is a placeholder");
+  });
+});
+
+describe("eventCoverageErrors() (Story 8.9, D3)", () => {
+  /** `n` dates, one in each required period, the rest in 2024. */
+  const covered = (n: number): string[] => ["2018-08-10", "2021-12-20", "2023-06-22", ...Array.from({ length: Math.max(0, n - 3) }, (_, i) => `2024-01-${String((i % 28) + 1).padStart(2, "0")}`)];
+
+  it("passes with 20 published Events covering 2018, Sep 2021 to Mar 2022 and Jun 2023 on", () => {
+    expect(MIN_PUBLISHED_EVENTS).toBe(20);
+    expect(eventCoverageErrors(covered(20))).toEqual([]);
+  });
+
+  it("fails with 19 published Events, giving the actual count", () => {
+    expect(eventCoverageErrors(covered(19))).toEqual([
+      "published Event Summaries: 19, needs at least 20 (fact-check and language-review the drafts in src/content/events/)",
+    ]);
+  });
+
+  it("fails when no published Event is in 2018, naming the period", () => {
+    const dates = covered(21).filter((d) => !d.startsWith("2018"));
+    expect(eventCoverageErrors(dates)).toEqual(["no published Event Summary in 2018 (Event coverage, Story 8.9)"]);
+  });
+
+  it("checks each period at its edges", () => {
+    expect(EVENT_COVERAGE_WINDOWS.map((w) => [w.from, w.to])).toEqual([
+      ["2018-01-01", "2018-12-31"],
+      ["2021-09-01", "2022-03-31"],
+      ["2023-06-01", "9999-12-31"],
+    ]);
+    const base = covered(20).filter((d) => d !== "2021-12-20");
+    expect(eventCoverageErrors([...base, "2021-09-01"])).toEqual([]);
+    expect(eventCoverageErrors([...base, "2022-03-31"])).toEqual([]);
+    expect(eventCoverageErrors([...base, "2021-08-31"])).toEqual(["no published Event Summary between September 2021 and March 2022 (Event coverage, Story 8.9)"]);
+    const before = ["2018-08-10", "2021-10-01", "2023-05-31", ...Array.from({ length: 17 }, (_, i) => `2019-02-${String(i + 1).padStart(2, "0")}`)];
+    expect(eventCoverageErrors(before)).toEqual(["no published Event Summary from June 2023 on (Event coverage, Story 8.9)"]);
+    expect(eventCoverageErrors([...before, "2023-06-01"])).toEqual([]);
+  });
+
+  it("check:launch prints the real published Event count and names the coverage problems exactly when there are any", () => {
+    const expected = eventCoverageErrors(publishedEventDatesIn());
+    const run = spawnSync(process.execPath, [CLI], { cwd: tmpdir(), encoding: "utf8", env: { ...process.env, EVENTS_DIR: "", LL_EVENTS_DIR: "" } });
+    expect(run.stdout).toContain(`check-launch: ${publishedEventDatesIn().length} published Event Summaries (needs at least 20)`);
+    for (const problem of expected) expect(run.stderr).toContain(problem);
+    if (expected.length === 0) expect(run.stderr).not.toMatch(/published Event Summar/);
+  });
+
+  it("launchErrors() runs the rule when given an eventsDir: the fixture Events are too few", () => {
+    const eventsDir = join(ROOT, "tests", "fixtures", "site-events", "events");
+    const count = publishedEventDatesIn(eventsDir).length;
+    expect(count).toBeGreaterThan(0);
+    const errors = launchErrors({ ...NO_UPCOMING, contact: REAL, pagesDir: PUBLISHED, langs: ["tr", "en"], eventsDir });
+    expect(errors).toContain(`published Event Summaries: ${count}, needs at least 20 (fact-check and language-review the drafts in src/content/events/)`);
+    expect(errors).toContain("no published Event Summary in 2018 (Event coverage, Story 8.9)");
   });
 });
