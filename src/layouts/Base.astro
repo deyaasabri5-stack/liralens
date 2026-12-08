@@ -4,20 +4,21 @@
 // switcher), the switch-suggestion notice on /{lang}/ pages (Story 1.10), main, footer.
 // Pages put their content in the default slot (never their own <main>) and any footer content in the
 // "footer" slot; then come the footer links and contact line (Story 3.1, src/lib/footer-links.ts), and
-// the Disclaimer (Story 1.11) always follows them as the footer's last element.
+// the Disclaimer (Story 1.11) always follows them as the footer's last element. Story 8.3: with
+// `donations` on, the footer list also holds the donation link, right after About.
 // On /ar/… and /ru/… pages (Story 7.4) the not-an-official-translation line comes just before it.
 // Arabic pages (Story 7.5) link the self-hosted Noto Sans Arabic stylesheet (src/lib/arabic-font.ts);
 // no other page links it or preloads any font.
 // Story 8.2: <ThirdPartyScripts> ends the head; it is the only place a third-party script loads.
 // Pages never write <title> or meta tags themselves: <SeoHead> builds them from the props below.
-import type { Locale } from "../../site.config";
+import { siteConfig, type Locale } from "../../site.config";
 import { dirOf, enabledLocales, UNOFFICIAL_LINE_LANGS } from "../i18n/locales";
 import { t } from "../i18n/t";
 import { ARABIC_FONT_CSS_PATH } from "../lib/arabic-font";
 import { siteContact, mailtoHref } from "../lib/contact";
 import { TRUST_PAGE_IDS, type TrustPageId } from "../lib/content/page-items";
 import { getPage } from "../lib/content/pages";
-import { footerLinks } from "../lib/footer-links";
+import { FOOTER_ORDER, footerLinks } from "../lib/footer-links";
 import { aboutContactPath, pathLocale } from "../lib/routes";
 import Disclaimer from "../components/Disclaimer.astro";
 import LanguageNotice from "../components/LanguageNotice.astro";
@@ -74,6 +75,12 @@ const switcherPath = Astro.props.languageSwitcher === false ? null : notFound ? 
 const published = new Set<TrustPageId>();
 for (const id of TRUST_PAGE_IDS) if ((await getPage(id, lang)) !== null) published.add(id);
 const links = footerLinks(lang, (id) => published.has(id));
+// Story 8.3 (D5): with site.config.ts `donations` on, one donation link (new tab) follows About (or
+// where About would be). It is not a [data-footer-link], so FOOTER_ORDER is unchanged.
+const donation = siteConfig.donations;
+const aboutAt = FOOTER_ORDER.indexOf("about");
+const linksBeforeDonation = links.filter((link) => FOOTER_ORDER.indexOf(link.id) <= aboutAt);
+const linksAfterDonation = links.filter((link) => FOOTER_ORDER.indexOf(link.id) > aboutAt);
 const contact = siteContact();
 // Story 7.4: every Arabic and Russian page (404 included) carries the not-an-official-translation line.
 const unofficialLine = UNOFFICIAL_LINE_LANGS.includes(lang);
@@ -117,9 +124,24 @@ const arabicFont = lang === "ar";
       }
       <div class="footer-nav shell-width" data-footer-links>
         {
-          links.length > 0 && (
+          (links.length > 0 || donation) && (
             <ul class="footer-nav__list">
-              {links.map((link) => (
+              {linksBeforeDonation.map((link) => (
+                <li>
+                  <a class="footer-nav__link" href={link.href} data-footer-link={link.id}>
+                    {t(lang, link.labelKey)}
+                  </a>
+                </li>
+              ))}
+              {donation && (
+                <li>
+                  <a class="footer-nav__link" data-footer-donation href={siteConfig.donationUrl} target="_blank" rel="noopener noreferrer">
+                    {t(lang, "Footer.donate")}
+                    <span class="visually-hidden"> ({t(lang, "Footer.opensNewTab")})</span>
+                  </a>
+                </li>
+              )}
+              {linksAfterDonation.map((link) => (
                 <li>
                   <a class="footer-nav__link" href={link.href} data-footer-link={link.id}>
                     {t(lang, link.labelKey)}

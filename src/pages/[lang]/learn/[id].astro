@@ -16,8 +16,11 @@
 // is not checked here: the browser fetch fails and the chart shows its load-failure state.
 // Story 6.8: when meta.yaml declares `streetPremiums`, a "Street-rate premiums" list follows the body,
 // before the charts and "Sources" (src/lib/learn-street-premiums.ts).
+// Story 8.3: the `learn-after-body` Ad slot follows the body (and its premiums and charts), before
+// "Sources", so "Report an error" stays the last element; nothing while site.config.ts `ads` is off.
 import type { GetStaticPaths } from "astro";
 import Base from "../../../layouts/Base.astro";
+import AdSlot from "../../../components/AdSlot.astro";
 import CorrectionNote from "../../../components/CorrectionNote.astro";
 import SeriesChart from "../../../components/charts/SeriesChart.astro";
 import { isChartSeries } from "../../../components/charts/series";
@@ -98,6 +101,7 @@ const charts = (meta.charts ?? []).map((chart, i) => {
       <div class="learn-article__body" lang={shownLang} dir={contentDir} data-learn-body set:html={body} />
       {premiums !== "" && <Fragment set:html={premiums} />}
       {charts.map((c) => <SeriesChart lang={lang} series={c.series} range={c.range} id={c.id} />)}
+      <AdSlot lang={lang} name="learn-after-body" />
       <section class="learn-article__sources" aria-labelledby={sourcesId}>
         <h2 class="learn-article__sources-title" id={sourcesId}>{t(lang, "Learn.sources")}</h2>
         <ul class="event-sources learn-sources" data-learn-sources>

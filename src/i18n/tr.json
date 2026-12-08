@@ -190,6 +190,8 @@
   "Footer.terms": "Kullanım koşulları",
   "Footer.email": "E-posta:",
   "Footer.contactDetails": "Tüm iletişim bilgileri",
+  "Footer.donate": "Bağış yap",
+  "Footer.opensNewTab": "yeni sekmede açılır",
   "About.pageTitle": "Hakkımızda",
   "About.title": "Hakkımızda",
   "About.contact": "İletişim",
@@ -346,5 +348,7 @@
   "Outlook.surveyTargetDate": "Hedef tarih: {date}",
   "Outlook.surveyNote": "Bu anket ayrı gösterilir ve gölgeli aralıklarda kullanılmaz.",
   "Outlook.historyLink": "Geçmişin tamamını gör",
-  "Seo.outlookDescription": "{pair} Görünümü: değişmezlik çizgisi ve kurun geçmişte ne kadar hareket ettiği. Geçmişteki dalgalanmanın bir tarifi; tahmin değildir."
+  "Seo.outlookDescription": "{pair} Görünümü: değişmezlik çizgisi ve kurun geçmişte ne kadar hareket ettiği. Geçmişteki dalgalanmanın bir tarifi; tahmin değildir.",
+  "AdSlot.label": "Reklam",
+  "AdSlot.caption": "Reklam"
 }

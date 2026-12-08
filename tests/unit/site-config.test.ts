@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CONFIGURED_LOCALES, LOCALE_CODES, siteConfig } from "../../site.config";
+import { CONFIGURED_ADS, CONFIGURED_DONATION_URL, CONFIGURED_DONATIONS, CONFIGURED_LOCALES, LOCALE_CODES, siteConfig } from "../../site.config";
 
 describe("site config", () => {
   afterEach(() => {
@@ -27,6 +27,40 @@ describe("site config", () => {
   it("keeps ads and donations off", () => {
     expect(siteConfig.ads).toBe(false);
     expect(siteConfig.donations).toBe(false);
+    expect(siteConfig.donationUrl).toBe("");
+    expect(CONFIGURED_ADS).toBe(false);
+    expect(CONFIGURED_DONATIONS).toBe(false);
+    expect(CONFIGURED_DONATION_URL).toBe("");
+  });
+
+  it("turns on only ads with the test-only PUBLIC_LL_FIXTURE_ADS=on (Story 8.3, D1)", async () => {
+    vi.stubEnv("PUBLIC_LL_FIXTURE_ADS", "on");
+    vi.resetModules();
+    const fresh = await import("../../site.config");
+    expect(fresh.siteConfig.ads).toBe(true);
+    expect(fresh.siteConfig.donations).toBe(false);
+    expect(fresh.siteConfig.donationUrl).toBe("");
+    expect(fresh.CONFIGURED_ADS).toBe(false);
+  });
+
+  it("turns on only donations, with the fake reserved-TLD URL, with PUBLIC_LL_FIXTURE_DONATIONS=on (Story 8.3, D1)", async () => {
+    vi.stubEnv("PUBLIC_LL_FIXTURE_DONATIONS", "on");
+    vi.resetModules();
+    const fresh = await import("../../site.config");
+    expect(fresh.siteConfig.donations).toBe(true);
+    expect(fresh.siteConfig.donationUrl).toBe("https://donate.example/lira-lens");
+    expect(fresh.siteConfig.ads).toBe(false);
+    expect(fresh.CONFIGURED_DONATIONS).toBe(false);
+    expect(fresh.CONFIGURED_DONATION_URL).toBe("");
+  });
+
+  it("ignores any other monetization switch value", async () => {
+    vi.stubEnv("PUBLIC_LL_FIXTURE_ADS", "yes");
+    vi.stubEnv("PUBLIC_LL_FIXTURE_DONATIONS", "true");
+    vi.resetModules();
+    const fresh = await import("../../site.config");
+    expect(fresh.siteConfig.ads).toBe(false);
+    expect(fresh.siteConfig.donations).toBe(false);
   });
 
   it("keeps analytics off until the Umami LIVE STEP, with a placeholder website id (Story 8.2, D1)", () => {

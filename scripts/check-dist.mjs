@@ -23,7 +23,17 @@
 //   - Footer (Story 3.1): every page's site <footer> holds one [data-footer-links] block whose
 //     a[data-footer-link] hrefs are, in FOOTER_ORDER, exactly the trust pages built for the page's
 //     <html lang> (`{lang}/{page}/index.html`), one mailto: [data-footer-email] link, and the
-//     #contact link [data-footer-contact-link] exactly when About is built for that language.
+//     #contact link [data-footer-contact-link] exactly when About is built for that language. With
+//     siteConfig.donations on (Story 8.3), the list holds exactly one extra item: the donation link
+//     [data-footer-donation] (siteConfig.donationUrl, new tab, rel="noopener noreferrer", hidden
+//     new-tab text), right after About; with donations off, no extra item.
+//   - Monetization (Story 8.3), driven by the effective siteConfig (so the e2e fixture switches count):
+//     with `ads` off a page has no [data-ad-slot] and no [data-consent-banner]; with `donations` off no
+//     [data-footer-donation]. With `ads` on every [data-ad-slot] is an <aside> inside <main> named in
+//     src/lib/ad-slots.ts AD_SLOT_POSITIONS, with a non-empty aria-label and a caption; none sits inside
+//     a data component (AD_FORBIDDEN_ANCESTORS) or the Disclaimer, none is the element just before the
+//     Disclaimer, no name appears twice on a page, and nothing in a slot has `autoplay`. Each error
+//     names the page path and the slot.
 //   - Data Sources (Story 3.4): every `source` value in the data directory's JSON files ($LL_DATA_DIR,
 //     else data/: rates, calendar, …) is a src/lib/sources.ts id; and each built Sources & Method page
 //     ({lang}/sources/index.html) has the #data-sources section and a [data-source-card] for every
@@ -50,6 +60,7 @@ import { join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { siteConfig } from "../site.config.ts";
+import { AD_SLOT_POSITIONS } from "../src/lib/ad-slots.ts";
 import { UNOFFICIAL_LINE_LANGS } from "../src/i18n/locales.ts";
 import { ARABIC_FONT_CSS_PATH, ARABIC_FONT_DIST_FILES } from "../src/lib/arabic-font.ts";
 import { contactPlaceholderFields, mailtoHref, siteContact } from "../src/lib/contact.ts";
@@ -217,12 +228,14 @@ export const FOOTER_ORDER = ["sources", "about", "privacy", "terms"];
 /**
  * The footer problems in one built page; empty when it passes. `exists` says whether a
  * dist-relative file was built. The expected links are those trust pages built for the page's
- * `<html lang>`, in FOOTER_ORDER.
+ * `<html lang>`, in FOOTER_ORDER. With `donations` on (Story 8.3) the footer list holds exactly one
+ * more item, the donation link, right after About (or where About would be); with it off, none.
  * @param {string} html
  * @param {(distFile: string) => boolean} exists
+ * @param {{ donations?: boolean, donationUrl?: string }} [options] default: the effective siteConfig
  * @returns {string[]}
  */
-export function footerErrors(html, exists) {
+export function footerErrors(html, exists, { donations = siteConfig.donations, donationUrl = siteConfig.donationUrl } = {}) {
   const all = [...descendants(parseHtml(html))];
   const lang = all.find((n) => n.tag === "html")?.attrs.lang ?? "";
   const footers = all.filter((n) => n.tag === "footer" && n.parent?.tag === "body");
@@ -244,6 +257,7 @@ export function footerErrors(html, exists) {
   if (emails.length !== 1 || !/^mailto:[^@\s]+@[^@\s]+$/.test(hrefOf(emails[0]))) {
     errors.push("the footer needs exactly one mailto: contact e-mail link [data-footer-email]");
   }
+  errors.push(...donationLinkErrors(block, actual.length, { donations, donationUrl }));
   const contactLinks = block.filter((n) => n.tag === "a" && Object.hasOwn(n.attrs, "data-footer-contact-link")).map(hrefOf);
   const aboutBuilt = exists(`${lang}/about/index.html`);
   const wantContact = aboutBuilt ? [`/${lang}/about/#contact`] : [];
@@ -253,6 +267,131 @@ export function footerErrors(html, exists) {
         ? `the footer needs one link to /${lang}/about/#contact [data-footer-contact-link], found [${contactLinks.join(", ")}]`
         : `the footer links to the contact section, but no ${lang}/about/ page is built`,
     );
+  }
+  return errors;
+}
+
+/**
+ * The donation link problems of a footer links block (Story 8.3, D5): `block` is every element in
+ * [data-footer-links], `linkCount` the number of a[data-footer-link]. The footer list's items must be
+ * the trust page links plus, only with `donations` on, one item holding the donation link, placed
+ * right after About (after every link up to About in FOOTER_ORDER).
+ * @param {Node[]} block
+ * @param {number} linkCount
+ * @param {{ donations: boolean, donationUrl: string }} options
+ * @returns {string[]}
+ */
+function donationLinkErrors(block, linkCount, { donations, donationUrl }) {
+  const errors = [];
+  const items = block.filter((n) => n.tag === "li" && n.parent?.tag === "ul");
+  const want = linkCount + (donations ? 1 : 0);
+  if (items.length !== want) {
+    errors.push(
+      `the footer list has ${items.length} item(s), expected ${want} (the footer links${donations ? " and the donation link" : "; no extra item while donations are off"})`,
+    );
+  }
+  if (!donations) return errors;
+  const links = block.filter((n) => n.tag === "a" && Object.hasOwn(n.attrs, "data-footer-donation"));
+  if (links.length !== 1) return [...errors, `donations are on: expected exactly one donation link [data-footer-donation] in the footer, found ${links.length}`];
+  const [link] = links;
+  const href = decodeEntities(link.attrs.href ?? "").trim();
+  if (href !== donationUrl) errors.push(`the donation link goes to ${JSON.stringify(href)}, expected site.config.ts donationUrl ${JSON.stringify(donationUrl)}`);
+  if (link.attrs.target !== "_blank") errors.push('the donation link must open in a new tab (target="_blank")');
+  const rel = (link.attrs.rel ?? "").toLowerCase().split(/\s+/);
+  if (!rel.includes("noopener") || !rel.includes("noreferrer")) errors.push('the donation link needs rel="noopener noreferrer"');
+  if (!textOf(link)) errors.push("the donation link has no text");
+  const hidden = [...descendants(link)].filter((n) => (n.attrs.class ?? "").split(/\s+/).includes("visually-hidden"));
+  if (hidden.length !== 1 || !textOf(hidden[0])) errors.push("the donation link needs its hidden \"opens in a new tab\" text (.visually-hidden)");
+  const item = link.parent;
+  if (item?.tag !== "li" || !items.includes(item)) {
+    errors.push("the donation link must be an item of the footer list");
+  } else {
+    const aboutAt = FOOTER_ORDER.indexOf("about");
+    const before = items.slice(0, items.indexOf(item));
+    const after = items.slice(items.indexOf(item) + 1);
+    const idOf = (li) => [...descendants(li)].find((n) => Object.hasOwn(n.attrs, "data-footer-link"))?.attrs["data-footer-link"];
+    const misplaced =
+      before.some((li) => FOOTER_ORDER.indexOf(idOf(li) ?? "") > aboutAt) || after.some((li) => FOOTER_ORDER.indexOf(idOf(li) ?? "") <= aboutAt);
+    if (misplaced) errors.push("the donation link must come right after About in the footer list");
+  }
+  return errors;
+}
+
+/**
+ * The data components and other blocks an Ad slot must never sit inside (Story 8.3, D6): the
+ * Converter, every chart, the Outlook explanation, the survey marker, Event Summaries and the Event
+ * sheet/panel, the Events-in-range list, the Stale banner and the Disclaimer.
+ */
+export const AD_FORBIDDEN_ANCESTORS = [
+  "[data-converter]",
+  "[data-rate-chart]",
+  "[data-series-chart]",
+  "[data-outlook-chart]",
+  "[data-outlook-explanation]",
+  "[data-survey-marker]",
+  "[data-event-summary]",
+  "[data-event-sheet]",
+  ".event-panel",
+  "[data-events-in-range]",
+  "[data-stale-banner]",
+  "[data-disclaimer]",
+];
+
+/** Whether `node` matches a simple `[attr]` or `.class` selector. */
+function matchesSimple(node, selector) {
+  if (selector.startsWith("[")) return Object.hasOwn(node.attrs, selector.slice(1, -1));
+  return (node.attrs.class ?? "").split(/\s+/).includes(selector.slice(1));
+}
+
+/**
+ * The monetization problems of one built page (Story 8.3, D6); empty when it passes. `pagePath` is the
+ * page's address (named in each error with the slot's name). The switches default to the effective
+ * siteConfig, so the e2e fixture build's PUBLIC_LL_FIXTURE_ADS / _DONATIONS count.
+ * @param {string} html
+ * @param {string} pagePath
+ * @param {{ ads?: boolean, donations?: boolean }} [options]
+ * @returns {string[]}
+ */
+export function monetizationErrors(html, pagePath, { ads = siteConfig.ads, donations = siteConfig.donations } = {}) {
+  const all = [...descendants(parseHtml(html))];
+  const slots = all.filter((n) => Object.hasOwn(n.attrs, "data-ad-slot"));
+  const errors = [];
+  const nameOf = (slot) => JSON.stringify(slot.attrs["data-ad-slot"] ?? "");
+  if (!ads) {
+    for (const slot of slots) errors.push(`${pagePath}: Ad slot ${nameOf(slot)} is built while ads are off (site.config.ts ads: false)`);
+    const banners = all.filter((n) => Object.hasOwn(n.attrs, "data-consent-banner")).length;
+    if (banners > 0) errors.push(`${pagePath}: ${banners} consent banner(s) [data-consent-banner] built while ads are off`);
+  }
+  if (!donations) {
+    const links = all.filter((n) => Object.hasOwn(n.attrs, "data-footer-donation")).length;
+    if (links > 0) errors.push(`${pagePath}: ${links} donation link(s) [data-footer-donation] built while donations are off (site.config.ts donations: false)`);
+  }
+  if (!ads) return errors;
+  /** @type {readonly string[]} */
+  const known = AD_SLOT_POSITIONS;
+  /** @type {Map<string, number>} */
+  const counts = new Map();
+  for (const slot of slots) counts.set(slot.attrs["data-ad-slot"] ?? "", (counts.get(slot.attrs["data-ad-slot"] ?? "") ?? 0) + 1);
+  for (const [name, n] of counts) {
+    if (n > 1) errors.push(`${pagePath}: Ad slot ${JSON.stringify(name)} appears ${n} times; each named position is used at most once per page`);
+  }
+  for (const slot of slots) {
+    const at = `${pagePath}: Ad slot ${nameOf(slot)}`;
+    if (slot.tag !== "aside") errors.push(`${at} is a <${slot.tag}>, expected an <aside>`);
+    if (!known.includes(slot.attrs["data-ad-slot"] ?? "")) errors.push(`${at} is not a named position (${AD_SLOT_POSITIONS.join(", ")}; src/lib/ad-slots.ts)`);
+    if (!(slot.attrs["aria-label"] ?? "").trim()) errors.push(`${at} has no aria-label (its localized name)`);
+    const captions = [...descendants(slot)].filter((n) => matchesSimple(n, ".ad-slot__caption"));
+    if (captions.length !== 1 || !textOf(captions[0])) errors.push(`${at} needs one visible caption (.ad-slot__caption)`);
+    const ancestors = [];
+    for (let p = slot.parent; p; p = p.parent) ancestors.push(p);
+    if (!ancestors.some((p) => p.tag === "main")) errors.push(`${at} is not inside <main>`);
+    for (const selector of AD_FORBIDDEN_ANCESTORS) {
+      if (ancestors.some((p) => matchesSimple(p, selector))) errors.push(`${at} sits inside ${selector}`);
+    }
+    const siblings = slot.parent?.children ?? [];
+    const next = siblings[siblings.indexOf(slot) + 1];
+    if (next && Object.hasOwn(next.attrs, "data-disclaimer")) errors.push(`${at} is directly before the Disclaimer`);
+    if ([slot, ...descendants(slot)].some((n) => Object.hasOwn(n.attrs, "autoplay"))) errors.push(`${at} contains an autoplay element`);
   }
   return errors;
 }
@@ -909,6 +1048,7 @@ export function checkDist(
     add(file, unofficialLineErrors(html, file));
     add(file, arabicFontLinkErrors(html, pagePathFor(file), origin));
     add(file, footerErrors(html, exists));
+    add(file, monetizationErrors(html, pagePathFor(file)));
     add(file, brokenLinkErrors(html, pagePathFor(file), exists, origin));
     add(file, h1Errors(html));
     add(file, budgetErrors(html, pagePathFor(file), readAsset, { origin, sizeOf }));
@@ -989,5 +1129,5 @@ if (isMain) {
     for (const { file, errors } of failures) for (const error of errors) console.error(`  ${file}: ${error}`);
   }
   if (missingPages.length > 0 || failures.length > 0) process.exit(1);
-  console.log(`check-dist: all ${files} built pages pass (Disclaimer, not-an-official-translation line, Arabic font, footer, links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources, calculations, editorial rules and corrections, Report an error links)`);
+  console.log(`check-dist: all ${files} built pages pass (Disclaimer, not-an-official-translation line, Arabic font, footer, monetization (ads ${siteConfig.ads ? "on" : "off"}, donations ${siteConfig.donations ? "on" : "off"}), links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources, calculations, editorial rules and corrections, Report an error links)`);
 }

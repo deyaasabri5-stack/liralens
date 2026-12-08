@@ -89,6 +89,8 @@
   --chart-fade-duration: 150ms;
   /* Past-effects highlight (Story 4.5): a dimmed Event Marker's dot keeps this opacity (the dot only). */
   --marker-dim-opacity: 0.4;
+  /* Ad slot (Story 8.3): the reserved block size of an Ad slot's body, so a later ad never shifts the page. */
+  --size-ad-slot: 250px;
 
   /* Elevation: the design is flat; only sheets, menus and the Toast use this soft shadow. */
   --shadow-overlay: 0 4px 16px rgb(15 31 28 / 0.16);

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { CONFIGURED_LOCALES, parseLocaleList, siteConfig } from "../../site.config";
 import ar from "../../src/i18n/ar.json";
 import en from "../../src/i18n/en.json";
-import { fixtureAnalyticsErrors, localeGateErrors, reviewText, type LocaleGateInput, type Messages } from "../../src/i18n/locale-gate";
+import { fixtureAdsErrors, fixtureAnalyticsErrors, fixtureDonationsErrors, localeGateErrors, reviewText, type LocaleGateInput, type Messages } from "../../src/i18n/locale-gate";
 import ru from "../../src/i18n/ru.json";
 import tr from "../../src/i18n/tr.json";
 import review from "../../src/i18n/ui-review.json";
@@ -165,11 +165,29 @@ describe("fixtureAnalyticsErrors (Story 8.2)", () => {
   });
 });
 
+describe("fixtureAdsErrors and fixtureDonationsErrors (Story 8.3, D1)", () => {
+  it("passes when unset or blank", () => {
+    expect(fixtureAdsErrors(undefined)).toEqual([]);
+    expect(fixtureDonationsErrors(" ", { production: undefined, development: "" })).toEqual([]);
+  });
+
+  it("fails on any value, from the environment or a .env file, naming its own switch", () => {
+    expect(fixtureAdsErrors("on")).toEqual([
+      'PUBLIC_LL_FIXTURE_ADS is set ("on"): it is test-only (playwright.config.ts FIXTURE_ENV) and must never be set for npm run lint or npm run build',
+    ]);
+    expect(fixtureDonationsErrors(undefined, { production: "on" })).toEqual([
+      'PUBLIC_LL_FIXTURE_DONATIONS is set in a .env file for Vite mode "production" ("on"): it is test-only and must never be in .env, .env.local or .env.production',
+    ]);
+  });
+});
+
 describe("scripts/check-locales.ts", () => {
   const run = (env: Record<string, string> = {}) => {
     const base = { ...process.env };
     delete base.PUBLIC_LL_FIXTURE_LOCALES;
     delete base.PUBLIC_LL_FIXTURE_ANALYTICS;
+    delete base.PUBLIC_LL_FIXTURE_ADS;
+    delete base.PUBLIC_LL_FIXTURE_DONATIONS;
     return spawnSync(process.execPath, [join(root, "scripts", "check-locales.ts")], {
       cwd: root,
       env: { ...base, ...env },
@@ -290,6 +308,23 @@ describe("scripts/check-locales.ts", () => {
         const fromFile = run({ LOCALES_ENV_DIR: dir });
         expect(fromFile.status, name).toBe(1);
         expect(fromFile.stderr, name).toContain('PUBLIC_LL_FIXTURE_ANALYTICS is set in a .env file for Vite mode "production"');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  });
+
+  it("exits 1 when PUBLIC_LL_FIXTURE_ADS or PUBLIC_LL_FIXTURE_DONATIONS is set, in the environment or a .env file (Story 8.3, D1)", () => {
+    for (const name of ["PUBLIC_LL_FIXTURE_ADS", "PUBLIC_LL_FIXTURE_DONATIONS"]) {
+      const res = run({ [name]: "on" });
+      expect(res.status, name).toBe(1);
+      expect(res.stderr, name).toContain(`${name} is set ("on"): it is test-only`);
+      const dir = mkdtempSync(join(tmpdir(), "ll-monetization-env-"));
+      try {
+        writeFileSync(join(dir, ".env"), `${name}=on\n`);
+        const fromFile = run({ LOCALES_ENV_DIR: dir });
+        expect(fromFile.status, name).toBe(1);
+        expect(fromFile.stderr, name).toContain(`${name} is set in a .env file for Vite mode "production"`);
       } finally {
         rmSync(dir, { recursive: true, force: true });
       }

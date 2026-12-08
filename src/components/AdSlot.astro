@@ -1,0 +1,31 @@
+---
+// The Ad slot (Story 8.3, D3/D4): an <aside> landmark with a localized name and a visible caption
+// ("Reklam" / "Ad", NFR-L8), and an empty body whose height is reserved (--size-ad-slot), so a later
+// ad never shifts the page. It renders nothing at all while site.config.ts `ads` is off. It may sit
+// only at a named position (src/lib/ad-slots.ts); any other name throws at build time. Nothing in it
+// is animated and no ad script loads here: filling the body behind the consent gate is Story 8.4.
+import { siteConfig, type Locale } from "../../site.config";
+import { t } from "../i18n/t";
+import { AD_SLOT_POSITIONS, isAdSlotName, type AdSlotName } from "../lib/ad-slots";
+
+interface Props {
+  lang: Locale;
+  /** One of AD_SLOT_POSITIONS. */
+  name: AdSlotName;
+}
+
+const { lang, name } = Astro.props;
+if (!isAdSlotName(name)) {
+  throw new Error(`<AdSlot name=${JSON.stringify(name)}>: not a named Ad slot position (${AD_SLOT_POSITIONS.join(", ")}; src/lib/ad-slots.ts)`);
+}
+const show = siteConfig.ads;
+---
+
+{
+  show && (
+    <aside class="ad-slot" data-ad-slot={name} aria-label={t(lang, "AdSlot.label")}>
+      <p class="ad-slot__caption">{t(lang, "AdSlot.caption")}</p>
+      <div class="ad-slot__body" data-ad-slot-body />
+    </aside>
+  )
+}

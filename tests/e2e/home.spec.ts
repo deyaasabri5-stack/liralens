@@ -53,13 +53,14 @@ test.describe("Home (fixture data)", () => {
     await expect(banner(page)).toHaveCount(0);
 
     // Order inside main: h1 → Stale banner → Rate header → Converter → teasers (Story 2.11) → section
-    // links (Story 5.8) → the "Report an error" link (Story 3.7).
+    // links (Story 5.8) → the "Report an error" link (Story 3.7). Story 8.3: the fixture build turns ads
+    // on, so the home-after-teasers Ad slot sits between the teasers and the section links.
     const order = await home(page).evaluate((el) =>
       [...el.children]
         .filter((c) => !c.matches("script"))
         .map((c) => (c.matches("h1") ? "h1" : (c.getAttribute("class") ?? c.tagName).split(" ")[0])),
     );
-    expect(order).toEqual(["h1", "stale", "rate-header", "converter", "home-teasers", "home-links", "report-error"]);
+    expect(order).toEqual(["h1", "stale", "rate-header", "converter", "home-teasers", "ad-slot", "home-links", "report-error"]);
 
     // Two links: the header itself, and the caption's source name (Story 3.4), outside it.
     await expect(header(page).getByRole("link")).toHaveCount(2);

@@ -30,6 +30,8 @@ import {
   distFileFor,
   FOOTER_ORDER as DIST_FOOTER_ORDER,
   footerErrors,
+  AD_FORBIDDEN_ANCESTORS,
+  monetizationErrors,
   launchWarnings,
   h1Errors,
   internalLinks,
@@ -136,6 +138,129 @@ describe("footerErrors() (Story 3.1)", () => {
     );
     expect(footerErrors(page(`${nav}${DISCLAIMER}`), built)).toEqual([
       'footer links are [/en/about/, /en/sources/], expected [/en/sources/, /en/about/] (FOOTER_ORDER, pages built for lang="en")',
+    ]);
+  });
+});
+
+describe("footerErrors(): the donation link (Story 8.3, D5)", () => {
+  const URL_ = "https://donate.example/lira-lens";
+  const about = `<li><a href="/en/about/" data-footer-link="about">About</a></li>`;
+  const privacy = `<li><a href="/en/privacy/" data-footer-link="privacy">Privacy</a></li>`;
+  const donate = (attrs = `href="${URL_}" target="_blank" rel="noopener noreferrer"`, hidden = `<span class="visually-hidden"> (opens in a new tab)</span>`) =>
+    `<li><a class="footer-nav__link" data-footer-donation ${attrs}>Donate${hidden}</a></li>`;
+  const nav = (items: string) =>
+    `<div data-footer-links><ul>${items}</ul>` +
+    `<p><a href="mailto:a@b.example" data-footer-email>a@b.example</a> <a href="/en/about/#contact" data-footer-contact-link>Contact</a></p></div>`;
+  const built = (file: string) => ["en/about/index.html", "en/privacy/index.html"].includes(file);
+  const on = { donations: true, donationUrl: URL_ };
+  const off = { donations: false, donationUrl: "" };
+
+  it("allows exactly one extra item, the donation link right after About, only with donations on", () => {
+    expect(footerErrors(page(`${nav(`${about}${donate()}${privacy}`)}${DISCLAIMER}`), built, on)).toEqual([]);
+    expect(footerErrors(page(`${nav(`${about}${privacy}`)}${DISCLAIMER}`), built, off)).toEqual([]);
+  });
+
+  it("fails on a donation item while donations are off, or a missing one while they are on", () => {
+    expect(footerErrors(page(`${nav(`${about}${donate()}${privacy}`)}${DISCLAIMER}`), built, off)).toEqual([
+      "the footer list has 3 item(s), expected 2 (the footer links; no extra item while donations are off)",
+    ]);
+    expect(footerErrors(page(`${nav(`${about}${privacy}`)}${DISCLAIMER}`), built, on)).toEqual([
+      "the footer list has 2 item(s), expected 3 (the footer links and the donation link)",
+      "donations are on: expected exactly one donation link [data-footer-donation] in the footer, found 0",
+    ]);
+    expect(footerErrors(page(`${nav(`${about}${donate()}${donate()}${privacy}`)}${DISCLAIMER}`), built, on)[0]).toContain("expected 3");
+  });
+
+  it("fails on a donation link out of place or with the wrong address, target, rel or hidden text", () => {
+    expect(footerErrors(page(`${nav(`${about}${privacy}${donate()}`)}${DISCLAIMER}`), built, on)).toEqual([
+      "the donation link must come right after About in the footer list",
+    ]);
+    expect(footerErrors(page(`${nav(`${donate()}${about}${privacy}`)}${DISCLAIMER}`), built, on)).toEqual([
+      "the donation link must come right after About in the footer list",
+    ]);
+    expect(footerErrors(page(`${nav(`${about}${donate(`href="https://x.example/" target="_blank" rel="noopener noreferrer"`)}${privacy}`)}${DISCLAIMER}`), built, on)).toEqual([
+      `the donation link goes to "https://x.example/", expected site.config.ts donationUrl "${URL_}"`,
+    ]);
+    expect(footerErrors(page(`${nav(`${about}${donate(`href="${URL_}" rel="noopener"`, "")}${privacy}`)}${DISCLAIMER}`), built, on)).toEqual([
+      'the donation link must open in a new tab (target="_blank")',
+      'the donation link needs rel="noopener noreferrer"',
+      'the donation link needs its hidden "opens in a new tab" text (.visually-hidden)',
+    ]);
+  });
+});
+
+describe("monetizationErrors() (Story 8.3, D6)", () => {
+  const slot = (name = "home-after-teasers", extra = "") =>
+    `<aside class="ad-slot" data-ad-slot="${name}" aria-label="Advertisement"><p class="ad-slot__caption">Ad</p><div class="ad-slot__body" data-ad-slot-body>${extra}</div></aside>`;
+  const DONATE = `<div data-footer-links><ul><li><a data-footer-donation href="https://donate.example/lira-lens">Donate</a></li></ul></div>`;
+  const adsOn = { ads: true, donations: false };
+  const allOff = { ads: false, donations: false };
+
+  it("passes the real (off) build with no slot, banner or donation link", () => {
+    expect(monetizationErrors(page(DISCLAIMER), "/en/", allOff)).toEqual([]);
+  });
+
+  it("ads off: fails on any slot (named or not) and any consent banner, naming the page and slot", () => {
+    expect(monetizationErrors(page(DISCLAIMER, slot()), "/en/", allOff)).toEqual([
+      '/en/: Ad slot "home-after-teasers" is built while ads are off (site.config.ts ads: false)',
+    ]);
+    expect(monetizationErrors(page(DISCLAIMER, slot("sidebar")), "/en/", allOff)).toHaveLength(1);
+    expect(monetizationErrors(page(DISCLAIMER, `<div data-consent-banner></div>`), "/en/", allOff)).toEqual([
+      "/en/: 1 consent banner(s) [data-consent-banner] built while ads are off",
+    ]);
+  });
+
+  it("donations off: fails on a donation link", () => {
+    expect(monetizationErrors(page(`${DONATE}${DISCLAIMER}`), "/en/", allOff)).toEqual([
+      "/en/: 1 donation link(s) [data-footer-donation] built while donations are off (site.config.ts donations: false)",
+    ]);
+    expect(monetizationErrors(page(`${DONATE}${DISCLAIMER}`), "/en/", { ads: false, donations: true })).toEqual([]);
+  });
+
+  it("ads on: passes a named slot in <main> between content blocks", () => {
+    expect(monetizationErrors(page(DISCLAIMER, `<div data-home-teasers></div>${slot()}<ul data-home-links></ul>`), "/en/", adsOn)).toEqual([]);
+    expect(monetizationErrors(page(DISCLAIMER, `<article><div data-learn-body></div>${slot("learn-after-body")}<section></section></article>`), "/en/learn/x/", adsOn)).toEqual([]);
+  });
+
+  it("ads on: fails on an unknown name, a non-aside, a missing label or caption, or a slot outside <main>", () => {
+    expect(monetizationErrors(page(DISCLAIMER, slot("sidebar")), "/en/", adsOn)).toEqual([
+      '/en/: Ad slot "sidebar" is not a named position (home-after-teasers, learn-after-body; src/lib/ad-slots.ts)',
+    ]);
+    const div = slot().replace("<aside", "<div").replace("</aside>", "</div>");
+    expect(monetizationErrors(page(DISCLAIMER, div), "/en/", adsOn)).toEqual(['/en/: Ad slot "home-after-teasers" is a <div>, expected an <aside>']);
+    const bare = `<aside data-ad-slot="home-after-teasers"><div data-ad-slot-body></div></aside>`;
+    expect(monetizationErrors(page(DISCLAIMER, bare), "/en/", adsOn)).toEqual([
+      '/en/: Ad slot "home-after-teasers" has no aria-label (its localized name)',
+      '/en/: Ad slot "home-after-teasers" needs one visible caption (.ad-slot__caption)',
+    ]);
+    expect(monetizationErrors(page(`${slot()}${DISCLAIMER}`), "/en/", adsOn)).toEqual([
+      '/en/: Ad slot "home-after-teasers" is not inside <main>',
+      '/en/: Ad slot "home-after-teasers" is directly before the Disclaimer',
+    ]);
+  });
+
+  it("ads on: fails on a slot inside each data component or the Disclaimer", () => {
+    for (const selector of AD_FORBIDDEN_ANCESTORS) {
+      const open = selector.startsWith(".") ? `<div class="x ${selector.slice(1)}">` : `<div ${selector.slice(1, -1)}>`;
+      const errors = monetizationErrors(page(DISCLAIMER, `${open}<div>${slot()}</div></div>`), "/en/currency/usd/", adsOn);
+      expect(errors, selector).toEqual([`/en/currency/usd/: Ad slot "home-after-teasers" sits inside ${selector}`]);
+    }
+    expect(AD_FORBIDDEN_ANCESTORS).toEqual(
+      expect.arrayContaining(["[data-converter]", "[data-rate-chart]", "[data-series-chart]", "[data-outlook-chart]", "[data-outlook-explanation]", "[data-survey-marker]", "[data-event-summary]", "[data-event-sheet]", ".event-panel", "[data-events-in-range]", "[data-stale-banner]", "[data-disclaimer]"]),
+    );
+  });
+
+  it("ads on: fails on two slots with the same name on one page", () => {
+    expect(monetizationErrors(page(DISCLAIMER, `${slot()}<p>x</p>${slot()}`), "/en/", adsOn)).toEqual([
+      '/en/: Ad slot "home-after-teasers" appears 2 times; each named position is used at most once per page',
+    ]);
+  });
+
+  it("ads on: fails on a slot directly before the Disclaimer, and on autoplay inside a slot", () => {
+    const before = page(`<div data-footer-links></div>${slot()}${DISCLAIMER}`);
+    expect(monetizationErrors(before, "/tr/", adsOn)).toContain('/tr/: Ad slot "home-after-teasers" is directly before the Disclaimer');
+    expect(monetizationErrors(page(DISCLAIMER, slot("home-after-teasers", `<video autoplay></video>`)), "/tr/", adsOn)).toEqual([
+      '/tr/: Ad slot "home-after-teasers" contains an autoplay element',
     ]);
   });
 });
@@ -581,6 +706,19 @@ describe("checkDist() and the CLI", () => {
     expect(run.stderr).toContain("en/index.html: expected exactly one <h1>, found 2");
     expect(run.stderr).toContain('en/index.html: duplicate <title> "Same" (also tr/index.html)');
     expect(run.stderr).toContain('tr/index.html: duplicate <title> "Same" (also en/index.html)');
+  });
+
+  it("fails naming the file for an Ad slot built while ads are off (Story 8.3)", () => {
+    const slot = `<aside class="ad-slot" data-ad-slot="home-after-teasers" aria-label="Ad"><p class="ad-slot__caption">Ad</p></aside>`;
+    const root = fixture({
+      ...ASSETS,
+      ...sitemapFiles("/en/", "/tr/"),
+      "en/index.html": good("En", "/en/", slot),
+      "tr/index.html": good("Tr", "/tr/"),
+    });
+    expect(checkDist(root).failures).toEqual([
+      { file: "en/index.html", errors: ['/en/: Ad slot "home-after-teasers" is built while ads are off (site.config.ts ads: false)'] },
+    ]);
   });
 
   it("fails on sitemap problems and a {lang}/404/index.html page", () => {

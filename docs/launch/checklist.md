@@ -211,9 +211,74 @@ How to read the success metrics in the Umami dashboard:
 
 - [ ] **NFR-L8 analytics and Cloudflare overall.** Status (done / blocked): ____ · Date: ____
 
+## Monetization gate (PRD §7.2): stays off at launch
+
+Story 8.3 built the switches, but both stay **off**: `site.config.ts` has `ads: false`,
+`donations: false` and an empty `donationUrl`. With ads on, `<AdSlot>`
+(`src/components/AdSlot.astro`) shows only at the named positions in `src/lib/ad-slots.ts` (Home after
+the teasers, a Learn Article after its body); no ad script loads yet (the consent gate is Story 8.4).
+With donations on, the footer shows a "Donate" link (new tab) right after About. The tests turn both on
+only in the e2e fixture build, with a fake `https://donate.example` address.
+
+**Gate:** `scripts/check-monetization.ts` (in `npm run lint` and `npm run build`) fails while `ads` or
+`donations` is `true` and the item below is not ticked, and fails while `donations` is `true` with an
+empty or non-`https:` `donationUrl`. Tick it only after every sub-item is done.
+
+**Blocked rule:** if any sub-item cannot be done (for example no adult can hold the AdSense account),
+monetization stays off. That does not block the launch: the site launches with both flags off.
+
+- [ ] **Monetization gate passed (PRD §7.2).** Status: ____ · Date: ____
+  - [ ] **AdSense account holder is 18+.** Google's terms require an adult holder, so a parent or
+    guardian may need to hold it. Never record who it is here. Terms URL: ____ · Date checked: ____ ·
+    Holder meets the age rule: yes / no · Status: ____
+  - [ ] **Certified consent tool.** A Google-certified IAB TCF consent tool that also covers KVKK
+    (explicit consent), plugged in through Story 8.4's consent gate. Tool and certification URL: ____ ·
+    Date: ____ · Status: ____
+  - [ ] **20/B tax certificate.** The income-tax exemption certificate for social-media and web
+    content earnings (Gelir Vergisi Kanunu 20/B), held by the account holder. Obtained: yes / no ·
+    Date: ____ · Status: ____
+  - [ ] **Tested payout.** One payout from the ad network or donation provider reached the holder's
+    account. Date: ____ · Status: ____
+  - [ ] **SPK status confirmed.** Confirm that earning ad or donation income does not change the
+    site's status under capital markets rules (it gives no investment advice). Source or adviser view
+    (no names): ____ · Date: ____ · Status: ____
+  - [ ] **Research refresh.** Re-run the monetization research (ad networks, consent rules, tax) and
+    note any change since the original research. Date: ____ · Status: ____
+  - [ ] **`ads.txt` at the site root.** Before ads go on, publish `public/ads.txt` with the ad
+    network's line for the publisher id (served at `https://<domain>/ads.txt`). Date: ____ ·
+    Status: ____
+  - [ ] **No animated or autoplay ad formats.** Ads render inside the network's iframes, which the
+    site's CSS (`animation: none` on the Ad slot) cannot reach. Turn off animated, video and autoplay
+    formats in the ad network's settings. Date: ____ · Status: ____
+  - [ ] **Donation provider account and the real `donationUrl`.** Open the donation provider account
+    (age rules as above), then set `donationUrl` in `site.config.ts` to its `https:` address. Never
+    record the holder here. Terms URL: ____ · Date: ____ · Status: ____
+  - [ ] **Trust texts updated through the AD-6 gate.** Turning monetization on changes what the
+    Privacy, Terms and About pages say, and they must be updated and reviewed (AD-6) **before** either
+    flag goes on. Wording affected today:
+    - Privacy (`src/content/pages/privacy/{tr,en}.md`): it says the site sets **no cookies** and
+      contacts no third party except Umami. Ads would add the ad network and the consent tool, and
+      likely cookies or similar storage after consent.
+    - Terms (`src/content/pages/terms/{tr,en}.md`): nothing about ads, sponsored content or donations.
+    - About (`src/content/pages/about/{tr,en}.md`): how the site is funded, if it says so.
+    - The AR and RU versions of each, and the AR/RU "Reklam" and donation strings (native or legal
+      review).
+
+    Date: ____ · Status: ____
+  - When the gate is passed: set `ads` and/or `donations` to `true` in `site.config.ts`. The tests
+    that assert the off state must change in the same commit: `tests/unit/site-config.test.ts`
+    ("keeps ads and donations off") and the real-build test in `tests/e2e/monetization.spec.ts`.
+
+## NFR-L8 — the "Reklam" ad label
+
+- [ ] **Every Ad slot is labelled as an ad.** The slot is an `<aside>` named "Reklam" (TR),
+  "Advertisement" (EN), "إعلان" (AR), "Реклама" (RU), with a visible caption "Reklam" / "Ad" /
+  "إعلان" / "Реклама". Evidence: [`src/components/AdSlot.astro`](../../src/components/AdSlot.astro)
+  and `tests/e2e/monetization.spec.ts`. Confirm the label wording meets the advertising-label rule in
+  the legal research (and a native or legal check of the AR/RU words). Date: ____ · Status: ____
+
 ## Later sections
 
-Stories 8.3 to 8.11 add their own sections here: NFR-L3 to NFR-L7; the rest of NFR-L8 (the KVKK
-Art. 9 lawyer view, the "Reklam" label, the AR/RU not-an-official-translation line and the terms of
-use); the monetization gate; the SEO, performance, accessibility and content audits; and the go-live
-review.
+Stories 8.4 to 8.11 add their own sections here: NFR-L3 to NFR-L7; the rest of NFR-L8 (the KVKK
+Art. 9 lawyer view, the AR/RU not-an-official-translation line and the terms of use); the consent
+gate; the SEO, performance, accessibility and content audits; and the go-live review.

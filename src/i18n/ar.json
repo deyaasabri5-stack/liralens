@@ -190,6 +190,8 @@
   "Footer.terms": "شروط الاستخدام",
   "Footer.email": "البريد الإلكتروني:",
   "Footer.contactDetails": "بيانات التواصل الكاملة",
+  "Footer.donate": "تبرّع",
+  "Footer.opensNewTab": "يُفتح في علامة تبويب جديدة",
   "About.pageTitle": "من نحن",
   "About.title": "عن Lira Lens",
   "About.contact": "التواصل",
@@ -346,5 +348,7 @@
   "Outlook.surveyTargetDate": "التاريخ المستهدف: {date}",
   "Outlook.surveyNote": "يُعرض هذا الاستطلاع منفصلًا ولا يُستخدم في النطاقات المظلّلة.",
   "Outlook.historyLink": "اطّلع على السجل الكامل",
-  "Seo.outlookDescription": "نظرة {pair}: خط عدم التغيّر ومدى تحرّك السعر في الماضي. وصف للتقلّب السابق، وليس توقعًا."
+  "Seo.outlookDescription": "نظرة {pair}: خط عدم التغيّر ومدى تحرّك السعر في الماضي. وصف للتقلّب السابق، وليس توقعًا.",
+  "AdSlot.label": "إعلان",
+  "AdSlot.caption": "إعلان"
 }

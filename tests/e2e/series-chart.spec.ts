@@ -97,7 +97,8 @@ test.describe("Learn charts (fixture build)", () => {
         // The chart's module <script> is placed next to the first Card; only rendered elements count.
         return [...article.children].filter((el) => el.tagName !== "SCRIPT").map((el) => (el.matches("[data-series-chart]") ? `chart:${(el as HTMLElement).dataset.series}` : el.className.split(" ")[0]));
       });
-      expect(order.slice(-4)).toEqual(["learn-article__body", "chart:cpi-yoy", "chart:policy-rate", "learn-article__sources"]);
+      // Story 8.3: the fixture build turns ads on, so the learn-after-body Ad slot follows the charts.
+      expect(order.slice(-5)).toEqual(["learn-article__body", "chart:cpi-yoy", "chart:policy-rate", "ad-slot", "learn-article__sources"]);
 
       const plot = plotOf(cpiChart(page));
       await expect(plot).toHaveAttribute("dir", "ltr");

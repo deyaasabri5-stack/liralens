@@ -168,7 +168,9 @@ for (const c of CASES) {
       await page.goto(fx(`/${c.lang}/`));
       const footerLinks = page.locator("[data-footer-links] a");
       const count = await footerLinks.count();
-      expect(count).toBe(6); // Sources & Method, About, Privacy, Terms, the mailto, the #contact link
+      // Sources & Method, About, Privacy, Terms, the mailto, the #contact link, and (Story 8.3: the
+      // fixture build turns donations on) the donation link.
+      expect(count).toBe(7);
       for (let i = 0; i < count; i++) {
         const link = footerLinks.nth(i);
         await link.scrollIntoViewIfNeeded();

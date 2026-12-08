@@ -190,6 +190,8 @@
   "Footer.terms": "Условия использования",
   "Footer.email": "Эл. почта:",
   "Footer.contactDetails": "Полные контактные данные",
+  "Footer.donate": "Поддержать проект",
+  "Footer.opensNewTab": "открывается в новой вкладке",
   "About.pageTitle": "О проекте",
   "About.title": "О Lira Lens",
   "About.contact": "Контакты",
@@ -346,5 +348,7 @@
   "Outlook.surveyTargetDate": "Целевая дата: {date}",
   "Outlook.surveyNote": "Этот опрос показан отдельно и не используется для закрашенных диапазонов.",
   "Outlook.historyLink": "Полная история",
-  "Seo.outlookDescription": "Обзор {pair}: линия без изменений и то, насколько курс менялся в прошлом. Это описание прошлой изменчивости, а не прогноз."
+  "Seo.outlookDescription": "Обзор {pair}: линия без изменений и то, насколько курс менялся в прошлом. Это описание прошлой изменчивости, а не прогноз.",
+  "AdSlot.label": "Реклама",
+  "AdSlot.caption": "Реклама"
 }

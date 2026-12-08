@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
-import { siteConfig } from "./site.config.ts";
+import { fixtureDonations, siteConfig } from "./site.config.ts";
 import { isSitemapPage } from "./src/lib/seo.ts";
 import { dataDir } from "./src/lib/data/load.ts";
 import { publishDataFiles } from "./scripts/publish-data.ts";
@@ -105,6 +105,9 @@ export default defineConfig({
       : {
           __LL_DICT_AR__: JSON.stringify(siteConfig.locales.enabled.includes("ar")),
           __LL_DICT_RU__: JSON.stringify(siteConfig.locales.enabled.includes("ru")),
+          // Story 8.3: the donations fixture switch, so the real build's bundles drop the fixture
+          // donation URL (site.config.ts reads it; undefined outside Vite builds).
+          __LL_FIXTURE_DONATIONS__: JSON.stringify(fixtureDonations() === "on"),
         },
     build: {
       assetsInlineLimit: 0,

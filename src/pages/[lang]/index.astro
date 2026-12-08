@@ -8,8 +8,11 @@
 // Story 4.6: the "Coming up" teaser follows the "Latest event" one, exactly while What's Ahead is built
 // (D1); its rows are inlined as `{id, type, date, title}` in their own
 // <script type="application/json" data-upcoming-slice> so the browser re-picks the next one.
+// Story 8.3: the `home-after-teasers` Ad slot sits between the teasers and the section links, only
+// while the teasers render; it renders nothing while site.config.ts `ads` is off.
 import type { GetStaticPaths } from "astro";
 import Base from "../../layouts/Base.astro";
+import AdSlot from "../../components/AdSlot.astro";
 import Converter from "../../components/Converter.astro";
 import HomeTeaser from "../../components/HomeTeaser.astro";
 import Icon from "../../components/Icon.astro";
@@ -81,6 +84,7 @@ const sectionLinks = homeSectionLinks(lang, { outlook: await outlookPagesBuilt(l
         </div>
       )
     }
+    {teasers.length > 0 && <AdSlot lang={lang} name="home-after-teasers" />}
     {
       sectionLinks.length > 0 && (
         <ul class="home-links" data-home-links>

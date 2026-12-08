@@ -190,6 +190,8 @@
   "Footer.terms": "Terms of use",
   "Footer.email": "Email:",
   "Footer.contactDetails": "Full contact details",
+  "Footer.donate": "Donate",
+  "Footer.opensNewTab": "opens in a new tab",
   "About.pageTitle": "About",
   "About.title": "About Lira Lens",
   "About.contact": "Contact",
@@ -346,5 +348,7 @@
   "Outlook.surveyTargetDate": "Target date: {date}",
   "Outlook.surveyNote": "This survey is shown separately and is not used for the shaded ranges.",
   "Outlook.historyLink": "See the full history",
-  "Seo.outlookDescription": "The {pair} Outlook: the No-Change Line and how far the rate has moved in the past. A description of past variability, not a forecast."
+  "Seo.outlookDescription": "The {pair} Outlook: the No-Change Line and how far the rate has moved in the past. A description of past variability, not a forecast.",
+  "AdSlot.label": "Advertisement",
+  "AdSlot.caption": "Ad"
 }

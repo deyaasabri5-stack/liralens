@@ -3648,3 +3648,31 @@ body {
   padding: 0;
   list-style: none;
 }
+
+/* ---------- Ad slot (Story 8.3): an <aside> between content blocks, never a card ---------- */
+
+/* No border, radius or surface background, so it never reads as a data card. The body keeps its
+   reserved height (--size-ad-slot) even while empty; nothing in the slot animates. */
+.ad-slot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ad-slot,
+.ad-slot * {
+  animation: none;
+  transition: none;
+}
+
+.ad-slot__caption {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  font-weight: var(--type-caption-weight);
+  line-height: var(--type-caption-line-height);
+}
+
+.ad-slot__body {
+  min-block-size: var(--size-ad-slot);
+}
