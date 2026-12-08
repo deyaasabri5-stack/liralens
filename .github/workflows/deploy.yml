@@ -75,6 +75,11 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      # Story 8.5: the build check `seo` on the fresh dist/ and dist-fixtures/ (the first `npm test` ran before any build).
+      - name: SEO build check on the built sites
+        run: npx vitest run tests/unit/seo-build.test.ts
+        env:
+          LL_REQUIRE_BUILDS: "1"
 
       - name: Deploy to Cloudflare
         env:

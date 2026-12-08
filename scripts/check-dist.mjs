@@ -16,6 +16,18 @@
 //   - Sitemap (Story 1.12): no sitemap <loc> is a not-found page, noindex, not its own canonical, or
 //     outside /{enabled locale}/ (so never /ar/ or /ru/); every indexable page under /{enabled}/ is
 //     listed. Localized not-found pages must be {lang}/404.html, never {lang}/404/index.html.
+//   - SEO head (Story 8.5): every page's <html lang> matches its /{lang}/ path segment. A noindex page
+//     (the not-found pages included) has no canonical, hreflang or og:url. Every indexable page has a
+//     non-empty meta description, og:title (equal to <title>) and og:description, an absolute
+//     canonical on siteConfig.siteUrl and og:url equal to it. A fallback page (canonical elsewhere)
+//     has no hreflang and its canonical is a built, indexable, self-canonical page. Any other page:
+//     hreflang only for enabled locales plus x-default = {siteUrl}/, no duplicates, its own locale
+//     pointing at itself, each code pointing at a /{code}/ address, and each target built,
+//     indexable, self-canonical and listing it back under its own locale (x-default for /). The
+//     x-default target / must be a built, indexable, self-canonical page. No page has two meta
+//     descriptions, og:title, og:description, og:url or canonical links.
+//   - robots.txt (Story 8.5): exists, has `User-agent: *`, `Allow: /` and
+//     `Sitemap: {siteUrl}/sitemap-index.xml`, and never `Disallow: /` or `Disallow: /*`.
 //   - Budgets (Story 1.14, NFR-P2): per page, the initial JS (the gzip size of every
 //     <script type="module" src> plus the /_astro/ modules it statically imports, transitively, each
 //     counted once) is at most 50 KB, and the inline data (every <script type="application/json">
@@ -66,7 +78,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "n
 import { join, posix, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
-import { siteConfig } from "../site.config.ts";
+import { LOCALE_CODES, siteConfig } from "../site.config.ts";
 import { AD_SLOT_POSITIONS } from "../src/lib/ad-slots.ts";
 import { renderHeaders } from "../src/lib/headers.ts";
 import { UNOFFICIAL_LINE_LANGS } from "../src/i18n/locales.ts";
@@ -893,6 +905,196 @@ export function sitemapErrors(pages, locs, origin, enabled, sitemapFile = "sitem
   return errors;
 }
 
+/**
+ * The SEO head of one page (Story 8.5): description, og:title/description/url, canonical, robots
+ * noindex and the hreflang alternates (`[hreflang, href]` pairs, in order), entities decoded.
+ * `null` for a missing tag; a missing attribute is "". `counts` gives how many of each single tag
+ * (meta description, og:title, og:description, og:url, canonical link) the page has.
+ * @param {string} html
+ */
+export function seoHeadOf(html) {
+  /** @type {{ description: string | null, ogTitle: string | null, ogDescription: string | null, ogUrl: string | null, alternates: [string, string][], counts: Record<string, number> }} */
+  const head = { description: null, ogTitle: null, ogDescription: null, ogUrl: null, alternates: [], counts: {} };
+  const og = { "og:title": "ogTitle", "og:description": "ogDescription", "og:url": "ogUrl" };
+  const count = (tag) => (head.counts[tag] = (head.counts[tag] ?? 0) + 1);
+  for (const node of descendants(parseHtml(html))) {
+    const content = decodeEntities(node.attrs.content ?? "").trim();
+    const property = (node.attrs.property ?? "").trim().toLowerCase();
+    if (node.tag === "meta" && (node.attrs.name ?? "").toLowerCase() === "description") {
+      count("meta description");
+      head.description ??= content;
+    } else if (node.tag === "meta" && Object.hasOwn(og, property)) {
+      count(property);
+      head[og[property]] ??= content;
+    } else if (node.tag === "link" && (node.attrs.rel ?? "").toLowerCase().split(/\s+/).includes("canonical")) count("canonical link");
+    else if (node.tag === "link" && Object.hasOwn(node.attrs, "hreflang") && (node.attrs.rel ?? "").toLowerCase().split(/\s+/).includes("alternate")) {
+      head.alternates.push([(node.attrs.hreflang ?? "").trim().toLowerCase(), decodeEntities(node.attrs.href ?? "").trim()]);
+    }
+  }
+  return head;
+}
+
+/** The locale segment of a page path (`/tr/x/` → "tr"), when it is one the site knows; else `null`. */
+function pathLocaleOf(pagePath) {
+  const segment = pagePath.split("/")[1] ?? "";
+  return /** @type {readonly string[]} */ (LOCALE_CODES).includes(segment) ? segment : null;
+}
+
+/**
+ * SEO head problems across all pages (Story 8.5), keyed by file:
+ * - every page: `<html lang>` equals its `/{lang}/` path segment (when it has one), and at most one
+ *   meta description, og:title, og:description, og:url and canonical link;
+ * - a noindex page (the not-found pages included): no canonical, hreflang or og:url, and nothing else;
+ * - every indexable page: a non-empty meta description, og:title (equal to `<title>`) and
+ *   og:description; an absolute canonical on `origin`; og:url equal to the canonical;
+ * - a fallback page (its canonical is another page): no hreflang, and its canonical is a built,
+ *   indexable page that is its own canonical;
+ * - any other page: canonical is itself; each hreflang is `x-default` or an enabled locale, none
+ *   repeats, each code points at a `/{code}/` address, the page's own path locale is listed
+ *   (pointing at itself), `x-default` is `{origin}/`, and each target is a built, indexable,
+ *   self-canonical page that lists this page back under this page's path locale (`x-default` for `/`).
+ * - the x-default target `{origin}/` is a built, indexable, self-canonical page (reported once).
+ * The root `/` has no path locale, so it is not required to list itself.
+ * @param {{ file: string, html: string }[]} pages
+ * @param {string} origin
+ * @param {readonly string[]} enabled
+ * @returns {Map<string, string[]>}
+ */
+export function seoHeadErrors(pages, origin, enabled) {
+  /** @type {Map<string, string[]>} */
+  const errors = new Map();
+  const add = (file, message) => errors.set(file, [...(errors.get(file) ?? []), message]);
+  const base = new URL(origin).origin;
+  const root = `${base}/`;
+  const urlOf = (file) => new URL(pagePathFor(file), base).href;
+  const notSelf = (target) => (target.canonical === null ? "it has none" : `a fallback page: its canonical is ${target.canonical}`);
+  const info = new Map(
+    pages.map(({ file, html }) => [
+      urlOf(file),
+      { file, html, canonical: canonicalOf(html), noindex: isNoindex(html), head: seoHeadOf(html) },
+    ]),
+  );
+
+  let usesXDefault = false;
+  for (const [url, page] of info) {
+    const { file, html, canonical, noindex, head } = page;
+    const pagePath = pagePathFor(file);
+    const at = `${pagePath}:`;
+    const pathLang = pathLocaleOf(pagePath);
+    for (const [tag, n] of Object.entries(head.counts)) if (n > 1) add(file, `${at} ${n} ${tag} tags; expected one`);
+    const lang = htmlLang(html);
+    if (pathLang !== null && lang !== pathLang) add(file, `${at} <html lang="${lang}"> differs from its /${pathLang}/ address`);
+
+    if (noindex) {
+      if (canonical !== null) add(file, `${at} a noindex page has a canonical link (${canonical})`);
+      if (head.alternates.length > 0) add(file, `${at} a noindex page has hreflang links`);
+      if (head.ogUrl !== null) add(file, `${at} a noindex page has og:url`);
+      continue;
+    }
+
+    if (!head.description) add(file, `${at} missing or empty meta description`);
+    const title = titleOf(html);
+    if (!head.ogTitle) add(file, `${at} missing or empty og:title`);
+    else if (title !== null && head.ogTitle !== title) add(file, `${at} og:title ${JSON.stringify(head.ogTitle)} differs from <title> ${JSON.stringify(title)}`);
+    if (!head.ogDescription) add(file, `${at} missing or empty og:description`);
+
+    let canonicalUrl = null;
+    if (!canonical) add(file, `${at} an indexable page has no canonical link`);
+    else {
+      try {
+        canonicalUrl = new URL(canonical);
+      } catch {
+        add(file, `${at} canonical ${JSON.stringify(canonical)} is not an absolute URL`);
+      }
+      if (canonicalUrl && canonicalUrl.origin !== base) {
+        add(file, `${at} canonical ${canonical} is not on ${base}`);
+        canonicalUrl = null;
+      }
+    }
+    if (!head.ogUrl) add(file, `${at} missing or empty og:url`);
+    else if (canonical && head.ogUrl !== canonical) add(file, `${at} og:url ${head.ogUrl} differs from the canonical ${canonical}`);
+    if (!canonicalUrl) continue;
+
+    if (canonicalUrl.href !== url) {
+      // A fallback page (Story 2.6): its canonical is the page in the language actually shown.
+      if (head.alternates.length > 0) add(file, `${at} a fallback page (canonical ${canonical}) has hreflang links`);
+      const target = info.get(canonicalUrl.href);
+      if (!target) add(file, `${at} canonical ${canonical} has no built page`);
+      else if (target.noindex) add(file, `${at} canonical ${canonical} is noindex`);
+      else if (target.canonical !== canonicalUrl.href) add(file, `${at} canonical ${canonical} is not its own canonical (${notSelf(target)})`);
+      continue;
+    }
+
+    if (head.alternates.length === 0) {
+      if (pathLang !== null) add(file, `${at} no hreflang links (needs one for "${pathLang}" and x-default)`);
+      continue;
+    }
+    const seen = new Set();
+    // The code this page is listed under by its alternates: its path locale, or x-default for the root.
+    const backCode = pathLang ?? (url === root ? "x-default" : null);
+    for (const [code, href] of head.alternates) {
+      if (seen.has(code)) add(file, `${at} duplicate hreflang "${code}"`);
+      seen.add(code);
+      if (code === "x-default") {
+        if (href !== root) add(file, `${at} hreflang x-default is ${href}, not ${root}`);
+        else usesXDefault = true;
+        continue;
+      }
+      if (!enabled.includes(code)) add(file, `${at} hreflang "${code}" is not an enabled locale`);
+      let hrefLang = null;
+      try {
+        hrefLang = pathLocaleOf(new URL(href).pathname);
+      } catch {
+        // Not a URL: reported below as a target with no built page.
+      }
+      if (hrefLang !== code) add(file, `${at} hreflang "${code}" points at ${href}, which is not a /${code}/ address`);
+      if (href === url) continue;
+      const target = info.get(href);
+      if (!target) add(file, `${at} hreflang "${code}" target ${href} has no built page`);
+      else if (target.noindex) add(file, `${at} hreflang "${code}" target ${href} is noindex`);
+      else if (target.canonical !== href) add(file, `${at} hreflang "${code}" target ${href} is not its own canonical (${notSelf(target)})`);
+      else if (!target.head.alternates.some(([backAs, back]) => back === url && backAs === backCode)) {
+        add(file, `${at} hreflang "${code}" target ${href} does not list ${url} back as "${backCode}"`);
+      }
+    }
+    if (!seen.has("x-default")) add(file, `${at} no hreflang x-default (${root})`);
+    if (pathLang !== null) {
+      const own = head.alternates.find(([code]) => code === pathLang);
+      if (!own) add(file, `${at} no hreflang entry for its own locale "${pathLang}"`);
+      else if (own[1] !== url) add(file, `${at} hreflang "${pathLang}" is ${own[1]}, not the page itself`);
+    }
+  }
+  // The x-default target, once for the whole build: the root must be a built, indexable, self-canonical page.
+  if (usesXDefault) {
+    const target = info.get(root);
+    const problem = !target ? "has no built page" : target.noindex ? "is noindex" : target.canonical !== root ? `is not its own canonical (${notSelf(target)})` : null;
+    if (problem) add(target?.file ?? "index.html", `/: the hreflang x-default target ${root} ${problem}`);
+  }
+  return errors;
+}
+
+/**
+ * robots.txt problems (Story 8.5): it must have `User-agent: *`, `Allow: /` and
+ * `Sitemap: {origin}/sitemap-index.xml`, and never `Disallow: /` or `Disallow: /*`.
+ * @param {string} text
+ * @param {string} origin
+ * @returns {string[]}
+ */
+export function robotsErrors(text, origin) {
+  const lines = text.split(/\r?\n/).map((l) => l.replace(/#.*$/, "").trim());
+  const has = (field, value) => lines.some((l) => {
+    const m = /^([^:]+):\s*(.*)$/.exec(l);
+    return m !== null && m[1].trim().toLowerCase() === field && m[2].trim() === value;
+  });
+  const sitemap = `${new URL(origin).origin}/sitemap-index.xml`;
+  const errors = [];
+  if (!has("user-agent", "*")) errors.push("robots.txt: missing \"User-agent: *\"");
+  if (!has("allow", "/")) errors.push("robots.txt: missing \"Allow: /\"");
+  if (!has("sitemap", sitemap)) errors.push(`robots.txt: missing "Sitemap: ${sitemap}"`);
+  for (const value of ["/", "/*"]) if (has("disallow", value)) errors.push(`robots.txt: has "Disallow: ${value}"`);
+  return errors;
+}
+
 /** Initial JS per page, gzip (NFR-P2). */
 export const JS_BUDGET_BYTES = 50 * 1024;
 /** Inline data per page, gzip (NFR-P2). */
@@ -1115,6 +1317,10 @@ export function checkDist(
     if (needsReportError(file, enabled)) add(file, reportErrorErrors(html, origin.replace(/\/+$/, "") + pagePathFor(file)));
   }
   for (const [file, list] of titleErrors(pages, origin)) add(file, list);
+  // Story 8.5: the SEO head (description, OG, canonical, hreflang, html lang) and robots.txt.
+  for (const [file, list] of seoHeadErrors(pages, origin, enabled)) add(file, list);
+  if (!exists("robots.txt")) add("robots.txt", ["missing: the build must write it (src/pages/robots.txt.ts)"]);
+  else add("robots.txt", robotsErrors(readFileSync(join(distDir, "robots.txt"), "utf8"), origin));
   // Story 8.4 (D5): the generated security headers.
   if (!exists("_headers")) add("_headers", ["missing: the build must write it from src/lib/headers.ts (astro.config.mjs securityHeaders)"]);
   else if (readFileSync(join(distDir, "_headers"), "utf8") !== renderHeaders(siteConfig)) {
@@ -1193,5 +1399,5 @@ if (isMain) {
     for (const { file, errors } of failures) for (const error of errors) console.error(`  ${file}: ${error}`);
   }
   if (missingPages.length > 0 || failures.length > 0) process.exit(1);
-  console.log(`check-dist: all ${files} built pages pass (Disclaimer, not-an-official-translation line, Arabic font, footer, monetization (ads ${siteConfig.ads ? "on" : "off"}, donations ${siteConfig.donations ? "on" : "off"}), consent gate, _headers, links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources, calculations, editorial rules and corrections, Report an error links)`);
+  console.log(`check-dist: all ${files} built pages pass (Disclaimer, not-an-official-translation line, Arabic font, footer, monetization (ads ${siteConfig.ads ? "on" : "off"}, donations ${siteConfig.donations ? "on" : "off"}), consent gate, _headers, links, one h1, unique titles, SEO head, robots.txt, sitemap, JS and inline-data budgets, Data Sources, calculations, editorial rules and corrections, Report an error links)`);
 }

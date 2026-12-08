@@ -40,6 +40,9 @@ import {
   isNoindex,
   isNotFoundFile,
   pagePathFor,
+  robotsErrors,
+  seoHeadErrors,
+  seoHeadOf,
   sitemapErrors,
   sitemapLocs,
   sourcesPageErrors,
@@ -73,6 +76,30 @@ const page = (footer: string, extra = "") =>
 /** The "Report an error" paragraph naming `url` (Story 3.7), as ReportErrorLink.astro writes it. */
 const REPORT = (url: string, to = siteContact().email) =>
   `<p class="report-error"><a class="report-error__link" href="mailto:${to}?subject=Error%20report&amp;body=Page%3A%20${encodeURIComponent(url)}" data-report-error>Report an error</a></p>`;
+
+/** robots.txt as src/pages/robots.txt.ts writes it (Story 8.5: checkDist reads it). */
+const ROBOTS = (origin: string = SITE) => `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap-index.xml\n`;
+
+/**
+ * The SEO head of an indexable page at `path` (Story 8.5), as SeoHead.astro writes it: description,
+ * canonical, hreflang for its own path locale (if any) plus x-default, and the OG tags.
+ */
+const SEO_HEAD = (title: string, path: string, origin: string = SITE) => {
+  const lang = /^\/([a-z]{2})\//.exec(path)?.[1];
+  return (
+    `<meta name="description" content="About ${title}"><link rel="canonical" href="${origin}${path}">` +
+    (lang ? `<link rel="alternate" hreflang="${lang}" href="${origin}${path}">` : "") +
+    `<link rel="alternate" hreflang="x-default" href="${origin}/">` +
+    `<meta property="og:title" content="${title}"><meta property="og:description" content="About ${title}">` +
+    `<meta property="og:url" content="${origin}${path}">`
+  );
+};
+
+/** `html` with `<html lang>` set to the locale of `path` (`/tr/…` → "tr"); unchanged for other paths. */
+const withPathLang = (html: string, path: string) => {
+  const lang = /^\/([a-z]{2})\//.exec(path)?.[1];
+  return lang ? html.replace('<html lang="en">', `<html lang="${lang}">`) : html;
+};
 
 /** The footer links block of an `en` page with no trust page built (Story 3.1). */
 const FOOTER_NAV = `<div data-footer-links><p><a href="mailto:a@b.example" data-footer-email>a@b.example</a></p></div>`;
@@ -704,6 +731,272 @@ describe("sitemapErrors()", () => {
   });
 });
 
+describe("seoHeadErrors() and robotsErrors() (Story 8.5)", () => {
+  interface Head {
+    lang?: string;
+    title?: string;
+    description?: string | null;
+    canonical?: string | null;
+    alternates?: [string, string][];
+    ogTitle?: string | null;
+    ogDescription?: string | null;
+    ogUrl?: string | null;
+    noindex?: boolean;
+  }
+  const attr = (v: string) => v.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+  /** A built page's head (paths are made absolute on ORIGIN; a value with "://" is kept as is). */
+  const doc = (h: Head) => {
+    const abs = (p: string) => (p.includes("://") ? p : `${ORIGIN}${p}`);
+    const title = h.title ?? "T";
+    const parts = [`<title>${title}</title>`];
+    if (h.description !== null) parts.push(`<meta name="description" content="${attr(h.description ?? `About ${title}`)}">`);
+    if (h.noindex) parts.push(`<meta name="robots" content="noindex">`);
+    if (h.canonical) parts.push(`<link rel="canonical" href="${abs(h.canonical)}">`);
+    for (const [code, p] of h.alternates ?? []) parts.push(`<link rel="alternate" hreflang="${code}" href="${abs(p)}">`);
+    if (h.ogTitle !== null) parts.push(`<meta property="og:title" content="${attr(h.ogTitle ?? title)}">`);
+    if (h.ogDescription !== null) parts.push(`<meta property="og:description" content="${attr(h.ogDescription ?? `About ${title}`)}">`);
+    if (h.ogUrl) parts.push(`<meta property="og:url" content="${abs(h.ogUrl)}">`);
+    return `<!doctype html><html lang="${h.lang ?? "tr"}"><head>${parts.join("")}</head><body><h1>${title}</h1></body></html>`;
+  };
+  const HOMES: [string, string][] = [["tr", "/tr/"], ["en", "/en/"], ["x-default", "/"]];
+  const SITE_HEADS: Record<string, Head> = {
+    "index.html": { title: "Root", canonical: "/", ogUrl: "/", alternates: HOMES },
+    "tr/index.html": { title: "Tr", canonical: "/tr/", ogUrl: "/tr/", alternates: HOMES },
+    "en/index.html": { lang: "en", title: "En", canonical: "/en/", ogUrl: "/en/", alternates: HOMES },
+    "en/y/index.html": { lang: "en", title: "Y", canonical: "/en/y/", ogUrl: "/en/y/", alternates: [["en", "/en/y/"], ["x-default", "/"]] },
+    // A fallback page: TR address, EN content, canonical on the EN page, no hreflang.
+    "tr/y/index.html": { title: "Y", canonical: "/en/y/", ogUrl: "/en/y/" },
+    "404.html": { title: "Nf", noindex: true },
+    "tr/404.html": { title: "Nf tr", noindex: true },
+    "tr/hidden/index.html": { title: "Hidden", noindex: true },
+  };
+  /** The good site, with `changes` merged into (or, for `null`, removing) its pages' heads. */
+  const site = (changes: Record<string, Partial<Head> | null> = {}) =>
+    Object.entries({ ...SITE_HEADS, ...changes })
+      .filter((entry): entry is [string, Head] => entry[1] !== null)
+      .map(([file, head]) => ({ file, html: doc({ ...SITE_HEADS[file], ...head }) }));
+  const errorsOf = (changes: Record<string, Partial<Head> | null>, enabled: readonly string[] = ENABLED) =>
+    Object.fromEntries(seoHeadErrors(site(changes), ORIGIN, enabled));
+
+  it("reads the SEO head", () => {
+    const head = seoHeadOf(doc({ ...SITE_HEADS["en/index.html"], description: "A & B" }));
+    expect(head).toEqual({
+      description: "A & B",
+      ogTitle: "En",
+      ogDescription: "About En",
+      ogUrl: `${ORIGIN}/en/`,
+      alternates: [["tr", `${ORIGIN}/tr/`], ["en", `${ORIGIN}/en/`], ["x-default", `${ORIGIN}/`]],
+      counts: { "meta description": 1, "canonical link": 1, "og:title": 1, "og:description": 1, "og:url": 1 },
+    });
+  });
+
+  it("passes the good site: root, homes, a single-language page, a fallback page and noindex pages", () => {
+    expect(errorsOf({})).toEqual({});
+  });
+
+  it("fails an indexable page with a missing or empty description, og:title, og:description or og:url", () => {
+    expect(errorsOf({ "en/index.html": { description: null } })).toEqual({ "en/index.html": ["/en/: missing or empty meta description"] });
+    expect(errorsOf({ "en/index.html": { description: "  " } })).toEqual({ "en/index.html": ["/en/: missing or empty meta description"] });
+    expect(errorsOf({ "en/index.html": { ogTitle: null } })).toEqual({ "en/index.html": ["/en/: missing or empty og:title"] });
+    expect(errorsOf({ "en/index.html": { ogTitle: "" } })).toEqual({ "en/index.html": ["/en/: missing or empty og:title"] });
+    expect(errorsOf({ "en/index.html": { ogTitle: "Other" } })).toEqual({
+      "en/index.html": ['/en/: og:title "Other" differs from <title> "En"'],
+    });
+    expect(errorsOf({ "en/index.html": { ogDescription: null } })).toEqual({ "en/index.html": ["/en/: missing or empty og:description"] });
+    expect(errorsOf({ "tr/y/index.html": { ogUrl: null } })).toEqual({ "tr/y/index.html": ["/tr/y/: missing or empty og:url"] });
+  });
+
+  it("fails a canonical on another origin, a relative one, or none", () => {
+    expect(errorsOf({ "en/y/index.html": { canonical: "https://other.example/en/y/", ogUrl: "https://other.example/en/y/" } })).toEqual({
+      "en/y/index.html": ["/en/y/: canonical https://other.example/en/y/ is not on https://example.test"],
+      // The fallback page pointing at it now points at a page that is not its own canonical.
+      "tr/y/index.html": [`/tr/y/: canonical ${ORIGIN}/en/y/ is not its own canonical (a fallback page: its canonical is https://other.example/en/y/)`],
+    });
+    const relative = site().map((p) => (p.file === "en/y/index.html" ? { ...p, html: p.html.replace(`href="${ORIGIN}/en/y/"`, 'href="/en/y/"') } : p));
+    expect(Object.fromEntries(seoHeadErrors(relative, ORIGIN, ENABLED))["en/y/index.html"]).toEqual([
+      '/en/y/: canonical "/en/y/" is not an absolute URL',
+      `/en/y/: og:url ${ORIGIN}/en/y/ differs from the canonical /en/y/`,
+    ]);
+    expect(errorsOf({ "en/y/index.html": { canonical: null } })).toEqual({
+      "en/y/index.html": ["/en/y/: an indexable page has no canonical link"],
+      "tr/y/index.html": [`/tr/y/: canonical ${ORIGIN}/en/y/ is not its own canonical (it has none)`],
+    });
+  });
+
+  it("fails when og:url differs from the canonical", () => {
+    expect(errorsOf({ "en/index.html": { ogUrl: "/tr/" } })).toEqual({
+      "en/index.html": [`/en/: og:url ${ORIGIN}/tr/ differs from the canonical ${ORIGIN}/en/`],
+    });
+  });
+
+  it("fails an hreflang to a locale that is not enabled, a duplicate, or no entry for the page's own locale", () => {
+    const withAr: [string, string][] = [...HOMES, ["ar", "/ar/"]];
+    expect(errorsOf({ "en/index.html": { alternates: withAr } })["en/index.html"]).toEqual([
+      '/en/: hreflang "ar" is not an enabled locale',
+      `/en/: hreflang "ar" target ${ORIGIN}/ar/ has no built page`,
+    ]);
+    expect(errorsOf({ "en/index.html": { alternates: [...HOMES, ["en", "/en/"]] } })).toEqual({ "en/index.html": ['/en/: duplicate hreflang "en"'] });
+    expect(errorsOf({ "en/y/index.html": { alternates: [["x-default", "/"]] } })).toEqual({
+      "en/y/index.html": ['/en/y/: no hreflang entry for its own locale "en"'],
+    });
+    expect(errorsOf({ "en/y/index.html": { alternates: [["en", "/en/"], ["x-default", "/"]] } })).toEqual({
+      "en/y/index.html": [
+        `/en/y/: hreflang "en" target ${ORIGIN}/en/ does not list ${ORIGIN}/en/y/ back as "en"`,
+        `/en/y/: hreflang "en" is ${ORIGIN}/en/, not the page itself`,
+      ],
+    });
+    expect(errorsOf({ "en/y/index.html": { alternates: [] } })).toEqual({
+      "en/y/index.html": ['/en/y/: no hreflang links (needs one for "en" and x-default)'],
+    });
+  });
+
+  it("fails an hreflang target that is missing, noindex or a fallback page", () => {
+    expect(errorsOf({ "en/y/index.html": { alternates: [["en", "/en/y/"], ["tr", "/tr/z/"], ["x-default", "/"]] } })).toEqual({
+      "en/y/index.html": [`/en/y/: hreflang "tr" target ${ORIGIN}/tr/z/ has no built page`],
+    });
+    expect(errorsOf({ "en/y/index.html": { alternates: [["en", "/en/y/"], ["tr", "/tr/hidden/"], ["x-default", "/"]] } })).toEqual({
+      "en/y/index.html": [`/en/y/: hreflang "tr" target ${ORIGIN}/tr/hidden/ is noindex`],
+    });
+    expect(errorsOf({ "en/y/index.html": { alternates: [["en", "/en/y/"], ["tr", "/tr/y/"], ["x-default", "/"]] } })).toEqual({
+      "en/y/index.html": [`/en/y/: hreflang "tr" target ${ORIGIN}/tr/y/ is not its own canonical (a fallback page: its canonical is ${ORIGIN}/en/y/)`],
+    });
+  });
+
+  it("fails an hreflang that is not reciprocal", () => {
+    const one: [string, string][] = [["tr", "/tr/"], ["x-default", "/"]];
+    // /en/ still lists the root through x-default, so only /tr/ is left without a link back.
+    expect(errorsOf({ "en/index.html": { alternates: [["en", "/en/"], ["x-default", "/"]] } })).toEqual({
+      "tr/index.html": [`/tr/: hreflang "en" target ${ORIGIN}/en/ does not list ${ORIGIN}/tr/ back as "tr"`],
+    });
+    expect(errorsOf({ "tr/index.html": { alternates: one } })).toEqual({
+      "en/index.html": [`/en/: hreflang "tr" target ${ORIGIN}/tr/ does not list ${ORIGIN}/en/ back as "en"`],
+    });
+    // A link back under the wrong code does not count: /en/ lists /tr/ as "en", not "tr".
+    expect(errorsOf({ "en/index.html": { alternates: [["en", "/tr/"], ["en", "/en/"], ["x-default", "/"]] } })["tr/index.html"]).toEqual([
+      `/tr/: hreflang "en" target ${ORIGIN}/en/ does not list ${ORIGIN}/tr/ back as "tr"`,
+    ]);
+  });
+
+  it("fails an hreflang code that does not match its target's /{lang}/ address, self links included", () => {
+    expect(errorsOf({ "en/y/index.html": { alternates: [["tr", "/en/y/"], ["en", "/en/y/"], ["x-default", "/"]] } })).toEqual({
+      "en/y/index.html": [`/en/y/: hreflang "tr" points at ${ORIGIN}/en/y/, which is not a /tr/ address`],
+    });
+    expect(errorsOf({ "en/index.html": { alternates: [["tr", "/en/"], ["en", "/en/"], ["x-default", "/"]] } })).toEqual({
+      "en/index.html": [`/en/: hreflang "tr" points at ${ORIGIN}/en/, which is not a /tr/ address`],
+      "tr/index.html": [`/tr/: hreflang "en" target ${ORIGIN}/en/ does not list ${ORIGIN}/tr/ back as "tr"`],
+    });
+  });
+
+  it("fails when the x-default target / is missing, noindex or not its own canonical (reported once)", () => {
+    expect(errorsOf({ "index.html": null })).toEqual({
+      "index.html": [`/: the hreflang x-default target ${ORIGIN}/ has no built page`],
+    });
+    expect(errorsOf({ "index.html": { noindex: true, canonical: null, ogUrl: null, alternates: [] } })).toEqual({
+      "index.html": [`/: the hreflang x-default target ${ORIGIN}/ is noindex`],
+    });
+    expect(errorsOf({ "index.html": { canonical: "/tr/", ogUrl: "/tr/", alternates: [] } })).toEqual({
+      "index.html": [`/: the hreflang x-default target ${ORIGIN}/ is not its own canonical (a fallback page: its canonical is ${ORIGIN}/tr/)`],
+    });
+  });
+
+  it("fails a page with two meta descriptions, og:title, og:description, og:url or canonical links; og:* matches in any case", () => {
+    const twice = (file: string, from: RegExp) =>
+      site().map((p) => (p.file === file ? { ...p, html: p.html.replace(from, (m) => m + m) } : p));
+    const errs = (pages: { file: string; html: string }[]) => Object.fromEntries(seoHeadErrors(pages, ORIGIN, ENABLED));
+    expect(errs(twice("en/index.html", /<meta name="description"[^>]*>/))).toEqual({ "en/index.html": ["/en/: 2 meta description tags; expected one"] });
+    expect(errs(twice("en/index.html", /<link rel="canonical"[^>]*>/))).toEqual({ "en/index.html": ["/en/: 2 canonical link tags; expected one"] });
+    expect(errs(twice("en/index.html", /<meta property="og:title"[^>]*>/))).toEqual({ "en/index.html": ["/en/: 2 og:title tags; expected one"] });
+    expect(errs(twice("en/index.html", /<meta property="og:description"[^>]*>/))).toEqual({ "en/index.html": ["/en/: 2 og:description tags; expected one"] });
+    expect(errs(twice("en/index.html", /<meta property="og:url"[^>]*>/))).toEqual({ "en/index.html": ["/en/: 2 og:url tags; expected one"] });
+    const upper = site().map((p) => (p.file === "en/index.html" ? { ...p, html: p.html.replace('property="og:title"', 'property="OG:Title"') } : p));
+    expect(errs(upper)).toEqual({});
+    expect(errs(upper.map((p) => (p.file === "en/index.html" ? { ...p, html: p.html.replace("</head>", '<meta property="og:title" content="En"></head>') } : p)))).toEqual({
+      "en/index.html": ["/en/: 2 og:title tags; expected one"],
+    });
+  });
+
+  it("fails a missing x-default, or one that is not {siteUrl}/", () => {
+    expect(errorsOf({ "en/y/index.html": { alternates: [["en", "/en/y/"]] } })).toEqual({
+      "en/y/index.html": [`/en/y/: no hreflang x-default (${ORIGIN}/)`],
+    });
+    expect(errorsOf({ "en/y/index.html": { alternates: [["en", "/en/y/"], ["x-default", "/en/"]] } })).toEqual({
+      "en/y/index.html": [`/en/y/: hreflang x-default is ${ORIGIN}/en/, not ${ORIGIN}/`],
+    });
+  });
+
+  it("fails a fallback page with hreflang, or whose canonical is not a built indexable self-canonical page", () => {
+    expect(errorsOf({ "tr/y/index.html": { alternates: [["x-default", "/"]] } })).toEqual({
+      "tr/y/index.html": [`/tr/y/: a fallback page (canonical ${ORIGIN}/en/y/) has hreflang links`],
+    });
+    expect(errorsOf({ "tr/y/index.html": { canonical: "/en/z/", ogUrl: "/en/z/" } })).toEqual({
+      "tr/y/index.html": [`/tr/y/: canonical ${ORIGIN}/en/z/ has no built page`],
+    });
+    expect(errorsOf({ "tr/y/index.html": { canonical: "/tr/hidden/", ogUrl: "/tr/hidden/" } })).toEqual({
+      "tr/y/index.html": [`/tr/y/: canonical ${ORIGIN}/tr/hidden/ is noindex`],
+    });
+  });
+
+  it("fails a noindex page with a canonical, hreflang or og:url; ignores its other head tags", () => {
+    expect(errorsOf({ "tr/404.html": { description: null, ogTitle: null } })).toEqual({});
+    expect(errorsOf({ "tr/404.html": { canonical: "/tr/404.html" } })).toEqual({
+      "tr/404.html": [`/tr/404.html: a noindex page has a canonical link (${ORIGIN}/tr/404.html)`],
+    });
+    expect(errorsOf({ "tr/hidden/index.html": { alternates: HOMES } })).toEqual({ "tr/hidden/index.html": ["/tr/hidden/: a noindex page has hreflang links"] });
+    expect(errorsOf({ "tr/hidden/index.html": { ogUrl: "/tr/hidden/" } })).toEqual({ "tr/hidden/index.html": ["/tr/hidden/: a noindex page has og:url"] });
+  });
+
+  it("fails an <html lang> that differs from the /{lang}/ address, on any page", () => {
+    expect(errorsOf({ "en/index.html": { lang: "tr" } })).toEqual({ "en/index.html": ['/en/: <html lang="tr"> differs from its /en/ address'] });
+    expect(errorsOf({ "tr/404.html": { lang: "en" } })).toEqual({ "tr/404.html": ['/tr/404.html: <html lang="en"> differs from its /tr/ address'] });
+    // The root pages have no path locale.
+    expect(errorsOf({ "index.html": { lang: "en" }, "404.html": { lang: "en" } })).toEqual({});
+  });
+
+  it("robotsErrors: passes the generated file; fails each missing line and Disallow: /", () => {
+    expect(robotsErrors(ROBOTS(ORIGIN), ORIGIN)).toEqual([]);
+    expect(robotsErrors(ROBOTS(ORIGIN).replace("User-agent: *", "User-agent: Googlebot"), ORIGIN)).toEqual(['robots.txt: missing "User-agent: *"']);
+    expect(robotsErrors(ROBOTS(ORIGIN).replace("Allow: /\n", ""), ORIGIN)).toEqual(['robots.txt: missing "Allow: /"']);
+    expect(robotsErrors(ROBOTS("https://other.example"), ORIGIN)).toEqual([`robots.txt: missing "Sitemap: ${ORIGIN}/sitemap-index.xml"`]);
+    expect(robotsErrors(`${ROBOTS(ORIGIN)}Disallow: /\n`, ORIGIN)).toEqual(['robots.txt: has "Disallow: /"']);
+    expect(robotsErrors(`${ROBOTS(ORIGIN)}Disallow: /*\n`, ORIGIN)).toEqual(['robots.txt: has "Disallow: /*"']);
+    expect(robotsErrors(`${ROBOTS(ORIGIN)}Disallow:\nDisallow: /x/\n`, ORIGIN)).toEqual([]);
+  });
+
+  it("checkDist runs both: an SEO head error and a missing robots.txt fail naming the file", () => {
+    const dir = mkdtempSync(join(tmpdir(), "check-dist-seo-"));
+    try {
+      const files: Record<string, string> = {
+        "a.js": "",
+        "x.png": "",
+        _headers: renderHeaders(siteConfig),
+        "sitemap-index.xml": `<sitemapindex><sitemap><loc>${SITE}/sitemap-0.xml</loc></sitemap></sitemapindex>`,
+        "sitemap-0.xml": `<urlset><url><loc>${SITE}/en/</loc></url></urlset>`,
+        "index.html": page(`${FOOTER_NAV}${DISCLAIMER}`, "<h1>Root</h1>").replace("<title>x</title>", `<title>Root</title>${SEO_HEAD("Root", "/")}`),
+        "en/index.html": page(`${FOOTER_NAV}${DISCLAIMER}`, `<h1>En</h1>${REPORT(`${SITE}/en/`)}`).replace(
+          "<title>x</title>",
+          `<title>En</title>${SEO_HEAD("En", "/en/").replace(/<meta name="description"[^>]*>/, "")}`,
+        ),
+      };
+      for (const [path, body] of Object.entries(files)) {
+        mkdirSync(join(dir, path, ".."), { recursive: true });
+        writeFileSync(join(dir, path), body);
+      }
+      expect(checkDist(dir, { enabled: ["en"], dataDir: join(dir, "data") }).failures).toEqual([
+        { file: "en/index.html", errors: ["/en/: missing or empty meta description"] },
+        { file: "robots.txt", errors: ["missing: the build must write it (src/pages/robots.txt.ts)"] },
+      ]);
+      writeFileSync(join(dir, "robots.txt"), "User-agent: *\nDisallow: /\n");
+      expect(checkDist(dir, { enabled: ["en"], dataDir: join(dir, "data") }).failures.find((f) => f.file === "robots.txt")?.errors).toEqual([
+        'robots.txt: missing "Allow: /"',
+        `robots.txt: missing "Sitemap: ${SITE}/sitemap-index.xml"`,
+        'robots.txt: has "Disallow: /"',
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("checkDist() and the CLI", () => {
   let dir: string | undefined;
   afterEach(() => {
@@ -725,15 +1018,21 @@ describe("checkDist() and the CLI", () => {
    * "Report an error" link naming its own address (Story 3.7; only Home, Currency and Event pages need it).
    */
   const good = (title: string, path: string | null, extra = "") =>
-    page(`${FOOTER_NAV}${DISCLAIMER}`, `<h1>${title}</h1>${extra}${path === null ? "" : REPORT(`${siteUrl}${path}`)}`)
-      .replace("<title>x</title>", `<title>${title}</title>${path === null ? `<meta name="robots" content="noindex">` : `<link rel="canonical" href="${siteUrl}${path}">`}`);
+    withPathLang(
+      page(`${FOOTER_NAV}${DISCLAIMER}`, `<h1>${title}</h1>${extra}${path === null ? "" : REPORT(`${siteUrl}${path}`)}`).replace(
+        "<title>x</title>",
+        `<title>${title}</title>${path === null ? `<meta name="robots" content="noindex">` : SEO_HEAD(title, path)}`,
+      ),
+      path ?? "",
+    );
   const siteUrl = SITE;
   const sitemapFiles = (...paths: string[]) => ({
     "sitemap-index.xml": `<sitemapindex><sitemap><loc>${siteUrl}/sitemap-0.xml</loc></sitemap></sitemapindex>`,
     "sitemap-0.xml": `<urlset>${paths.map((p) => `<url><loc>${siteUrl}${p}</loc></url>`).join("")}</urlset>`,
   });
   // Story 8.4: every built dist holds the generated _headers.
-  const ASSETS = { "a.js": "", "x.png": "", _headers: renderHeaders(siteConfig) };
+  // Story 8.5: and robots.txt, and the root page every hreflang x-default links to.
+  const ASSETS = { "a.js": "", "x.png": "", _headers: renderHeaders(siteConfig), "robots.txt": ROBOTS(), "index.html": good("Root", "/") };
 
   it("lists every failing file", () => {
     const root = fixture({
@@ -745,7 +1044,7 @@ describe("checkDist() and the CLI", () => {
       "en/x/index.html": good("X", null).replace(FOOTER_NAV, ""),
     });
     expect(checkDist(root)).toEqual({
-      files: 4,
+      files: 5,
       failures: [
         { file: "404.html", errors: ["the Disclaimer is not the last element of the <footer>"] },
         { file: "en/x/index.html", errors: ["expected exactly one [data-footer-links] in the <footer>, found 0"] },
@@ -900,7 +1199,7 @@ describe("Data Sources (Story 3.4)", () => {
 
   function tree(files: Record<string, string>): string {
     dir = mkdtempSync(join(tmpdir(), "check-dist-sources-"));
-    for (const [path, body] of Object.entries({ _headers: renderHeaders(siteConfig), ...files })) {
+    for (const [path, body] of Object.entries({ _headers: renderHeaders(siteConfig), "robots.txt": ROBOTS(), ...files })) {
       mkdirSync(join(dir, path, ".."), { recursive: true });
       writeFileSync(join(dir, path), body);
     }
@@ -1280,14 +1579,16 @@ describe("Report an error (Story 3.7)", () => {
       const pageAt = (title: string, path: string, report: boolean) =>
         page(`${FOOTER_NAV}${DISCLAIMER}`, `<h1>${title}</h1>${report ? REPORT(`${siteUrl}${path}`) : ""}`).replace(
           "<title>x</title>",
-          `<title>${title}</title><link rel="canonical" href="${siteUrl}${path}">`,
+          `<title>${title}</title>${SEO_HEAD(title, path)}`,
         );
       const files: Record<string, string> = {
         "a.js": "",
         "x.png": "",
         _headers: renderHeaders(siteConfig),
+        "robots.txt": ROBOTS(),
         "sitemap-index.xml": `<sitemapindex><sitemap><loc>${siteUrl}/sitemap-0.xml</loc></sitemap></sitemapindex>`,
         "sitemap-0.xml": `<urlset>${["/en/", "/en/currency/usd/", "/en/events/"].map((p) => `<url><loc>${siteUrl}${p}</loc></url>`).join("")}</urlset>`,
+        "index.html": pageAt("Root", "/", false),
         "en/index.html": pageAt("En", "/en/", true),
         "en/currency/usd/index.html": pageAt("Usd", "/en/currency/usd/", false),
         "en/events/index.html": pageAt("Events", "/en/events/", false),

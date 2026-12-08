@@ -318,8 +318,54 @@ monetization stays off. That does not block the launch: the site launches with b
   and `tests/e2e/monetization.spec.ts`. Confirm the label wording meets the advertising-label rule in
   the legal research (and a native or legal check of the AR/RU words). Date: ____ · Status: ____
 
+## SEO and address audit (Story 8.5)
+
+The domain, `siteUrl`, `www` → apex and the deployed canonical/robots checks are in
+[Production domain](#production-domain); the workers.dev noindex rule is in
+[Non-production hosts are not indexed](#non-production-hosts-are-not-indexed). They are not repeated
+here.
+
+- [ ] **Automated audit passes.** `npm run build` (and the e2e fixture build, with AR and RU on) run
+  `scripts/check-dist.mjs`, which fails the build naming the page for:
+  - a missing or empty meta description, og:title or og:description; og:title that differs from
+    `<title>`; two of any meta description, og:title, og:description, og:url or canonical link;
+  - a canonical not on `siteUrl`, or og:url that differs from it;
+  - a fallback page with hreflang, or whose canonical is not a built, indexable, self-canonical page;
+  - an hreflang to a locale that is not enabled, a duplicate code, a code whose target is not under
+    `/{code}/`, a missing own-locale or `x-default` entry, or a target that is missing, noindex,
+    not its own canonical, or does not list the page back under the page's own locale; an
+    `x-default` that is not `{siteUrl}/`, or a `/` that is not a built, indexable, self-canonical page;
+  - a canonical, hreflang or og:url on a noindex page; an `<html lang>` that differs from the address;
+  - a `robots.txt` without `User-agent: *`, `Allow: /` and the sitemap line, or with `Disallow: /`
+    or `Disallow: /*`.
+
+  Run: `npm run build`, or `node scripts/check-dist.mjs` on an existing real build. Evidence:
+  `tests/unit/seo-build.test.ts` (the same checks on the built `dist/` and `dist-fixtures/`; CI runs
+  it with `LL_REQUIRE_BUILDS=1` in the "SEO build check on the built sites" step after
+  `npm run test:e2e` in `ci.yml` and `deploy.yml`) and `tests/e2e/addresses.spec.ts`.
+  Date: ____ · Status: ____
+- [ ] **Verify the domain in the search consoles by DNS TXT.** Google Search Console (Domain
+  property) and Bing Webmaster Tools: add each TXT record in Cloudflare DNS. No verification meta
+  tag, file or script goes into the site. Submit `https://<domain>/sitemap-index.xml` in both at
+  go-live (Story 8.11), not before. Google date: ____ · Bing date: ____ · Status: ____
+- [ ] **Coverage report is clean after the first crawl.** Search Console → Pages: no errors for the
+  main templates (Home, Currencies list, Currency page, Event Summary page, Learn Article, Sources &
+  Method). Pages left out as "Alternate page with proper canonical tag" (fallback pages) or
+  "Excluded by noindex tag" (empty indexes, Currency pages without data, not-found pages) are
+  expected. Date: ____ · Status: ____
+- [ ] **Live address checks.**
+  - An unknown address in each enabled locale and a bare one return 404 with the localized
+    not-found page: `curl -sI https://<domain>/tr/nope/`, `https://<domain>/en/nope/` (and each other
+    enabled locale) and `https://<domain>/nope` each show `404`.
+  - `curl -sI https://pr-<n>-lira-lens.<account>.workers.dev/en/` (an open PR's preview) and
+    `curl -sI https://lira-lens.<account>.workers.dev/en/` show `x-robots-tag: noindex`;
+    `curl -sI https://<domain>/en/` does not. (Local `wrangler dev` already applies this host rule:
+    `tests/e2e/addresses.spec.ts`.)
+
+  Date: ____ · Status: ____
+
 ## Later sections
 
 Stories 8.4 to 8.11 add their own sections here: NFR-L3 to NFR-L7; the rest of NFR-L8 (the KVKK
 Art. 9 lawyer view, the AR/RU not-an-official-translation line and the terms of use); the consent
-gate; the SEO, performance, accessibility and content audits; and the go-live review.
+gate; the performance, accessibility and content audits; and the go-live review.
