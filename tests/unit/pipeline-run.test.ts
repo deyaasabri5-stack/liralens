@@ -12,8 +12,8 @@ import { parseDataFile } from "../../src/lib/data/load";
 import type { GitHubClient } from "../../pipeline/marker-alerts";
 import { dataDirWithCalendars, fixtureFetch, isEcbUrl, snapshot, tempDir } from "./pipeline-helpers";
 
-// Every series verified, as after the live probe, except `registry.unverified` when a test sets it.
-// The real (all-unverified) registry is covered in pipeline-unverified.test.ts.
+// Every series verified, as after the live probe, except `registry.unverified` when a test sets it
+// (then the real check runs on that entry marked unverified).
 const registry = vi.hoisted(() => ({ unverified: null as string | null }));
 vi.mock("../../src/lib/currencies.ts", async (importOriginal) => {
   const orig = await importOriginal<typeof import("../../src/lib/currencies.ts")>();
@@ -22,7 +22,12 @@ vi.mock("../../src/lib/currencies.ts", async (importOriginal) => {
     assertVerifiedSeries: (code: string) => {
       const series = orig.byCode(code)?.evdsSeries;
       if (!series) throw new Error(`${code} has no EVDS series`);
-      if (code === registry.unverified) return orig.assertVerifiedSeries(code);
+      if (code === registry.unverified) {
+        return orig.assertVerifiedSeries(code, (c) => {
+          const cur = orig.byCode(c);
+          return cur?.evdsSeries ? { ...cur, evdsSeries: { ...cur.evdsSeries, verified: false } } : cur;
+        });
+      }
       return { ...series, verified: true };
     },
   };
@@ -264,9 +269,18 @@ describe("runPipeline", () => {
     expect(out.filter((l) => l === "pipeline: warning: calendar/events.json missing")).toHaveLength(1);
   });
 
-  it("drops a 2004-12-31 record silently (the fixtures carry one at an old-lira scale)", async () => {
+  it("drops a 2004-12-31 record silently (one at an old-lira scale, should EVDS ever send it)", async () => {
     const dir = dataDir();
-    expect(await runPipeline(ENV, deps(dir, fixtureFetch().fetch))).toBe(0);
+    const f = fixtureFetch();
+    const withOld = (async (input: string | URL | Request, init?: RequestInit) => {
+      const res = await f.fetch(input, init);
+      const url = String(input);
+      if (isEcbUrl(url) || !url.includes("startDate=01-01-2005")) return res;
+      const body = (await res.json()) as { items: Record<string, unknown>[] };
+      const field = (/series=([^&]+)/.exec(url)?.[1] ?? "").replaceAll(".", "_");
+      return Response.json({ items: [{ Tarih: "31-12-2004", [field]: "1350000" }, ...body.items] });
+    }) as typeof fetch;
+    expect(await runPipeline(ENV, deps(dir, withOld))).toBe(0);
     const usd = JSON.parse(readFileSync(join(dir, "rates", "USD.json"), "utf8")) as { date: string }[];
     expect(usd.some((r) => r.date < "2005-01-01")).toBe(false);
     expect(out.join("\n")).not.toMatch(/2004-12-31/);
@@ -303,11 +317,13 @@ describe("runPipeline", () => {
   });
 
   it("lets a reviewed move past the 20% rule; an unreviewed one still fails", async () => {
+    // Mon 2026-11-30 18:00 Istanbul, so the 30-11 row is inside the range EVDS is asked for.
+    const MON = "2026-11-30T15:00:00.000Z";
     const jump = () =>
-      fixtureFetch(editSeries("GBP", (field, items) => [...items, { Tarih: "30-11-2026", [field]: "70" }]));
-    expect(await runPipeline(ENV, deps(dataDir(), jump().fetch))).toBe(1);
+      fixtureFetch(editSeries("GBP", (field, items) => [...items, { Tarih: "30-11-2026", [field]: "90" }]));
+    expect(await runPipeline(ENV, deps(dataDir(), jump().fetch, MON))).toBe(1);
     const reviewed = reviewedMoveKeys([{ pair: "GBP/TRY", date: "2026-11-30", reason: "test", source: "test" }]);
-    expect(await runPipeline(ENV, { ...deps(dataDir(), jump().fetch), reviewedMoves: reviewed })).toBe(0);
+    expect(await runPipeline(ENV, { ...deps(dataDir(), jump().fetch, MON), reviewedMoves: reviewed })).toBe(0);
   });
 
   it("treats an EVDS 4xx as a failure: exit 1, status named, nothing written, no key printed", async () => {
@@ -512,7 +528,7 @@ describe("runPipeline: Large Moves and marker-owed alerts (Story 2.5)", () => {
     const text = readFileSync(join(dir, "derived", "large-moves.json"), "utf8");
     expect(text).toBe("[]\n");
     expect(LargeMovesFile.parse(JSON.parse(text))).toEqual([]);
-    expect(out.join("\n")).toMatch(/wrote 21 files .*0 Large Moves/);
+    expect(out.join("\n")).toMatch(/wrote 23 files .*0 Large Moves/);
   });
 
   it("finds the Large Moves over the full series, by registry pair order then date, 4 decimals", async () => {
@@ -683,7 +699,7 @@ describe("runPipeline: overdue marker-owed issues (Story 2.16)", () => {
   it("runs once after a written run (alerts off) without changing the exit code", async () => {
     const gh = overdueGitHub();
     expect(await runPipeline(ENV, { ...deps(dataDir(), fixtureFetch().fetch), github: gh.client })).toBe(0);
-    expect(out.join("\n")).toMatch(/wrote 21 files/);
+    expect(out.join("\n")).toMatch(/wrote 23 files/);
     expect(gh.calls).toEqual(["list marker-owed", "label #1 overdue", "comment #1"]);
   });
 
@@ -852,8 +868,8 @@ describe("runPipeline: marker-owed alerts for passed calendar events (Story 4.7)
     const dir = withCalendar();
     const gh = calendarGitHub(true);
     expect(await runPipeline(ENV, { ...deps(dir, fixtureFetch().fetch), github: gh.client, eventsDir: tempDir(), markerAlertsFrom: null })).toBe(0);
-    expect(out.join("\n")).toMatch(/wrote 21 files/);
-    expect(readdirSync(dir).sort()).toEqual(["calendar", "derived", "latest.json", "meta.json", "rates"]);
+    expect(out.join("\n")).toMatch(/wrote 23 files/);
+    expect(readdirSync(dir).sort()).toEqual(["calendar", "derived", "latest.json", "meta.json", "rates", "series"]);
     expect(out.join("\n")).toMatch(/calendar marker-owed alerts failed \(the refresh is unaffected\): .*HTTP 503/);
   });
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVDS_BASE_URL } from "../../pipeline/config";
-import { dataUrl, fromEvdsDate, parseSeriesItems, toEvdsDate } from "../../pipeline/evds";
+import { dataUrl, dateChunks, fromEvdsDate, parseSeriesItems, toEvdsDate } from "../../pipeline/evds";
 import { FIRST_DATE } from "../../pipeline/config";
 import { fetchEvdsSeries, roundValue } from "../../pipeline/fetch-evds";
 import { fixtureFetch } from "./pipeline-helpers";
@@ -14,7 +14,12 @@ vi.mock("../../src/lib/currencies.ts", async (importOriginal) => {
     assertVerifiedSeries: (code: string) => {
       const series = orig.byCode(code)?.evdsSeries;
       if (!series) throw new Error(`${code} has no EVDS series`);
-      if (!units.verified) return orig.assertVerifiedSeries(code);
+      if (!units.verified) {
+        return orig.assertVerifiedSeries(code, (c) => {
+          const cur = orig.byCode(c);
+          return cur?.evdsSeries ? { ...cur, evdsSeries: { ...cur.evdsSeries, verified: false } } : cur;
+        });
+      }
       return { ...series, verified: true, unit: units.overrides[code] ?? series.unit };
     },
   };
@@ -63,27 +68,84 @@ describe("fetchEvdsSeries", () => {
     expect(res.status).toBe("ok");
     if (res.status !== "ok") return;
     expect(res.records.length).toBe(5);
+    // The recorded EVDS answer (tests/fixtures/evds/README.md): "50.40280000" for 23-11-2026.
     expect(res.records[0]).toEqual({
       pair: "USD/TRY",
       date: "2026-11-23",
-      value: 42.4012,
+      value: 50.4028,
       source: "TCMB_EVDS",
       method: "direct",
       series: "TP.DK.USD.A",
     });
-    expect(f.calls).toHaveLength(1);
-    expect(f.calls[0]!.headers).toEqual({ key: KEY });
-    expect(f.calls[0]!.url).not.toContain(KEY);
+    // 2005-01-01..2026-11-30 asked in ranges under the 1000-row cap, oldest first.
+    const ranges = dateChunks(FIRST_DATE, "2026-11-30");
+    expect(f.calls).toHaveLength(ranges.length);
+    expect(f.calls.map((c) => c.url)).toEqual(ranges.map(([a, b]) => dataUrl("TP.DK.USD.A", a, b)));
+    for (const c of f.calls) {
+      expect(c.headers).toEqual({ key: KEY });
+      expect(c.url).not.toContain(KEY);
+    }
     expect(f.calls[0]!.url).toContain("startDate=01-01-2005");
+    expect(f.calls.at(-1)!.url).toContain("endDate=30-11-2026");
   });
 
   it("drops records before 2005-01-01 silently", async () => {
-    const f = fixtureFetch(() => ({
-      items: [{ Tarih: "31-12-2004", TP_DK_USD_A: "1.34" }, { Tarih: "03-01-2005", TP_DK_USD_A: "1.35" }],
-    }));
-    const res = await fetchEvdsSeries("USD", deps(f.fetch));
+    // EVDS itself never sends them; the guard stays in case it ever does.
+    const f = (async (input: string | URL | Request) =>
+      Response.json(
+        String(input).includes("startDate=01-01-2005")
+          ? { items: [{ Tarih: "31-12-2004", TP_DK_USD_A: "1.34" }, { Tarih: "03-01-2005", TP_DK_USD_A: "1.35" }] }
+          : { items: [] },
+      )) as typeof fetch;
+    const res = await fetchEvdsSeries("USD", deps(f));
     expect(res).toMatchObject({ status: "ok", records: [{ date: "2005-01-03", value: 1.35 }] });
     if (res.status === "ok") expect(res.records.every((r) => r.date >= FIRST_DATE)).toBe(true);
+  });
+
+  it("drops records before the series' own `since` date (QAR: a stray 0 on 2013-08-19)", async () => {
+    const f = (async (input: string | URL | Request) => {
+      const url = String(input);
+      const items = [
+        { Tarih: "19-08-2013", TP_DK_QAR_A: "0.00000000" },
+        { Tarih: "02-07-2018", TP_DK_QAR_A: "1.24560000" },
+      ].filter((i) => {
+        const d = i.Tarih.split("-").reverse().join("-");
+        const [, s1, s2, s3] = /startDate=(\d{2})-(\d{2})-(\d{4})/.exec(url)!;
+        const [, e1, e2, e3] = /endDate=(\d{2})-(\d{2})-(\d{4})/.exec(url)!;
+        return d >= `${s3}-${s2}-${s1}` && d <= `${e3}-${e2}-${e1}`;
+      });
+      return Response.json({ totalCount: items.length, items });
+    }) as typeof fetch;
+    expect(await fetchEvdsSeries("QAR", deps(f))).toEqual({
+      status: "ok",
+      records: [{ pair: "QAR/TRY", date: "2018-07-02", value: 1.2456, source: "TCMB_EVDS", method: "direct", series: "TP.DK.QAR.A" }],
+    });
+  });
+
+  it("gets the whole history past the EVDS 1000-row cap, nothing lost or repeated", async () => {
+    // A fake EVDS with one row per calendar day that, like EVDS3, sends only the LAST 1000 rows of a
+    // longer range with totalCount 1000.
+    const capped = (async (input: string | URL | Request) => {
+      const url = String(input);
+      const iso = (m: RegExpExecArray) => `${m[3]}-${m[2]}-${m[1]}`;
+      let d = iso(/startDate=(\d{2})-(\d{2})-(\d{4})/.exec(url)!);
+      const end = iso(/endDate=(\d{2})-(\d{2})-(\d{4})/.exec(url)!);
+      const items: Record<string, unknown>[] = [];
+      while (d <= end) {
+        items.push({ Tarih: toEvdsDate(d), TP_DK_USD_A: "1.5" });
+        d = new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+      }
+      const kept = items.slice(-1000);
+      return Response.json({ totalCount: kept.length, items: kept });
+    }) as typeof fetch;
+    const res = await fetchEvdsSeries("USD", deps(capped));
+    expect(res.status).toBe("ok");
+    if (res.status !== "ok") return;
+    const days = (Date.parse("2026-11-30") - Date.parse("2005-01-01")) / 86_400_000 + 1;
+    expect(res.records).toHaveLength(days);
+    expect(new Set(res.records.map((r) => r.date)).size).toBe(days);
+    expect(res.records[0]!.date).toBe("2005-01-01");
+    expect(res.records.at(-1)!.date).toBe("2026-11-30");
   });
 
   it("applies the unit multiplier before returning (unit 100, raw 1234 → 12.34)", async () => {

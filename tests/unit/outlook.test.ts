@@ -229,9 +229,11 @@ describe("horizonEndDate", () => {
     expect(horizonEndDate("2026-11-30", 5, tcmb)).toEqual({ date: "2026-12-07", calendarIncomplete: false });
   });
 
-  it("skips TCMB holidays, half-day eves included", () => {
-    // 2026-10-27 Tue → 10-28 (eve) and 10-29 are holidays → 10-30 Fri.
-    expect(horizonEndDate("2026-10-27", 1, tcmb).date).toBe("2026-10-30");
+  it("skips TCMB holidays but not the half-day eves (EVDS publishes on them)", () => {
+    // 2026-10-28 Wed (Republic Day eve) → 10-29 is a holiday → 10-30 Fri.
+    expect(horizonEndDate("2026-10-28", 1, tcmb).date).toBe("2026-10-30");
+    // 2026-10-27 Tue → 10-28, the eve, is a publishing day.
+    expect(horizonEndDate("2026-10-27", 1, tcmb).date).toBe("2026-10-28");
   });
 
   it("ignores holidays of other sources", () => {

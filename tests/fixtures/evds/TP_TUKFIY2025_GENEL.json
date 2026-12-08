@@ -1,0 +1,33 @@
+{
+  "totalCount": 4,
+  "items": [
+    {
+      "Tarih": "2026-8",
+      "TP_TUKFIY2025_GENEL-3": "31.50734322",
+      "UNIXTIME": {
+        "$numberLong": "1785531600"
+      }
+    },
+    {
+      "Tarih": "2026-9",
+      "TP_TUKFIY2025_GENEL-3": "29.73151089",
+      "UNIXTIME": {
+        "$numberLong": "1788210000"
+      }
+    },
+    {
+      "Tarih": "2026-10",
+      "TP_TUKFIY2025_GENEL-3": "29.76874918",
+      "UNIXTIME": {
+        "$numberLong": "1790802000"
+      }
+    },
+    {
+      "Tarih": "2026-11",
+      "TP_TUKFIY2025_GENEL-3": "30.08159981",
+      "UNIXTIME": {
+        "$numberLong": "1793480400"
+      }
+    }
+  ]
+}

@@ -14,7 +14,7 @@
 import { SURVEY_SERIES } from "../src/lib/data/schemas.ts";
 import { sourceById } from "../src/lib/sources.ts";
 import { FIRST_DATE, type SurveySeriesConfig } from "./config.ts";
-import { EvdsHttpError, dataUrl, getEvdsJson, isTruncated, parseSeriesItems } from "./evds.ts";
+import { EvdsHttpError, getEvdsRange, isTruncated, parseSeriesItems } from "./evds.ts";
 import { roundValue } from "./fetch-evds.ts";
 
 /** A survey Observation, not yet validated (`date` may be a raw string, `value` NaN). */
@@ -48,7 +48,8 @@ function targetDateOf(date: string, target: SurveySeriesConfig["target"]): strin
 }
 
 /**
- * Fetches the survey series of `config` from `FIRST_DATE` to `deps.today`.
+ * Fetches the survey series of `config` from `FIRST_DATE` to `deps.today`, in ranges under the EVDS
+ * 1000-row cap (`getEvdsRange`).
  *
  * Throws when the series is not verified (or has no code), or EVDS answers 4xx (bad key, bad
  * code), as `fetchEvdsSeries` does. Returns `unavailable` for a network error, timeout, 5xx,
@@ -61,7 +62,7 @@ export async function fetchSurveySeries(config: SurveySeriesConfig, deps: FetchS
   const code = config.code;
   let body: unknown;
   try {
-    body = await getEvdsJson(dataUrl(code, FIRST_DATE, deps.today), deps.key, deps.fetch);
+    body = await getEvdsRange(code, FIRST_DATE, deps.today, deps.key, deps.fetch);
   } catch (e) {
     if (e instanceof EvdsHttpError && e.status >= 400 && e.status < 500) throw new Error(`survey ${code}: ${e.message}`);
     return { status: "unavailable", reason: `survey ${code}: ${e instanceof Error ? e.message : String(e)}` };

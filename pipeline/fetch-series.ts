@@ -15,7 +15,7 @@
 import { OFFICIAL_SERIES, type OfficialSeriesId, type SourceId } from "../src/lib/data/schemas.ts";
 import { sourceById } from "../src/lib/sources.ts";
 import { FIRST_DATE, type OfficialSeriesConfig } from "./config.ts";
-import { EvdsHttpError, dataUrl, getEvdsJson, isTruncated, parseSeriesItems } from "./evds.ts";
+import { EvdsHttpError, dataUrl, getEvdsRange, isTruncated, parseSeriesItems } from "./evds.ts";
 import { roundValue } from "./fetch-evds.ts";
 
 /** An official-series Observation, not yet validated (`date` may be a raw string, `value` NaN). */
@@ -41,10 +41,19 @@ export interface FetchOfficialSeriesDeps {
 /** EVDS `frequency` codes (EVDS web-service guide; confirmed with the live query). */
 const EVDS_FREQUENCY: Record<NonNullable<OfficialSeriesConfig["frequency"]>, number> = { daily: 1, monthly: 5 };
 
-/** The EVDS data URL of `config`: `dataUrl` plus the optional `frequency` and `formulas` parameters. */
-export function officialSeriesUrl(config: OfficialSeriesConfig & { code: string }, today: string): string {
-  const start = config.earliestDate !== null && config.earliestDate > FIRST_DATE ? config.earliestDate : FIRST_DATE;
-  let url = dataUrl(config.code, start, today);
+/** The first date asked for: `FIRST_DATE`, or the later `earliestDate`. */
+export function officialSeriesStart(config: OfficialSeriesConfig): string {
+  return config.earliestDate !== null && config.earliestDate > FIRST_DATE ? config.earliestDate : FIRST_DATE;
+}
+
+/**
+ * The EVDS data URL of `config`: `dataUrl` plus the optional `frequency` and `formulas` parameters.
+ * By default it spans `officialSeriesStart(config)` to `today`; `range` asks for one part of it
+ * (the fetcher asks in ranges under the EVDS 1000-row cap).
+ */
+export function officialSeriesUrl(config: OfficialSeriesConfig & { code: string }, today: string, range?: readonly [string, string]): string {
+  const [start, end] = range ?? [officialSeriesStart(config), today];
+  let url = dataUrl(config.code, start, end);
   if (config.frequency !== null) url += `&frequency=${EVDS_FREQUENCY[config.frequency]}`;
   if (config.formula !== null) url += `&formulas=${config.formula}`;
   return url;
@@ -69,7 +78,8 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Fetches the official series of `config` from `FIRST_DATE` (or the later `earliestDate`) to
- * `deps.today`.
+ * `deps.today`, in ranges under the EVDS 1000-row cap (`getEvdsRange`; a monthly row repeated at a
+ * range edge is kept once). With `changesOnly`, only the first value and each change are kept.
  *
  * Throws when the series is not verified (or has no code), EVDS answers 4xx (bad key, bad
  * code), or a non-empty `items` array has no item carrying the value field (wrong code or formula
@@ -84,12 +94,14 @@ export async function fetchOfficialSeries(config: OfficialSeriesConfig, deps: Fe
   const label = `${config.id} ${code}`;
   let body: unknown;
   try {
-    body = await getEvdsJson(officialSeriesUrl({ ...config, code }, deps.today), deps.key, deps.fetch);
+    body = await getEvdsRange(code, officialSeriesStart(config), deps.today, deps.key, deps.fetch, {
+      url: (start, end) => officialSeriesUrl({ ...config, code }, deps.today, [start, end]),
+    });
   } catch (e) {
     if (e instanceof EvdsHttpError && e.status >= 400 && e.status < 500) throw new Error(`${label}: ${e.message}`);
     return { status: "unavailable", reason: `${label}: ${e instanceof Error ? e.message : String(e)}` };
   }
-  // With `formulas`, EVDS names the value field `{CODE}-{formula}` (unconfirmed; checked live).
+  // With `formulas`, EVDS names the value field `{CODE}-{formula}` (confirmed live 2026-12-08: `TP_TUKFIY2025_GENEL-3`).
   const fieldCode = config.formula === null ? code : `${code}-${config.formula}`;
   const items = parseSeriesItems(body, fieldCode);
   if (items === null) return { status: "unavailable", reason: `${label}: unexpected EVDS response (no items array)` };
@@ -109,7 +121,11 @@ export async function fetchOfficialSeries(config: OfficialSeriesConfig, deps: Fe
     if (item.value === null) continue;
     const date = normaliseEvdsDate(item.tarih, item.date);
     if (ISO.test(date) && date < FIRST_DATE) continue;
-    observations.push({ series: config.id, date, value: roundValue(item.value), unit: config.unit, source: rules.source, sourceLabel });
+    const value = roundValue(item.value);
+    // `changesOnly`: keep the first value and each value that differs from the one kept before it
+    // (a daily rate series becomes the dates it changed on). Nothing is added or moved.
+    if (config.changesOnly === true && observations.length > 0 && Object.is(observations.at(-1)?.value, value)) continue;
+    observations.push({ series: config.id, date, value, unit: config.unit, source: rules.source, sourceLabel });
   }
   if (observations.length === 0) return { status: "unavailable", reason: `${label}: EVDS returned no values` };
   return { status: "ok", observations };

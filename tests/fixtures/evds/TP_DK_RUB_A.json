@@ -1,61 +1,53 @@
 {
-  "_note": "SYNTHETIC fixture shaped like the EVDS3 JSON layout. Replace with a recorded response after the live probe (see pipeline/README.md).",
-  "totalCount": 8,
+  "totalCount": 7,
   "items": [
     {
-      "Tarih": "31-12-2004",
-      "TP_DK_RUB_A": "1.6e-05",
-      "UNIXTIME": {
-        "$numberLong": "1104451200"
-      }
-    },
-    {
       "Tarih": "23-11-2026",
-      "TP_DK_RUB_A": 0.5312,
+      "TP_DK_RUB_A": "0.61190000",
       "UNIXTIME": {
-        "$numberLong": "1795392000"
+        "$numberLong": "1795381200"
       }
     },
     {
       "Tarih": "24-11-2026",
-      "TP_DK_RUB_A": "0.531837",
+      "TP_DK_RUB_A": "0.61361000",
       "UNIXTIME": {
-        "$numberLong": "1795478400"
+        "$numberLong": "1795467600"
       }
     },
     {
       "Tarih": "25-11-2026",
-      "TP_DK_RUB_A": 0.530722,
+      "TP_DK_RUB_A": "0.61337000",
       "UNIXTIME": {
-        "$numberLong": "1795564800"
+        "$numberLong": "1795554000"
       }
     },
     {
       "Tarih": "26-11-2026",
-      "TP_DK_RUB_A": "0.532422",
+      "TP_DK_RUB_A": "0.61044000",
       "UNIXTIME": {
-        "$numberLong": "1795651200"
+        "$numberLong": "1795640400"
       }
     },
     {
       "Tarih": "27-11-2026",
-      "TP_DK_RUB_A": 0.532847,
+      "TP_DK_RUB_A": "0.61205000",
       "UNIXTIME": {
-        "$numberLong": "1795737600"
+        "$numberLong": "1795726800"
       }
     },
     {
       "Tarih": "28-11-2026",
       "TP_DK_RUB_A": null,
       "UNIXTIME": {
-        "$numberLong": "1795824000"
+        "$numberLong": "1795813200"
       }
     },
     {
       "Tarih": "29-11-2026",
       "TP_DK_RUB_A": null,
       "UNIXTIME": {
-        "$numberLong": "1795910400"
+        "$numberLong": "1795899600"
       }
     }
   ]

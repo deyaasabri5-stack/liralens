@@ -98,11 +98,13 @@ describe("currency registry", () => {
     expect(by("none")).toEqual(["TRY", "BASKET", "AZN", "RUB", "KZT", "SAR", "AED", "QAR", "KWD"]);
   });
 
-  it("gives every directly-quoted Launch Currency an unverified TP.DK.{CODE}.A series with unit 1", () => {
+  it("gives every directly-quoted Launch Currency a verified TP.DK.{CODE}.A series with unit 1 (live probe 2026-12-08)", () => {
     const direct = launchCurrencies().filter((c) => c.evdsSeries !== null);
     expect(direct.map((c) => c.code)).toEqual(["USD", "EUR", "GBP", "AZN", "RUB", "KZT", "SAR", "AED", "QAR", "KWD"]);
     for (const c of direct) {
-      expect(c.evdsSeries).toEqual({ code: `TP.DK.${c.code}.A`, unit: 1, verified: false });
+      // QAR: EVDS has a stray 0 on 2013-08-19 before the series starts on 2018-07-02.
+      const since = c.code === "QAR" ? { since: "2018-07-02" } : {};
+      expect(c.evdsSeries).toEqual({ code: `TP.DK.${c.code}.A`, unit: 1, verified: true, ...since });
     }
     for (const code of ["TRY", "JOD", "BHD", "OMR"]) expect(byCode(code)?.evdsSeries).toBeNull();
   });
@@ -126,7 +128,12 @@ describe("currency registry", () => {
   });
 
   it("refuses unverified, missing or unknown EVDS series", () => {
-    expect(() => assertVerifiedSeries("USD")).toThrow(/TP\.DK\.USD\.A is not verified yet/);
+    expect(assertVerifiedSeries("USD")).toEqual({ code: "TP.DK.USD.A", unit: 1, verified: true });
+    const unverified = (code: string) => {
+      const c = byCode(code);
+      return c?.evdsSeries ? { ...c, evdsSeries: { ...c.evdsSeries, verified: false } } : c;
+    };
+    expect(() => assertVerifiedSeries("USD", unverified)).toThrow(/TP\.DK\.USD\.A is not verified yet/);
     expect(() => assertVerifiedSeries("JOD")).toThrow(/JOD has no EVDS series/);
     expect(() => assertVerifiedSeries("XYZ")).toThrow(/Unknown currency code/);
   });

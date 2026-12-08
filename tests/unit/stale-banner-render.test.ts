@@ -1,3 +1,6 @@
+import { cpSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -17,8 +20,14 @@ const codes = convertibleCurrencies().map((c) => c.code);
 const homeSlice = inlineSlice(fixtureData, codes);
 const usdSlice = inlineSlice(fixtureData, ["USD"]);
 const basketSlice = inlineSlice(fixtureData, ["BASKET"]);
-/** Today's real build: calendars, no rates. */
-const realSlice = inlineSlice(loadSiteData("data"), codes);
+/** A build with no rates yet (calendars only): a temp data dir holding a copy of data/calendar. */
+function noRatesDataDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), "lira-no-rates-"));
+  cpSync("data/calendar", join(dir, "calendar"), { recursive: true });
+  return dir;
+}
+/** A build before the first EVDS backfill: calendars, no rates. */
+const realSlice = inlineSlice(loadSiteData(noRatesDataDir()), codes);
 
 /** Istanbul is UTC+3 all year. */
 const ist = (local: string) => new Date(`${local}+03:00`);
@@ -128,7 +137,7 @@ describe("StaleBanner.astro (Rate Date line)", () => {
     expect(text(live(fresh))).toBe("Latest official rate: 26 Nov 2026.");
   });
 
-  it("no data (today's real build): no line at all, no empty box and no number", async () => {
+  it("no data (a build before the first backfill): no line at all, no empty box and no number", async () => {
     const html = await render({ lang: "en", slice: realSlice, pairs: ["USD/TRY"], follow: "converter", now: WEDNESDAY_LATE });
     expect(live(html)).not.toContain("rate-date");
     expect(text(live(html))).toBe("");

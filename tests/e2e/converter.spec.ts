@@ -1,10 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { formatAmount, formatRate, formatRateDate } from "../../src/i18n/format";
 
 // Story 1.14: the Converter on /tr/ and /en/ (currency choice through the Story 1.15 picker). Most tests run on the fixture build (synthetic data
-// from tests/fixtures/site-data, served on FIXTURE_ORIGIN); the last block checks the real build,
-// which has no rates yet.
+// from tests/fixtures/site-data, served on FIXTURE_ORIGIN); the last block checks the real build
+// against data/latest.json.
 
 const FIXTURE_ORIGIN = "http://localhost:4323";
 const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
@@ -338,30 +339,46 @@ test.describe("Converter (fixture data)", () => {
   });
 });
 
-test.describe("Converter, real build (no rates yet)", () => {
-  // Asserts today's empty data/; once the EVDS backfill writes data/latest.json this no longer applies.
-  test.skip(existsSync("data/latest.json"), "data/latest.json exists: the real build has rates now");
+test.describe("Converter, real build (EVDS data)", () => {
+  // The real build reads data/ as the pipeline wrote it (first EVDS backfill 2026-12-08). The expected
+  // numbers come from data/latest.json, so the checks hold after every daily refresh.
+  test.skip(!existsSync("data/latest.json"), "no data/latest.json: the real build has no rates");
+  const latest = () => JSON.parse(readFileSync("data/latest.json", "utf8")) as Record<string, { latest: { date: string; value: number } }>;
+  const rate = (code: string) => latest()[`${code}/TRY`]!.latest;
+  // 2 decimals for amounts, 4 for rates, as the page formats them (src/i18n/format.ts).
+  const en = (n: number, digits: 2 | 4) => (digits === 2 ? formatAmount(n, "en") : formatRate(n, "en"));
+  const tr = (n: number, digits: 2 | 4) => (digits === 2 ? formatAmount(n, "tr") : formatRate(n, "tr"));
 
-  test("/en/ shows Converter.noRate and no number", async ({ page }) => {
+  test("/en/ USD→TRY shows the latest EVDS Rate and its Rate Date", async ({ page }) => {
+    const usd = rate("USD");
     await page.goto("/en/");
-    await expect(page.locator("[data-result]")).toHaveText("—");
-    await expect(page.locator("[data-no-rate]")).toHaveText("No official rate for USD/TRY has been published yet.");
-    await expect(page.locator("#converter-bottom")).toHaveValue("");
-    await expect(page.locator("[data-caption]")).toBeHidden();
+    await expect(page.locator("[data-result]")).toHaveText(`1.00 USD = ${en(usd.value, 2)} TRY`);
+    await expect(page.locator("[data-caption]")).toHaveText(`1 USD = ${en(usd.value, 4)} TRY · TCMB EVDS · ${formatRateDate(usd.date, "en")}`);
+    await expect(page.locator("[data-no-rate]")).toBeHidden();
   });
 
-  test("/en/ picker choice still shows Converter.noRate, no number", async ({ page }) => {
+  test("/en/ a cross (EUR→USD) and a peg (JOD→TRY) are computed from the same Rates", async ({ page }) => {
+    const eur = rate("EUR");
+    const usd = rate("USD");
+    const jod = rate("JOD");
     await page.goto("/en/");
+    await page.waitForLoadState("load");
     await page.locator('[data-field="top"] [data-chip]').click();
     await page.locator('#converter-top-list [data-code="EUR"]').click();
-    await expect(page.getByRole("button", { name: "Currency: euro, change" })).toBeFocused();
-    await expect(page.locator("[data-result]")).toHaveText("—");
-    await expect(page.locator("[data-no-rate]")).toHaveText("No official rate for EUR/TRY has been published yet.");
-    await expect(page.locator("#converter-bottom")).toHaveValue("");
+    await page.locator('[data-field="bottom"] [data-chip]').click();
+    await page.locator('#converter-bottom-list [data-code="USD"]').click();
+    await expect(page.locator("[data-result]")).toHaveText(`1.00 EUR = ${en(eur.value / usd.value, 2)} USD`);
+    await expect(page.locator("[data-caption]")).toContainText(`1 EUR = ${en(eur.value / usd.value, 4)} USD · TCMB EVDS · ${formatRateDate(eur.date, "en")}`);
+    await page.locator('[data-field="top"] [data-chip]').click();
+    await page.locator('#converter-top-list [data-code="JOD"]').click();
+    await page.locator('[data-field="bottom"] [data-chip]').click();
+    await page.locator('#converter-bottom-list [data-code="TRY"]').click();
+    await expect(page.locator("[data-result]")).toHaveText(`1.00 JOD = ${en(jod.value, 2)} TRY`);
   });
 
-  test("/tr/ shows Converter.noRate", async ({ page }) => {
+  test("/tr/ USD→TRY in Turkish number format", async ({ page }) => {
+    const usd = rate("USD");
     await page.goto("/tr/");
-    await expect(page.locator("[data-no-rate]")).toHaveText("USD/TRY için henüz resmî bir kur yayımlanmadı.");
+    await expect(page.locator("[data-caption]")).toHaveText(`1 USD = ${tr(usd.value, 4)} TRY · TCMB EVDS · ${formatRateDate(usd.date, "tr")}`);
   });
 });

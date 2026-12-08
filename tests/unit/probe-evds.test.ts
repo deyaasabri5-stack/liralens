@@ -2,7 +2,7 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { EVDS_BASE_URL } from "../../pipeline/config";
-import { fromEvdsDate, istanbulToday, toEvdsDate } from "../../pipeline/evds";
+import { dateChunks, fromEvdsDate, istanbulToday, toEvdsDate } from "../../pipeline/evds";
 import { parseEarliest, parseName, runProbe, unitFlag, type ProbeDeps } from "../../pipeline/scripts/probe-evds";
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
@@ -74,8 +74,36 @@ describe("probe-evds", () => {
       expect(text).toContain(`| ${code} | TP.DK.${code}.A |`);
     }
     expect(text).toContain("2005-01-02");
-    expect(text).toContain("| USD | TP.DK.USD.A | (TP.DK.USD.A) Buying, 1 unit | ok |");
+    expect(text).toContain("| USD | TP.DK.USD.A | (TP.DK.USD.A) Buying, 1 unit | ok (per 1) |");
     expect(text).not.toMatch(/\| (JOD|BHD|OMR|TRY) \|/);
+  });
+
+  it("finds the true start despite the EVDS 1000-row cap: oldest ranges first, stops at the first value", async () => {
+    // A fake EVDS3: one row per calendar day, values from 2005-01-03, and, like the live service,
+    // only the LAST 1000 rows of a longer range. One 1990..today request would report 2024.
+    const urls: string[] = [];
+    const out: string[] = [];
+    const iso = (m: RegExpExecArray) => `${m[3]}-${m[2]}-${m[1]}`;
+    const capped = (async (input: string | URL | Request) => {
+      const url = String(input);
+      urls.push(url);
+      const series = /(?:series|code)=([^&]+)/.exec(url)?.[1] ?? "";
+      if (url.includes("serieList")) return Response.json([{ SERIE_CODE: series, SERIE_NAME_ENG: `(${series}) Buying` }]);
+      const items: Record<string, unknown>[] = [];
+      const end = iso(/endDate=(\d{2})-(\d{2})-(\d{4})/.exec(url)!);
+      for (let d = iso(/startDate=(\d{2})-(\d{2})-(\d{4})/.exec(url)!); d <= end; d = new Date(Date.parse(`${d}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10)) {
+        items.push({ Tarih: toEvdsDate(d), [series.replaceAll(".", "_")]: d >= "2005-01-03" ? "1.3363" : null });
+      }
+      const kept = items.slice(-1000);
+      return Response.json({ totalCount: kept.length, items: kept });
+    }) as typeof fetch;
+    const deps: ProbeDeps = { fetch: capped, log: (s) => out.push(s), error: (s) => out.push(s), today: "2026-12-08" };
+    expect(await runProbe({ EVDS_KEY: KEY }, deps)).toBe(0);
+    expect(out.join("\n")).toContain("| USD | TP.DK.USD.A | (TP.DK.USD.A) Buying | ok (per 1) | 2005-01-03 | 1.3363 |  |");
+    const usd = urls.filter((u) => u.includes("series=TP.DK.USD.A&"));
+    expect(usd[0]).toContain("startDate=01-01-1990");
+    expect(usd.at(-1)).not.toContain("endDate=08-12-2026"); // stopped early, at the range holding 2005-01-03
+    expect(usd).toHaveLength(dateChunks("1990-01-01", "2026-12-08").findIndex(([, b]) => b >= "2005-01-03") + 1);
   });
 
   it("never prints the key, even when an error message contains it", async () => {
@@ -154,11 +182,14 @@ describe("probe-evds", () => {
     expect(parseName([])).toBeNull();
   });
 
-  it("flags names that do not clearly say 1 unit", () => {
-    expect(unitFlag("(USD) Buying, 1 unit")).toBe("ok");
+  it("flags names that carry a multiplier other than 1, or no name at all", () => {
+    expect(unitFlag("(USD) Buying, 1 unit")).toBe("ok (per 1)");
+    // Live EVDS3 names (2026-12-08): no number means per 1 unit; a multiplier is written out.
+    expect(unitFlag("(USD) US Dollar (Buying) (Archive)")).toBe("ok (per 1)");
+    expect(unitFlag("(KZT)  Kazakhstan  Tenge  (Buying) (Archive)")).toBe("ok (per 1)");
+    expect(unitFlag("(JPY) 100 Japanese Yen (Buying) (Archive)")).toBe("CHECK UNIT");
+    expect(unitFlag("(IRR) 100 Iranian Riyal (Buying) (Archive)")).toBe("CHECK UNIT");
     expect(unitFlag("(JPY) Buying, 100 units")).toBe("CHECK UNIT");
-    expect(unitFlag("US Dollar (Buying)")).toBe("CHECK UNIT");
-    expect(unitFlag(null)).toBe("CHECK UNIT");
   });
 
   it("computes today in Europe/Istanbul", () => {

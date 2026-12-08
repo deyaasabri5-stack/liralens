@@ -1,7 +1,7 @@
 /**
  * Shared helpers for the pipeline tests: a fixture-backed fake `fetch` (no network) and temp dirs.
- * Fixtures in tests/fixtures/evds/ and tests/fixtures/ecb/ are SYNTHETIC; replace them with recorded
- * responses after the live probe and the first live ECB check.
+ * See tests/fixtures/evds/README.md and tests/fixtures/ecb/README.md for which fixtures are
+ * recorded and which are synthetic.
  */
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -24,8 +24,8 @@ export function fixture(series: string): { items: Record<string, unknown>[] } {
 }
 
 /**
- * The synthetic ECB SDMX-CSV rows inside `startPeriod`..`endPeriod` of `url` (header kept), or
- * `null` when no row matches (the ECB then answers 404).
+ * The recorded ECB SDMX-CSV rows inside `startPeriod`..`endPeriod` of `url` (header kept), or
+ * `null` when no row matches (the ECB then answers an empty 200).
  */
 export function ecbFixture(url: string): string | null {
   const q = new URL(url).searchParams;
@@ -40,6 +40,46 @@ export function ecbFixture(url: string): string | null {
 }
 
 export const isEcbUrl = (url: string) => url.startsWith(ECB_BASE_URL);
+
+/** `DD-MM-YYYY` → `YYYY-MM-DD`; monthly `YYYY-M` → its first day; anything else → `null`. */
+function itemDate(tarih: unknown): string | null {
+  if (typeof tarih !== "string") return null;
+  const d = /^(\d{2})-(\d{2})-(\d{4})$/.exec(tarih);
+  if (d) return `${d[3]}-${d[2]}-${d[1]}`;
+  const m = /^(\d{4})-(\d{1,2})$/.exec(tarih);
+  return m ? `${m[1]}-${m[2]!.padStart(2, "0")}-01` : null;
+}
+
+/**
+ * The EVDS body `body` as EVDS would answer `url`: only the items inside its `startDate`..`endDate`
+ * (EVDS answers in ranges; the pipeline asks in ranges under the 1000-row cap). A monthly item counts
+ * when its month overlaps the range (as EVDS repeats it at range edges). An item without a readable
+ * date goes with the item before it (or the first readable one), so it is served once, in order. A
+ * numeric `totalCount` keeps its excess over the items (a truncation test stays truncated); any
+ * other `totalCount` is left as it is.
+ */
+export function evdsRange(url: string, body: unknown): unknown {
+  const b = body as { items?: unknown; totalCount?: unknown } | null;
+  const start = /startDate=(\d{2})-(\d{2})-(\d{4})/.exec(url);
+  const end = /endDate=(\d{2})-(\d{2})-(\d{4})/.exec(url);
+  if (!b || !Array.isArray(b.items) || !start || !end) return body;
+  const from = `${start[3]}-${start[2]}-${start[1]}`;
+  const to = `${end[3]}-${end[2]}-${end[1]}`;
+  const all = b.items as { Tarih?: unknown }[];
+  // An unreadable date before any readable one goes with the first readable item.
+  let carried: string | null = all.map((i) => itemDate(i?.Tarih)).find((d) => d !== null) ?? null;
+  const items = all.filter((item) => {
+    const own = itemDate(item?.Tarih);
+    const monthly = typeof item?.Tarih === "string" && /^\d{4}-\d{1,2}$/.test(item.Tarih);
+    carried = own ?? carried;
+    const date = carried ?? from;
+    if (monthly && own !== null) return own.slice(0, 7) >= from.slice(0, 7) && own.slice(0, 7) <= to.slice(0, 7);
+    return date >= from && date <= to;
+  });
+  const out: Record<string, unknown> = { ...b, items };
+  if (typeof b.totalCount === "number") out.totalCount = items.length + Math.max(0, b.totalCount - b.items.length);
+  return out;
+}
 
 /**
  * A fake `fetch` serving the fixtures. `edit` may change a series' body before it is served; `ecb`
@@ -57,10 +97,10 @@ export function fixtureFetch(
     if (isEcbUrl(url)) {
       const body = ecb(ecbFixture(url), url);
       if (body instanceof Response) return body;
-      return body === null ? new Response("No results found.", { status: 404 }) : new Response(body, { headers: { "content-type": "text/csv" } });
+      return new Response(body ?? "", { headers: { "content-type": "text/csv" } });
     }
     const series = /series=([^&]+)/.exec(url)?.[1] ?? "";
-    return Response.json(edit(series, fixture(series)));
+    return Response.json(evdsRange(url, edit(series, fixture(series))));
   }) as typeof fetch;
   return { fetch: fn, calls, ecbCalls: () => calls.filter((c) => isEcbUrl(c.url)) };
 }

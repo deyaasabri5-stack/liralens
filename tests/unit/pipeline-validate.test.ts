@@ -87,10 +87,12 @@ describe("reviewed moves", () => {
     expect(() => reviewedMoveKeys({})).toThrow(/invalid/);
   });
 
-  it("ships a valid pipeline/reviewed-moves.json that starts empty", () => {
+  it("ships a valid pipeline/reviewed-moves.json: only the researched 2021-12-22 rally (first backfill, 2026-12-08)", () => {
     const raw = readFileSync(new URL("../../pipeline/reviewed-moves.json", import.meta.url), "utf8");
-    expect(JSON.parse(raw)).toEqual([]);
-    expect(loadReviewedMoves().size).toBe(0);
+    const moves = JSON.parse(raw) as { pair: string; date: string }[];
+    expect(moves.map((m) => m.date)).toEqual(Array(11).fill("2021-12-22"));
+    expect(moves.map((m) => m.pair)).toEqual(["USD", "EUR", "GBP", "RUB", "SAR", "AED", "QAR", "KWD", "JOD", "BHD", "OMR"].map((c) => `${c}/TRY`));
+    expect(loadReviewedMoves().size).toBe(11);
     expect(moveKey("USD/TRY", "2021-12-21")).toBe("USD/TRY 2021-12-21");
   });
 });

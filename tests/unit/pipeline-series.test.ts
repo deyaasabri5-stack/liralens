@@ -1,8 +1,9 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CPI_YOY, OFFICIAL_SERIES_CONFIGS, POLICY_RATE, type OfficialSeriesConfig } from "../../pipeline/config";
-import { fetchOfficialSeries, normaliseEvdsDate, officialSeriesUrl } from "../../pipeline/fetch-series";
+import { CPI_YOY, FIRST_DATE, OFFICIAL_SERIES_CONFIGS, POLICY_RATE, type OfficialSeriesConfig } from "../../pipeline/config";
+import { dateChunks } from "../../pipeline/evds";
+import { fetchOfficialSeries, normaliseEvdsDate, officialSeriesStart, officialSeriesUrl } from "../../pipeline/fetch-series";
 import { runPipeline, type PipelineDeps } from "../../pipeline/run";
 import { parseDataFile } from "../../src/lib/data/load";
 import { SeriesFile } from "../../src/lib/data/schemas";
@@ -77,9 +78,18 @@ const withStored = () => {
 };
 
 describe("CPI_YOY and POLICY_RATE (shipped config)", () => {
-  it("are unconfirmed: no code, not verified, percent; step 7c runs CPI then the policy rate", () => {
-    expect(CPI_YOY).toEqual({ id: "cpi-yoy", code: null, verified: false, frequency: "monthly", earliestDate: null, formula: null, unit: "percent" });
-    expect(POLICY_RATE).toEqual({ id: "policy-rate", code: null, verified: false, frequency: null, earliestDate: null, formula: null, unit: "percent" });
+  it("are confirmed by the live EVDS query of 2026-12-08; step 7c runs CPI then the policy rate", () => {
+    expect(CPI_YOY).toEqual({ id: "cpi-yoy", code: "TP.TUKFIY2025.GENEL", verified: true, frequency: "monthly", earliestDate: "2006-01-01", formula: 3, unit: "percent" });
+    expect(POLICY_RATE).toEqual({
+      id: "policy-rate",
+      code: "TP.PY.P02.1H",
+      verified: true,
+      frequency: null,
+      earliestDate: "2018-09-14",
+      formula: null,
+      unit: "percent",
+      changesOnly: true,
+    });
     expect(OFFICIAL_SERIES_CONFIGS).toEqual([CPI_YOY, POLICY_RATE]);
   });
 });
@@ -112,7 +122,7 @@ describe("fetchOfficialSeries", () => {
 
   it("refuses to fetch an unconfirmed series", async () => {
     const f = fixtureFetch();
-    for (const config of [CPI_YOY, POLICY_RATE, { ...CPI, verified: false }, { ...POLICY, code: null }]) {
+    for (const config of [{ ...CPI_YOY, verified: false }, { ...POLICY_RATE, code: null }, { ...CPI, verified: false }, { ...POLICY, code: null }]) {
       await expect(at(config, f.fetch)).rejects.toThrow(/not confirmed/);
     }
     expect(f.calls).toHaveLength(0);
@@ -179,16 +189,40 @@ describe("fetchOfficialSeries", () => {
 });
 
 describe("runPipeline: the official series step (7c)", () => {
-  it("shipped config: both disabled (one log line each), no series request, stored files untouched, rates byte-identical to a run without the step", async () => {
-    const dir = withStored();
+  it("shipped config: both on, written from the recorded EVDS answers (CPI with formula 3, the policy rate as its changes)", async () => {
+    const dir = dataDirWithCalendars();
     const f = fixtureFetch();
     expect(await runPipeline(ENV, deps(dir, f.fetch))).toBe(0);
+    expect(errors).toEqual([]);
+    expect(logs.filter((l) => /(cpi-yoy|policy-rate) step disabled/.test(l))).toEqual([]);
+    const cpiCalls = f.calls.filter((c) => c.url.includes("series=TP.TUKFIY2025.GENEL&"));
+    expect(cpiCalls[0]!.url).toMatch(/startDate=01-01-2006&endDate=18-06-2008&type=json&frequency=5&formulas=3$/);
+    expect(cpiCalls.at(-1)!.url).toContain("endDate=27-11-2026");
+    expect(readSeries(dir, FILE["cpi-yoy"]).map((o) => [o.date, o.value])).toEqual([
+      ["2026-08-01", 31.507343],
+      ["2026-09-01", 29.731511],
+      ["2026-10-01", 29.768749],
+      ["2026-11-01", 30.0816],
+    ]);
+    const policyCalls = f.calls.filter((c) => c.url.includes("series=TP.PY.P02.1H&"));
+    expect(policyCalls[0]!.url).toMatch(/startDate=14-09-2018&endDate=01-03-2021&type=json$/);
+    // Recorded 19..23-10-2026: 37, 37, 37, 36, 36 → the first value and the change.
+    expect(readSeries(dir, FILE["policy-rate"]).map((o) => [o.date, o.value])).toEqual([
+      ["2026-10-19", 37],
+      ["2026-10-22", 36],
+    ]);
+  });
+
+  it("both unconfirmed: disabled (one log line each), no series request, stored files untouched, rates byte-identical to a run without the step", async () => {
+    const dir = withStored();
+    const f = fixtureFetch();
+    expect(await runPipeline(ENV, deps(dir, f.fetch, [{ ...CPI_YOY, verified: false }, { ...POLICY_RATE, code: null, verified: false }]))).toBe(0);
     expect(logs.filter((l) => /cpi-yoy|policy-rate/.test(l))).toEqual([
       "pipeline: cpi-yoy step disabled: series not confirmed",
       "pipeline: policy-rate step disabled: series not confirmed",
     ]);
     expect(errors).toEqual([]);
-    expect(f.calls.some((c) => c.url.includes("TEST.CPI") || c.url.includes("TEST.POLICY"))).toBe(false);
+    expect(f.calls.some((c) => /TEST\.CPI|TEST\.POLICY|TUKFIY2025|TP\.PY\./.test(c.url))).toBe(false);
     for (const id of ["cpi-yoy", "policy-rate"] as const) expect(read(dir, FILE[id])).toBe(STORED[id]);
 
     const without = withStored();
@@ -306,7 +340,7 @@ describe("runPipeline: the official series step (7c)", () => {
         expect(await runPipeline(ENV, deps(dir, f.fetch, [{ ...config, verified: false }, other]))).toBe(0);
         expect(logs).toContain(`pipeline: ${config.id} step disabled: series not confirmed`);
         expect(f.calls.some((c) => c.url.includes(`series=${code}&`))).toBe(false);
-        expect(f.calls.filter((c) => c.url.includes(`series=${other.code}&`))).toHaveLength(1);
+        expect(f.calls.filter((c) => c.url.includes(`series=${other.code}&`))).toHaveLength(dateChunks(officialSeriesStart(other), TODAY).length);
         expect(read(dir, FILE[config.id])).toBe(STORED[config.id]);
         expect(readSeries(dir, FILE[other.id])).toHaveLength(3);
       });
@@ -318,7 +352,8 @@ describe("runPipeline: the official series step (7c)", () => {
     const f = failingFetch("TP.TEST.POLICY", () => new Response(`bad ${KEY}`, { status: 403 }));
     await runPipeline(ENV, deps(dir, f.fetch, BOTH));
     const series = f.calls.filter((c) => c.url.includes("TEST.CPI") || c.url.includes("TEST.POLICY"));
-    expect(series.map((c) => /TEST\.(CPI|POLICY)/.exec(c.url)![1])).toEqual(["CPI", "POLICY"]);
+    // CPI in ranges under the EVDS row cap, then the policy rate stops at its first (403) answer.
+    expect(series.map((c) => /TEST\.(CPI|POLICY)/.exec(c.url)![1])).toEqual([...dateChunks(FIRST_DATE, TODAY).map(() => "CPI"), "POLICY"]);
     for (const call of series) {
       expect(call.url).not.toContain(KEY);
       expect(call.headers).toEqual({ key: KEY });

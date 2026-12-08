@@ -3,6 +3,10 @@
 type: crisis
 scope: lira-wide
 date: "2021-12-20"
+# After the 15:30 fixing: Erdoğan spoke after the evening cabinet meeting; the Bloomberg HT report of
+# the announcement (source bloomberght) is time-stamped 20 Aralık 2021, 20:07. Agent-added 2026-12-08
+# (go-live C4), not yet fact-checked.
+time: "20:07"
 rateDate: "2021-12-21"
 causeUnclear: false
 sources:

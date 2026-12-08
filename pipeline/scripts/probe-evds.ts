@@ -13,7 +13,7 @@
 import { realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { EVDS_BASE_URL } from "../config.ts";
-import { dataUrl, getEvdsJson, istanbulToday, metaUrl, parseSeriesItems } from "../evds.ts";
+import { dateChunks, getEvdsJson, getEvdsRange, istanbulToday, metaUrl, parseSeriesItems } from "../evds.ts";
 import { quotedCurrencies } from "../../src/lib/currencies.ts";
 
 /**
@@ -24,7 +24,11 @@ import { quotedCurrencies } from "../../src/lib/currencies.ts";
  */
 export const HISTORY_FROM = "2005-01-03";
 
-/** The probe asks for everything EVDS has, so the earliest date is the series' true start. */
+/**
+ * The probe looks back to this date, so the earliest date is the series' true start. EVDS3 sends at
+ * most 1000 rows per request (the last ones of the range), so the probe walks the range oldest first
+ * in ranges under that cap (`dateChunks`, `getEvdsRange`) and stops at the first value.
+ */
 const PROBE_START = "1990-01-01";
 
 export interface ProbeDeps {
@@ -63,15 +67,24 @@ export function parseName(body: unknown): string | null {
   return typeof name === "string" ? name : null;
 }
 
-/** "CHECK UNIT" unless the series name clearly says it is quoted per 1 unit. */
+/**
+ * "CHECK UNIT" when the name is missing or names a multiplier other than 1 (EVDS writes it before
+ * the currency name, e.g. "(JPY) 100 Japanese Yen (Buying)"); otherwise "ok (per 1)". EVDS names
+ * do not say "1 unit": a name without a multiplier is quoted per 1 unit of the currency (checked live
+ * 2026-12-08: the same group lists "(JPY) 100 Japanese Yen" next to "(JPY) Japanese Yen").
+ */
 export function unitFlag(name: string | null): string {
-  return name === null || name.includes("100") || !/\b1 unit\b/i.test(name) ? "CHECK UNIT" : "ok";
+  return name === null || /\b(?!1\b)\d+\b/.test(name) ? "CHECK UNIT" : "ok (per 1)";
 }
 
 export async function probeSeries(currency: string, series: string, key: string, deps: ProbeDeps): Promise<SeriesResult> {
   const result: SeriesResult = { currency, series, name: null, earliest: null, earliestValue: null, problem: null };
   try {
-    const earliest = parseEarliest(await getEvdsJson(dataUrl(series, PROBE_START, deps.today), key, deps.fetch), series);
+    let earliest: { date: string; value: number } | null = null;
+    for (const [start, end] of dateChunks(PROBE_START, deps.today)) {
+      earliest = parseEarliest(await getEvdsRange(series, start, end, key, deps.fetch), series);
+      if (earliest) break;
+    }
     if (earliest) {
       result.earliest = earliest.date;
       result.earliestValue = earliest.value;

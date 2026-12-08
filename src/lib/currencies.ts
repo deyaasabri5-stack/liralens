@@ -24,11 +24,16 @@ export interface EvdsSeries {
   /** EVDS unit multiplier: the published value is divided by this before storing. */
   readonly unit: number;
   /**
-   * `true` once a live EVDS3 probe (`npm run probe:evds`) has confirmed the code, unit and history.
-   * All entries are `false` until the probe runs (see pipeline/README.md); Story 1.4 must not
-   * fetch real data before then.
+   * `true` once a live EVDS3 probe (`npm run probe:evds`) has confirmed the code, unit and history
+   * (all ten on 2026-12-08, see pipeline/README.md). The pipeline never fetches a `false` entry.
    */
   readonly verified: boolean;
+  /**
+   * Optional first date (`YYYY-MM-DD`) the pipeline keeps for this series, when EVDS holds stray
+   * records before the series really starts. Records dated before it are dropped like those before
+   * `FIRST_DATE`. Absent: `FIRST_DATE` alone applies.
+   */
+  readonly since?: string;
 }
 
 export interface Peg {
@@ -72,9 +77,18 @@ export interface Currency {
   readonly streetAliases?: readonly string[];
 }
 
-/** Researched EVDS pattern `TP.DK.{CODE}.A`, unit 1. Unverified until the live probe runs. */
-function evds(code: string): EvdsSeries {
-  return { code: `TP.DK.${code}.A`, unit: 1, verified: false };
+/**
+ * EVDS3 series `TP.DK.{CODE}.A`: the indicative forex buying rate in TRY per 1 unit, data group
+ * `bie_dkdovizgn` (named "(Archive)" in EVDS3 but still published every working day). Confirmed by the
+ * live probe of 2026-12-08 (pipeline/README.md): the names carry no multiplier ("(USD) US Dollar
+ * (Buying) (Archive)"; EVDS writes one when there is, as in "(JPY) 100 Japanese Yen"), values are per
+ * 1 unit, and every series runs to today. The current group `bie_dkdovytl` (`TP.DK.{CODE}.A.YTL`)
+ * has the same values on every date from 2005, except that it repeats the 31 Aug 2017 rate on three
+ * holidays TCMB did not publish (30 Aug, 1 and 4 Sep 2017); this group leaves them empty, so it is
+ * kept. If TCMB ever stops this group, switch to the `.A.YTL` codes and drop those three dates.
+ */
+function evds(code: string, since?: string): EvdsSeries {
+  return since === undefined ? { code: `TP.DK.${code}.A`, unit: 1, verified: true } : { code: `TP.DK.${code}.A`, unit: 1, verified: true, since };
 }
 
 function phase2<C extends string>(
@@ -101,7 +115,8 @@ export const CURRENCIES = [
   { code: "KZT", kind: "launch", evdsSeries: evds("KZT"), peg: null, ecbFallback: "none", outlook: false, order: 8, nativeLang: "kk" },
   { code: "SAR", kind: "launch", evdsSeries: evds("SAR"), peg: null, ecbFallback: "none", outlook: false, order: 9, nativeLang: "ar" },
   { code: "AED", kind: "launch", evdsSeries: evds("AED"), peg: null, ecbFallback: "none", outlook: false, order: 10, nativeLang: "ar" },
-  { code: "QAR", kind: "launch", evdsSeries: evds("QAR"), peg: null, ecbFallback: "none", outlook: false, order: 11, nativeLang: "ar" },
+  // EVDS has a lone 0 for QAR on 2013-08-19 and then nothing until 2018-07-02 (checked live 2026-12-08).
+  { code: "QAR", kind: "launch", evdsSeries: evds("QAR", "2018-07-02"), peg: null, ecbFallback: "none", outlook: false, order: 11, nativeLang: "ar" },
   { code: "KWD", kind: "launch", evdsSeries: evds("KWD"), peg: null, ecbFallback: "none", outlook: false, order: 12, nativeLang: "ar" },
   {
     code: "JOD",
@@ -235,9 +250,10 @@ export function isCurrencyCode(code: string): boolean {
 /**
  * Returns the EVDS series for `code`, or throws while it is missing or not yet confirmed by the
  * live probe. Fetchers (Story 1.4) must call this so unverified series codes never reach data/.
+ * `lookup` (the registry by default) lets tests check the refusal with an unverified entry.
  */
-export function assertVerifiedSeries(code: string): EvdsSeries {
-  const currency = byCode(code);
+export function assertVerifiedSeries(code: string, lookup: (code: string) => Currency | undefined = byCode): EvdsSeries {
+  const currency = lookup(code);
   if (!currency) throw new Error(`Unknown currency code: ${JSON.stringify(code)}`);
   const series = currency.evdsSeries;
   if (!series) throw new Error(`${currency.code} has no EVDS series`);

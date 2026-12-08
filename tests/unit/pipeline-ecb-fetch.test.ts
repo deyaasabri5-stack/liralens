@@ -82,6 +82,13 @@ describe("fetchEcbRates", () => {
     expect(await fetchEcbRates(["2026-11-26"], { fetch: f })).toEqual({ status: "ok", records: [] });
   });
 
+  it("treats an empty 200 body (the live ECB answer for a range with no data yet) as ok with no records", async () => {
+    for (const body of ["", "\r\n", "  "]) {
+      const f = (async () => new Response(body, { status: 200, headers: { "content-type": "text/csv" } })) as typeof fetch;
+      expect(await fetchEcbRates(["2026-12-08"], { fetch: f })).toEqual({ status: "ok", records: [] });
+    }
+  });
+
   it("is unavailable on a 408 or 429 (throttled)", async () => {
     for (const status of [408, 429]) {
       const f = (async () => new Response("slow down", { status })) as typeof fetch;

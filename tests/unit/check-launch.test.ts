@@ -386,7 +386,8 @@ describe("Story 8.11 launch checks", () => {
     const verified: Currency = { ...usd, evdsSeries: { code: "TP.DK.USD.A", unit: 1, verified: true } };
     expect(registryProblems([verified, jod])).toEqual(jod.peg?.verifiedOn ? [] : [expect.stringContaining("the JOD peg")]);
     const unconfirmedPeg: Currency = { ...jod, peg: { base: "USD", per: 0.709, verifiedOn: null } };
-    expect(registryProblems([usd, unconfirmedPeg])).toEqual([
+    const unverified: Currency = { ...usd, evdsSeries: { code: "TP.DK.USD.A", unit: 1, verified: false } };
+    expect(registryProblems([unverified, unconfirmedPeg])).toEqual([
       "src/lib/currencies.ts: the EVDS series for USD are not confirmed by the live probe (`npm run probe:evds`, then set verified: true)",
       "src/lib/currencies.ts: the JOD peg has no verifiedOn date: re-verify it against its central bank and set verifiedOn (NFR-C6)",
     ]);

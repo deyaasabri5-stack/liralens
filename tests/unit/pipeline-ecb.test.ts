@@ -175,10 +175,12 @@ describe("ECB backup for missed EVDS days", () => {
 
   it("a missed TCMB day that is a TARGET holiday gets no ECB record", async () => {
     const dir = dataDirWithCalendars();
-    // A bogus 2026-12-25 row proves the date is filtered by the TARGET calendar, not by the reply.
-    const f = fixtureFetch(undefined, (csv) =>
-      csv === null ? null : `${csv}EXR.D.TRY.EUR.SP00.A,D,TRY,EUR,SP00,A,2026-12-25,50\r\nEXR.D.USD.EUR.SP00.A,D,USD,EUR,SP00,A,2026-12-25,1.16\r\n`,
-    );
+    // The recorded ECB answer ends on 2026-12-07, so made-up rows (values near the recorded ones) stand
+    // in for 24 and 28 December. A bogus 2026-12-25 row proves the date is filtered by the TARGET
+    // calendar, not by the reply.
+    const row = (cur: string, date: string, v: string) => `EXR.D.${cur}.EUR.SP00.A,D,${cur},EUR,SP00,A,${date},${v}\r\n`;
+    const extra = ["2026-12-24", "2026-12-25", "2026-12-28"].map((d) => row("TRY", d, "55.4") + row("USD", d, "1.08") + row("GBP", d, "0.834")).join("");
+    const f = fixtureFetch(undefined, (csv) => (csv === null ? null : `${csv}${extra}`));
     expect(await runPipeline(ENV, deps(dir, f.fetch, ist("2026-12-28T17:00:00")))).toBe(0);
     expectValidFiles(dir);
     for (const code of FILLED) {

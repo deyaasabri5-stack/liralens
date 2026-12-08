@@ -1,3 +1,6 @@
+import { cpSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { convertibleCurrencies } from "../../src/lib/currencies";
@@ -11,7 +14,13 @@ import { buildRateDateState, pairMetasFor, rateDateText, rateDateTexts, staleBan
 
 const fixtureData = loadSiteData(fileURLToPath(new URL("../fixtures/site-data", import.meta.url)));
 const slice = inlineSlice(fixtureData, convertibleCurrencies().map((c) => c.code));
-const realSlice = inlineSlice(loadSiteData("data"), convertibleCurrencies().map((c) => c.code));
+/** A build with no rates yet (calendars only): a temp data dir holding a copy of data/calendar. */
+function noRatesDataDir(): string {
+  const dir = mkdtempSync(join(tmpdir(), "lira-no-rates-"));
+  cpSync("data/calendar", join(dir, "calendar"), { recursive: true });
+  return dir;
+}
+const realSlice = inlineSlice(loadSiteData(noRatesDataDir()), convertibleCurrencies().map((c) => c.code));
 const calendars = slice.calendars!;
 const metas = (...pairs: string[]) => pairMetasFor(slice, pairs);
 
@@ -69,7 +78,7 @@ describe("buildRateDateState", () => {
     expect(buildRateDateState(slice, ["KZT/TRY"], WEDNESDAY_LATE)).toBeNull();
   });
 
-  it("today's real build (no rates): nothing, so no empty box and no number", () => {
+  it("a build with no rates yet: nothing, so no empty box and no number", () => {
     expect(buildRateDateState(realSlice, ["USD/TRY"], WEDNESDAY_LATE)).toBeNull();
     expect(buildRateDateState({ ...slice, meta: null }, ["USD/TRY"], WEDNESDAY_LATE)).toBeNull();
   });

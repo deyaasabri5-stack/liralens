@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SURVEY_USD_TRY, type SurveySeriesConfig } from "../../pipeline/config";
 import { SURVEY_USD_TRY_STATISTIC } from "../../src/lib/data/constants";
 import { fetchSurveySeries } from "../../pipeline/fetch-survey";
+import { dataUrl, dateChunks } from "../../pipeline/evds";
 import { runPipeline, type PipelineDeps } from "../../pipeline/run";
 import { parseDataFile } from "../../src/lib/data/load";
 import { SeriesFile } from "../../src/lib/data/schemas";
@@ -99,9 +100,14 @@ describe("fetchSurveySeries", () => {
         { series: "survey-usd-try", date: "2026-11-13", value: 42.5, unit: "TRY", source: "TCMB_SURVEY", sourceLabel: "TCMB Survey of Market Participants", surveyDate: "2026-11-13", targetDate: "2026-12-31" },
       ],
     });
-    expect(f.calls[0]!.url).toContain("series=TP.TEST.SURVEY&startDate=01-01-2005&endDate=27-11-2026");
-    expect(f.calls[0]!.url).not.toContain(KEY);
-    expect(f.calls[0]!.headers).toEqual({ key: KEY });
+    // Asked in ranges under the EVDS 1000-row cap, 2005-01-01 to today.
+    expect(f.calls.map((c) => c.url)).toEqual(dateChunks("2005-01-01", today).map(([a, b]) => dataUrl("TP.TEST.SURVEY", a, b)));
+    expect(f.calls[0]!.url).toContain("series=TP.TEST.SURVEY&startDate=01-01-2005&");
+    expect(f.calls.at(-1)!.url).toContain("endDate=27-11-2026");
+    for (const c of f.calls) {
+      expect(c.url).not.toContain(KEY);
+      expect(c.headers).toEqual({ key: KEY });
+    }
     if (result.status === "ok") expect(SeriesFile.safeParse(result.observations).success).toBe(true);
   });
 

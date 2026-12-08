@@ -41,7 +41,9 @@ const RETRYABLE_4XX = new Set([408, 429]);
  * The ECB TRY, USD and GBP (per the registry) rates per EUR for `dates` (`YYYY-MM-DD`). Makes no
  * request when `dates` is empty. Dates the ECB has no rate for are simply absent from `records`.
  *
- * A 404 is the ECB's answer for a range with no data yet: `ok` with no records. Throws
+ * An empty 200 body is the ECB's answer for a range with no data yet (checked live 2026-12-08: today
+ * before the ~16:00 CET publication, a weekend): `ok` with no records. So is a 404, the answer the
+ * ECB documents for "no results". Throws
  * `EcbClientError` for any other 4xx except 408 and 429 (a bad request: the run must show it).
  * Returns `unavailable` for 408, 429, a network error, timeout, 5xx, a body that is not SDMX-CSV, a
  * malformed date or value, or a duplicate observation.
@@ -62,6 +64,7 @@ export async function fetchEcbRates(dates: readonly string[], deps: FetchEcbDeps
     }
     return { status: "unavailable", reason: `ECB: ${e instanceof Error ? e.message : String(e)}` };
   }
+  if (text.trim() === "") return { status: "ok", records: [] };
   const observations = parseEcbCsv(text);
   if (observations === null) return { status: "unavailable", reason: "ECB: unexpected response (not SDMX-CSV)" };
 

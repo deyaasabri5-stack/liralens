@@ -24,7 +24,7 @@ describe("pctChange", () => {
 describe("previousRateDate", () => {
   const series = [
     { date: "2026-03-17" }, // Tue
-    { date: "2026-03-18" }, // Wed; Thu 19 (eve) and Fri 20 (Ramazan Bayramı) have no records
+    { date: "2026-03-18" }, // Wed; in this fixture Thu 19 and Fri 20 (Ramazan Bayramı) have no records
     { date: "2026-03-23" }, // Mon
     { date: "2026-11-27" }, // Fri
     { date: "2026-11-30" }, // Mon
