@@ -31,6 +31,7 @@
   "Currency.outlookPointer": "Обзор доступен для: {list}.",
   "Currency.outlookBasketName": "корзина лиры",
   "Stale.banner": "Курсы могут быть устаревшими. Последний официальный курс: {date}.",
+  "Stale.rateDate": "Последний официальный курс: {date}.",
   "Change.vs": "по сравнению с {date}",
   "Change.rose": "{pair} вырос на {pct} с {date}",
   "Change.fell": "{pair} снизился на {pct} с {date}",

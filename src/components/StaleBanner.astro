@@ -1,21 +1,32 @@
 ---
-// The Stale banner (Story 1.16, FR-3, AD-10): "Rates may be out of date. Latest official rate: {date}."
-// at the top of the content when the Data Source in use for a displayed pair has missed 2 or more of
-// its own publishing days. Not dismissible; it never moves focus and never hides or changes a Rate.
+// The Rate Date line and Stale banner (Story 1.16, FR-3, AD-10; the always-present line was approved
+// by the user on 2026-12-08, after Story 8.6 found that a banner inserted by the browser shifted the
+// page by about 0.07). Wherever a displayed pair has a Rate, one line sits at the top of the content:
+// - fresh: a quiet line, "Latest official rate: {date}." (calendar icon, secondary text);
+// - stale (the Data Source in use for a displayed pair has missed 2 or more of its own publishing
+//   days): the same element in the warning style, "Rates may be out of date. Latest official rate:
+//   {date}." (warning icon, warning colours). Not dismissible; it never moves focus and never hides
+//   or changes a Rate.
+// Both texts share one grid cell, and the cell also reserves the warning text's size (a hidden
+// ::after with `data-reserve`), so switching between them in place never moves what follows.
+// With no Rate for any displayed pair (today's real build) nothing is rendered: no empty box.
 //
 // The build renders the default for the build time. The browser re-judges on load with the page's
-// inline slice (meta + both calendars) and the current time (src/lib/stale-controller.ts):
-// - built stale: the banner is visible, with no live role;
-// - built fresh: an empty role="status" container, which the browser fills if it finds the data
-//   stale, so screen readers announce it.
+// inline slice (meta + both calendars) and the current time (src/lib/stale-controller.ts). Only the
+// warning text is in a live region (role="status" on [data-stale-text]), so turning stale is
+// announced and the fresh line never is:
+// - built stale: the warning is visible, with no live role;
+// - built fresh: the warning span is empty with role="status"; the browser fills it if it finds the
+//   data stale.
 // `follow="converter"` (Home): the displayed pairs are the Converter's current pair, re-judged on
 // every pair change, plus `fixedPairs` (Home's USD/TRY Rate header, Story 1.17), always judged; the
-// container always has role="status" there, so a changed or re-appearing banner is announced. The banner text for each possible date is rendered here (data-texts), so the
-// client script needs no formatter.
+// warning span always has role="status" there, so a changed or re-appearing warning is announced.
+// The texts for each possible date are rendered here (data-texts, data-fresh-texts), so the client
+// script needs no formatter.
 import type { Locale } from "../../site.config";
 import { buildNow } from "../lib/data/load";
 import type { InlineSlice } from "../lib/data/slice";
-import { buildStaleDate, staleBannerTexts } from "../lib/stale-view";
+import { buildRateDateState, rateDateTexts, staleBannerTexts } from "../lib/stale-view";
 import Icon from "./Icon.astro";
 
 interface Props {
@@ -35,31 +46,46 @@ interface Props {
 const { lang, slice, pairs, follow } = Astro.props;
 const fixedPairs = follow === "converter" ? (Astro.props.fixedPairs ?? []) : [];
 const now = Astro.props.now ?? buildNow();
-const date = buildStaleDate(slice, [...new Set([...fixedPairs, ...pairs])], now);
+const state = buildRateDateState(slice, [...new Set([...fixedPairs, ...pairs])], now);
 const texts = staleBannerTexts(lang, slice);
+const freshTexts = rateDateTexts(lang, slice);
+const stale = state?.kind === "stale";
+const live = !stale || follow === "converter";
 ---
 
 <div
   class="stale"
-  role={date === null || follow === "converter" ? "status" : undefined}
   data-stale-banner
   data-pairs={pairs.join(" ")}
   data-follow={follow}
   data-fixed-pairs={fixedPairs.length > 0 ? fixedPairs.join(" ") : undefined}
   data-texts={JSON.stringify(texts)}
+  data-fresh-texts={JSON.stringify(freshTexts)}
 >
   {
-    date !== null && (
-      <p class="stale-banner" data-stale-date={date}>
-        <Icon name="warning" class="stale-banner__icon" />
-        <span data-stale-text>{texts[date]}</span>
+    state !== null && (
+      <p
+        class:list={["rate-date", { "stale-banner": stale }]}
+        data-rate-date={state.date}
+        data-stale-date={stale ? state.date : undefined}
+      >
+        <Icon name="calendar" class="rate-date__icon rate-date__icon--fresh" />
+        <Icon name="warning" class="rate-date__icon rate-date__icon--stale" />
+        <span class="rate-date__body" data-reserve={texts[state.date]}>
+          <span class="rate-date__text" data-fresh-text>{stale ? "" : freshTexts[state.date]}</span>
+          <span class="rate-date__text" data-stale-text role={live ? "status" : undefined}>{stale ? texts[state.date] : ""}</span>
+        </span>
       </p>
     )
   }
   <template data-stale-template>
-    <p class="stale-banner">
-      <Icon name="warning" class="stale-banner__icon" />
-      <span data-stale-text></span>
+    <p class="rate-date">
+      <Icon name="calendar" class="rate-date__icon rate-date__icon--fresh" />
+      <Icon name="warning" class="rate-date__icon rate-date__icon--stale" />
+      <span class="rate-date__body" data-reserve="">
+        <span class="rate-date__text" data-fresh-text></span>
+        <span class="rate-date__text" data-stale-text role="status"></span>
+      </span>
     </p>
   </template>
 </div>

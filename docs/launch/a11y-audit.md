@@ -51,7 +51,8 @@ repository is already live.
 Notes on the fixture build:
 
 - Its pages were built on 30 Nov 2026 with rates up to 27 Nov 2026. If your computer's date is later,
-  the browser adds the **Stale banner** by itself. That is useful: step S-3 checks it.
+  the browser turns the Rate Date line ("Latest official rate: {date}.") into the **Stale banner** by
+  itself. That is useful: step S-3 checks it.
 - Ads and the donation link are switched on in this build only, with fake addresses. The Ad slot
   stays an empty labelled box and no ad loads.
 - Arabic and Russian are switched on in this build only.
@@ -148,6 +149,7 @@ in with values. Arabic and Russian strings are in `src/i18n/ar.json` and `ru.jso
 | Share confirmation | `Share.copied` | "Link copied" | "Bağlantı kopyalandı" |
 | Share fallback field | `Share.fieldLabel` | "Link to this page" | "Bu sayfanın bağlantısı" |
 | Stale banner | `Stale.banner` | "Rates may be out of date. Latest official rate: {date}." | "Kurlar güncel olmayabilir. En son resmî kur: {date}." |
+| Rate Date line (fresh, not announced) | `Stale.rateDate` | "Latest official rate: {date}." | "En son resmî kur: {date}." |
 | Language notice | `LangNotice.alsoAvailable` | "This page is also in English" | "Bu sayfa Türkçe de mevcut" |
 | Missing translation | `TranslationNotice.notYet` + `showOther` | "Not yet available in {language}. Showing {language}." | "Henüz {language} değil. {language} gösteriliyor." |
 | Outlook caution | `Outlook.cautionOne` | "Shown with a caution: in the {period} test this range held {hitRate} of the time (target {target})." | "Uyarıyla gösteriliyor: …" |
@@ -166,7 +168,7 @@ your focus.
 |---|---|---|---|---|
 | S-1 | Load `/en/`. Press Tab once. | The first stop is the skip link "Skip to content", visible with a focus ring. VoiceOver/TalkBack read "Skip to content, link". | UX-DR77 | [ ] |
 | S-2 | Press Enter on the skip link, then Tab. | Focus moves into the main content (the first control in `<main>`), not back to the header. The screen reader says you are in the main region. | UX-DR77 | [ ] |
-| S-3 | On the fixture build with a computer date after 1 Dec 2026, reload any Currency page. | The Stale banner "Rates may be out of date. Latest official rate: {date}." is read once without you moving there; focus stays where it was. | UX-DR82 | [ ] |
+| S-3 | On the fixture build with a computer date after 1 Dec 2026, reload any Currency page. | The Stale banner "Rates may be out of date. Latest official rate: {date}." is read once without you moving there (the quiet "Latest official rate" line it replaces is not read on its own); focus stays where it was. | UX-DR82 | [ ] |
 | S-4 | Set the browser language to English, then open `/tr/`. | The Language notice "This page is also in English" is read without moving focus. Its Dismiss button can be reached by Tab. | UX-DR39 | [ ] |
 | S-5 | Tab to the language switcher. | It reads "Dil: Türkçe" (TR) or "Language: English" (EN), then the menu opens with Enter or Space, and Esc closes it. Note: the visible text is only "TR"; see D-7. | UX-DR11 | [ ] |
 | S-6 | Tab through the header and footer to the end of the page. | Focus order follows the visual order. Every stop has a focus ring. The last item read on the page is the Disclaimer. No stop is invisible. | UX-DR77 | [ ] |
@@ -333,7 +335,7 @@ this repository). Do each one and file an issue if it fails.
 | D-9 | **Skip link.** It is read and jumps to the main content. | Story 8.7 item 1 (also S-1, S-2) | [ ] |
 | D-10 | **Ad slot and consent banner.** The Ad slot `<aside>` is read as "Reklam" / "Advertisement". The consent banner is a labelled region that does not take focus, and Accept and Reject can both be reached. (Fixture build only; ads stay off at launch. The banner needs a test hook, so if you cannot make it appear, mark this "not applicable at launch: ads off".) | Story 8.7 item 2 | [ ] |
 | D-11 | **Donation link.** It says it opens in a new tab. | Story 8.7 item 3 (also S-7) | [ ] |
-| D-12 | **Stale banner and converter error.** The built-in Stale banner and the one the browser adds are both read. The converter error is read with the field (it is linked with `aria-describedby` and the field has `aria-invalid`). | Story 8.7 item 4 (also S-3, 3.8) | [ ] |
+| D-12 | **Stale banner and converter error.** The built-in Stale banner and the one the browser switches on (the Rate Date line turning into the warning) are both read. The converter error is read with the field (it is linked with `aria-describedby` and the field has `aria-invalid`). | Story 8.7 item 4 (also S-3, 3.8) | [ ] |
 | D-13 | **Outlook notes.** The held-back and caution notes and the band edge labels make sense when read. | Story 8.7 item 5 (also 2.3, 2.4) | [ ] |
 | D-14 | **Empty states.** An empty Events list, an empty Learn index and an empty What's Ahead read as clear states, not as a blank page. Use the real build (`http://localhost:4322/en/events/` and `/en/learn/`). | Story 8.7 item 6 | [ ] |
 | D-15 | **Open and close announcements.** The Event sheet, the Event panel and the picker say when they open and close, and focus returns to the right place. | Story 8.7 item 7 (also 1.15, 3.3, 3.6) | [ ] |

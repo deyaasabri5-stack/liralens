@@ -256,9 +256,10 @@ test.describe("Home (fixture data)", () => {
     }
   });
 
-  test("parts are --space-5 apart, with and without the banner", async ({ page }) => {
+  test("parts are --space-5 apart, with the fresh Rate Date line and with the banner", async ({ page }) => {
     await openAt(page, MONDAY_MORNING, "/en/");
-    expect(await gap(page, "main h1", "[data-rate-header]")).toBeCloseTo(SPACE_5, 0);
+    expect(await gap(page, "main h1", "[data-stale-banner] > .rate-date")).toBeCloseTo(SPACE_5, 0);
+    expect(await gap(page, "[data-stale-banner] > .rate-date", "[data-rate-header]")).toBeCloseTo(SPACE_5, 0);
     expect(await gap(page, "[data-rate-header]", "[data-converter]")).toBeCloseTo(SPACE_5, 0);
     await openAt(page, WEDNESDAY_LATE, "/en/");
     expect(await gap(page, "main h1", "[data-stale-banner] > .stale-banner")).toBeCloseTo(SPACE_5, 0);

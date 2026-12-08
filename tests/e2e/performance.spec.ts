@@ -189,8 +189,8 @@ test.describe("charts reserve their space (fixture build, throttled)", () => {
       test(`${route.name} ${path}: aria-busy before drawing, same plot height after, CLS < 0.1`, async ({ browser }) => {
         const { context, page } = await mobileContext(browser, lang);
         try {
-          // The build's own clock (LL_BUILD_NOW): the Rates are fresh, so the client-judged Stale banner
-          // is not inserted above the content (that insertion is measured in Implementation Notes).
+          // The build's own clock (LL_BUILD_NOW): the Rates are fresh. (Since 2026-12-08 a browser-found
+          // Stale banner takes the built Rate Date line's place with no shift: tests/e2e/stale.spec.ts.)
           await page.clock.setFixedTime(MONDAY_MORNING);
           // In the page, from the first byte: the layout-shift total, and every state of the first chart
           // region (aria-busy, whether its plot box holds a drawn <svg>, the plot box height), in order.

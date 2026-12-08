@@ -9,7 +9,7 @@
  * - the recent history, in chart-line;
  * - the No-Change Line, 2px dashed text-secondary, from (asOf, noChange) to `lineEnd`;
  * - per visible band, the `outlook-band` fill fanning out from (asOf, noChange) to (endDate,
- *   lower/upper), and its two 1.5px chart-line edges. The selected band (`selectedDays`, Story 5.6:
+ *   lower/upper), and its two 1.5px brand-teal edges (Story 8.7). The selected band (`selectedDays`, Story 5.6:
  *   the chip the visitor chose) has solid edges and its prepared label; the others have dashed
  *   edges (full opacity, so ≥3:1: Story 8.7) and no label. No midpoint and no single future line.
  *

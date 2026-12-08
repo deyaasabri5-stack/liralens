@@ -33,6 +33,7 @@ const DARK: Record<string, string> = {
 const TABLE: [string, string, string, string][] = [
   ["text-primary", "bg", "16.1", "16.0"],
   ["text-secondary", "surface", "6.9", "7.4"],
+  ["text-secondary", "bg", "6.5", "8.3"],
   ["on-brand", "brand", "5.3", "9.8"],
   ["brand", "bg", "5.0", "9.8"],
   ["up", "up-tint", "5.0", "6.6"],
@@ -96,14 +97,14 @@ describe("tokens.css", () => {
 
   it("contrast-pairs.json lists exactly the DESIGN.md pairs and minimums", () => {
     expect(PAIRS.map((p) => [p.fg, p.bg])).toEqual(TABLE.map(([fg, bg]) => [fg, bg]));
-    expect(PAIRS.map((p) => p.min)).toEqual([4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 3, 3, 3, 3, 3, 3, 3]);
+    expect(PAIRS.map((p) => p.min)).toEqual([4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 4.5, 3, 3, 3, 3, 3, 3, 3]);
   });
 
   it("passes every pair, in both themes", () => {
     const { ok, results, errors } = checkContrast(TOKENS, PAIRS);
     expect(errors).toEqual([]);
     expect(ok).toBe(true);
-    expect(results).toHaveLength(28);
+    expect(results).toHaveLength(30);
   });
 
   it.each(TABLE)("%s on %s matches the DESIGN.md table (%s / %s)", (fg, bg, lightPrinted, darkPrinted) => {
@@ -118,10 +119,10 @@ describe("tokens.css", () => {
     expect(contrastRatio(DARK["text-primary"]!, DARK.bg!)).toBeCloseTo(15.97, 2);
   });
 
-  it("the CLI prints 28 results and exits 0", () => {
+  it("the CLI prints 30 results and exits 0", () => {
     const res = spawnSync(process.execPath, [CLI], { encoding: "utf8" });
     expect(res.status, res.stderr).toBe(0);
-    expect(res.stdout.split("\n").filter((l) => /^ok\s/.test(l))).toHaveLength(28);
+    expect(res.stdout.split("\n").filter((l) => /^ok\s/.test(l))).toHaveLength(30);
   });
 });
 
@@ -130,7 +131,10 @@ describe("failing fixtures", () => {
     const css = TOKENS.replace("--color-text-secondary: #4B5E5A;", "--color-text-secondary: #EEEEEE;");
     const { ok, errors } = checkContrast(css, PAIRS);
     expect(ok).toBe(false);
-    expect(errors).toEqual([expect.stringMatching(/^light: text-secondary on surface is 1\.16:1, below the minimum 4\.5:1$/)]);
+    expect(errors).toEqual([
+      expect.stringMatching(/^light: text-secondary on surface is 1\.16:1, below the minimum 4\.5:1$/),
+      expect.stringMatching(/^light: text-secondary on bg is 1\.\d\d:1, below the minimum 4\.5:1$/),
+    ]);
 
     const res = runCli(css);
     expect(res.status).not.toBe(0);
@@ -183,7 +187,7 @@ describe("failing fixtures", () => {
     symlinkSync(root, link, "dir");
     const res = spawnSync(process.execPath, [join(link, "scripts/check-contrast.mjs")], { encoding: "utf8" });
     expect(res.status, res.stderr).toBe(0);
-    expect(res.stdout).toContain("Contrast check passed: 28 pairs.");
+    expect(res.stdout).toContain("Contrast check passed: 30 pairs.");
   });
 
   it("ignores declarations inside comments", () => {

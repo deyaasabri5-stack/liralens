@@ -313,6 +313,7 @@ for (const lang of LANGS) {
 
     test("Stale banner: built stale, present after load; found stale in the browser, announced; both localized, focus untouched", async ({ page }) => {
       // AED/TRY is built stale: the banner is there from the start, with no live role (StaleBanner.astro).
+      // (With a Rate, the Rate Date line is always built; stale, it is the banner.)
       await page.clock.setFixedTime(BUILD_NOW);
       await page.goto(fx(`/${lang}/currency/aed/`));
       await page.waitForLoadState("load");
@@ -320,11 +321,13 @@ for (const lang of LANGS) {
       await expect(banner).toBeVisible();
       await expectScript(banner, lang);
       expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
-      // USD/TRY is built fresh; on a late Wednesday the browser fills the role="status" container.
+      // USD/TRY is built fresh (the quiet Rate Date line, not announced); on a late Wednesday the
+      // browser fills the line's role="status" warning span in place.
       await page.clock.setFixedTime(WEDNESDAY_LATE);
       await page.goto(fx(`/${lang}/currency/usd/`));
       await page.waitForLoadState("load");
-      await expect(page.locator("[data-stale-banner]")).toHaveAttribute("role", "status");
+      await expect(page.locator("[data-stale-banner] [data-stale-text]")).toHaveAttribute("role", "status");
+      expect(await page.locator("[data-stale-banner] [data-fresh-text]").evaluate((el) => el.closest("[role=status], [aria-live]"))).toBeNull();
       await expect(banner).toBeVisible();
       await expectScript(banner, lang);
       expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);

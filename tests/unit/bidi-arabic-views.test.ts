@@ -10,7 +10,7 @@ import { converterView, invalidMessage, withPair, type ConverterFixedTexts, type
 import type { Observation, Rate } from "../../src/lib/data/schemas";
 import { formatIsolatedList } from "../../src/i18n/format";
 import { basketCaption, changeBadgeView, derivedCaption, rateCaption } from "../../src/lib/rate-view";
-import { staleBannerText } from "../../src/lib/stale-view";
+import { rateDateText, staleBannerText } from "../../src/lib/stale-view";
 import { surveyMarkerView } from "../../src/lib/survey-view";
 
 // Story 7.6 (D2, D8): every string composed for an Arabic page isolates its pair codes, numbers,
@@ -161,6 +161,9 @@ describe("other composed strings in Arabic", () => {
   it("the Stale banner isolates its date", () => {
     expect(staleBannerText("ar", "2026-10-27")).toContain(isolated("27 أكتوبر 2026"));
     for (const lang of OTHER) expect(staleBannerText(lang, "2026-10-27")).not.toMatch(ISOLATES);
+    // The fresh Rate Date line (approved 2026-12-08) too.
+    expect(rateDateText("ar", "2026-10-27")).toContain(isolated("27 أكتوبر 2026"));
+    for (const lang of OTHER) expect(rateDateText(lang, "2026-10-27")).not.toMatch(ISOLATES);
   });
 
   it("the Survey Marker isolates its values", () => {

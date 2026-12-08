@@ -31,6 +31,7 @@
   "Currency.outlookPointer": "An Outlook is available for {list}.",
   "Currency.outlookBasketName": "the Lira Basket",
   "Stale.banner": "Rates may be out of date. Latest official rate: {date}.",
+  "Stale.rateDate": "Latest official rate: {date}.",
   "Change.vs": "vs {date}",
   "Change.rose": "{pair} rose {pct} since {date}",
   "Change.fell": "{pair} fell {pct} since {date}",

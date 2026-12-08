@@ -31,6 +31,7 @@
   "Currency.outlookPointer": "تتوفر نظرة لـ {list}.",
   "Currency.outlookBasketName": "سلة الليرة",
   "Stale.banner": "قد لا تكون الأسعار محدّثة. آخر سعر رسمي: {date}.",
+  "Stale.rateDate": "آخر سعر رسمي: {date}.",
   "Change.vs": "مقارنةً بـ {date}",
   "Change.rose": "ارتفع {pair} بنسبة {pct} منذ {date}",
   "Change.fell": "انخفض {pair} بنسبة {pct} منذ {date}",

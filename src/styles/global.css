@@ -593,26 +593,58 @@ body {
   color: var(--color-warning-text);
 }
 
-/* ---------- Stale banner (Story 1.16) ---------- */
+/* ---------- Rate Date line and Stale banner (Story 1.16; always-present line approved 2026-12-08) ---------- */
 
-/* The container stays in the layout even when empty: a role="status" region must exist before the
-   browser fills it, or the banner is not announced. Only the banner itself takes space. */
-.stale-banner {
+/* The container takes no space of its own; the line inside it does. Wherever a displayed pair has a
+   Rate the line is built in, fresh or stale, so the browser's re-judge only switches it in place.
+   Both states have the same font, padding and margins, and the body's one grid cell holds the fresh
+   text, the warning text and a hidden copy of the warning text (::after, from data-reserve), so the
+   line is always as tall as the warning would be: turning stale moves nothing below it. */
+.rate-date {
   display: flex;
   align-items: flex-start;
   gap: var(--space-2);
   margin-block: var(--space-3);
   padding-block: var(--space-2);
   padding-inline: var(--space-4);
-  background-color: var(--color-warning-bg);
-  color: var(--color-warning-text);
+  color: var(--color-text-secondary);
   border-radius: var(--radius-sm);
 }
 
-.stale-banner__icon {
+.rate-date.stale-banner {
+  background-color: var(--color-warning-bg);
+  color: var(--color-warning-text);
+}
+
+.rate-date__icon {
   flex: none;
   inline-size: var(--space-5);
   block-size: var(--space-5);
+}
+
+.rate-date__icon--stale,
+.rate-date.stale-banner > .rate-date__icon--fresh {
+  display: none;
+}
+
+.rate-date.stale-banner > .rate-date__icon--stale {
+  display: block;
+}
+
+.rate-date__body {
+  display: grid;
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.rate-date__body > *,
+.rate-date__body::after {
+  grid-area: 1 / 1;
+}
+
+.rate-date__body::after {
+  content: attr(data-reserve);
+  visibility: hidden;
 }
 
 /* ---------- Rate header and Change badge (Story 1.13) ---------- */
@@ -939,8 +971,8 @@ body {
 
 /* ---------- Home, "The lira today" (Story 1.17) ---------- */
 
-/* One column, each part --space-5 from the next. The Stale banner's container takes no space while it
-   is empty, so the banner carries that gap itself. Placed after the component rules so it wins. */
+/* One column, each part --space-5 from the next. The Rate Date line's container takes no space while
+   it is empty (no Rate), so the line carries that gap itself. Placed after the component rules so it wins. */
 .home > * {
   margin-block: 0;
 }
@@ -949,7 +981,7 @@ body {
   margin-block-start: var(--space-5);
 }
 
-.home > .stale > .stale-banner {
+.home > .stale > .rate-date {
   margin-block: var(--space-5) 0;
 }
 
