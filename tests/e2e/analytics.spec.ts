@@ -109,6 +109,14 @@ test.describe("analytics events on the production host (fixture build, stubbed b
     await page.goto(prod("/en/learn/fixture-both-languages/"));
     const charts = page.locator("[data-series-chart]");
     await expect(charts).toHaveCount(2);
+    // Wait for the first chart to be drawn (it is within the lazy-load lookahead, but below the fold)
+    // before scrolling. Its skeleton is shorter than the drawn chart, so scrolling it into view while
+    // it is still loading can bring the second chart into view for a moment, which (correctly) sends
+    // that chart's chart_view first. Drawn, the first chart is taller than this 400px viewport, so
+    // centring it keeps the second chart out of view.
+    await expect(charts.nth(0)).toHaveAttribute("data-series-state", "drawn");
+    await settle(page);
+    expect(named(events, "chart_view")).toEqual([]);
     for (let i = 0; i < 2; i++) {
       await charts.nth(i).scrollIntoViewIfNeeded();
       await expect(charts.nth(i)).toHaveAttribute("data-series-state", "drawn");
