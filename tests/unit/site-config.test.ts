@@ -29,7 +29,24 @@ describe("site config", () => {
     expect(siteConfig.donations).toBe(false);
   });
 
-  it("uses Umami for analytics", () => {
-    expect(siteConfig.analytics).toBe("umami");
+  it("keeps analytics off until the Umami LIVE STEP, with a placeholder website id (Story 8.2, D1)", () => {
+    expect(siteConfig.analytics).toBe("none");
+    expect(siteConfig.umami.origin).toBe("https://cloud.umami.is");
+    expect(siteConfig.umami.websiteId).toBe("00000000-0000-0000-0000-000000000000");
+  });
+
+  it("turns analytics on with the test-only PUBLIC_LL_FIXTURE_ANALYTICS=umami (Story 8.2, D2)", async () => {
+    vi.stubEnv("PUBLIC_LL_FIXTURE_ANALYTICS", "umami");
+    vi.resetModules();
+    const fresh = await import("../../site.config");
+    expect(fresh.siteConfig.analytics).toBe("umami");
+    expect(fresh.FIXTURE_ANALYTICS_ENV).toBe("PUBLIC_LL_FIXTURE_ANALYTICS");
+  });
+
+  it("ignores any other PUBLIC_LL_FIXTURE_ANALYTICS value", async () => {
+    vi.stubEnv("PUBLIC_LL_FIXTURE_ANALYTICS", "plausible");
+    vi.resetModules();
+    const fresh = await import("../../site.config");
+    expect(fresh.siteConfig.analytics).toBe("none");
   });
 });

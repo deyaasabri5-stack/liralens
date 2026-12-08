@@ -1,8 +1,9 @@
 /**
  * The Learn chart's browser controller (Story 6.5, SeriesChart, AD-9, AD-17). Part of the page's
- * initial JS, so it stays tiny and imports nothing at runtime: Plot, Zod and the labels live in the
- * lazy draw module (series-chart-draw.ts), loaded with a dynamic `import()` only when the chart
- * nears the viewport (IntersectionObserver, about one viewport ahead; at once without it).
+ * initial JS, so it stays tiny: its only runtime import is the tiny src/lib/track.ts (Story 8.2).
+ * Plot, Zod and the labels live in the lazy draw module (series-chart-draw.ts), loaded with a
+ * dynamic `import()` only when the chart nears the viewport (IntersectionObserver, about one
+ * viewport ahead; at once without it).
  *
  * One fetch of `/data/series/{id}.json` per load attempt; resizes redraw from the parsed
  * Observations. A failure (chunk, network, status, JSON, schema or series) shows "Chart data
@@ -11,6 +12,8 @@
  * toggle). The region is `aria-busy="true"` (set here, never in the markup) until the chart is
  * drawn, empty or has failed. The crosshair is wired once by the lazy `attachSeriesCrosshair`.
  */
+import { trackChartInView } from "../../lib/track";
+
 type DrawModule = typeof import("./series-chart-draw");
 type History = Awaited<ReturnType<DrawModule["loadSeries"]>>;
 type SeriesId = Parameters<DrawModule["loadSeries"]>[1];
@@ -133,6 +136,8 @@ function setUp(root: HTMLElement): void {
     crosshair.update(next);
     root.removeAttribute("aria-busy");
     root.dataset.seriesState = "drawn";
+    // Story 8.2: `chart_view` once this chart is drawn and in view (once per page load); no pair.
+    trackChartInView(root);
   }
 
   async function load(): Promise<void> {

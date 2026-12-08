@@ -19,7 +19,7 @@
  * Plain, erasable TypeScript only: the check script loads this file with Node's type stripping.
  */
 
-import { FIXTURE_LOCALES_ENV, LOCALE_CODES } from "../../site.config.ts";
+import { FIXTURE_ANALYTICS_ENV, FIXTURE_LOCALES_ENV, LOCALE_CODES } from "../../site.config.ts";
 
 /** The languages whose UI file must be Language-Reviewed before they may be enabled. */
 export const REVIEWED_UI_LANGS = ["ar", "ru"] as const;
@@ -94,6 +94,28 @@ export interface LocaleGateInput {
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const SHA256_HEX = /^[0-9a-f]{64}$/;
+
+/**
+ * Story 8.2 (D2): the analytics fixture switch (`PUBLIC_LL_FIXTURE_ANALYTICS`) is test-only too. Any
+ * value, from the environment (`fromEnv`) or a `.env*` file Vite would load (`fromFiles`, by mode),
+ * is an error, so a real build can never turn analytics on behind site.config.ts's back.
+ */
+export function fixtureAnalyticsErrors(fromEnv: string | undefined, fromFiles: Readonly<Record<string, string | undefined>> = {}): string[] {
+  const errors: string[] = [];
+  for (const [mode, value] of Object.entries(fromFiles)) {
+    if (value !== undefined && value.trim() !== "") {
+      errors.push(
+        `${FIXTURE_ANALYTICS_ENV} is set in a .env file for Vite mode "${mode}" (${JSON.stringify(value)}): it is test-only and must never be in .env, .env.local or .env.${mode}`,
+      );
+    }
+  }
+  if (fromEnv !== undefined && fromEnv.trim() !== "") {
+    errors.push(
+      `${FIXTURE_ANALYTICS_ENV} is set (${JSON.stringify(fromEnv)}): it is test-only (playwright.config.ts FIXTURE_ENV) and must never be set for npm run lint or npm run build`,
+    );
+  }
+  return errors;
+}
 
 /** Every problem the gate finds, one string each (empty when all is well). */
 export function localeGateErrors(input: LocaleGateInput): string[] {

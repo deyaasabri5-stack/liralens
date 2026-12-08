@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { siteConfig } from "./site.config";
 
 // Not 4321, so e2e never silently reuses a running `npm run dev` server.
 const PORT = 4322;
@@ -31,6 +32,9 @@ const FIXTURE_PORT = 4323;
 // so every Content Page, 404 page and lang/dir is tested under /ar/ and /ru/
 // (tests/e2e/locales-ar-ru.spec.ts). The real build keeps tr,en; scripts/check-locales.ts fails
 // `npm run lint`/`npm run build` whenever it is set. Content without AR/RU text falls back (resolveTranslation).
+// PUBLIC_LL_FIXTURE_ANALYTICS (Story 8.2) turns analytics on in this build only, so every fixture page
+// carries the deferred Umami beacon (tests/e2e/analytics.spec.ts stubs it); the real build keeps
+// `analytics: "none"`, and scripts/check-locales.ts fails lint/build whenever this is set too.
 const FIXTURE_ENV = {
   LL_DATA_DIR: "tests/fixtures/site-data",
   LL_EVENTS_DIR: "tests/fixtures/site-events/events",
@@ -41,7 +45,12 @@ const FIXTURE_ENV = {
   LL_OUT_DIR: "dist-fixtures",
   LL_BUILD_NOW: "2026-11-30T09:00:00+03:00",
   PUBLIC_LL_FIXTURE_LOCALES: "ar,ru",
+  PUBLIC_LL_FIXTURE_ANALYTICS: "umami",
 };
+
+// Story 8.2 (D9): no test may ever reach the real Umami: the browser cannot resolve its host at all.
+// tests/e2e/analytics.spec.ts serves a stub beacon with page.route, which answers before any lookup.
+const UMAMI_HOST = new URL(siteConfig.umami.origin).hostname;
 
 // Serves the already-built dist/ (run `npm run build` first); the fixture server builds its own.
 export default defineConfig({
@@ -52,7 +61,12 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"], launchOptions: { args: [`--host-resolver-rules=MAP ${UMAMI_HOST} ~NOTFOUND`] } },
+    },
+  ],
   webServer: [
     {
       // --ignore-lock keeps the server in the foreground: Astro otherwise

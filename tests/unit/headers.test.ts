@@ -1,19 +1,49 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { siteConfig } from "../../site.config";
 
 const root = new URL("../../", import.meta.url);
 const headers = readFileSync(new URL("public/_headers", root), "utf8");
 const lines = headers.split("\n").map((l) => l.trim());
+/** The one CSP (Story 8.2): 'self' plus the Umami origin in script-src and connect-src only. */
+const CSP = `Content-Security-Policy: default-src 'self'; script-src 'self' ${siteConfig.umami.origin}; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' ${siteConfig.umami.origin}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`;
+
+/** Every CSP directive in `text`'s `/*` block: name → its source list. */
+function cspDirectives(text: string): Map<string, string[]> {
+  const line = text.split("\n").map((l) => l.trim()).find((l) => l.startsWith("Content-Security-Policy:"));
+  if (line === undefined) throw new Error("no Content-Security-Policy line");
+  const out = new Map<string, string[]>();
+  for (const part of line.slice("Content-Security-Policy:".length).split(";")) {
+    const [name, ...sources] = part.trim().split(/\s+/);
+    if (name) out.set(name, sources);
+  }
+  return out;
+}
+
+/** The third-party origins a source list names: anything that is not a quoted keyword. */
+const thirdParty = (sources: readonly string[]) => sources.filter((s) => !/^'.*'$/.test(s));
+
+/**
+ * Story 8.2 (D5): the only third-party origin in any directive is siteConfig.umami.origin, and only in
+ * script-src and connect-src; every other directive names none.
+ */
+function expectOnlyUmami(text: string): void {
+  const directives = cspDirectives(text);
+  expect(directives.size).toBeGreaterThan(0);
+  for (const [name, sources] of directives) {
+    const expected = name === "script-src" || name === "connect-src" ? [siteConfig.umami.origin] : [];
+    expect(thirdParty(sources), name).toEqual(expected);
+  }
+}
 
 describe("public/_headers", () => {
   it("applies to every path", () => {
     expect(lines[0]).toBe("/*");
   });
 
-  it("sets the 'self'-only CSP", () => {
+  it("sets the CSP: 'self' plus the Umami origin for scripts and connections (Story 8.2)", () => {
     expect(lines).toContain(
-      "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+      CSP,
     );
   });
 
@@ -22,6 +52,23 @@ describe("public/_headers", () => {
     const directive = (name: string) => csp.split(";").map((d) => d.trim()).find((d) => d.startsWith(`${name} `))?.split(/\s+/).slice(1);
     expect(directive("font-src")).toEqual(["'self'"]);
     expect(directive("style-src")).toEqual(["'self'"]);
+  });
+
+  it("allows no third-party origin but siteConfig.umami.origin, and that only in script-src and connect-src (Story 8.2)", () => {
+    expect(siteConfig.umami.origin).toMatch(/^https:\/\/[^/]+$/);
+    expectOnlyUmami(headers);
+  });
+
+  it("the built dist/_headers (when present) allows the same origins only (Story 8.2)", () => {
+    for (const out of ["dist", "dist-fixtures"]) {
+      const built = new URL(`${out}/_headers`, root);
+      if (existsSync(built)) expectOnlyUmami(readFileSync(built, "utf8"));
+    }
+  });
+
+  it("the origin check catches a stray third-party origin", () => {
+    expect(() => expectOnlyUmami(headers.replace("img-src 'self'", "img-src 'self' https://ads.example.net"))).toThrow();
+    expect(() => expectOnlyUmami(headers.replace(`connect-src 'self' ${siteConfig.umami.origin}`, "connect-src 'self'"))).toThrow();
   });
 
   it("sets nosniff and no-referrer", () => {
@@ -65,7 +112,7 @@ describe("public/_headers: non-production hosts (Story 8.1)", () => {
     expect(blocks[0]).toEqual({
       pattern: "/*",
       headers: [
-        "Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+        CSP,
         "X-Content-Type-Options: nosniff",
         "Referrer-Policy: no-referrer",
       ],

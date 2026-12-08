@@ -43,6 +43,23 @@ export function fixtureLocales(): string[] {
   return parseLocaleList(fixtureLocalesRaw());
 }
 
+/**
+ * The test-only analytics switch (Story 8.2, D2): `umami` turns analytics on in the e2e fixture
+ * build only (playwright.config.ts `FIXTURE_ENV`), so the beacon markup and `track()` are tested while
+ * the real config keeps `analytics: "none"`. scripts/check-locales.ts fails `npm run lint` and
+ * `npm run build` whenever it is set.
+ */
+export const FIXTURE_ANALYTICS_ENV = "PUBLIC_LL_FIXTURE_ANALYTICS";
+
+/** The raw analytics fixture switch, read like `fixtureLocalesRaw()`; empty in every real build. */
+export function fixtureAnalytics(): string {
+  // Written out in full: Vite only replaces the literal `import.meta.env.PUBLIC_…` expression.
+  const viteValue: unknown = import.meta.env !== undefined ? import.meta.env.PUBLIC_LL_FIXTURE_ANALYTICS : undefined;
+  if (typeof viteValue === "string" && viteValue !== "") return viteValue.trim();
+  if (typeof process !== "undefined" && process.env !== undefined) return (process.env.PUBLIC_LL_FIXTURE_ANALYTICS ?? "").trim();
+  return "";
+}
+
 const config = {
   /**
    * The site's one public origin (Story 8.1, AD-21): canonicals, hreflang, og:url, the sitemap and
@@ -54,7 +71,21 @@ const config = {
   siteUrl: "https://lira-lens.example",
   ads: false,
   donations: false,
-  analytics: "umami",
+  /**
+   * Cookieless analytics (Story 8.2). Off (`"none"`) until the owner's LIVE STEP creates the Umami
+   * Cloud website (an 18+ account holder, NFR-L2), sets the real `umami.websiteId` and switches this
+   * to `"umami"`; `npm run check:launch` fails until then (docs/launch/checklist.md, NFR-L8). The
+   * e2e fixture build turns it on with `PUBLIC_LL_FIXTURE_ANALYTICS=umami`.
+   */
+  analytics: "none",
+  /**
+   * The Umami Cloud beacon (Story 8.2): loaded only through src/components/ThirdPartyScripts.astro,
+   * and the only third-party origin public/_headers allows. The all-zero id is a placeholder.
+   */
+  umami: {
+    origin: "https://cloud.umami.is",
+    websiteId: "00000000-0000-0000-0000-000000000000",
+  },
   locales: {
     enabled: ["tr", "en"],
     default: "tr",
@@ -80,6 +111,7 @@ const config = {
   ads: boolean;
   donations: boolean;
   analytics: "umami" | "none";
+  umami: { origin: string; websiteId: string };
   locales: { enabled: readonly string[]; default: string };
   contact: {
     name: string;
@@ -96,6 +128,12 @@ const config = {
  */
 export const CONFIGURED_LOCALES: readonly string[] = config.locales.enabled;
 
+/**
+ * The analytics setting written in this file, before the test-only fixture switch (Story 8.2): what
+ * `npm run check:launch` judges, so `PUBLIC_LL_FIXTURE_ANALYTICS` can never hide "analytics off".
+ */
+export const CONFIGURED_ANALYTICS: "umami" | "none" = config.analytics;
+
 /** Configured locales followed by the fixture locales, without duplicates. */
 function effectiveLocales(): readonly Locale[] {
   const out: string[] = [];
@@ -110,6 +148,7 @@ function effectiveLocales(): readonly Locale[] {
  */
 export const siteConfig = {
   ...config,
+  analytics: (fixtureAnalytics() === "umami" ? "umami" : config.analytics) as "umami" | "none",
   locales: { ...config.locales, enabled: effectiveLocales() as readonly Locale[] },
 } as const;
 

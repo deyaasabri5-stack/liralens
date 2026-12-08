@@ -16,7 +16,11 @@
 //     text: a fact not yet confirmed (Story 3.2: e.g. the Umami region, the retention periods);
 //   - site.config.ts `siteUrl` is not a bare `https://host` origin, or is still a placeholder (a
 //     reserved TLD such as `.example`, example.com/net/org, a `*.workers.dev` address, or a host
-//     containing "placeholder"): Story 8.1, the production domain (docs/launch/checklist.md).
+//     containing "placeholder"): Story 8.1, the production domain (docs/launch/checklist.md);
+//   - site.config.ts `analytics` (as configured, ignoring the test-only fixture switch) is not
+//     "umami", or `umami.websiteId` is still a placeholder (all zeros, or containing "placeholder")
+//     or not a lowercase UUID, or `umami.origin` is not a bare https origin: Story 8.2,
+//     the Umami LIVE STEP (docs/launch/checklist.md, NFR-L8).
 // An invalid contact or page file is reported too (the build fails on those as well).
 //
 // LL_PAGES_DIR overrides the pages directory (the same variable as src/content.config.ts); the default
@@ -26,7 +30,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync } from "
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseDocument } from "yaml";
-import { siteConfig } from "../site.config.ts";
+import { CONFIGURED_ANALYTICS, siteConfig } from "../site.config.ts";
 import { contactPlaceholderFields, contactSchema } from "../src/lib/contact.ts";
 import { assertOwnLegalFlag, isPublishable } from "../src/lib/content/gate.ts";
 import { requiredNativeErrors, trustPageCoverageErrors } from "../src/lib/content/page-items.ts";
@@ -139,9 +143,45 @@ export function siteUrlProblems(url: unknown): string[] {
   return siteUrlLaunchProblems(url);
 }
 
+/** The analytics part of site.config.ts that the launch gate reads. */
+export interface AnalyticsConfig {
+  readonly analytics: unknown;
+  readonly umami?: { readonly origin?: unknown; readonly websiteId?: unknown } | undefined;
+}
+
+/**
+ * Problems with the analytics settings (Story 8.2, D1): analytics must be "umami" with a real
+ * website id. Empty when the site may launch with them.
+ */
+export function analyticsProblems(config: AnalyticsConfig): string[] {
+  const problems: string[] = [];
+  if (config.analytics !== "umami") {
+    problems.push(
+      `site.config.ts analytics is ${JSON.stringify(config.analytics)}, not "umami": create the Umami Cloud website (LIVE STEP, docs/launch/checklist.md NFR-L8) and switch analytics on`,
+    );
+  }
+  const id = config.umami?.websiteId;
+  if (typeof id !== "string" || id.trim() === "" || /^[0-]+$/.test(id) || /placeholder/i.test(id)) {
+    problems.push(`site.config.ts umami.websiteId is a placeholder: set the real Umami website id (LIVE STEP, docs/launch/checklist.md NFR-L8)`);
+  } else if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) {
+    problems.push(`site.config.ts umami.websiteId ${JSON.stringify(id)} is not a lowercase UUID (8-4-4-4-12 hex), as Umami website ids are`);
+  }
+  const origin = config.umami?.origin;
+  let originOk = false;
+  try {
+    originOk = typeof origin === "string" && new URL(origin).protocol === "https:" && new URL(origin).origin === origin;
+  } catch {
+    originOk = false;
+  }
+  if (!originOk) problems.push(`site.config.ts umami.origin ${JSON.stringify(origin)} must be a bare https:// origin`);
+  return problems;
+}
+
 export interface LaunchOptions {
   /** The public origin (default: site.config.ts `siteUrl`). */
   readonly siteUrl?: unknown;
+  /** The analytics settings (default: site.config.ts `analytics` and `umami`). */
+  readonly analytics?: AnalyticsConfig;
   /** The raw `contact` object (default: site.config.ts). */
   readonly contact?: unknown;
   /** The trust pages directory (default: src/content/pages). */
@@ -160,6 +200,8 @@ export interface LaunchOptions {
 export function launchErrors(options: LaunchOptions = {}): string[] {
   const {
     siteUrl = siteConfig.siteUrl,
+    // The configured value, not the fixture-overridden one (PUBLIC_LL_FIXTURE_ANALYTICS is test-only).
+    analytics = { analytics: CONFIGURED_ANALYTICS, umami: siteConfig.umami },
     contact = siteConfig.contact,
     pagesDir = DEFAULT_PAGES_DIR,
     langs = siteConfig.locales.enabled as readonly ContentLang[],
@@ -167,7 +209,7 @@ export function launchErrors(options: LaunchOptions = {}): string[] {
     dataDir = DEFAULT_DATA_DIR,
     today,
   } = options;
-  const errors: string[] = [...siteUrlProblems(siteUrl)];
+  const errors: string[] = [...siteUrlProblems(siteUrl), ...analyticsProblems(analytics)];
   const parsed = contactSchema.safeParse(contact);
   if (!parsed.success) {
     errors.push(`site.config.ts contact is invalid: ${issues(parsed.error.issues)}`);
@@ -204,6 +246,6 @@ if (isMain) {
     process.exit(1);
   }
   console.log(
-    "check-launch: ok (real siteUrl, contact details filled in, every trust page published in every enabled locale, Privacy native in TR, no [PLACEHOLDER] texts, every upcoming calendar entry has a published note)",
+    "check-launch: ok (real siteUrl, analytics on with a real Umami website id, contact details filled in, every trust page published in every enabled locale, Privacy native in TR, no [PLACEHOLDER] texts, every upcoming calendar entry has a published note)",
   );
 }

@@ -31,6 +31,7 @@
  */
 import { extractEventContent, nextFocusTarget, SHOW_DATE_EVENT, type ShowDateDetail } from "./event-sheet";
 import { wireShare } from "./share";
+import { track } from "./track";
 
 /** The phone layout (a modal sheet); keep in sync with the 768px breakpoint in global.css. */
 const SHEET_QUERY = "(width < 768px)";
@@ -226,6 +227,8 @@ function setUp(sheet: HTMLElement): void {
       title.tabIndex = -1;
       title.focus();
     }
+    // Story 8.2: the Event Summary is shown (sheet, side panel or `?event=` deep link). No pair.
+    track("event_open", { lang: doc.documentElement.lang });
   }
 
   /** The cluster button whose list holds Event `id`, if any. */

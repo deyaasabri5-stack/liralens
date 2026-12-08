@@ -4,10 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { DEFAULT_PAGES_DIR, launchErrors, placeholderTextErrors, readPageItems, siteUrlProblems } from "../../scripts/check-launch.ts";
+import { analyticsProblems, DEFAULT_PAGES_DIR, launchErrors, placeholderTextErrors, readPageItems, siteUrlProblems } from "../../scripts/check-launch.ts";
 import { DEFAULT_DATA_DIR } from "../../scripts/check-upcoming.ts";
 import { contactPlaceholderFields, siteContact } from "../../src/lib/contact.ts";
-import { siteConfig } from "../../site.config.ts";
+import { CONFIGURED_ANALYTICS, siteConfig } from "../../site.config.ts";
 
 // Story 3.1: `npm run check:launch`, the launch gate (docs/pre-launch-checklist.md).
 
@@ -15,8 +15,10 @@ const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 const CLI = join(ROOT, "scripts", "check-launch.ts");
 const PUBLISHED = join(ROOT, "tests", "fixtures", "site-pages");
 const UPCOMING_FIXTURES = join(ROOT, "tests", "fixtures", "upcoming");
+/** Story 8.2: analytics on with a UUID-shaped but obviously fake (sequential, test-only) Umami website id. */
+const ANALYTICS_ON = { analytics: "umami", umami: { origin: "https://cloud.umami.is", websiteId: "12345678-1234-4234-8234-123456789abc" } } as const;
 /** Story 4.2: no calendar entry is upcoming on this "today", so no note is owed (keeps the page tests focused). */
-const NO_UPCOMING = { siteUrl: "https://launch-ready.com.tr", upcomingDir: join(UPCOMING_FIXTURES, "valid"), dataDir: join(UPCOMING_FIXTURES, "data"), today: "2099-12-31" };
+const NO_UPCOMING = { siteUrl: "https://launch-ready.com.tr", analytics: ANALYTICS_ON, upcomingDir: join(UPCOMING_FIXTURES, "valid"), dataDir: join(UPCOMING_FIXTURES, "data"), today: "2099-12-31" };
 /** CLI env for the same: the fixture notes and calendar on a clock after every fixture entry. */
 const NO_UPCOMING_ENV = { LL_UPCOMING_DIR: NO_UPCOMING.upcomingDir, LL_DATA_DIR: NO_UPCOMING.dataDir, LL_BUILD_NOW: "2099-12-31T12:00:00+03:00" };
 const REAL = {
@@ -162,6 +164,10 @@ describe("launchErrors()", () => {
     }
     // Story 8.1: so is a placeholder siteUrl.
     for (const problem of siteUrlProblems(siteConfig.siteUrl)) expect(expected).toContain(problem);
+    // Story 8.2: and the analytics problems (analytics off, placeholder website id).
+    const analytics = analyticsProblems({ analytics: CONFIGURED_ANALYTICS, umami: siteConfig.umami });
+    expect(analytics.length).toBeGreaterThan(0);
+    for (const problem of analytics) expect(expected).toContain(problem);
     const env = { ...process.env, LL_PAGES_DIR: "" };
     const run = spawnSync(process.execPath, [CLI], { cwd: tmpdir(), encoding: "utf8", env });
     expect(run.status).toBe(expected.length > 0 ? 1 : 0);
@@ -173,12 +179,16 @@ describe("launchErrors()", () => {
     const run = spawnSync(process.execPath, [CLI], { cwd: tmpdir(), encoding: "utf8", env });
     expect(run.stderr).not.toContain("trust page");
     expect(run.stderr).not.toContain("upcoming note");
-    const placeholders = [...contactPlaceholderFields(siteContact()), ...siteUrlProblems(siteConfig.siteUrl)];
+    const placeholders = [
+      ...contactPlaceholderFields(siteContact()),
+      ...siteUrlProblems(siteConfig.siteUrl),
+      ...analyticsProblems({ analytics: CONFIGURED_ANALYTICS, umami: siteConfig.umami }),
+    ];
     expect(run.status).toBe(placeholders.length > 0 ? 1 : 0);
   });
 
   it("names every upcoming calendar entry with no published TR or EN note (Story 4.2)", () => {
-    const base = { siteUrl: "https://launch-ready.com.tr", contact: REAL, pagesDir: PUBLISHED, langs: ["tr", "en"] as const, upcomingDir: join(UPCOMING_FIXTURES, "valid") };
+    const base = { siteUrl: "https://launch-ready.com.tr", analytics: ANALYTICS_ON, contact: REAL, pagesDir: PUBLISHED, langs: ["tr", "en"] as const, upcomingDir: join(UPCOMING_FIXTURES, "valid") };
     // cpi-release-2026-12-03 has drafts only; tcmb-decision-2026-12-10 is published in EN; the past entry needs nothing.
     expect(launchErrors({ ...base, dataDir: join(UPCOMING_FIXTURES, "data"), today: "2026-12-01" })).toEqual([
       expect.stringContaining('upcoming note "cpi-release-2026-12-03" (2026-12-03) has no published TR or EN text'),
@@ -217,5 +227,60 @@ describe("launchErrors()", () => {
     expect(run.stderr).toContain('upcoming note "cpi-release-2026-12-03"');
     expect(run.stderr).not.toContain("tcmb-decision-2027-01-21");
     expect(run.stderr).not.toContain(join(ROOT, "src", "content", "upcoming"));
+  });
+});
+
+describe("analyticsProblems() (Story 8.2)", () => {
+  it("passes analytics on with a real website id", () => {
+    expect(analyticsProblems(ANALYTICS_ON)).toEqual([]);
+  });
+
+  it("names analytics off and the all-zero placeholder id (the real config)", () => {
+    expect(analyticsProblems({ analytics: "none", umami: { origin: "https://cloud.umami.is", websiteId: "00000000-0000-0000-0000-000000000000" } })).toEqual([
+      expect.stringContaining('site.config.ts analytics is "none", not "umami"'),
+      expect.stringContaining("site.config.ts umami.websiteId is a placeholder"),
+    ]);
+  });
+
+  it("treats an id containing \"placeholder\", an empty id and a missing block as placeholders", () => {
+    for (const websiteId of ["placeholder-id", "PLACEHOLDER", "", "0000"]) {
+      expect(analyticsProblems({ analytics: "umami", umami: { origin: "https://cloud.umami.is", websiteId } }), websiteId).toEqual([
+        expect.stringContaining("umami.websiteId is a placeholder"),
+      ]);
+    }
+    expect(analyticsProblems({ analytics: "umami" })).toEqual([
+      expect.stringContaining("umami.websiteId is a placeholder"),
+      expect.stringContaining("umami.origin undefined must be a bare https:// origin"),
+    ]);
+  });
+
+  it("rejects a website id that is not a lowercase UUID", () => {
+    for (const websiteId of ["not-a-uuid", "12345678-1234-4234-8234-123456789ABC", "12345678123442348234123456789abc", " 12345678-1234-4234-8234-123456789abc"]) {
+      expect(analyticsProblems({ ...ANALYTICS_ON, umami: { ...ANALYTICS_ON.umami, websiteId } }), websiteId).toEqual([
+        expect.stringContaining("is not a lowercase UUID"),
+      ]);
+    }
+  });
+
+  it("judges the configured analytics value: the test-only fixture switch cannot hide \"analytics off\"", () => {
+    const env = { ...process.env, LL_PAGES_DIR: "", PUBLIC_LL_FIXTURE_ANALYTICS: "umami" };
+    const run = spawnSync(process.execPath, [CLI], { cwd: tmpdir(), encoding: "utf8", env });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('site.config.ts analytics is "none", not "umami"');
+  });
+
+  it("rejects an origin with a path or plain http", () => {
+    for (const origin of ["https://cloud.umami.is/", "http://cloud.umami.is", "cloud.umami.is"]) {
+      expect(analyticsProblems({ ...ANALYTICS_ON, umami: { ...ANALYTICS_ON.umami, origin } }), origin).toEqual([
+        expect.stringContaining("must be a bare https:// origin"),
+      ]);
+    }
+  });
+
+  it("the real config blocks the launch on analytics, through the CLI too", () => {
+    const run = spawnSync(process.execPath, [CLI], { cwd: tmpdir(), encoding: "utf8", env: { ...process.env, LL_PAGES_DIR: "" } });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('site.config.ts analytics is "none", not "umami"');
+    expect(run.stderr).toContain("site.config.ts umami.websiteId is a placeholder");
   });
 });

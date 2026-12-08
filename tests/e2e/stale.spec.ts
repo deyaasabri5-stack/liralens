@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { existsSync } from "node:fs";
+import { siteConfig } from "../../site.config";
 
 // Story 1.16: the Stale banner, judged at build and re-judged in the browser. Runs on the fixture
 // build (synthetic data, FIXTURE_ORIGIN), whose build clock is pinned by LL_BUILD_NOW in
@@ -176,6 +177,8 @@ test.describe("Stale banner (fixture data)", () => {
   test("calendar gap: in a year with no holiday calendar the build-time state stays, with no console error", async ({ page }) => {
     const errors: string[] = [];
     page.on("console", (m) => {
+      // Story 8.2: the fixture build's Umami beacon never loads (playwright.config.ts); not our error.
+      if (m.location().url.startsWith(`${siteConfig.umami.origin}/`)) return;
       if (m.type() === "error") errors.push(m.text());
     });
     page.on("pageerror", (e) => errors.push(e.message));

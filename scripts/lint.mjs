@@ -29,6 +29,9 @@
 //      any `*.workers.dev` address
 //      (scripts/site-url.mjs). Files come from `git ls-files` (tracked plus untracked, not ignored),
 //      or a directory walk when the root is not a git work tree.
+//  10. One analytics call site (Story 8.2): `umami.track`, `window.umami` or `globalThis.umami` in
+//      src/** or scripts/** (code, comments blanked) outside src/lib/track.ts fails, naming file:line.
+//      tests/ and docs are exempt. Every event goes through track() and its closed four-event list.
 //
 // LINT_ROOT overrides the repository root (used by the lint's own tests with a fixture tree).
 import { execFileSync } from "node:child_process";
@@ -471,6 +474,19 @@ for (const rel of domainScanFiles()) {
   if (!st.isFile()) continue;
   scanFile(full, [], [(text) => hardCodedDomainHits(text, siteHost)]);
 }
+
+// 10. Umami only through src/lib/track.ts. Whole-file check, comments blanked (line numbers kept).
+const TRACK_FILE = join(root, "src", "lib", "track.ts");
+const UMAMI_CALL = /\b(?:(?:window|globalThis|self)\s*(?:\?\.|\.)\s*umami\b|(?:window|globalThis|self)\s*\[\s*(["'`])umami\1\s*\]|\bumami\s*(?:\?\.|\.)\s*track\b)/g;
+function umamiCheck(raw, full) {
+  if (full === TRACK_FILE) return [];
+  const text = blankComments(blankHtmlComments(raw));
+  return [...text.matchAll(UMAMI_CALL)].map((m) => [
+    m.index,
+    `"${m[0].replace(/\s+/g, "")}" outside src/lib/track.ts; send analytics events only with track() (Story 8.2)`,
+  ]);
+}
+for (const dir of ["src", "scripts"]) walk(join(root, dir), notSelf, (f) => scanFile(f, [], [umamiCheck]));
 
 if (errors.length > 0) {
   console.error(`lint: ${errors.length} problem(s)`);

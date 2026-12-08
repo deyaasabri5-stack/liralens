@@ -8,7 +8,8 @@
 // - site.config.ts enables `ar`/`ru` while its review hash is null or no longer matches the file;
 // - site.config.ts enables an unknown code;
 // - PUBLIC_LL_FIXTURE_LOCALES is set (it is test-only: playwright.config.ts FIXTURE_ENV), in the
-//   environment or in a .env* file Vite would load in production or development mode.
+//   environment or in a .env* file Vite would load in production or development mode;
+// - PUBLIC_LL_FIXTURE_ANALYTICS is set the same way (Story 8.2: also test-only, fixtureAnalyticsErrors).
 // All errors are collected; any error exits 1. A dictionary that cannot be parsed counts as missing,
 // and the other checks still run.
 //
@@ -19,8 +20,8 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadEnv } from "vite";
-import { CONFIGURED_LOCALES, FIXTURE_LOCALES_ENV, LOCALE_CODES, parseLocaleList } from "../site.config.ts";
-import { REVIEWED_UI_LANGS, localeGateErrors, reviewText, type Messages } from "../src/i18n/locale-gate.ts";
+import { CONFIGURED_LOCALES, FIXTURE_ANALYTICS_ENV, FIXTURE_LOCALES_ENV, LOCALE_CODES, parseLocaleList } from "../site.config.ts";
+import { REVIEWED_UI_LANGS, fixtureAnalyticsErrors, localeGateErrors, reviewText, type Messages } from "../src/i18n/locale-gate.ts";
 
 const i18nDir = process.env.LOCALES_I18N_DIR || "src/i18n";
 const reviewFile = process.env.LOCALES_REVIEW_FILE || join(i18nDir, "ui-review.json");
@@ -55,15 +56,22 @@ for (const lang of REVIEWED_UI_LANGS) {
 // What Vite would load from .env files only: the environment variable is set aside for the call
 // (loadEnv also returns environment values), so each source is reported once.
 const fromEnvironment = process.env[FIXTURE_LOCALES_ENV];
+const analyticsFromEnvironment = process.env[FIXTURE_ANALYTICS_ENV];
 delete process.env[FIXTURE_LOCALES_ENV];
+delete process.env[FIXTURE_ANALYTICS_ENV];
 const fixtureEnvFiles: Record<string, string | undefined> = {};
+const analyticsEnvFiles: Record<string, string | undefined> = {};
 for (const mode of ["production", "development"]) {
-  fixtureEnvFiles[mode] = loadEnv(mode, envDir, "PUBLIC_")[FIXTURE_LOCALES_ENV];
+  const loaded = loadEnv(mode, envDir, "PUBLIC_");
+  fixtureEnvFiles[mode] = loaded[FIXTURE_LOCALES_ENV];
+  analyticsEnvFiles[mode] = loaded[FIXTURE_ANALYTICS_ENV];
 }
 if (fromEnvironment !== undefined) process.env[FIXTURE_LOCALES_ENV] = fromEnvironment;
+if (analyticsFromEnvironment !== undefined) process.env[FIXTURE_ANALYTICS_ENV] = analyticsFromEnvironment;
 
 const review = existsSync(reviewFile) ? readJson(reviewFile) : (errors.push(`${reviewFile}: missing`), undefined);
 errors.push(...localeGateErrors({ configured, review, dicts, hashes, fixtureEnv: fromEnvironment, fixtureEnvFiles }));
+errors.push(...fixtureAnalyticsErrors(analyticsFromEnvironment, analyticsEnvFiles));
 
 if (errors.length > 0) {
   console.error(`check-locales: ${errors.length} problem(s)`);

@@ -1,8 +1,9 @@
 /**
  * The History Chart's browser controller (Story 2.1, AD-9, AD-17). Part of the page's initial JS,
- * so it stays tiny and imports nothing: Plot, Zod and the labels live in the lazy draw module
- * (rate-chart-draw.ts), loaded with a dynamic `import()` only when the chart nears the viewport
- * (IntersectionObserver, about one viewport ahead; at once without IntersectionObserver).
+ * so it stays tiny: its only runtime import is the tiny src/lib/track.ts (Story 8.2). Plot, Zod and
+ * the labels live in the lazy draw module (rate-chart-draw.ts), loaded with a dynamic `import()`
+ * only when the chart nears the viewport (IntersectionObserver, about one viewport ahead; at once
+ * without IntersectionObserver).
  *
  * One fetch per load attempt; range changes and resizes redraw from the parsed records. A failure
  * (chunk, network, status, JSON, schema or pair) shows the message and "Try again", which retries.
@@ -54,12 +55,14 @@ import { isEnabledLocale } from "../../i18n/locales";
 import { parseChartQuery, withoutTypeParam } from "../../lib/chart-query";
 import { rangeForDate, SHOW_DATE_EVENT, type ShowDateDetail } from "../../lib/event-sheet";
 
+import { trackChartInView } from "../../lib/track";
+
 type DrawModule = typeof import("./rate-chart-draw");
 type Records = Awaited<ReturnType<DrawModule["loadRates"]>>;
 type Lang = Parameters<DrawModule["renderChart"]>[4];
 type RangeValue = Parameters<DrawModule["renderChart"]>[2];
 
-/** The range of a centred chart: CENTRED_RANGE in range.ts (this file imports nothing at runtime). */
+/** The range of a centred chart: CENTRED_RANGE in range.ts (this file imports only src/lib/track.ts at runtime). */
 const CENTRED_RANGE = "1Y" as RangeValue;
 
 const loadDrawModule = (): Promise<DrawModule> => import("./rate-chart-draw");
@@ -240,6 +243,8 @@ function setUp(root: HTMLElement): void {
     showHighlight(drawn.highlight);
     root.dataset.drawnRange = range;
     root.removeAttribute("aria-busy");
+    // Story 8.2: `chart_view` once this chart is drawn and in view (once per page load).
+    trackChartInView(root, pair || undefined);
     if (pendingShow) {
       const request = pendingShow;
       pendingShow = null;

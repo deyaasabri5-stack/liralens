@@ -30,6 +30,10 @@ problem, when:
   `https://host` origin, or its host is a reserved or temporary one (`.example`, `.invalid`, `.test`,
   `.localhost`, example.com/net/org, any `*.workers.dev` address, or a host containing
   "placeholder"). Set the real production domain (steps in `docs/launch/checklist.md`).
+- **Analytics is off or its website id is a placeholder (Story 8.2).** `analytics` in
+  `site.config.ts` is not `"umami"`, or `umami.websiteId` is still the all-zero placeholder (or
+  contains "placeholder"). Create the Umami Cloud website and switch analytics on (steps in
+  `docs/launch/checklist.md` → NFR-L8 — Analytics (Umami) and Cloudflare settings).
 - **A trust page text still holds `[PLACEHOLDER]`.** A `src/content/pages/{id}/{lang}.md` file marks
   a fact that is not confirmed yet with `[PLACEHOLDER] …`. Replace each with the confirmed fact. Today
   Privacy (TR and EN) has three: the Umami Cloud region, the Umami Cloud plan and its retention, and

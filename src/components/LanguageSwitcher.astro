@@ -61,6 +61,7 @@ const links = enabledLocales().map((l) => ({ ...l, href: alternatePath(pagePath,
 <script>
   import { setLang } from "../lib/prefs";
   import { liveAlternateHref } from "../lib/routes";
+  import { track } from "../lib/track";
 
   for (const details of document.querySelectorAll<HTMLDetailsElement>("details[data-lang-switcher]")) {
     const summary = details.querySelector("summary");
@@ -108,7 +109,11 @@ const links = enabledLocales().map((l) => ({ ...l, href: alternatePath(pagePath,
       }
       link.addEventListener("click", () => {
         follow(link, staticHref);
-        setLang(link.dataset.setLang ?? "");
+        const chosen = link.dataset.setLang ?? "";
+        setLang(chosen);
+        // Story 8.2: the chosen language, only when it changes. Never delays or prevents the navigation:
+        // the Umami tracker sends with `keepalive`, so the event survives the page change.
+        if (chosen !== "" && chosen !== pageLang) track("language_switch", { lang: chosen });
       });
     }
   }

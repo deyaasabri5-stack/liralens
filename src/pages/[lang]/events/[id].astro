@@ -82,7 +82,7 @@ const events = showChart ? eventSlice(await getPublishedEvents(lang), pair, lang
   shownLang={shownLang}
 >
   {shownLang !== undefined && <TranslationNotice lang={lang} shownLang={shownLang} pagePath={path} />}
-  <div class="event-page">
+  <div class="event-page" data-event-page>
     <EventSummary lang={lang} event={event} headingLevel={1} />
     <ShareButton lang={lang} path={path} />
     {
@@ -99,3 +99,12 @@ const events = showChart ? eventSlice(await getPublishedEvents(lang), pair, lang
   </div>
   <Toast />
 </Base>
+
+<script>
+  // Story 8.2: the standalone Event Summary page counts as an `event_open` (no pair). The sheet and
+  // side panel fire it themselves (src/lib/event-sheet-controller.ts); they show only this page's
+  // summary block, so this script never runs there.
+  import { track } from "../../../lib/track";
+
+  if (document.querySelector("[data-event-page]")) track("event_open", { lang: document.documentElement.lang });
+</script>

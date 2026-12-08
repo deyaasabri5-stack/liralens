@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { siteConfig } from "../../site.config";
+import { LOCALE_CODES, siteConfig } from "../../site.config";
 import { PREF_KEYS } from "../../src/lib/prefs";
 import { PROCESSORS } from "../../src/lib/processors";
+import { TEMPLATES } from "./a11y-helpers";
 
 // Story 3.2: the Privacy page, its footer link, and the no-cookie / no-third-party promise. The page
 // is built only in the fixture build (tests/fixtures/site-pages/privacy: legal-reviewed, TR
@@ -167,15 +168,36 @@ test("the sitemap lists /tr/privacy/ and not the /en/privacy/ fallback (fixture 
   expect(sitemap).not.toContain("/en/privacy/");
 });
 
-test.describe("no cookies and no third-party requests (fixture build)", () => {
+// Story 8.2: the fixture build has analytics on, so its pages ask for the Umami beacon. The browser can
+// never reach Umami (playwright.config.ts --host-resolver-rules), but the request may be made: Umami's
+// origin is the one third-party host allowed. Nothing else leaves the site, and nothing sets a cookie.
+const UMAMI = siteConfig.umami.origin;
+/** The values of PREF_KEYS: the only localStorage keys the site may write (NFR-7). */
+const ALLOWED_STORAGE = Object.values(PREF_KEYS) as string[];
+
+/** Records every request to a host other than the fixture site and Umami's origin. */
+function foreignRequests(page: Page): string[] {
+  const foreign: string[] = [];
+  page.on("request", (req) => {
+    const url = new URL(req.url());
+    if (url.protocol === "data:" || url.protocol === "blob:") return;
+    if (url.origin !== FIXTURE_ORIGIN && url.origin !== UMAMI) foreign.push(req.url());
+  });
+  return foreign;
+}
+
+async function expectNoCookiesAndOnlyPrefs(page: Page): Promise<void> {
+  expect(await page.context().cookies()).toEqual([]);
+  expect(await page.evaluate(() => document.cookie)).toBe("");
+  const keys = await page.evaluate(() => Object.keys(localStorage));
+  for (const key of keys) expect(ALLOWED_STORAGE, `localStorage key ${key}`).toContain(key);
+}
+
+test.describe("no cookies and no third-party requests but Umami (fixture build)", () => {
   for (const lang of ["tr", "en"] as const) {
     for (const path of [`/${lang}/`, `/${lang}/currency/usd/`, `/${lang}/privacy/`]) {
-      test(`${path} sets no cookie and requests only its own origin`, async ({ page, context }) => {
-        const foreign: string[] = [];
-        page.on("request", (req) => {
-          const url = new URL(req.url());
-          if (url.protocol !== "data:" && url.protocol !== "blob:" && url.origin !== FIXTURE_ORIGIN) foreign.push(req.url());
-        });
+      test(`${path} sets no cookie and requests only its own origin (and Umami's)`, async ({ page, context }) => {
+        const foreign = foreignRequests(page);
         await page.goto(fx(path));
         await page.waitForLoadState("networkidle");
         expect(await context.cookies()).toEqual([]);
@@ -184,4 +206,51 @@ test.describe("no cookies and no third-party requests (fixture build)", () => {
       });
     }
   }
+
+  test("every template in every enabled locale: no cookie, no third-party host but Umami, only the PREF_KEYS in localStorage", async ({ page }) => {
+    test.setTimeout(240_000);
+    const foreign = foreignRequests(page);
+    // The fixture build enables all four (PUBLIC_LL_FIXTURE_LOCALES=ar,ru).
+    for (const lang of LOCALE_CODES) {
+      for (const template of TEMPLATES) {
+        const response = await page.goto(fx(`/${lang}/${template}`));
+        if (response?.status() === 404) continue; // a template not built in this language
+        await page.waitForLoadState("networkidle");
+        await expectNoCookiesAndOnlyPrefs(page);
+      }
+    }
+    expect(foreign).toEqual([]);
+  });
+
+  test("the visitor journey (convert, picker, chart scrub, Event Summary, language switch) sets no cookie and stores only the PREF_KEYS", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const foreign = foreignRequests(page);
+    // Convert an amount and open the picker on Home.
+    await page.goto(fx("/en/"));
+    await page.locator("#converter-top").fill("250");
+    await expect(page.locator("[data-result]")).not.toBeEmpty();
+    await page.locator('[data-field="top"] [data-chip]').click();
+    await expect(page.locator("#converter-top-search")).toBeVisible();
+    await page.keyboard.press("Escape");
+    // Scrub the chart, then open an Event Summary from the list.
+    await page.goto(fx("/en/currency/usd/"));
+    const chart = page.locator("[data-rate-chart]");
+    await chart.scrollIntoViewIfNeeded();
+    await expect(chart).toHaveAttribute("data-drawn-range", "1Y");
+    const box = (await page.locator("[data-chart-plot]").boundingBox())!;
+    for (const f of [0.2, 0.5, 0.8]) await page.mouse.move(box.x + box.width * f, box.y + box.height / 2, { steps: 3 });
+    await page.locator('input[data-chart-range][value="5Y"]').check();
+    await expect(chart).toHaveAttribute("data-drawn-range", "5Y");
+    await page.locator('[data-events-in-range] li[data-event-id="2023-06-fixture-rate-decision"] a').click();
+    await expect(page.locator("[data-event-sheet]")).toBeVisible();
+    // Switch the language.
+    await page.keyboard.press("Escape");
+    await page.locator("header .lang-switcher summary").click();
+    await page.locator('header .lang-switcher__menu a[data-set-lang="tr"]').click();
+    await expect(page).toHaveURL(/\/tr\//);
+    await page.waitForLoadState("networkidle");
+    await expectNoCookiesAndOnlyPrefs(page);
+    expect(await page.evaluate(() => localStorage.getItem("ll.lang"))).toBe("tr");
+    expect(foreign).toEqual([]);
+  });
 });

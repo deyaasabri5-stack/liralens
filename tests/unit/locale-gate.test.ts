@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { CONFIGURED_LOCALES, parseLocaleList, siteConfig } from "../../site.config";
 import ar from "../../src/i18n/ar.json";
 import en from "../../src/i18n/en.json";
-import { localeGateErrors, reviewText, type LocaleGateInput, type Messages } from "../../src/i18n/locale-gate";
+import { fixtureAnalyticsErrors, localeGateErrors, reviewText, type LocaleGateInput, type Messages } from "../../src/i18n/locale-gate";
 import ru from "../../src/i18n/ru.json";
 import tr from "../../src/i18n/tr.json";
 import review from "../../src/i18n/ui-review.json";
@@ -149,10 +149,27 @@ describe("fixture switch parsing", () => {
   });
 });
 
+describe("fixtureAnalyticsErrors (Story 8.2)", () => {
+  it("passes when the switch is unset or empty", () => {
+    expect(fixtureAnalyticsErrors(undefined)).toEqual([]);
+    expect(fixtureAnalyticsErrors(" ", { production: undefined, development: "" })).toEqual([]);
+  });
+
+  it("fails for any value, from the environment or a .env file", () => {
+    expect(fixtureAnalyticsErrors("umami")).toEqual([
+      'PUBLIC_LL_FIXTURE_ANALYTICS is set ("umami"): it is test-only (playwright.config.ts FIXTURE_ENV) and must never be set for npm run lint or npm run build',
+    ]);
+    expect(fixtureAnalyticsErrors(undefined, { development: "umami" })).toEqual([
+      'PUBLIC_LL_FIXTURE_ANALYTICS is set in a .env file for Vite mode "development" ("umami"): it is test-only and must never be in .env, .env.local or .env.development',
+    ]);
+  });
+});
+
 describe("scripts/check-locales.ts", () => {
   const run = (env: Record<string, string> = {}) => {
     const base = { ...process.env };
     delete base.PUBLIC_LL_FIXTURE_LOCALES;
+    delete base.PUBLIC_LL_FIXTURE_ANALYTICS;
     return spawnSync(process.execPath, [join(root, "scripts", "check-locales.ts")], {
       cwd: root,
       env: { ...base, ...env },
@@ -260,6 +277,23 @@ describe("scripts/check-locales.ts", () => {
     const fixture = run({ PUBLIC_LL_FIXTURE_LOCALES: "ar,ru" });
     expect(fixture.status).toBe(1);
     expect(fixture.stderr).toContain("PUBLIC_LL_FIXTURE_LOCALES is set");
+  });
+
+  it("exits 1 when PUBLIC_LL_FIXTURE_ANALYTICS is set, in the environment or a .env file (Story 8.2, D2)", () => {
+    const res = run({ PUBLIC_LL_FIXTURE_ANALYTICS: "umami" });
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain('PUBLIC_LL_FIXTURE_ANALYTICS is set ("umami"): it is test-only');
+    for (const name of [".env", ".env.production"]) {
+      const dir = mkdtempSync(join(tmpdir(), "ll-analytics-env-"));
+      try {
+        writeFileSync(join(dir, name), "PUBLIC_LL_FIXTURE_ANALYTICS=umami\n");
+        const fromFile = run({ LOCALES_ENV_DIR: dir });
+        expect(fromFile.status, name).toBe(1);
+        expect(fromFile.stderr, name).toContain('PUBLIC_LL_FIXTURE_ANALYTICS is set in a .env file for Vite mode "production"');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+      }
+    }
   });
 
   it("runs in npm run lint and npm run build", () => {

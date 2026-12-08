@@ -8,6 +8,7 @@
 // On /ar/… and /ru/… pages (Story 7.4) the not-an-official-translation line comes just before it.
 // Arabic pages (Story 7.5) link the self-hosted Noto Sans Arabic stylesheet (src/lib/arabic-font.ts);
 // no other page links it or preloads any font.
+// Story 8.2: <ThirdPartyScripts> ends the head; it is the only place a third-party script loads.
 // Pages never write <title> or meta tags themselves: <SeoHead> builds them from the props below.
 import type { Locale } from "../../site.config";
 import { dirOf, enabledLocales, UNOFFICIAL_LINE_LANGS } from "../i18n/locales";
@@ -22,6 +23,7 @@ import Disclaimer from "../components/Disclaimer.astro";
 import LanguageNotice from "../components/LanguageNotice.astro";
 import SeoHead from "../components/SeoHead.astro";
 import SiteHeader from "../components/SiteHeader.astro";
+import ThirdPartyScripts from "../components/ThirdPartyScripts.astro";
 import UnofficialTranslationLine from "../components/UnofficialTranslationLine.astro";
 import "../styles/tokens.css";
 import "../styles/global.css";
@@ -96,6 +98,7 @@ const arabicFont = lang === "ar";
       shownLang={shownLang}
       noindex={noindex}
     />
+    <ThirdPartyScripts />
   </head>
   <body>
     <a class="skip-link" href="#main">{t(lang, "Shell.skipToContent")}</a>

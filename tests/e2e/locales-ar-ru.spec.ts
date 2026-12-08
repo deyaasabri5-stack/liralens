@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { siteConfig } from "../../site.config";
 import { TEMPLATES } from "./a11y-helpers";
 
 // Story 7.2: Arabic and Russian interface labels and locale enablement. The fixture build
@@ -27,11 +28,16 @@ const LANGS = [
   { code: "ru", dir: "ltr", dict: readDict("ru") },
 ] as const;
 
-/** Collects uncaught page errors and console errors. */
+/**
+ * Collects uncaught page errors and console errors. Story 8.2: the fixture build's Umami beacon never
+ * loads (playwright.config.ts maps its host to NOTFOUND), so the browser's own load-failure line for
+ * that one URL is not ours.
+ */
 function trackErrors(page: Page): string[] {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
   page.on("console", (msg) => {
+    if (msg.location().url.startsWith(`${siteConfig.umami.origin}/`)) return;
     if (msg.type() === "error") errors.push(`console: ${msg.text()}`);
   });
   return errors;

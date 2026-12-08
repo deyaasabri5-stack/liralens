@@ -1,0 +1,31 @@
+---
+// The one place third-party scripts load (Story 8.2, AD-11): rendered by src/layouts/Base.astro at the
+// end of <head>. Today that is only the Umami Cloud beacon, when site.config.ts `analytics` is
+// "umami" (the real config keeps "none" until the owner's LIVE STEP; the e2e fixture build turns it on
+// with PUBLIC_LL_FIXTURE_ANALYTICS). Deferred, with `data-domains` set to the production host, so
+// local, preview and workers.dev visits are never counted; src/lib/track.ts reads the same list.
+// `data-exclude-search` and `data-exclude-hash` keep query strings (`?event=…`) and hashes out of
+// the recorded page addresses.
+// With analytics off the page holds no Umami script and no Umami origin.
+// public/_headers allows exactly siteConfig.umami.origin in script-src and connect-src
+// (tests/unit/headers.test.ts).
+import { siteConfig } from "../../site.config";
+
+const umami = siteConfig.analytics === "umami";
+const src = `${siteConfig.umami.origin}/script.js`;
+const domains = new URL(siteConfig.siteUrl).hostname;
+---
+
+{
+  umami && (
+    <script
+      is:inline
+      defer
+      src={src}
+      data-website-id={siteConfig.umami.websiteId}
+      data-domains={domains}
+      data-exclude-search="true"
+      data-exclude-hash="true"
+    />
+  )
+}

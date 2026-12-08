@@ -1,8 +1,9 @@
 /**
  * The Outlook chart's browser controller (Story 5.5, AD-9, AD-17). Part of the page's initial JS,
- * so it stays tiny and imports nothing at runtime: Plot lives in the lazy draw module
- * (outlook-chart-draw.ts), loaded with a dynamic `import()` only when the chart nears the viewport
- * (IntersectionObserver, about one viewport ahead; at once without IntersectionObserver).
+ * so it stays tiny: its only runtime import is the tiny src/lib/track.ts (Story 8.2). Plot lives
+ * in the lazy draw module (outlook-chart-draw.ts), loaded with a dynamic `import()` only when the
+ * chart nears the viewport (IntersectionObserver, about one viewport ahead; at once without
+ * IntersectionObserver).
  *
  * The data is the page's inline JSON (`script[data-outlook-data]`): never fetched, never
  * recomputed. The summary, caption and table are server-rendered, so they work without JS; this
@@ -18,6 +19,8 @@
  * is used at the first draw. A held chip (`data-held`, aria-disabled) never keeps the check: the
  * previous chip gets it back (none when there was none) and nothing else changes.
  */
+import { trackChartInView } from "../../lib/track";
+
 type DrawModule = typeof import("./outlook-chart-draw");
 
 const loadDrawModule = (): Promise<DrawModule> => import("./outlook-chart-draw");
@@ -71,6 +74,8 @@ function setUp(root: HTMLElement): void {
     lastWidth = plot!.clientWidth;
     root.removeAttribute("aria-busy");
     root.dataset.outlookState = "drawn";
+    // Story 8.2: `chart_view` once this chart is drawn and in view (once per page load), with its pair.
+    trackChartInView(root, root.dataset.pair || undefined);
   }
 
   async function load(): Promise<void> {

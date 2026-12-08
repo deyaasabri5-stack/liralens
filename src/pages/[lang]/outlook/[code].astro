@@ -116,7 +116,7 @@ const survey = code === "USD" ? surveyMarkerView(loadSeriesFile("survey-usd-try"
 
 <Base lang={lang} pageTitle={view.title} description={t(lang, "Seo.outlookDescription", { pair: view.pair })}>
   {slice && <StaleBanner lang={lang} slice={slice} pairs={[view.pair]} />}
-  <h1>{view.title}</h1>
+  <h1 data-outlook-view={view.pair}>{view.title}</h1>
   {code === BASKET_CODE && <BasketCaption lang={lang} />}
   {slice && <InlineSlice slice={slice} />}
   <OutlookChart lang={lang} view={view} backtestHref={backtestHref} explanationId={explanationId} />
@@ -150,3 +150,11 @@ const survey = code === "USD" ? surveyMarkerView(loadSeriesFile("survey-usd-try"
   </section>
   <LinkRow href={currencyPath(lang, code)} label={t(lang, "Outlook.historyLink")} data="history-link" />
 </Base>
+
+<script>
+  // Story 8.2: one `outlook_view` per Outlook page load, with the page's pair (e.g. BASKET/TRY).
+  import { track } from "../../../lib/track";
+
+  const pair = document.querySelector<HTMLElement>("[data-outlook-view]")?.dataset.outlookView;
+  if (pair) track("outlook_view", { pair, lang: document.documentElement.lang });
+</script>
