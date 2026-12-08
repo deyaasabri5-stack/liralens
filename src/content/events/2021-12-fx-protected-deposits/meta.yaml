@@ -1,12 +1,15 @@
-# Anchor Event (Story 2.12). Agent-written: both texts stay factChecked: false and
-# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+# Anchor Event (Story 2.12). Agent-written; EN and TR fact-checked by Claude agents against the cited sources
+# (_bmad-output/implementation-artifacts/factcheck/) and published with the site owner's approval of 2026-12-08.
+# AR and RU stay unreviewed drafts.
 type: crisis
 scope: lira-wide
 date: "2021-12-20"
-# After the 15:30 fixing: Erdoğan spoke after the evening cabinet meeting; the Bloomberg HT report of
-# the announcement (source bloomberght) is time-stamped 20 Aralık 2021, 20:07. Agent-added 2026-12-08
-# (go-live C4), not yet fact-checked.
-time: "20:07"
+# After the rate-date cutoff: Erdoğan spoke after the evening cabinet meeting. No source found states
+# when he began speaking. 19:53 is the LATEST POSSIBLE time, not the exact one: the earliest
+# time-stamped report of the announcement found is Türkiye Gazetesi, "Giriş: 20 Aralık, 2021 - 19:53"
+# (Bloomberg HT's is 20:07), so the announcement was made at or before 19:53. Any time after 14:00
+# gives the same rateDate (2021-12-21). Fact-checked 2026-12-08 (factcheck/events-batch-2.md).
+time: "19:53"
 rateDate: "2021-12-21"
 causeUnclear: false
 sources:

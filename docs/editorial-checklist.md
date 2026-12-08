@@ -38,16 +38,39 @@ agent that wrote the text.
 - **Language review.** `languageReviewed: true` is set only after a separate Claude review pass of
   that language file (each language is reviewed on its own).
 - An agent-written Event ships with `factChecked: false` and `languageReviewed: false`.
+- Every flag change is recorded in "Publication record" below.
+
+## Publication record (TR and EN)
+
+| date | what | fact review | language review | approved by |
+|---|---|---|---|---|
+| 2026-12-08 | All 27 Events (26 drafted ones and the replacement `2022-06-bddk-lira-loan-curbs`; `2024-08-unexplained-lira-move` deleted), the 6 Upcoming notes, the fixed texts `sources-data`, `sources-calculations`, `sources-editorial`, `sources-corrections` and the Sources & Method page intro (`src/content/pages/sources/`), TR and EN only | Fact-checked by Claude agents against cited sources, reports in `_bmad-output/implementation-artifacts/factcheck/` (events-batch-1/2/3.md, ahead-and-sources.md); every FIX applied. Not a line-by-line human check. The "Lira strength index" subsection of `sources-calculations` and the page intro were outside the reports and were checked by Claude against the code. | TR reviewed by the same Claude passes (the "TR language review" notes of each report); EN in the same passes | Deyaa Sabri (site owner), 2026-12-08 |
+
+AR and RU files are untouched: they stay unreviewed drafts (`docs/language-review.md`).
 
 ## Dates and scope
 
 - **`date`** is the day the Event happened (Istanbul). Add `time` ("HH:MM", Istanbul) when a source
   states it.
-- **`rateDate` rule.** `rateDate` is the first TCMB publishing day on or after `date`. When the Event
-  happened after 15:30 Istanbul (after the daily rate fixing), it is the next publishing day, and
-  `time` must say so. The lint checks it against `data/calendar/tcmb.json` or the Rate Dates in
-  `data/rates/USD.json`, but only when one of them covers the year: until then it skips the check
-  with a warning ("rateDate not verified"), and the builder checks the rateDate by hand.
+- **`rateDate` rule (threshold 14:00, user decision 2026-12-08).** `rateDate` is the first TCMB
+  publishing day on or after `date`. When the Event happened **at or after 14:00 Istanbul**, it is the
+  next publishing day after `date`, and `time` must say so (`RATE_DATE_CUTOFF` and
+  `takesNextPublishingDay` in `src/lib/content/event-checks.ts`).
+  - Why 14:00 and not 15:30: TCMB announces its indicative rate at 15:30, but the rate reflects
+    interbank prices from about 10:00 to 15:00. News at 14:00 reaches only the end of that window,
+    so it barely shows in that day's bulletin and shows in the next one. The scheduled TCMB rate
+    decisions (announced at 14:00) prove it: 2018-09, 2021-11, 2023-06, 2023-08 and 2024-03 each
+    moved USD/TRY by under 0.6% in the same-day bulletin, while the next bulletin held the Large
+    Moves (2018-09-14 −4.57%, 2023-06-23 +6.89%, 2023-08-25 −2.54%; 2024-03-22 EUR and GBP).
+    Evidence: `_bmad-output/implementation-artifacts/factcheck/events-batch-2.md` and
+    `events-batch-3.md` ("finding A").
+  - Scheduled TCMB rate decisions carry `time: "14:00"`, TCMB's announcement time for them.
+    Unscheduled (emergency) decisions take the time a source gives; with no sourced time, `time` is
+    left out and the decision day is used (2018-05 is the open case).
+  - Morning releases (TÜİK CPI at 10:00) keep their own day.
+  - The lint checks the rule against `data/calendar/tcmb.json` or the Rate Dates in
+    `data/rates/USD.json`, but only when one of them covers the year: until then it skips the check
+    with a warning ("rateDate not verified"), and the builder checks the rateDate by hand.
 - **Scope.** An Event about the whole lira (a TCMB decision, a TÜİK release, a Turkish crisis) uses
   `scope: lira-wide`. Use `scope: pairs` with a `pairs` list only when the Event concerns specific
   currencies.

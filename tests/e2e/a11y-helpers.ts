@@ -312,8 +312,9 @@ export const REAL_ORIGIN = "http://localhost:4322";
 export const real = (path: string) => `${REAL_ORIGIN}${path}`;
 
 /**
- * Story 8.7 (D1): every page template the real build has, as a path below `/{lang}/`. Events and Learn
- * are their empty states there (no published Event or Article yet).
+ * Story 8.7 (D1): every page template the real build has, as a path below `/{lang}/`. Learn is its
+ * empty state there (no published Article yet). Since the fact-check of 2026-12-08 the real build also
+ * has the Events list with 27 Events, an Event Summary page, What's Ahead and Sources & Method.
  */
 export const REAL_TEMPLATES = [
   "",
@@ -323,6 +324,9 @@ export const REAL_TEMPLATES = [
   "currency/aed/",
   "lira/",
   "events/",
+  "events/2021-12-fx-protected-deposits/",
+  "ahead/",
+  "sources/",
   "learn/",
   "404.html",
 ] as const;

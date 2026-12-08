@@ -319,7 +319,8 @@ test.describe("desktop (1280×800)", () => {
     expect(header.y).toBe(0);
     expect(nav.y).toBeGreaterThanOrEqual(header.y);
     expect(nav.y + nav.height).toBeLessThanOrEqual(header.y + header.height);
-    await expect(page.locator("nav svg")).toHaveCount(2);
+    // Home, Charts and What's Ahead (built since the notes were published on 2026-12-08).
+    await expect(page.locator("nav svg")).toHaveCount(3);
     for (const icon of await page.locator("nav svg").all()) await expect(icon).toBeHidden();
     // Home is current on /en/; Charts (Story 1.13) is not.
     await expect(page.locator("nav a").first()).toHaveAttribute("aria-current", "page");
@@ -352,7 +353,8 @@ test.describe("landscape phone (667×375)", () => {
     await page.goto("/en/");
     expect(await position(page, "header")).toBe("static");
     expect(await position(page, "nav")).toBe("static");
-    await expect(page.locator("nav svg")).toHaveCount(2);
+    // Home, Charts and What's Ahead (built since the notes were published on 2026-12-08).
+    await expect(page.locator("nav svg")).toHaveCount(3);
     for (const icon of await page.locator("nav svg").all()) await expect(icon).toBeHidden();
     for (const link of await page.locator("nav a").all()) {
       const b = await link.boundingBox();

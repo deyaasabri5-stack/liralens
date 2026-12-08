@@ -3,9 +3,15 @@ import AxeBuilder from "@axe-core/playwright";
 import { siteConfig } from "../../site.config";
 import { launchCurrencies } from "../../src/lib/currencies";
 import { loadSiteData } from "../../src/lib/data/load";
+import { readFileSync, readdirSync } from "node:fs";
 
 /** The pairs the real build (data/) has Rates for; `{}` until the EVDS backfill lands. */
 const REAL_LATEST = loadSiteData("data").latest;
+/** The real Events whose EN text is published (both review flags true), read from the folders. */
+const PUBLISHED_EVENT_IDS = readdirSync("src/content/events", { withFileTypes: true })
+  .filter((d) => d.isDirectory())
+  .map((d) => d.name)
+  .filter((id) => /^factChecked: true\nlanguageReviewed: true$/m.test(readFileSync(`src/content/events/${id}/en.md`, "utf8")));
 
 // Story 1.12: titles, canonical, hreflang and OG on every page; the sitemap and robots.txt; the
 // localized not-found pages and, through `wrangler dev`, their HTTP 404 statuses.
@@ -134,7 +140,7 @@ for (const [path, want] of Object.entries(PAGES)) {
   });
 }
 
-test("the sitemap lists each language's Home, Currencies list, Turkish lira page and the Currency pages that have data", async ({ request }) => {
+test("the sitemap lists each language's Home, Currencies list, Turkish lira page, the Currency pages that have data, What's Ahead, Sources & Method, the Events list and every published Event", async ({ request }) => {
   const index = await request.get("/sitemap-index.xml");
   expect(index.status()).toBe(200);
   const sitemaps = [...(await index.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!);
@@ -155,6 +161,12 @@ test("the sitemap lists each language's Home, Currencies list, Turkish lira page
     ...launchCurrencies()
       .filter((c) => Object.hasOwn(REAL_LATEST, `${c.code}/TRY`))
       .map((c) => `${SITE}/${lang}/currency/${c.code.toLowerCase()}/`),
+    // Published since the fact-check of 2026-12-08: What's Ahead, Sources & Method, the Events list and
+    // every published Event (src/content/events with both TR/EN flags true).
+    `${SITE}/${lang}/ahead/`,
+    `${SITE}/${lang}/sources/`,
+    `${SITE}/${lang}/events/`,
+    ...PUBLISHED_EVENT_IDS.map((id) => `${SITE}/${lang}/events/${id}/`),
   ]);
   expect(locs.sort()).toEqual(expected.sort());
   // The empty Learn index (Story 6.2, no published Article in the real build) is noindex: not listed.

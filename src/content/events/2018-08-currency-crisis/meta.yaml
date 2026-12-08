@@ -1,5 +1,6 @@
-# Anchor Event (Story 2.12). Agent-written: both texts stay factChecked: false and
-# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+# Anchor Event (Story 2.12). Agent-written; EN and TR fact-checked by Claude agents against the cited sources
+# (_bmad-output/implementation-artifacts/factcheck/) and published with the site owner's approval of 2026-12-08.
+# AR and RU stay unreviewed drafts.
 type: crisis
 scope: lira-wide
 date: "2018-08-10"
@@ -48,3 +49,17 @@ sources:
     outlet: "Al Jazeera"
     url: "https://www.aljazeera.com/news/2018/08/erdogan-warns-campaign-turkey-lira-plummets-180810100110756.html"
     accessed: "2026-12-01"
+  - id: upi
+    kind: news
+    title: "Trump OKs stiffer tariffs on Turkish metals as lira plummets"
+    lang: en
+    outlet: "UPI"
+    url: "https://www.upi.com/Top_News/World-News/2018/08/10/Turkish-lira-falls-as-Erdogan-defies-US-sanctions-threat/9901533901580/"
+    accessed: "2026-12-08"
+  - id: tcmb-evds
+    kind: data
+    title: "Electronic Data Delivery System (EVDS): indicative exchange rates, US dollar (TP.DK.USD.A)"
+    lang: en
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://evds2.tcmb.gov.tr/"
+    accessed: "2026-12-08"

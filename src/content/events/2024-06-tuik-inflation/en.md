@@ -1,7 +1,9 @@
 ---
+# Review record: fact-checked by Claude agents against cited sources, reports in
+# _bmad-output/implementation-artifacts/factcheck/; publication approved by Deyaa Sabri (site owner) on 2026-12-08.
 title: "May 2024 inflation reaches 75.45%, slightly above forecasts"
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
 ---
 
 On 3 June 2024 the Turkish Statistical Institute (TÜİK) reported that annual consumer price inflation (the rise in consumer prices over twelve months) was 75.45% in May 2024, up from 69.80% in April ([TCMB consumer prices table](#src-tcmb-consumer-prices); [Reuters](#src-reuters-kitco)). Prices rose 3.37% in May alone, after 3.18% in April ([Reuters](#src-reuters-kitco)).

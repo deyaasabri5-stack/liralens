@@ -210,16 +210,19 @@ test.describe("real build footer", () => {
   // Data-driven: today the About drafts are unpublished (no page, no footer link); once a human
   // reviews them, the page exists and the footer must link it. Either way, never a dead link.
   for (const lang of ["tr", "en"] as const) {
-    test(`/${lang}/: the About, Privacy, Terms and #contact links show exactly when their pages are built; the mailto always; no donation link`, async ({
+    test(`/${lang}/: the Sources & Method, About, Privacy, Terms and #contact links show exactly when their pages are built; the mailto always; no donation link`, async ({
       page,
       request,
     }) => {
+      // Sources & Method is built since the fact-check of 2026-12-08.
+      const sourcesBuilt = (await request.get(`/${lang}/sources/`)).status() === 200;
       const aboutBuilt = (await request.get(`/${lang}/about/`)).status() === 200;
       const privacyBuilt = (await request.get(`/${lang}/privacy/`)).status() === 200;
       const termsBuilt = (await request.get(`/${lang}/terms/`)).status() === 200;
       await page.goto(`/${lang}/`);
       const footer = page.getByRole("contentinfo");
       const expected = [
+        ...(sourcesBuilt ? [`/${lang}/sources/`] : []),
         ...(aboutBuilt ? [`/${lang}/about/`] : []),
         ...(privacyBuilt ? [`/${lang}/privacy/`] : []),
         ...(termsBuilt ? [`/${lang}/terms/`] : []),

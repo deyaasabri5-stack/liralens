@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 // Story 2.11: the Events list. Runs against the fixture build (the six synthetic Events of
 // tests/fixtures/site-events/events, playwright.config.ts); the last block checks the real build,
-// which has no published Event and shows only the "none yet" sentence.
+// which publishes 27 Events since the fact-check of 2026-12-08.
 
 /** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */
 const FIXTURE_ORIGIN = "http://localhost:4323";
@@ -218,21 +218,41 @@ test.describe("Events list (fixture Events)", () => {
   });
 });
 
-test.describe("Events list, real build (no published Event)", () => {
+// Since the fact-check of 2026-12-08 the real build publishes 27 Events in TR and EN.
+const REAL_COUNT = 27;
+test.describe("Events list, real build (27 published Events)", () => {
   for (const c of [
-    { lang: "en", h1: "Events", none: "No Events have been published yet." },
-    { lang: "tr", h1: "Olaylar", none: "Henüz yayımlanmış olay yok." },
+    { lang: "en", h1: "Events", count: `${REAL_COUNT} events` },
+    { lang: "tr", h1: "Olaylar", count: `${REAL_COUNT} olay` },
   ] as const) {
-    test(`/${c.lang}/events/: the h1 and the "none yet" sentence only; Disclaimer last, axe`, async ({ page }) => {
+    test(`/${c.lang}/events/: every published Event, newest first, with filters; Disclaimer last, axe`, async ({ page }) => {
       await page.goto(`/${c.lang}/events/`);
       await expect(page.getByRole("heading", { level: 1 })).toHaveText(c.h1);
       await expect(page).toHaveTitle(`${c.h1} · Lira Lens`);
-      const children = await page.locator("main").evaluate((el) => [...el.children].map((ch) => ch.tagName));
-      expect(children).toEqual(["H1", "P"]);
-      await expect(page.locator("main p")).toHaveText(c.none);
-      await expect(page.locator("main form, main select, [data-events-count], [data-events-row]")).toHaveCount(0);
+      await expect(rows(page)).toHaveCount(REAL_COUNT);
+      await expect(count(page)).toHaveText(c.count);
+      await expect(page.locator("main form")).toHaveCount(1);
+      // The "no match" line exists for the client filter but stays hidden.
+      await expect(page.locator("[data-events-empty]")).toBeHidden();
+      const ids = await visibleIds(page);
+      expect(ids).toHaveLength(REAL_COUNT);
+      // Newest first; the replacement Event is listed and the removed one is gone.
+      expect(ids[0]).toBe("2026-03-tcmb-rate-decision");
+      expect(ids.at(-1)).toBe("2006-06-tcmb-rate-hike");
+      expect(ids).toContain("2022-06-bddk-lira-loan-curbs");
+      expect(ids).not.toContain("2024-08-unexplained-lira-move");
       expect(await disclaimerIsLast(page)).toBe(true);
       await expectNoAxeViolations(page);
     });
   }
+
+  test("/en/events/2024-08-unexplained-lira-move/ is gone (404); the replacement Event page is built", async ({ page }) => {
+    const gone = await page.goto("/en/events/2024-08-unexplained-lira-move/");
+    expect(gone?.status()).toBe(404);
+    const built = await page.goto("/en/events/2022-06-bddk-lira-loan-curbs/");
+    expect(built?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+      "Lira rises after the banking regulator limits lira loans to firms holding foreign currency",
+    );
+  });
 });

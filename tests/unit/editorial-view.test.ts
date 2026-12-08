@@ -63,7 +63,7 @@ describe("editorialVars()", () => {
 });
 
 for (const id of ["sources-editorial", "sources-corrections"] as const) {
-  describe(`src/content/fixed/${id} (the real drafts)`, () => {
+  describe(`src/content/fixed/${id} (the real texts)`, () => {
     const read = (f: string) => readFileSync(new URL(`../../src/content/fixed/${id}/${f}`, import.meta.url), "utf8");
     const body = (lang: string) => read(`${lang}.md`).split(/^---$/m).slice(2).join("---");
 
@@ -72,8 +72,8 @@ for (const id of ["sources-editorial", "sources-corrections"] as const) {
     });
 
     for (const lang of ["tr", "en"] as const) {
-      it(`${lang}.md: unreviewed, no digits, no "!", only known placeholders, no headings, nothing unbuilt`, () => {
-        expect(read(`${lang}.md`)).toMatch(/factChecked: false\nlanguageReviewed: false/);
+      it(`${lang}.md: published (fact-check of 2026-12-08), no digits, no "!", only known placeholders, no headings, nothing unbuilt`, () => {
+        expect(read(`${lang}.md`)).toMatch(/factChecked: true\nlanguageReviewed: true/);
         const text = body(lang);
         expect(text.trim()).not.toBe("");
         expect(text).not.toMatch(/[0-9]/);
@@ -105,7 +105,7 @@ for (const id of ["sources-editorial", "sources-corrections"] as const) {
   });
 }
 
-describe("the editorial rules state the facts (EN draft)", () => {
+describe("the editorial rules state the facts (EN text)", () => {
   const en = readFileSync(new URL("../../src/content/fixed/sources-editorial/en.md", import.meta.url), "utf8");
   const tr = readFileSync(new URL("../../src/content/fixed/sources-editorial/tr.md", import.meta.url), "utf8");
 
@@ -116,13 +116,15 @@ describe("the editorial rules state the facts (EN draft)", () => {
   it("covers original wording, sources, the review gate, tone, cause unclear and the marker target", () => {
     for (const fact of [
       "written in Lira Lens's own words",
-      "never republishes the text, images or headlines of an article",
+      "never republishes the text or images of an article, and never uses an article's headline as its own",
       "only as a link with its title",
       "The official source, such as TCMB, TÜİK or the institution itself, is listed first",
       "main Event Source",
       "never opinion columns",
-      "A text is Fact-Checked when the builder has checked every fact and every source in it",
-      "AI may help draft a text, but nothing appears until it is Fact-Checked",
+      "A text is Fact-Checked when every fact in it has been checked against its source and every source has been opened",
+      "AI may help draft a text and check its facts, and the builder approves each text before it appears",
+      "An Event Summary appears only once it is Fact-Checked",
+      "Large Moves of the Lira Basket are not included.",
       "A language version is Language-Reviewed once that review is done",
       "calm and neutral",
       "no predictions",
@@ -143,7 +145,8 @@ describe("the editorial rules state the facts (EN draft)", () => {
     const c = readFileSync(new URL("../../src/content/fixed/sources-corrections/en.md", import.meta.url), "utf8");
     // It does not lean on terms defined only in the editorial rules (that section may be absent).
     for (const id of ["en", "tr"]) {
-      const text = readFileSync(new URL(`../../src/content/fixed/sources-corrections/${id}.md`, import.meta.url), "utf8");
+      // The body only: the frontmatter's review record may name the fact check.
+      const text = readFileSync(new URL(`../../src/content/fixed/sources-corrections/${id}.md`, import.meta.url), "utf8").split(/^---$/m).slice(2).join("---");
       expect(text).not.toMatch(/Fact-Checked|Language-Reviewed|Doğruluğu Kontrol|Dili Gözden/i);
     }
     for (const fact of [

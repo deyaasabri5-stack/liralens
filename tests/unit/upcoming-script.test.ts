@@ -113,14 +113,14 @@ describe("check-upcoming", () => {
     expect(res.stderr).not.toContain("Calendar.sourceTcmb");
   });
 
-  it("passes the real repository with the six seeded notes unpublished", () => {
+  it("passes the real repository with the six notes published (fact-check of 2026-12-08)", () => {
     const res = spawnSync(process.execPath, [join(root, "scripts", "check-upcoming.ts")], {
       cwd: tmpdir(),
       env: { ...process.env, LL_UPCOMING_DIR: "", LL_DATA_DIR: "", LL_I18N_DIR: "", LL_BUILD_NOW: BUILD_NOW },
       encoding: "utf8",
     });
     expect(res.status, res.stderr).toBe(0);
-    expect(res.stderr.match(/: unpublished/g)?.length).toBe(6);
+    expect(res.stderr).not.toContain(": unpublished");
     expect(res.stderr).not.toContain("no calendar entry");
   });
 });

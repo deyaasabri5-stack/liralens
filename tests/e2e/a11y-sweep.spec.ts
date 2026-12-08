@@ -41,6 +41,9 @@ const VIEWPORTS = [
 async function open(page: Page, url: string) {
   await page.goto(url);
   await page.waitForLoadState("networkidle");
+  // Charts draw lazily when they come into view: on a long page (a real Event Summary at 320px) the
+  // chart sits below the fold, so bring each busy region into view first.
+  for (const busy of await page.locator('[aria-busy="true"]').all()) await busy.scrollIntoViewIfNeeded().catch(() => undefined);
   await page.waitForFunction(() => document.querySelectorAll('[aria-busy="true"]').length === 0);
 }
 

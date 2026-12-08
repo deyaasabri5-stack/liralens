@@ -1,22 +1,25 @@
 ---
-# Agent-written draft: a human must fact-check and language-review it before it publishes.
-factChecked: false
-languageReviewed: false
+# Review record: fact-checked by Claude agents against cited sources, reports in
+# _bmad-output/implementation-artifacts/factcheck/; publication approved by Deyaa Sabri (site owner) on 2026-12-08.
+# The "Lira strength index" subsection (added after the fact-check report) was checked by Claude
+# against src/lib/analytics/liraIndex.ts and src/lib/calculations-view.ts on 2026-12-08.
+factChecked: true
+languageReviewed: true
 ---
 
 ### Rates and Rate Dates
 
-Every Rate on Lira Lens comes from the TCMB indicative forex buying rate for its Rate Date, except on the days filled from the ECB backup described below. Derived Rates are calculated from these Rates. The Rate Date is the official publication date of a rate, never the time you opened the page.
+Every Rate on Lira Lens comes from the TCMB indicative forex buying rate for its Rate Date, except on the days filled from the ECB backup described below. Derived Rates are calculated from these Rates. The Rate Date is the date of the TCMB bulletin that published the rate, which TCMB announces in the afternoon of that day. It is never the time you opened the page.
 
-The history covers the new Turkish lira from {firstDate}. Weekends and holidays have no Rate: they stay gaps and are never filled. The day-over-day change compares a Rate with the Rate of the previous published Rate Date.
+The history covers the new Turkish lira from {firstDate}. A currency that TCMB began to publish later starts with its first TCMB bulletin. Weekends and holidays have no Rate: they stay gaps and are never filled. The day-over-day change compares a Rate with the Rate of the previous published Rate Date. No change is shown when the two Rates come from different sources.
 
 Values are stored rounded to {storedDecimals} decimal places. Rates are shown with {rateDecimals} decimal places and amounts with {amountDecimals}: they are rounded further only when they are shown.
 
 ### Derived Rates
 
-USD/TRY, EUR/TRY and GBP/TRY come directly from TCMB EVDS. They are not Derived Rates.
+Every currency that TCMB publishes, including USD/TRY, EUR/TRY and GBP/TRY, comes directly from TCMB EVDS. These are not Derived Rates, even when the currency is pegged to the US dollar.
 
-A Derived Rate is calculated from other Rates. A pegged currency is held by its central bank at a fixed number of units per US dollar, so its Rate is USD/TRY divided by that number. Under such a Rate the site says: {pegCaption}
+A Derived Rate is calculated from other Rates. A few currencies that TCMB does not publish are pegged: their central bank holds them at a fixed number of units per US dollar, so their Rate is USD/TRY divided by that number. Under such a Rate the site says: {pegCaption}
 
 A pegged Rate takes the Rate Date and the source of the USD/TRY Rate it is calculated from. It is TCMB EVDS data when that USD/TRY Rate is, and ECB-based on the days filled from the ECB backup. A peg marked as not confirmed yet in the table is still used.
 

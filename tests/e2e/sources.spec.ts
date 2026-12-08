@@ -14,7 +14,9 @@ import { siteConfig } from "../../site.config";
 // are absent. Story 5.4 adds #outlook-method and #outlook-backtest: their prose
 // (src/content/fixed/sources-outlook-method, sources-outlook-backtest) is not reviewed yet, so they show
 // their tables only: the band settings, and one backtest table per Outlook pair built from the fixture
-// Outlook files (tests/fixtures/site-data/derived/outlook-*.json). In the real build the drafts are unpublished.
+// Outlook files (tests/fixtures/site-data/derived/outlook-*.json). Since the fact-check of 2026-12-08 the
+// real sources-data, sources-calculations, sources-editorial and sources-corrections texts are published
+// in TR and EN (both builds show them); the real build shows no Outlook section while the Outlook is held.
 
 const PEGGED = quotedCurrencies().filter((c) => c.peg !== null);
 const OUTLOOK = launchCurrencies().filter((c) => c.outlook).map((c) => c.code);
@@ -34,6 +36,9 @@ const CASES = [
     calc: "Rakamlar nasıl hesaplanıyor",
     outlookMethod: "Görünüm bantları",
     outlookMethodH3s: ["Değişmezlik çizgisi", "Tarihsel aralık bantları", "Lira Sepeti"],
+    calcH3s: ["Kurlar ve kur tarihleri", "Türetilmiş kurlar", "Kurlar ne zaman güncelliğini yitirmiş sayılır", "Büyük hareketler", "Lira güç endeksi"],
+    editorial: "Yayın ilkeleri",
+    corrections: "Düzeltmeler",
     outlookBacktest: "Geriye dönük test sonuçları",
     gbpStatuses: ["Geçti", "Uyarıyla gösteriliyor", "Geri tutuldu"],
     outOfRange: "Geçme aralığı dışında",
@@ -53,6 +58,9 @@ const CASES = [
     calc: "How the numbers are calculated",
     outlookMethod: "Outlook bands",
     outlookMethodH3s: ["The No-Change Line", "Historical Range Bands", "The Lira Basket"],
+    calcH3s: ["Rates and Rate Dates", "Derived Rates", "When rates count as out of date", "Large Moves", "Lira strength index"],
+    editorial: "Editorial rules",
+    corrections: "Corrections",
     outlookBacktest: "Backtest results",
     gbpStatuses: ["Passed", "Shown with a caution", "Held back"],
     outOfRange: "Outside pass range",
@@ -107,7 +115,7 @@ for (const c of CASES) {
       ]);
     });
 
-    test("headings: h1, h2 #data-sources with one h3 per Data Source, h2 #calculations, #outlook-method, #outlook-backtest; no unreviewed sections", async ({ page }) => {
+    test("headings: h1, h2 #data-sources with one h3 per Data Source, h2 #calculations with its h3s, #outlook-method, #outlook-backtest, #editorial-rules, #corrections", async ({ page }) => {
       await page.goto(fx(path));
       const headings = await page
         .locator("main :is(h1, h2, h3, h4)")
@@ -117,16 +125,22 @@ for (const c of CASES) {
         `h2 ${c.h2}`,
         ...SOURCES.map((s) => `h3 ${localizedSourceText(s.label, c.lang)}`),
         `h2 ${c.calc}`,
+        // Published since the fact-check of 2026-12-08 (the real src/content/fixed texts).
+        ...c.calcH3s.map((h) => `h3 ${h}`),
         `h2 ${c.outlookMethod}`,
         // Story 7.7 (D4): the reviewed fixture copy of the Outlook bands prose brings its own h3s.
         ...c.outlookMethodH3s.map((h) => `h3 ${h}`),
         `h2 ${c.outlookBacktest}`,
+        `h2 ${c.editorial}`,
+        `h2 ${c.corrections}`,
       ]);
       expect(await page.locator("main section:has(> h2)").evaluateAll((els) => els.map((el) => el.id))).toEqual([
         "data-sources",
         "calculations",
         "outlook-method",
         "outlook-backtest",
+        "editorial-rules",
+        "corrections",
       ]);
       await expect(page.locator("section#data-sources > h2")).toHaveText(c.h2);
       await expect(page.locator("section#outlook-method > h2")).toHaveText(c.outlookMethod);
@@ -137,12 +151,13 @@ for (const c of CASES) {
       await expect(page.locator("[data-outlook-method-prose] [data-translation-notice]")).toHaveCount(0);
       await expect(page.locator("[data-outlook-method-prose]")).not.toContainText(/[{}]/);
       await expect(page.locator("[data-outlook-backtest-prose]")).toHaveCount(0);
-      // Editorial rules and corrections are not reviewed yet: absent, no empty h2, no placeholder text.
-      await expect(page.locator("#editorial-rules")).toHaveCount(0);
-      await expect(page.locator("#corrections")).toHaveCount(0);
+      // Editorial rules and corrections are published (2026-12-08): filled, in the page language.
+      for (const id of ["#editorial-rules", "#corrections", "[data-sources-prose]"]) {
+        await expect(page.locator(id)).toHaveCount(1);
+        await expect(page.locator(id)).not.toContainText(/[{}]/);
+      }
       await expect(page.locator("main")).not.toContainText(/coming soon|yakında/i);
-      // The prose is not reviewed yet: Cards only, no empty block.
-      await expect(page.locator("[data-sources-prose]")).toHaveCount(0);
+      await expect(page.locator("main")).not.toContainText(/cross-check|çapraz kontrol/i);
     });
 
     test("one Card per Data Source with its facts and an external terms link (icon, hidden text, 44px)", async ({ page }) => {
@@ -168,10 +183,12 @@ for (const c of CASES) {
       }
     });
 
-    test("#calculations: the peg table and the ECB-backup table equal the registry (prose not reviewed yet)", async ({ page }) => {
+    test("#calculations: the published prose around the peg table and the ECB-backup table, which equal the registry", async ({ page }) => {
       await page.goto(fx(path));
       const calc = page.locator("section#calculations");
-      await expect(calc.locator("[data-calculations-prose]")).toHaveCount(0);
+      // The prose (published 2026-12-08) is split around the two tables: three blocks.
+      await expect(calc.locator("[data-calculations-prose]")).toHaveCount(3);
+      await expect(calc).not.toContainText(/[{}]/);
       const pegTable = calc.locator("[data-peg-table] table");
       await expect(pegTable.locator("caption")).toHaveText(c.pegCaption);
       await expect(pegTable.locator('thead th[scope="col"]')).toHaveCount(4);
@@ -292,3 +309,24 @@ test("real build: Home links Sources & Method exactly when its page is built, ne
     await expect(page.getByRole("contentinfo").locator('[data-footer-link="sources"]')).toHaveCount(built ? 1 : 0);
   }
 });
+
+// Fact-check follow-up (2026-12-08): the real build publishes the Sources & Method page and its
+// prose in TR and EN; while the Outlook is held, neither Outlook section (settings, backtest tables) shows.
+for (const c of CASES) {
+  test(`real build /${c.lang}/sources/: published prose and Cards, no Outlook section while the Outlook is held`, async ({ page }) => {
+    const response = await page.goto(`/${c.lang}/sources/`);
+    expect(response?.status()).toBe(200);
+    expect(await page.locator("main section:has(> h2)").evaluateAll((els) => els.map((el) => el.id))).toEqual([
+      "data-sources",
+      "calculations",
+      "editorial-rules",
+      "corrections",
+    ]);
+    await expect(page.locator("#outlook-method, #outlook-backtest, [data-backtest-table], [data-outlook-settings-table]")).toHaveCount(0);
+    await expect(page.locator("[data-sources-prose]")).toHaveCount(1);
+    await expect(page.locator("main")).not.toContainText(/cross-check|çapraz kontrol|[{}]/i);
+    const survey = page.locator('[data-source-card="TCMB_SURVEY"]');
+    await expect(survey.locator("h3")).toHaveText(c.lang === "tr" ? "TCMB Piyasa Katılımcıları Anketi" : "TCMB Survey of Market Participants");
+    await expectNoAxeViolations(page);
+  });
+}

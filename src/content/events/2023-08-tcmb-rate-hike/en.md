@@ -1,7 +1,9 @@
 ---
+# Review record: fact-checked by Claude agents against cited sources, reports in
+# _bmad-output/implementation-artifacts/factcheck/; publication approved by Deyaa Sabri (site owner) on 2026-12-08.
 title: "TCMB raises the policy rate from 17.5% to 25%"
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
 ---
 
 On 24 August 2023 the Monetary Policy Committee of the Central Bank of the Republic of Türkiye raised the policy rate (the main interest rate the central bank sets, its one-week repo auction rate) from 17.5% to 25% ([TCMB press release](#src-tcmb-press-release)). Since the June policy shift, the rate had risen by a total of 16.5 percentage points ([Reuters via Cyprus Mail](#src-reuters-cyprus-mail)).

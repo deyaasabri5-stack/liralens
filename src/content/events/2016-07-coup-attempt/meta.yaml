@@ -1,5 +1,6 @@
-# Launch Event (Story 2.13). Agent-written: both texts stay factChecked: false and
-# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+# Launch Event (Story 2.13). Agent-written; EN and TR fact-checked by Claude agents against the cited sources
+# (_bmad-output/implementation-artifacts/factcheck/) and published with the site owner's approval of 2026-12-08.
+# AR and RU stay unreviewed drafts.
 type: crisis               # one of tcmb-decision | cpi-release | crisis | large-move | other
 scope: lira-wide
 date: "2016-07-15"
@@ -49,3 +50,10 @@ sources:
     outlet: "Hürriyet Daily News"
     url: "https://www.hurriyetdailynews.com/timeline-of-turkeys-failed-coup-attempt-101711"
     accessed: "2026-12-01"
+  - id: tcmb-evds
+    kind: data
+    title: "Electronic Data Delivery System (EVDS): indicative exchange rates, US dollar (TP.DK.USD.A)"
+    lang: en
+    outlet: "Central Bank of the Republic of Türkiye"
+    url: "https://evds2.tcmb.gov.tr/"
+    accessed: "2026-12-08"

@@ -1,9 +1,15 @@
-# Launch Event (Story 2.15). Agent-written: both texts stay factChecked: false and
-# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+# Launch Event (Story 2.15). Agent-written; EN and TR fact-checked by Claude agents against the cited sources
+# (_bmad-output/implementation-artifacts/factcheck/) and published with the site owner's approval of 2026-12-08.
+# AR and RU stay unreviewed drafts.
 type: tcmb-decision
 scope: lira-wide
 date: "2024-12-26"
-rateDate: "2024-12-26"
+# Scheduled MPC decision: TCMB announces these at 14:00 Istanbul time.
+# Under the rateDate rule (docs/editorial-checklist.md, cutoff 14:00, user decision 2026-12-08) the
+# rateDate is the next TCMB bulletin, 2024-12-27: the 14:00 news reaches only the end of the 10:00-15:00
+# window the same-day indicative rate reflects (factcheck/events-batch-2.md and -3.md, finding A).
+time: "14:00"
+rateDate: "2024-12-27"
 causeUnclear: false
 sources:
   - id: tcmb-press-release

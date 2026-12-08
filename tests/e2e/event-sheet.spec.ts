@@ -5,7 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 // Runs against the fixture build (synthetic history and Events, playwright.config.ts): USD/TRY has
 // the lira-wide Events of 2023-06-22 and 2024-08-05 (lone markers on 5Y) and three USD-only Events in
 // March 2025 (a cluster on 5Y); the default 1Y range shows none of them. The last test checks the
-// real build, which has no published Event.
+// real build, which publishes 27 Events since 2026-12-08.
 
 /** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */
 const FIXTURE_ORIGIN = "http://localhost:4323";
@@ -381,11 +381,14 @@ test.describe("Event side panel from 768px (fixture Events)", () => {
   });
 });
 
-test.describe("Event sheet (real build, no published Event)", () => {
-  test("/en/currency/usd/ has no sheet, panel or Toast", async ({ page }) => {
+test.describe("Event sheet (real build, published Events)", () => {
+  test("/en/currency/usd/ has the Event panel beside the chart; a marker link opens a real Event", async ({ page }) => {
     await page.goto("/en/currency/usd/");
-    await expect(page.locator("[data-event-sheet]")).toHaveCount(0);
-    await expect(page.locator(".event-panel, .chart-with-events")).toHaveCount(0);
-    await expect(page.locator("[data-toast]")).toHaveCount(0);
+    await expect(page.locator(".chart-with-events")).toHaveCount(1);
+    await expect(page.locator(".event-panel")).toHaveCount(1);
+    // The Toast region exists for the sheet but shows nothing until an Event is opened.
+    await expect(page.locator("[data-toast-message]")).toBeHidden();
+    // The panel lists the 1Y range: the 2026-03 rate decision (Rate Date 2026-03-13) is in it.
+    await expect(page.locator('[data-events-in-range] a[href="/en/events/2026-03-tcmb-rate-decision/"]').first()).toBeAttached();
   });
 });

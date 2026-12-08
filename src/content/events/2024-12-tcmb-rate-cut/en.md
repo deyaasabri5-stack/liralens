@@ -1,7 +1,9 @@
 ---
+# Review record: fact-checked by Claude agents against cited sources, reports in
+# _bmad-output/implementation-artifacts/factcheck/; publication approved by Deyaa Sabri (site owner) on 2026-12-08.
 title: "TCMB cuts the policy rate from 50% to 47.5%"
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
 ---
 
 On 26 December 2024 the Central Bank of the Republic of Türkiye (TCMB) lowered the policy rate (the main interest rate the central bank sets, its one-week repo auction rate) from 50% to 47.5% ([TCMB press release](#src-tcmb-press-release)). It also set its overnight borrowing and lending rates 150 basis points (1.5 percentage points) below and above that rate ([TCMB press release](#src-tcmb-press-release)). The rate had been held at 50% since March 2024, and this was the first cut in around two years ([Reuters](#src-reuters-gulf-times); [Anadolu](#src-anadolu)).

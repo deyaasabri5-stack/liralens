@@ -1,7 +1,8 @@
 ---
-# Agent-written draft: a human must fact-check and language-review it before it publishes.
-factChecked: false
-languageReviewed: false
+# Review record: fact-checked by Claude agents against cited sources, reports in
+# _bmad-output/implementation-artifacts/factcheck/; publication approved by Deyaa Sabri (site owner) on 2026-12-08.
+factChecked: true
+languageReviewed: true
 ---
 
 Anyone can report an error. Use the "{reportError}" link near the bottom of the Home page, a Rate page or an Event Summary, or send an e-mail to the contact address at the foot of every page. The link opens an e-mail that already holds the page address; say which fact you mean.

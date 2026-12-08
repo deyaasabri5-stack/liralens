@@ -1,7 +1,9 @@
 ---
+# Review record: fact-checked by Claude agents against cited sources, reports in
+# _bmad-output/implementation-artifacts/factcheck/; publication approved by Deyaa Sabri (site owner) on 2026-12-08.
 title: "Lira weakens to a record low; TCMB raises the overnight lending rate to 46%"
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
 ---
 
 On 19 March 2025 authorities detained Istanbul Mayor Ekrem İmamoğlu as part of investigations into alleged corruption and terror links, Daily Sabah reported; the lira fell to a record low of 42 per dollar that day before recouping most of its losses ([Daily Sabah](#src-daily-sabah)). The National put the intraday low at 41.29 ([The National](#src-the-national)).

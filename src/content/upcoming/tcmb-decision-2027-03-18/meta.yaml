@@ -1,5 +1,6 @@
-# Upcoming Event note (Story 4.2). Agent-written: both texts stay factChecked: false and
-# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+# Upcoming Event note (Story 4.2). Agent-written; EN and TR fact-checked by Claude agents
+# (_bmad-output/implementation-artifacts/factcheck/ahead-and-sources.md) and published with the site owner's
+# approval of 2026-12-08. AR and RU stay unreviewed drafts.
 # Facts reuse the sources opened for the 2018-09 and 2024-03 TCMB Events
 # (_bmad-output/implementation-artifacts/story-2-12-event-research-notes/).
 sources:

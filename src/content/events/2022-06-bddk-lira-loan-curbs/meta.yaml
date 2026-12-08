@@ -1,0 +1,49 @@
+# Replacement for 2024-08-unexplained-lira-move (fact-check batch 3, 2026-12-08). Drafted and
+# fact-checked by Claude agents against the sources below (factcheck/events-batch-3.md); EN and TR
+# publication approved by the site owner on 2026-12-08. No AR/RU text yet (those pages use the
+# language fallback).
+# time: Bloomberg HT's report of the rule carries datePublished 2022-06-24T18:39:41+03:00. It is the
+# time of that report, not proven to be the first one; any time at or after 14:00 gives the same
+# rateDate (the next publishing day, 2022-06-27, the -4.05% USD/TRY Large Move).
+type: other                # one of tcmb-decision | cpi-release | crisis | large-move | other
+scope: lira-wide
+date: "2022-06-24"
+time: "18:39"
+rateDate: "2022-06-27"
+causeUnclear: false
+sources:
+  - id: bddk-press-statement
+    kind: official
+    title: "Basın Açıklaması (26 Haziran 2022): 24.06.2022 tarihli ve 10250 sayılı Kurul Kararı"
+    lang: tr
+    outlet: "Bankacılık Düzenleme ve Denetleme Kurumu"
+    url: "https://www.bddk.org.tr/Duyuru/EkGetir/951?ekId=825"
+    accessed: "2026-12-08"
+  - id: reuters
+    kind: news
+    title: "Turkey halts lending to FX-rich firms in latest clampdown"
+    lang: en
+    outlet: "Reuters (via Investing.com, archived)"
+    url: "https://web.archive.org/web/20220711220940/https://www.investing.com/news/economy/turkey-halts-lending-to-fxrich-firms-in-latest-clampdown-2840789"
+    accessed: "2026-12-08"
+  - id: bnn-bloomberg
+    kind: news
+    title: "Turkey's Ban on Lira Loans to Some Firms Fires Up Currency Rally"
+    lang: en
+    outlet: "Bloomberg (via BNN Bloomberg, archived)"
+    url: "https://web.archive.org/web/20220625021156/https://www.bnnbloomberg.ca/turkey-s-ban-on-lira-loans-to-some-firms-fires-up-currency-rally-1.1783522"
+    accessed: "2026-12-08"
+  - id: bloomberght
+    kind: news
+    title: "BDDK'dan TL ticari kredi kullanımında yeni koşul"
+    lang: tr
+    outlet: "Bloomberg HT"
+    url: "https://www.bloomberght.com/bddk-dan-tl-ticari-kredi-kullaniminda-yeni-kosul-2309542"
+    accessed: "2026-12-08"
+  - id: daily-sabah
+    kind: news
+    title: "Turkish lira starts week with gains on banking watchdog's new steps"
+    lang: en
+    outlet: "Daily Sabah"
+    url: "https://www.dailysabah.com/business/finance/turkish-lira-starts-week-with-gains-on-banking-watchdogs-new-steps"
+    accessed: "2026-12-08"

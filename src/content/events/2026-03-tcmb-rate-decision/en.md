@@ -1,7 +1,9 @@
 ---
+# Review record: fact-checked by Claude agents against cited sources, reports in
+# _bmad-output/implementation-artifacts/factcheck/; publication approved by Deyaa Sabri (site owner) on 2026-12-08.
 title: "TCMB pauses rate cuts and holds the policy rate at 37%"
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
 ---
 
 On 12 March 2026 the Monetary Policy Committee of the Central Bank of the Republic of Türkiye kept the policy rate (the main interest rate the central bank sets, its one-week repo auction rate) at 37%, and left the overnight lending and borrowing rates at 40% and 35.5% ([TCMB press release](#src-tcmb-press-release)). The bank had cut the rate to 37% in January, its first meeting of 2026 ([Hürriyet Daily News](#src-hurriyet-daily-news)).

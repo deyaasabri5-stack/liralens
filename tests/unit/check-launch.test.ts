@@ -146,10 +146,10 @@ describe("launchErrors()", () => {
     }
   });
 
-  it("the real Sources & Method drafts are unpublished, so check:launch names sources coverage (Story 3.4)", () => {
+  it("the real Sources & Method intro is published (fact-check of 2026-12-08), so check:launch no longer names sources coverage", () => {
     const errors = launchErrors();
     for (const lang of ["tr", "en"]) {
-      expect(errors).toContainEqual(expect.stringContaining(`trust page "sources" has no published text for "${lang}"`));
+      expect(errors).not.toContainEqual(expect.stringContaining(`trust page "sources" has no published text for "${lang}"`));
     }
   });
 

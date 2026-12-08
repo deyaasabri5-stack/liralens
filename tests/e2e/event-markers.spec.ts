@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 
 // Story 2.7: Event Markers and "Events in this range" on the History Chart. Runs against the fixture
 // build (synthetic history and the synthetic Events in tests/fixtures/site-events/events, see
-// playwright.config.ts); the last test checks the real build, which has no published Event.
+// playwright.config.ts); the last test checks the real build, which publishes 27 Events since 2026-12-08.
 
 /** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */
 const FIXTURE_ORIGIN = "http://localhost:4323";
@@ -295,11 +295,24 @@ test.describe("Event Markers (fixture Events)", () => {
   });
 });
 
-test.describe("Event Markers (real build, no published Event)", () => {
-  test("/en/currency/usd/ has no Event slice, list or markers", async ({ page }) => {
+test.describe("Event Markers (real build, published Events)", () => {
+  test("/en/currency/usd/ marks the published Events on their Rate Dates (14:00 decisions on the next bulletin)", async ({ page }) => {
     await page.goto("/en/currency/usd/");
-    await expect(page.locator("[data-event-slice]")).toHaveCount(0);
-    await expect(page.locator("[data-events-in-range]")).toHaveCount(0);
-    await expect(page.locator("[data-chart-markers]")).toHaveCount(0);
+    await expect(page.locator("[data-event-slice]")).toHaveCount(1);
+    const slice = JSON.parse((await page.locator("[data-event-slice]").textContent()) ?? "[]") as unknown;
+    const text = JSON.stringify(slice);
+    // Scheduled TCMB decisions (14:00) sit on the next bulletin; the BDDK rule on Monday 27 June 2022.
+    for (const [id, rateDate] of [
+      ["2018-09-tcmb-rate-decision", "2018-09-14"],
+      ["2023-06-tcmb-rate-decision", "2023-06-23"],
+      ["2023-08-tcmb-rate-hike", "2023-08-25"],
+      ["2024-03-tcmb-rate-decision", "2024-03-22"],
+      ["2021-11-tcmb-rate-cut", "2021-11-19"],
+      ["2022-06-bddk-lira-loan-curbs", "2022-06-27"],
+      ["2018-05-tcmb-emergency-hike", "2018-05-23"],
+    ] as const) {
+      expect(text).toMatch(new RegExp(`"id":"${id}"[^}]*"rateDate":"${rateDate}"|"rateDate":"${rateDate}"[^}]*"id":"${id}"`));
+    }
+    expect(text).not.toContain("2024-08-unexplained-lira-move");
   });
 });

@@ -161,7 +161,7 @@ describe("table rows from the registry", () => {
   });
 });
 
-describe("src/content/fixed/sources-calculations (the real drafts)", () => {
+describe("src/content/fixed/sources-calculations (the real texts)", () => {
   const read = (f: string) => readFileSync(new URL(`../../src/content/fixed/sources-calculations/${f}`, import.meta.url), "utf8");
   const KNOWN = new Set<string>([...CALCULATION_PLACEHOLDERS, ...TABLE_MARKERS]);
 
@@ -170,9 +170,9 @@ describe("src/content/fixed/sources-calculations (the real drafts)", () => {
   });
 
   for (const lang of ["tr", "en"]) {
-    it(`${lang}.md: unreviewed, no digits, no "!", each table marker once as its own paragraph, only known placeholders`, () => {
+    it(`${lang}.md: published (fact-check of 2026-12-08), no digits, no "!", each table marker once as its own paragraph, only known placeholders`, () => {
       const file = read(`${lang}.md`);
-      expect(file).toMatch(/factChecked: false\nlanguageReviewed: false/);
+      expect(file).toMatch(/factChecked: true\nlanguageReviewed: true/);
       const body = file.split(/^---$/m).slice(2).join("---");
       expect(body).not.toMatch(/[0-9]/);
       expect(body).not.toContain("!");
@@ -193,7 +193,11 @@ describe("src/content/fixed/sources-calculations (the real drafts)", () => {
     for (const fact of [
       "TCMB indicative forex buying rate for its Rate Date",
       "never the time you opened the page",
-      "USD/TRY, EUR/TRY and GBP/TRY come directly from TCMB EVDS. They are not Derived Rates.",
+      "Every currency that TCMB publishes, including USD/TRY, EUR/TRY and GBP/TRY, comes directly from TCMB EVDS. These are not Derived Rates, even when the currency is pegged to the US dollar.",
+      "A few currencies that TCMB does not publish are pegged",
+      "the date of the TCMB bulletin that published the rate",
+      "A currency that TCMB began to publish later starts with its first TCMB bulletin.",
+      "No change is shown when the two Rates come from different sources.",
       "X/TRY ÷ Y/TRY",
       "Weekends and holidays have no Rate",
       "previous published Rate Date",

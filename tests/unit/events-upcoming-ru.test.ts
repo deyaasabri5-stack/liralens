@@ -17,7 +17,7 @@ const COLLECTIONS = [
 ] as const;
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/;
 const HEADER =
-  /^# Agent draft \(Story \d+\.\d+\): translated from en\.md \(sha256 [0-9a-f]{12}\) of \d{4}-\d{2}-\d{2}\. The TR\/EN text is itself an unreviewed draft; redo or re-check this file if it changes\.$/;
+  /^# Agent draft \(Story \d+\.\d+\): translated from en\.md \(sha256 [0-9a-f]{12}\) of \d{4}-\d{2}-\d{2}\. The TR\/EN text (?:is itself an unreviewed draft|was published on \d{4}-\d{2}-\d{2}); redo or re-check this file if it changes\.$/;
 
 const items = COLLECTIONS.flatMap(({ name, dir }) =>
   readdirSync(dir, { withFileTypes: true })

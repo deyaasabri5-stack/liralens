@@ -1,7 +1,9 @@
 ---
+# Review record: fact-checked by Claude agents against cited sources, reports in
+# _bmad-output/implementation-artifacts/factcheck/; publication approved by Deyaa Sabri (site owner) on 2026-12-08.
 title: "TCMB cuts the policy rate from 24% to 19.75%"
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
 ---
 
 On 25 July 2019 the Monetary Policy Committee of the Central Bank of the Republic of Türkiye cut the policy rate (the main interest rate the central bank sets, here the one-week repo auction rate) from 24% to 19.75%, a reduction of 425 basis points (4.25 percentage points) ([TCMB press release](#src-tcmb-press-release)). The bank said the inflation outlook had continued to improve ([TCMB press release](#src-tcmb-press-release)). Economists polled by Reuters had expected a median cut of 250 basis points ([Reuters](#src-reuters)).

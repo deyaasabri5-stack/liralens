@@ -1,7 +1,9 @@
 ---
+# Review record: fact-checked by Claude agents against cited sources, reports in
+# _bmad-output/implementation-artifacts/factcheck/; publication approved by Deyaa Sabri (site owner) on 2026-12-08.
 title: "TCMB cuts the policy rate from 16% to 15%"
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
 ---
 
 On 18 November 2021 the Monetary Policy Committee of the Central Bank of the Republic of Türkiye (TCMB) cut the policy rate (the main interest rate the central bank sets, here the one-week repo auction rate) from 16% to 15% ([TCMB press release](#src-tcmb-press-release)). The cut of 100 basis points (1 percentage point) matched the median forecast of 21 economists surveyed by Anadolu Agency, and annual consumer inflation had reached 19.89% in October ([Hürriyet Daily News](#src-hurriyet-daily-news)).

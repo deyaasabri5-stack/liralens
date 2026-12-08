@@ -9,7 +9,7 @@ import { externalUrls } from "../../src/lib/content/translation-checks";
 
 // Story 7.9: the Arabic agent drafts of every real Event Summary and Upcoming note, and the source
 // `lang` field (D2). The drafts stay unreviewed: both flags false and no reviewedAgainst. Items come
-// from the folders, so a new Event or note needs its ar.md too. The header's hash is not compared with
+// from the folders, so a new Event or note needs its ar.md too (a draft made after its TR/EN text was published says so in its header). The header's hash is not compared with
 // the current en.md: an edited source makes the draft stale, which the review pass handles.
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const COLLECTIONS = [
@@ -18,7 +18,7 @@ const COLLECTIONS = [
 ] as const;
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/;
 const HEADER =
-  /^# Agent draft \(Story \d+\.\d+\): translated from en\.md \(sha256 [0-9a-f]{12}\) of \d{4}-\d{2}-\d{2}\. The TR\/EN text is itself an unreviewed draft; redo or re-check this file if it changes\.$/;
+  /^# Agent draft \(Story \d+\.\d+\): translated from en\.md \(sha256 [0-9a-f]{12}\) of \d{4}-\d{2}-\d{2}\. The TR\/EN text (?:is itself an unreviewed draft|was published on \d{4}-\d{2}-\d{2}); redo or re-check this file if it changes\.$/;
 
 const items = COLLECTIONS.flatMap(({ name, dir }) =>
   readdirSync(dir, { withFileTypes: true })

@@ -74,7 +74,8 @@ Reviews table above.
   `src/content/pages/{id}/ar.md` and `ru.md` for `about`, `privacy`, `sources` and `terms`. The
   Disclaimer and the legal pages also wait for the legal confirmation of their wording (Epic 8).
 - **Story 7.9 Arabic Event Summaries and Upcoming notes (33 files):** `src/content/events/{id}/ar.md`
-  for all 27 Events and `src/content/upcoming/{id}/ar.md` for all 6 Upcoming notes. Each starts with
+  for all 27 Events (`2024-08-unexplained-lira-move` was deleted on 2026-12-08; the AR/RU drafts of its
+  replacement `2022-06-bddk-lira-loan-curbs` were written after its TR/EN text was published) and `src/content/upcoming/{id}/ar.md` for all 6 Upcoming notes. Each starts with
   a header comment naming the en.md hash it was translated from; the TR/EN texts are themselves
   unreviewed drafts, so a review compares against the fact-checked version once it exists. No
   lint-list word had to be rephrased. For the reviewer: people's names in Arabic script (e.g. ناجي
@@ -83,7 +84,7 @@ Reviews table above.
   everywhere), «سعر الفائدة الرئيسي» for "policy rate" throughout, and present-tense headline titles such as
   «الليرة تضعف» (2025-03), which pass the lint but should read as headlines, not forecasts.
 - **Story 7.10 Russian Event Summaries and Upcoming notes (33 files):** `src/content/events/{id}/ru.md`
-  for all 27 Events and `src/content/upcoming/{id}/ru.md` for all 6 Upcoming notes (the 5 TCMB
+  for all 27 Events (see the Arabic entry above) and `src/content/upcoming/{id}/ru.md` for all 6 Upcoming notes (the 5 TCMB
   notes have identical en.md files, so their ru.md files are identical too; nothing checks that they
   stay identical). Each starts with a header comment
   naming the en.md hash it was translated from; the TR/EN texts are themselves unreviewed drafts, so
@@ -115,8 +116,7 @@ Reviews table above.
   - people's names in Cyrillic (e.g. Наджи Агбал, Хафизе Гайе Эркан, Мехмет Шимшек, Экрем Имамоглу,
     Мурат Уйсал, Мурат Четинкая, Шахап Кавджиоглу, Бен Бернанке);
   - numbers: decimal comma, a no-break space before `%`, dates as «25 июня 2006 года», times in
-    24-hour form. Event titles are past-tense headlines («TCMB повысил…») or noun phrases
-    («Кратковременное движение лиры без явной причины»), and Upcoming titles are noun phrases
+    24-hour form. Event titles are past-tense headlines («TCMB повысил…») or noun phrases, and Upcoming titles are noun phrases
     («Решение TCMB по процентной ставке»), so none reads as a forecast. In 2006-06 "one of its policy
     rates" is «одна из ставок, которыми центральный банк проводит денежно-кредитную политику», so
     that «ключевая ставка» keeps meaning the single policy rate.
@@ -205,8 +205,10 @@ Publication report (`node scripts/check-translations.ts` on the real content):
 | ar (disabled) | 0 native, 0 fallback, 27 not built | 0 native, 0 fallback, 6 not built | 0 native, 0 fallback, 6 not built |
 | ru (disabled) | 0 native, 0 fallback, 27 not built | 0 native, 0 fallback, 6 not built | 0 native, 0 fallback, 6 not built |
 
-"Not built" because the TR/EN source texts are themselves unreviewed drafts, so no item has a
-publishable language yet.
+"Not built" because the TR/EN source texts were then unreviewed drafts. Since 2026-12-08 the TR and
+EN Event Summaries and Upcoming notes are published (`docs/editorial-checklist.md`, "Publication
+record"); every AR/RU file is still an unreviewed draft, and a review now compares it with the
+published TR/EN text (which changed in the fact-check, so each draft must be re-checked).
 
 Open follow-ups, per language (untranslated = no `{lang}.md`; unreviewed = a draft whose review
 flags are still `false`):

@@ -1,7 +1,9 @@
 ---
-title: "TCMB bir hafta vadeli repo faizini gece yarısı yüzde 4,5'ten yüzde 10'a yükseltti"
-factChecked: false
-languageReviewed: false
+# Review record: fact-checked by Claude agents against cited sources, reports in
+# _bmad-output/implementation-artifacts/factcheck/; publication approved by Deyaa Sabri (site owner) on 2026-12-08.
+title: "TCMB gece yarısı kararıyla bir hafta vadeli repo faizini yüzde 4,5'ten yüzde 10'a yükseltti"
+factChecked: true
+languageReviewed: true
 ---
 
 Türkiye Cumhuriyet Merkez Bankası (TCMB), Para Politikası Kurulunu 28 Ocak 2014 Salı akşamı ara toplantıya çağırmış ve kararın saat 24.00'te duyurulacağını bildirmişti ([TCMB ara toplantı duyurusu](#src-tcmb-interim-notice-tr)). Kurul, bir hafta vadeli repo ihale faiz oranını (bankalara haftalık fonlamada uygulanan faiz) yüzde 4,5'ten yüzde 10'a, marjinal fonlama oranını yüzde 7,75'ten yüzde 12'ye, gecelik borçlanma faiz oranını ise yüzde 3,5'ten yüzde 8'e çıkardı ([TCMB basın duyurusu](#src-tcmb-press-release-tr)).

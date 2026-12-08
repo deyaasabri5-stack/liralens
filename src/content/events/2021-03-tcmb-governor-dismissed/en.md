@@ -1,7 +1,9 @@
 ---
+# Review record: fact-checked by Claude agents against cited sources, reports in
+# _bmad-output/implementation-artifacts/factcheck/; publication approved by Deyaa Sabri (site owner) on 2026-12-08.
 title: "TCMB Governor Naci Ağbal is removed two days after a rate rise"
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
 ---
 
 On 18 March 2021 the Monetary Policy Committee of the Central Bank of the Republic of Türkiye raised the policy rate (the main interest rate the central bank sets, its one-week repo auction rate) from 17% to 19% ([TCMB press release](#src-tcmb-press-release)). The median forecast of 24 economists surveyed by Anadolu Agency had been a rise of one percentage point ([Anadolu Agency](#src-aa-rate-hike)).

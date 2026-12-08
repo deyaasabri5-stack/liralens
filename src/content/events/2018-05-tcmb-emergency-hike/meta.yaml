@@ -1,11 +1,13 @@
-# Launch Event (Story 2.14). Agent-written: both texts stay factChecked: false and
-# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+# Launch Event (Story 2.14). Agent-written; EN and TR fact-checked by Claude agents against the cited sources
+# (_bmad-output/implementation-artifacts/factcheck/) and published with the site owner's approval of 2026-12-08.
+# AR and RU stay unreviewed drafts.
 type: tcmb-decision        # one of tcmb-decision | cpi-release | crisis | large-move | other
 scope: lira-wide
 date: "2018-05-23"
-rateDate: "2018-05-23"     # announced in the evening of 23 May, but no source gives the hour, so `time` is omitted and
-                           # rateDate follows the no-time rule (first publishing day on/after date). If a sourced hour
-                           # after 15:30 is found, set `time` and rateDate "2018-05-24".
+rateDate: "2018-05-23"     # OPEN ITEM for the owner: an unscheduled (emergency) decision of 23 May whose hour no source
+                           # gives (factcheck/events-batch-1.md), so `time` is omitted and rateDate follows the no-time
+                           # rule. The 23 May bulletin (+5.86%) shows no reaction; the -2.96% Large Move of 24 May looks
+                           # like it. If a sourced hour at or after 14:00 is found, set `time` and rateDate "2018-05-24".
 causeUnclear: false
 sources:
   - id: tcmb-press-release
