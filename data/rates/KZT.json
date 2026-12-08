@@ -1,7 +1,7 @@
 [
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-03",
+    "date": "2025-10-31",
     "value": 0.07861,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -9,7 +9,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-04",
+    "date": "2025-11-03",
     "value": 0.07921,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -17,7 +17,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-05",
+    "date": "2025-11-04",
     "value": 0.0798,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -25,7 +25,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-06",
+    "date": "2025-11-05",
     "value": 0.07959,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -33,7 +33,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-07",
+    "date": "2025-11-06",
     "value": 0.0794,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -41,7 +41,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-10",
+    "date": "2025-11-07",
     "value": 0.07952,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -49,7 +49,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-11",
+    "date": "2025-11-10",
     "value": 0.07998,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -57,7 +57,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-12",
+    "date": "2025-11-11",
     "value": 0.0798,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -65,7 +65,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-13",
+    "date": "2025-11-12",
     "value": 0.07991,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -73,7 +73,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-14",
+    "date": "2025-11-13",
     "value": 0.08009,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -81,7 +81,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-17",
+    "date": "2025-11-14",
     "value": 0.08021,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -89,7 +89,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-18",
+    "date": "2025-11-17",
     "value": 0.08026,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -97,7 +97,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-19",
+    "date": "2025-11-18",
     "value": 0.08073,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -105,7 +105,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-20",
+    "date": "2025-11-19",
     "value": 0.08103,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -113,7 +113,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-21",
+    "date": "2025-11-20",
     "value": 0.08111,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -121,7 +121,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-24",
+    "date": "2025-11-21",
     "value": 0.08096,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -129,7 +129,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-25",
+    "date": "2025-11-24",
     "value": 0.08101,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -137,7 +137,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-26",
+    "date": "2025-11-25",
     "value": 0.08125,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -145,7 +145,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-27",
+    "date": "2025-11-26",
     "value": 0.0812,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -153,7 +153,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-11-28",
+    "date": "2025-11-27",
     "value": 0.0815,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -161,7 +161,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-01",
+    "date": "2025-11-28",
     "value": 0.08221,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -169,7 +169,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-02",
+    "date": "2025-12-01",
     "value": 0.08229,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -177,7 +177,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-03",
+    "date": "2025-12-02",
     "value": 0.08302,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -185,7 +185,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-04",
+    "date": "2025-12-03",
     "value": 0.08368,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -193,7 +193,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-05",
+    "date": "2025-12-04",
     "value": 0.08411,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -201,7 +201,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-08",
+    "date": "2025-12-05",
     "value": 0.08358,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -209,7 +209,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-09",
+    "date": "2025-12-08",
     "value": 0.08293,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -217,7 +217,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-10",
+    "date": "2025-12-09",
     "value": 0.08194,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -225,7 +225,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-11",
+    "date": "2025-12-10",
     "value": 0.08161,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -233,7 +233,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-12",
+    "date": "2025-12-11",
     "value": 0.0813,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -241,7 +241,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-15",
+    "date": "2025-12-12",
     "value": 0.08104,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -249,7 +249,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-16",
+    "date": "2025-12-15",
     "value": 0.08168,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -257,7 +257,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-17",
+    "date": "2025-12-16",
     "value": 0.08222,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -265,7 +265,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-18",
+    "date": "2025-12-17",
     "value": 0.08252,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -273,7 +273,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-19",
+    "date": "2025-12-18",
     "value": 0.08244,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -281,7 +281,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-22",
+    "date": "2025-12-19",
     "value": 0.08193,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -289,7 +289,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-23",
+    "date": "2025-12-22",
     "value": 0.08248,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -297,7 +297,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-24",
+    "date": "2025-12-23",
     "value": 0.08335,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -305,7 +305,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-25",
+    "date": "2025-12-24",
     "value": 0.08291,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -313,7 +313,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-26",
+    "date": "2025-12-25",
     "value": 0.08308,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -321,7 +321,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-29",
+    "date": "2025-12-26",
     "value": 0.08448,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -329,7 +329,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-30",
+    "date": "2025-12-29",
     "value": 0.08478,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -337,7 +337,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2025-12-31",
+    "date": "2025-12-30",
     "value": 0.08486,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -345,7 +345,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-02",
+    "date": "2025-12-31",
     "value": 0.08406,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -353,7 +353,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-05",
+    "date": "2026-01-02",
     "value": 0.08404,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -361,7 +361,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-06",
+    "date": "2026-01-05",
     "value": 0.08353,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -369,7 +369,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-07",
+    "date": "2026-01-06",
     "value": 0.08352,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -377,7 +377,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-08",
+    "date": "2026-01-07",
     "value": 0.08375,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -385,7 +385,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-09",
+    "date": "2026-01-08",
     "value": 0.08401,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -393,7 +393,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-12",
+    "date": "2026-01-09",
     "value": 0.08379,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -401,7 +401,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-13",
+    "date": "2026-01-12",
     "value": 0.08398,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -409,7 +409,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-14",
+    "date": "2026-01-13",
     "value": 0.08401,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -417,7 +417,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-15",
+    "date": "2026-01-14",
     "value": 0.08394,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -425,7 +425,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-16",
+    "date": "2026-01-15",
     "value": 0.08389,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -433,7 +433,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-19",
+    "date": "2026-01-16",
     "value": 0.08366,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -441,7 +441,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-20",
+    "date": "2026-01-19",
     "value": 0.08433,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -449,7 +449,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-21",
+    "date": "2026-01-20",
     "value": 0.08466,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -457,7 +457,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-22",
+    "date": "2026-01-21",
     "value": 0.0848,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -465,7 +465,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-23",
+    "date": "2026-01-22",
     "value": 0.08491,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -473,7 +473,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-26",
+    "date": "2026-01-23",
     "value": 0.08532,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -481,7 +481,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-27",
+    "date": "2026-01-26",
     "value": 0.08574,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -489,7 +489,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-28",
+    "date": "2026-01-27",
     "value": 0.08566,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -497,7 +497,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-29",
+    "date": "2026-01-28",
     "value": 0.08552,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -505,7 +505,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-01-30",
+    "date": "2026-01-29",
     "value": 0.08569,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -513,7 +513,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-02",
+    "date": "2026-01-30",
     "value": 0.08595,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -521,7 +521,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-03",
+    "date": "2026-02-02",
     "value": 0.08552,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -529,7 +529,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-04",
+    "date": "2026-02-03",
     "value": 0.08586,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -537,7 +537,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-05",
+    "date": "2026-02-04",
     "value": 0.08663,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -545,7 +545,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-06",
+    "date": "2026-02-05",
     "value": 0.08733,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -553,7 +553,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-09",
+    "date": "2026-02-06",
     "value": 0.08732,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -561,7 +561,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-10",
+    "date": "2026-02-09",
     "value": 0.08753,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -569,7 +569,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-11",
+    "date": "2026-02-10",
     "value": 0.08809,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -577,7 +577,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-12",
+    "date": "2026-02-11",
     "value": 0.08815,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -585,7 +585,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-13",
+    "date": "2026-02-12",
     "value": 0.08763,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -593,7 +593,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-16",
+    "date": "2026-02-13",
     "value": 0.08737,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -601,7 +601,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-17",
+    "date": "2026-02-16",
     "value": 0.08827,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -609,7 +609,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-18",
+    "date": "2026-02-17",
     "value": 0.08849,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -617,7 +617,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-19",
+    "date": "2026-02-18",
     "value": 0.08878,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -625,7 +625,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-20",
+    "date": "2026-02-19",
     "value": 0.08862,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -633,7 +633,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-23",
+    "date": "2026-02-20",
     "value": 0.08757,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -641,8 +641,16 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-24",
+    "date": "2026-02-23",
     "value": 0.08746,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.KZT.A"
+  },
+  {
+    "pair": "KZT/TRY",
+    "date": "2026-02-24",
+    "value": 0.08748,
     "source": "TCMB_EVDS",
     "method": "direct",
     "series": "TP.DK.KZT.A"
@@ -650,14 +658,6 @@
   {
     "pair": "KZT/TRY",
     "date": "2026-02-25",
-    "value": 0.08748,
-    "source": "TCMB_EVDS",
-    "method": "direct",
-    "series": "TP.DK.KZT.A"
-  },
-  {
-    "pair": "KZT/TRY",
-    "date": "2026-02-26",
     "value": 0.08679,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -665,7 +665,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-02-27",
+    "date": "2026-02-26",
     "value": 0.08696,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -673,7 +673,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-02",
+    "date": "2026-02-27",
     "value": 0.08746,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -681,7 +681,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-03",
+    "date": "2026-03-02",
     "value": 0.08705,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -689,7 +689,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-04",
+    "date": "2026-03-03",
     "value": 0.08748,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -697,7 +697,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-05",
+    "date": "2026-03-04",
     "value": 0.0875,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -705,7 +705,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-06",
+    "date": "2026-03-05",
     "value": 0.0885,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -713,7 +713,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-09",
+    "date": "2026-03-06",
     "value": 0.08839,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -721,7 +721,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-10",
+    "date": "2026-03-09",
     "value": 0.088,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -729,7 +729,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-11",
+    "date": "2026-03-10",
     "value": 0.08933,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -737,7 +737,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-12",
+    "date": "2026-03-11",
     "value": 0.0893,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -745,7 +745,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-13",
+    "date": "2026-03-12",
     "value": 0.08917,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -753,7 +753,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-16",
+    "date": "2026-03-13",
     "value": 0.08922,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -761,7 +761,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-17",
+    "date": "2026-03-16",
     "value": 0.09048,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -769,7 +769,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-18",
+    "date": "2026-03-17",
     "value": 0.09147,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -777,7 +777,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-19",
+    "date": "2026-03-18",
     "value": 0.09093,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -786,14 +786,6 @@
   {
     "pair": "KZT/TRY",
     "date": "2026-03-23",
-    "value": 0.09093,
-    "source": "TCMB_EVDS",
-    "method": "direct",
-    "series": "TP.DK.KZT.A"
-  },
-  {
-    "pair": "KZT/TRY",
-    "date": "2026-03-24",
     "value": 0.09123,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -801,7 +793,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-25",
+    "date": "2026-03-24",
     "value": 0.0913,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -809,7 +801,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-26",
+    "date": "2026-03-25",
     "value": 0.09126,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -817,7 +809,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-27",
+    "date": "2026-03-26",
     "value": 0.09139,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -825,7 +817,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-30",
+    "date": "2026-03-27",
     "value": 0.09113,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -833,7 +825,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-03-31",
+    "date": "2026-03-30",
     "value": 0.09172,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -841,7 +833,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-01",
+    "date": "2026-03-31",
     "value": 0.09238,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -849,7 +841,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-02",
+    "date": "2026-04-01",
     "value": 0.09292,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -857,7 +849,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-03",
+    "date": "2026-04-02",
     "value": 0.09339,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -865,7 +857,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-06",
+    "date": "2026-04-03",
     "value": 0.09396,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -873,7 +865,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-07",
+    "date": "2026-04-06",
     "value": 0.0953,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -881,7 +873,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-08",
+    "date": "2026-04-07",
     "value": 0.0957,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -889,7 +881,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-09",
+    "date": "2026-04-08",
     "value": 0.09274,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -897,7 +889,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-10",
+    "date": "2026-04-09",
     "value": 0.09254,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -905,7 +897,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-13",
+    "date": "2026-04-10",
     "value": 0.09354,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -913,7 +905,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-14",
+    "date": "2026-04-13",
     "value": 0.09335,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -921,7 +913,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-15",
+    "date": "2026-04-14",
     "value": 0.09321,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -929,7 +921,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-16",
+    "date": "2026-04-15",
     "value": 0.09373,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -937,7 +929,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-17",
+    "date": "2026-04-16",
     "value": 0.09442,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -945,7 +937,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-20",
+    "date": "2026-04-17",
     "value": 0.0947,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -953,7 +945,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-21",
+    "date": "2026-04-20",
     "value": 0.09505,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -961,7 +953,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-22",
+    "date": "2026-04-21",
     "value": 0.09596,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -969,7 +961,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-24",
+    "date": "2026-04-22",
     "value": 0.09641,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -977,7 +969,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-27",
+    "date": "2026-04-24",
     "value": 0.09597,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -985,7 +977,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-28",
+    "date": "2026-04-27",
     "value": 0.09711,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -993,7 +985,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-29",
+    "date": "2026-04-28",
     "value": 0.09748,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1001,7 +993,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-04-30",
+    "date": "2026-04-29",
     "value": 0.09676,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1009,7 +1001,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-04",
+    "date": "2026-04-30",
     "value": 0.09657,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1017,7 +1009,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-05",
+    "date": "2026-05-04",
     "value": 0.09665,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1025,7 +1017,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-06",
+    "date": "2026-05-05",
     "value": 0.09657,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1033,7 +1025,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-07",
+    "date": "2026-05-06",
     "value": 0.09685,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1041,7 +1033,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-08",
+    "date": "2026-05-07",
     "value": 0.0969,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1049,7 +1041,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-11",
+    "date": "2026-05-08",
     "value": 0.0973,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1057,7 +1049,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-12",
+    "date": "2026-05-11",
     "value": 0.09725,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1065,7 +1057,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-13",
+    "date": "2026-05-12",
     "value": 0.09712,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1073,7 +1065,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-14",
+    "date": "2026-05-13",
     "value": 0.09619,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1081,7 +1073,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-15",
+    "date": "2026-05-14",
     "value": 0.09514,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1089,7 +1081,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-18",
+    "date": "2026-05-15",
     "value": 0.09605,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1097,7 +1089,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-20",
+    "date": "2026-05-18",
     "value": 0.09654,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1105,7 +1097,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-21",
+    "date": "2026-05-20",
     "value": 0.09589,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1113,7 +1105,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-22",
+    "date": "2026-05-21",
     "value": 0.09608,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1121,7 +1113,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-25",
+    "date": "2026-05-22",
     "value": 0.09597,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1129,7 +1121,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-05-26",
+    "date": "2026-05-25",
     "value": 0.09588,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1138,14 +1130,6 @@
   {
     "pair": "KZT/TRY",
     "date": "2026-06-01",
-    "value": 0.09588,
-    "source": "TCMB_EVDS",
-    "method": "direct",
-    "series": "TP.DK.KZT.A"
-  },
-  {
-    "pair": "KZT/TRY",
-    "date": "2026-06-02",
     "value": 0.09304,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1153,7 +1137,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-03",
+    "date": "2026-06-02",
     "value": 0.09277,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1161,7 +1145,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-04",
+    "date": "2026-06-03",
     "value": 0.09318,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1169,7 +1153,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-05",
+    "date": "2026-06-04",
     "value": 0.09396,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1177,7 +1161,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-08",
+    "date": "2026-06-05",
     "value": 0.09374,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1185,7 +1169,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-09",
+    "date": "2026-06-08",
     "value": 0.09416,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1193,7 +1177,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-10",
+    "date": "2026-06-09",
     "value": 0.09361,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1201,7 +1185,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-11",
+    "date": "2026-06-10",
     "value": 0.09376,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1209,7 +1193,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-12",
+    "date": "2026-06-11",
     "value": 0.09391,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1217,7 +1201,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-15",
+    "date": "2026-06-12",
     "value": 0.09367,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1225,7 +1209,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-16",
+    "date": "2026-06-15",
     "value": 0.09355,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1233,7 +1217,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-17",
+    "date": "2026-06-16",
     "value": 0.09418,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1241,8 +1225,16 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-18",
+    "date": "2026-06-17",
     "value": 0.09407,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.KZT.A"
+  },
+  {
+    "pair": "KZT/TRY",
+    "date": "2026-06-18",
+    "value": 0.09426,
     "source": "TCMB_EVDS",
     "method": "direct",
     "series": "TP.DK.KZT.A"
@@ -1258,14 +1250,6 @@
   {
     "pair": "KZT/TRY",
     "date": "2026-06-22",
-    "value": 0.09426,
-    "source": "TCMB_EVDS",
-    "method": "direct",
-    "series": "TP.DK.KZT.A"
-  },
-  {
-    "pair": "KZT/TRY",
-    "date": "2026-06-23",
     "value": 0.09467,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1273,7 +1257,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-24",
+    "date": "2026-06-23",
     "value": 0.09477,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1281,7 +1265,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-25",
+    "date": "2026-06-24",
     "value": 0.09483,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1289,7 +1273,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-26",
+    "date": "2026-06-25",
     "value": 0.09516,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1297,7 +1281,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-29",
+    "date": "2026-06-26",
     "value": 0.09504,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1305,7 +1289,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-06-30",
+    "date": "2026-06-29",
     "value": 0.09546,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1313,7 +1297,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-01",
+    "date": "2026-06-30",
     "value": 0.09638,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1321,7 +1305,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-02",
+    "date": "2026-07-01",
     "value": 0.09659,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1329,7 +1313,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-03",
+    "date": "2026-07-02",
     "value": 0.09777,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1337,7 +1321,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-06",
+    "date": "2026-07-03",
     "value": 0.09809,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1345,7 +1329,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-07",
+    "date": "2026-07-06",
     "value": 0.09829,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1353,7 +1337,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-08",
+    "date": "2026-07-07",
     "value": 0.09883,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1361,7 +1345,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-09",
+    "date": "2026-07-08",
     "value": 0.09934,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1369,7 +1353,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-10",
+    "date": "2026-07-09",
     "value": 0.09951,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1377,7 +1361,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-13",
+    "date": "2026-07-10",
     "value": 0.09956,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1385,7 +1369,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-14",
+    "date": "2026-07-13",
     "value": 0.09819,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1393,7 +1377,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-16",
+    "date": "2026-07-14",
     "value": 0.09942,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1401,7 +1385,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-17",
+    "date": "2026-07-16",
     "value": 0.09908,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1409,7 +1393,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-20",
+    "date": "2026-07-17",
     "value": 0.09926,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1417,7 +1401,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-21",
+    "date": "2026-07-20",
     "value": 0.09955,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1425,7 +1409,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-22",
+    "date": "2026-07-21",
     "value": 0.09987,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1433,7 +1417,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-23",
+    "date": "2026-07-22",
     "value": 0.10018,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1441,7 +1425,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-24",
+    "date": "2026-07-23",
     "value": 0.10036,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1449,7 +1433,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-27",
+    "date": "2026-07-24",
     "value": 0.09872,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1457,7 +1441,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-28",
+    "date": "2026-07-27",
     "value": 0.09907,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1465,7 +1449,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-29",
+    "date": "2026-07-28",
     "value": 0.09857,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1473,7 +1457,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-30",
+    "date": "2026-07-29",
     "value": 0.09864,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1481,7 +1465,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-07-31",
+    "date": "2026-07-30",
     "value": 0.09907,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1489,7 +1473,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-03",
+    "date": "2026-07-31",
     "value": 0.0993,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1497,7 +1481,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-04",
+    "date": "2026-08-03",
     "value": 0.09941,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1505,7 +1489,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-05",
+    "date": "2026-08-04",
     "value": 0.09994,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1513,7 +1497,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-06",
+    "date": "2026-08-05",
     "value": 0.10052,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1521,7 +1505,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-07",
+    "date": "2026-08-06",
     "value": 0.10089,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1529,7 +1513,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-10",
+    "date": "2026-08-07",
     "value": 0.1007,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1537,7 +1521,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-11",
+    "date": "2026-08-10",
     "value": 0.1015,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1545,7 +1529,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-12",
+    "date": "2026-08-11",
     "value": 0.10166,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1553,7 +1537,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-13",
+    "date": "2026-08-12",
     "value": 0.10186,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1561,7 +1545,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-14",
+    "date": "2026-08-13",
     "value": 0.1019,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1569,7 +1553,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-17",
+    "date": "2026-08-14",
     "value": 0.10233,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1577,7 +1561,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-18",
+    "date": "2026-08-17",
     "value": 0.10303,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1585,7 +1569,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-19",
+    "date": "2026-08-18",
     "value": 0.10318,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1593,7 +1577,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-20",
+    "date": "2026-08-19",
     "value": 0.10297,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1601,7 +1585,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-21",
+    "date": "2026-08-20",
     "value": 0.10393,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1609,7 +1593,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-24",
+    "date": "2026-08-21",
     "value": 0.10394,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1617,7 +1601,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-25",
+    "date": "2026-08-24",
     "value": 0.10425,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1625,7 +1609,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-26",
+    "date": "2026-08-25",
     "value": 0.10424,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1633,7 +1617,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-27",
+    "date": "2026-08-26",
     "value": 0.10401,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1641,7 +1625,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-28",
+    "date": "2026-08-27",
     "value": 0.10326,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1649,7 +1633,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-08-31",
+    "date": "2026-08-28",
     "value": 0.10306,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1657,7 +1641,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-01",
+    "date": "2026-08-31",
     "value": 0.10374,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1665,7 +1649,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-02",
+    "date": "2026-09-01",
     "value": 0.10441,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1673,7 +1657,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-03",
+    "date": "2026-09-02",
     "value": 0.10521,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1681,7 +1665,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-04",
+    "date": "2026-09-03",
     "value": 0.10514,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1689,7 +1673,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-07",
+    "date": "2026-09-04",
     "value": 0.10513,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1697,7 +1681,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-08",
+    "date": "2026-09-07",
     "value": 0.10579,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1705,7 +1689,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-09",
+    "date": "2026-09-08",
     "value": 0.10583,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1713,7 +1697,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-10",
+    "date": "2026-09-09",
     "value": 0.10564,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1721,7 +1705,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-11",
+    "date": "2026-09-10",
     "value": 0.107,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1729,7 +1713,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-14",
+    "date": "2026-09-11",
     "value": 0.10684,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1737,7 +1721,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-15",
+    "date": "2026-09-14",
     "value": 0.10743,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1745,7 +1729,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-16",
+    "date": "2026-09-15",
     "value": 0.10765,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1753,7 +1737,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-17",
+    "date": "2026-09-16",
     "value": 0.10817,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1761,7 +1745,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-18",
+    "date": "2026-09-17",
     "value": 0.10846,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1769,7 +1753,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-21",
+    "date": "2026-09-18",
     "value": 0.10827,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1777,7 +1761,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-22",
+    "date": "2026-09-21",
     "value": 0.10818,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1785,7 +1769,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-23",
+    "date": "2026-09-22",
     "value": 0.10822,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1793,7 +1777,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-24",
+    "date": "2026-09-23",
     "value": 0.1087,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1801,7 +1785,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-25",
+    "date": "2026-09-24",
     "value": 0.10941,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1809,7 +1793,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-28",
+    "date": "2026-09-25",
     "value": 0.1097,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1817,7 +1801,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-29",
+    "date": "2026-09-28",
     "value": 0.11011,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1825,7 +1809,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-09-30",
+    "date": "2026-09-29",
     "value": 0.11053,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1833,7 +1817,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-01",
+    "date": "2026-09-30",
     "value": 0.11055,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1841,7 +1825,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-02",
+    "date": "2026-10-01",
     "value": 0.11022,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1849,7 +1833,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-05",
+    "date": "2026-10-02",
     "value": 0.10873,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1857,7 +1841,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-06",
+    "date": "2026-10-05",
     "value": 0.10717,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1865,7 +1849,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-07",
+    "date": "2026-10-06",
     "value": 0.10772,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1873,7 +1857,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-08",
+    "date": "2026-10-07",
     "value": 0.10904,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1881,7 +1865,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-09",
+    "date": "2026-10-08",
     "value": 0.10878,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1889,7 +1873,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-12",
+    "date": "2026-10-09",
     "value": 0.10787,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1897,7 +1881,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-13",
+    "date": "2026-10-12",
     "value": 0.10839,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1905,7 +1889,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-14",
+    "date": "2026-10-13",
     "value": 0.109,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1913,7 +1897,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-15",
+    "date": "2026-10-14",
     "value": 0.10884,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1921,7 +1905,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-16",
+    "date": "2026-10-15",
     "value": 0.1083,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1929,7 +1913,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-19",
+    "date": "2026-10-16",
     "value": 0.10841,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1937,7 +1921,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-20",
+    "date": "2026-10-19",
     "value": 0.10871,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1945,7 +1929,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-21",
+    "date": "2026-10-20",
     "value": 0.10915,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1953,7 +1937,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-22",
+    "date": "2026-10-21",
     "value": 0.10964,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1961,7 +1945,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-23",
+    "date": "2026-10-22",
     "value": 0.10983,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1969,7 +1953,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-26",
+    "date": "2026-10-23",
     "value": 0.10926,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1977,7 +1961,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-27",
+    "date": "2026-10-26",
     "value": 0.10933,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1985,7 +1969,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-10-28",
+    "date": "2026-10-27",
     "value": 0.10859,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -1994,14 +1978,6 @@
   {
     "pair": "KZT/TRY",
     "date": "2026-10-30",
-    "value": 0.10859,
-    "source": "TCMB_EVDS",
-    "method": "direct",
-    "series": "TP.DK.KZT.A"
-  },
-  {
-    "pair": "KZT/TRY",
-    "date": "2026-11-02",
     "value": 0.10903,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2009,7 +1985,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-03",
+    "date": "2026-11-02",
     "value": 0.10933,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2017,7 +1993,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-04",
+    "date": "2026-11-03",
     "value": 0.10954,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2025,7 +2001,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-05",
+    "date": "2026-11-04",
     "value": 0.10976,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2033,7 +2009,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-06",
+    "date": "2026-11-05",
     "value": 0.11002,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2041,7 +2017,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-09",
+    "date": "2026-11-06",
     "value": 0.11087,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2049,7 +2025,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-10",
+    "date": "2026-11-09",
     "value": 0.11096,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2057,7 +2033,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-11",
+    "date": "2026-11-10",
     "value": 0.11137,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2065,7 +2041,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-12",
+    "date": "2026-11-11",
     "value": 0.11184,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2073,7 +2049,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-13",
+    "date": "2026-11-12",
     "value": 0.11214,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2081,7 +2057,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-16",
+    "date": "2026-11-13",
     "value": 0.11221,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2089,7 +2065,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-17",
+    "date": "2026-11-16",
     "value": 0.11248,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2097,7 +2073,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-18",
+    "date": "2026-11-17",
     "value": 0.11264,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2105,7 +2081,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-19",
+    "date": "2026-11-18",
     "value": 0.1127,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2113,7 +2089,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-20",
+    "date": "2026-11-19",
     "value": 0.11176,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2121,7 +2097,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-23",
+    "date": "2026-11-20",
     "value": 0.11029,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2129,7 +2105,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-24",
+    "date": "2026-11-23",
     "value": 0.11054,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2137,7 +2113,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-25",
+    "date": "2026-11-24",
     "value": 0.10969,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2145,7 +2121,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-26",
+    "date": "2026-11-25",
     "value": 0.10962,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2153,7 +2129,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-27",
+    "date": "2026-11-26",
     "value": 0.10977,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2161,7 +2137,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-11-30",
+    "date": "2026-11-27",
     "value": 0.10985,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2169,7 +2145,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-12-01",
+    "date": "2026-11-30",
     "value": 0.11018,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2177,7 +2153,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-12-02",
+    "date": "2026-12-01",
     "value": 0.11082,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2185,7 +2161,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-12-03",
+    "date": "2026-12-02",
     "value": 0.1109,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2193,7 +2169,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-12-04",
+    "date": "2026-12-03",
     "value": 0.11042,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2201,7 +2177,7 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-12-07",
+    "date": "2026-12-04",
     "value": 0.11016,
     "source": "TCMB_EVDS",
     "method": "direct",
@@ -2209,8 +2185,16 @@
   },
   {
     "pair": "KZT/TRY",
-    "date": "2026-12-08",
+    "date": "2026-12-07",
     "value": 0.11041,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.KZT.A"
+  },
+  {
+    "pair": "KZT/TRY",
+    "date": "2026-12-08",
+    "value": 0.10935,
     "source": "TCMB_EVDS",
     "method": "direct",
     "series": "TP.DK.KZT.A"

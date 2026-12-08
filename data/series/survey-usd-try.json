@@ -1,0 +1,1672 @@
+[
+  {
+    "series": "survey-usd-try",
+    "date": "2013-01-01",
+    "value": 1.81,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2013-01-01",
+    "targetDate": "2013-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2013-02-01",
+    "value": 1.8,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2013-02-01",
+    "targetDate": "2013-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2013-03-01",
+    "value": 1.82,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2013-03-01",
+    "targetDate": "2013-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2013-04-01",
+    "value": 1.82,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2013-04-01",
+    "targetDate": "2013-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2013-05-01",
+    "value": 1.82,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2013-05-01",
+    "targetDate": "2013-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2013-06-01",
+    "value": 1.8578,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2013-06-01",
+    "targetDate": "2013-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2013-07-01",
+    "value": 1.92,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2013-07-01",
+    "targetDate": "2013-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2013-08-01",
+    "value": 1.935,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2013-08-01",
+    "targetDate": "2013-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2013-09-01",
+    "value": 1.995,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2013-09-01",
+    "targetDate": "2013-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2013-10-01",
+    "value": 1.985,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2013-10-01",
+    "targetDate": "2013-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2013-11-01",
+    "value": 2.0065,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2013-11-01",
+    "targetDate": "2013-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2013-12-01",
+    "value": 2.02,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2013-12-01",
+    "targetDate": "2013-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2014-01-01",
+    "value": 2.2,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2014-01-01",
+    "targetDate": "2014-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2014-02-01",
+    "value": 2.229,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2014-02-01",
+    "targetDate": "2014-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2014-03-01",
+    "value": 2.235,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2014-03-01",
+    "targetDate": "2014-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2014-04-01",
+    "value": 2.2,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2014-04-01",
+    "targetDate": "2014-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2014-05-01",
+    "value": 2.195,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2014-05-01",
+    "targetDate": "2014-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2014-06-01",
+    "value": 2.18,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2014-06-01",
+    "targetDate": "2014-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2014-07-01",
+    "value": 2.1801,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2014-07-01",
+    "targetDate": "2014-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2014-08-01",
+    "value": 2.2,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2014-08-01",
+    "targetDate": "2014-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2014-09-01",
+    "value": 2.23,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2014-09-01",
+    "targetDate": "2014-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2014-10-01",
+    "value": 2.28,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2014-10-01",
+    "targetDate": "2014-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2014-11-01",
+    "value": 2.265,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2014-11-01",
+    "targetDate": "2014-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2014-12-01",
+    "value": 2.312,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2014-12-01",
+    "targetDate": "2014-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2015-01-01",
+    "value": 2.4,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2015-01-01",
+    "targetDate": "2015-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2015-02-01",
+    "value": 2.5,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2015-02-01",
+    "targetDate": "2015-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2015-03-01",
+    "value": 2.61,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2015-03-01",
+    "targetDate": "2015-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2015-04-01",
+    "value": 2.7,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2015-04-01",
+    "targetDate": "2015-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2015-05-01",
+    "value": 2.71,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2015-05-01",
+    "targetDate": "2015-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2015-06-01",
+    "value": 2.8,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2015-06-01",
+    "targetDate": "2015-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2015-07-01",
+    "value": 2.7575,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2015-07-01",
+    "targetDate": "2015-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2015-08-01",
+    "value": 2.825,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2015-08-01",
+    "targetDate": "2015-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2015-09-01",
+    "value": 3.05,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2015-09-01",
+    "targetDate": "2015-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2015-10-01",
+    "value": 3,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2015-10-01",
+    "targetDate": "2015-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2015-11-01",
+    "value": 2.91,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2015-11-01",
+    "targetDate": "2015-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2015-12-01",
+    "value": 2.95,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2015-12-01",
+    "targetDate": "2015-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2016-01-01",
+    "value": 3.15,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2016-01-01",
+    "targetDate": "2016-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2016-02-01",
+    "value": 3.15,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2016-02-01",
+    "targetDate": "2016-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2016-03-01",
+    "value": 3.1,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2016-03-01",
+    "targetDate": "2016-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2016-04-01",
+    "value": 3.07,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2016-04-01",
+    "targetDate": "2016-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2016-05-01",
+    "value": 3.1,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2016-05-01",
+    "targetDate": "2016-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2016-06-01",
+    "value": 3.1,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2016-06-01",
+    "targetDate": "2016-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2016-07-01",
+    "value": 3.05,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2016-07-01",
+    "targetDate": "2016-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2016-08-01",
+    "value": 3.05,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2016-08-01",
+    "targetDate": "2016-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2016-09-01",
+    "value": 3.05,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2016-09-01",
+    "targetDate": "2016-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2016-10-01",
+    "value": 3.1,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2016-10-01",
+    "targetDate": "2016-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2016-11-01",
+    "value": 3.3225,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2016-11-01",
+    "targetDate": "2016-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2016-12-01",
+    "value": 3.46,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2016-12-01",
+    "targetDate": "2016-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2017-01-01",
+    "value": 3.87,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2017-01-01",
+    "targetDate": "2017-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2017-02-01",
+    "value": 3.9,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2017-02-01",
+    "targetDate": "2017-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2017-03-01",
+    "value": 3.9,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2017-03-01",
+    "targetDate": "2017-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2017-04-01",
+    "value": 3.85,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2017-04-01",
+    "targetDate": "2017-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2017-05-01",
+    "value": 3.8,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2017-05-01",
+    "targetDate": "2017-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2017-06-01",
+    "value": 3.75,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2017-06-01",
+    "targetDate": "2017-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2017-07-01",
+    "value": 3.75,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2017-07-01",
+    "targetDate": "2017-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2017-08-01",
+    "value": 3.72,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2017-08-01",
+    "targetDate": "2017-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2017-09-01",
+    "value": 3.65,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2017-09-01",
+    "targetDate": "2017-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2017-10-01",
+    "value": 3.7229,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2017-10-01",
+    "targetDate": "2017-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2017-11-01",
+    "value": 3.855,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2017-11-01",
+    "targetDate": "2017-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2017-12-01",
+    "value": 3.88,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2017-12-01",
+    "targetDate": "2017-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2018-01-01",
+    "value": 4.13,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2018-01-01",
+    "targetDate": "2018-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2018-02-01",
+    "value": 4.1,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2018-02-01",
+    "targetDate": "2018-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2018-03-01",
+    "value": 4.1,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2018-03-01",
+    "targetDate": "2018-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2018-04-01",
+    "value": 4.2,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2018-04-01",
+    "targetDate": "2018-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2018-05-01",
+    "value": 4.4,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2018-05-01",
+    "targetDate": "2018-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2018-06-01",
+    "value": 4.535,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2018-06-01",
+    "targetDate": "2018-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2018-07-01",
+    "value": 4.9,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2018-07-01",
+    "targetDate": "2018-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2018-08-01",
+    "value": 6,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2018-08-01",
+    "targetDate": "2018-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2018-09-01",
+    "value": 6.56,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2018-09-01",
+    "targetDate": "2018-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2018-10-01",
+    "value": 6,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2018-10-01",
+    "targetDate": "2018-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2018-11-01",
+    "value": 5.6,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2018-11-01",
+    "targetDate": "2018-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2018-12-01",
+    "value": 5.4375,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2018-12-01",
+    "targetDate": "2018-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2019-01-01",
+    "value": 6.2,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2019-01-01",
+    "targetDate": "2019-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2019-02-01",
+    "value": 6,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2019-02-01",
+    "targetDate": "2019-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2019-03-01",
+    "value": 6.04,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2019-03-01",
+    "targetDate": "2019-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2019-04-01",
+    "value": 6.15,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2019-04-01",
+    "targetDate": "2019-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2019-05-01",
+    "value": 6.45,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2019-05-01",
+    "targetDate": "2019-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2019-06-01",
+    "value": 6.3,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2019-06-01",
+    "targetDate": "2019-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2019-07-01",
+    "value": 6.125,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2019-07-01",
+    "targetDate": "2019-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2019-08-01",
+    "value": 5.9,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2019-08-01",
+    "targetDate": "2019-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2019-09-01",
+    "value": 6,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2019-09-01",
+    "targetDate": "2019-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2019-10-01",
+    "value": 6.04,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2019-10-01",
+    "targetDate": "2019-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2019-11-01",
+    "value": 5.9,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2019-11-01",
+    "targetDate": "2019-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2019-12-01",
+    "value": 5.8,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2019-12-01",
+    "targetDate": "2019-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2020-01-01",
+    "value": 6.4,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2020-01-01",
+    "targetDate": "2020-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2020-02-01",
+    "value": 6.48,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2020-02-01",
+    "targetDate": "2020-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2020-03-01",
+    "value": 6.5,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2020-03-01",
+    "targetDate": "2020-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2020-04-01",
+    "value": 6.9,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2020-04-01",
+    "targetDate": "2020-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2020-05-01",
+    "value": 7.05,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2020-05-01",
+    "targetDate": "2020-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2020-06-01",
+    "value": 7,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2020-06-01",
+    "targetDate": "2020-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2020-07-01",
+    "value": 7,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2020-07-01",
+    "targetDate": "2020-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2020-08-01",
+    "value": 7.4,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2020-08-01",
+    "targetDate": "2020-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2020-09-01",
+    "value": 7.6,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2020-09-01",
+    "targetDate": "2020-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2020-10-01",
+    "value": 7.9,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2020-10-01",
+    "targetDate": "2020-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2020-11-01",
+    "value": 7.92,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2020-11-01",
+    "targetDate": "2020-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2020-12-01",
+    "value": 7.8,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2020-12-01",
+    "targetDate": "2020-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2021-01-01",
+    "value": 8.1,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2021-01-01",
+    "targetDate": "2021-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2021-02-01",
+    "value": 7.855,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2021-02-01",
+    "targetDate": "2021-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2021-03-01",
+    "value": 8,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2021-03-01",
+    "targetDate": "2021-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2021-04-01",
+    "value": 8.5,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2021-04-01",
+    "targetDate": "2021-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2021-05-01",
+    "value": 8.7,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2021-05-01",
+    "targetDate": "2021-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2021-06-01",
+    "value": 9,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2021-06-01",
+    "targetDate": "2021-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2021-07-01",
+    "value": 9,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2021-07-01",
+    "targetDate": "2021-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2021-08-01",
+    "value": 8.94,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2021-08-01",
+    "targetDate": "2021-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2021-09-01",
+    "value": 8.9,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2021-09-01",
+    "targetDate": "2021-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2021-10-01",
+    "value": 9.2,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2021-10-01",
+    "targetDate": "2021-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2021-11-01",
+    "value": 9.935,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2021-11-01",
+    "targetDate": "2021-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2021-12-01",
+    "value": 13.85,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2021-12-01",
+    "targetDate": "2021-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2022-01-01",
+    "value": 16,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2022-01-01",
+    "targetDate": "2022-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2022-02-01",
+    "value": 16,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2022-02-01",
+    "targetDate": "2022-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2022-03-01",
+    "value": 16.5,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2022-03-01",
+    "targetDate": "2022-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2022-04-01",
+    "value": 17,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2022-04-01",
+    "targetDate": "2022-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2022-05-01",
+    "value": 17.56,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2022-05-01",
+    "targetDate": "2022-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2022-06-01",
+    "value": 18.98,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2022-06-01",
+    "targetDate": "2022-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2022-07-01",
+    "value": 19,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2022-07-01",
+    "targetDate": "2022-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2022-08-01",
+    "value": 19.4988,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2022-08-01",
+    "targetDate": "2022-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2022-09-01",
+    "value": 19.55,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2022-09-01",
+    "targetDate": "2022-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2022-10-01",
+    "value": 19.9,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2022-10-01",
+    "targetDate": "2022-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2022-11-01",
+    "value": 19.5,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2022-11-01",
+    "targetDate": "2022-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2022-12-01",
+    "value": 18.7,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2022-12-01",
+    "targetDate": "2022-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2023-01-01",
+    "value": 23,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2023-01-01",
+    "targetDate": "2023-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2023-02-01",
+    "value": 23,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2023-02-01",
+    "targetDate": "2023-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2023-03-01",
+    "value": 23,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2023-03-01",
+    "targetDate": "2023-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2023-04-01",
+    "value": 23,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2023-04-01",
+    "targetDate": "2023-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2023-05-01",
+    "value": 23,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2023-05-01",
+    "targetDate": "2023-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2023-06-01",
+    "value": 26,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2023-06-01",
+    "targetDate": "2023-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2023-07-01",
+    "value": 28,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2023-07-01",
+    "targetDate": "2023-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2023-08-01",
+    "value": 29.655,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2023-08-01",
+    "targetDate": "2023-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2023-09-01",
+    "value": 30,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2023-09-01",
+    "targetDate": "2023-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2023-10-01",
+    "value": 30,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2023-10-01",
+    "targetDate": "2023-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2023-11-01",
+    "value": 30,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2023-11-01",
+    "targetDate": "2023-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2023-12-01",
+    "value": 29.5873,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2023-12-01",
+    "targetDate": "2023-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2024-01-01",
+    "value": 40,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2024-01-01",
+    "targetDate": "2024-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2024-02-01",
+    "value": 40,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2024-02-01",
+    "targetDate": "2024-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2024-03-01",
+    "value": 40.5693,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2024-03-01",
+    "targetDate": "2024-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2024-04-01",
+    "value": 40,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2024-04-01",
+    "targetDate": "2024-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2024-05-01",
+    "value": 38.9064,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2024-05-01",
+    "targetDate": "2024-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2024-06-01",
+    "value": 38,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2024-06-01",
+    "targetDate": "2024-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2024-07-01",
+    "value": 37.5,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2024-07-01",
+    "targetDate": "2024-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2024-08-01",
+    "value": 37,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2024-08-01",
+    "targetDate": "2024-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2024-09-01",
+    "value": 37,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2024-09-01",
+    "targetDate": "2024-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2024-10-01",
+    "value": 36.8,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2024-10-01",
+    "targetDate": "2024-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2024-11-01",
+    "value": 35.5,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2024-11-01",
+    "targetDate": "2024-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2024-12-01",
+    "value": 35.27,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2024-12-01",
+    "targetDate": "2024-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2025-01-01",
+    "value": 43,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2025-01-01",
+    "targetDate": "2025-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2025-02-01",
+    "value": 43,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2025-02-01",
+    "targetDate": "2025-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2025-03-01",
+    "value": 43,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2025-03-01",
+    "targetDate": "2025-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2025-04-01",
+    "value": 43.5,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2025-04-01",
+    "targetDate": "2025-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2025-05-01",
+    "value": 43.6,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2025-05-01",
+    "targetDate": "2025-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2025-06-01",
+    "value": 43.5,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2025-06-01",
+    "targetDate": "2025-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2025-07-01",
+    "value": 43.6524,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2025-07-01",
+    "targetDate": "2025-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2025-08-01",
+    "value": 44,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2025-08-01",
+    "targetDate": "2025-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2025-09-01",
+    "value": 43.9,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2025-09-01",
+    "targetDate": "2025-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2025-10-01",
+    "value": 43.5,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2025-10-01",
+    "targetDate": "2025-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2025-11-01",
+    "value": 43.5,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2025-11-01",
+    "targetDate": "2025-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2025-12-01",
+    "value": 43,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2025-12-01",
+    "targetDate": "2025-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2026-01-01",
+    "value": 51,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2026-01-01",
+    "targetDate": "2026-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2026-02-01",
+    "value": 51,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2026-02-01",
+    "targetDate": "2026-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2026-03-01",
+    "value": 51,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2026-03-01",
+    "targetDate": "2026-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2026-04-01",
+    "value": 51.3,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2026-04-01",
+    "targetDate": "2026-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2026-05-01",
+    "value": 51.46,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2026-05-01",
+    "targetDate": "2026-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2026-06-01",
+    "value": 51.46,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2026-06-01",
+    "targetDate": "2026-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2026-07-01",
+    "value": 51.5,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2026-07-01",
+    "targetDate": "2026-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2026-08-01",
+    "value": 51.7,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2026-08-01",
+    "targetDate": "2026-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2026-09-01",
+    "value": 51.5,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2026-09-01",
+    "targetDate": "2026-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2026-10-01",
+    "value": 51.5,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2026-10-01",
+    "targetDate": "2026-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2026-11-01",
+    "value": 51.59,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2026-11-01",
+    "targetDate": "2026-12-31"
+  }
+]
