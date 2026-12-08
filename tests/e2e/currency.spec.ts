@@ -6,8 +6,8 @@ import { launchCurrencies, quotedCurrencies } from "../../src/lib/currencies";
 
 // Story 1.13: Rate header, Change badge, Currency pages, the Currencies list, the Charts nav item
 // and the published /data/ files. Most tests run against the fixture build (synthetic data from
-// tests/fixtures/site-data, the third webServer in playwright.config.ts); the last one checks the
-// real build, which has no rates yet.
+// tests/fixtures/site-data, the third webServer in playwright.config.ts); the last block checks the
+// real build with the EVDS data the pipeline wrote (Rate Dates are TCMB bulletin dates).
 
 /** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */
 const FIXTURE_ORIGIN = "http://localhost:4323";
@@ -267,28 +267,28 @@ test.describe("accessibility (fixture build)", () => {
   }
 });
 
-test.describe("real build (no rates yet)", () => {
-  // These assert today's empty data/; once the EVDS backfill writes data/latest.json they no longer apply.
-  test.skip(existsSync("data/latest.json"), "data/latest.json exists: the real build has rates now");
+test.describe("real build (EVDS data)", () => {
+  // The real build reads data/ as the pipeline wrote it; expected values come from data/latest.json,
+  // so the checks hold after every daily refresh.
+  test.skip(!existsSync("data/latest.json"), "no data/latest.json: the real build has no rates");
 
-  test("/en/currency/usd/ shows the no-data state and no Rate header, and is noindex", async ({ page }) => {
+  test("/en/currency/usd/ shows the Rate header, not the no-data state", async ({ page }) => {
     await page.goto("/en/currency/usd/");
-    await expect(page.locator('head meta[name="robots"]')).toHaveAttribute("content", "noindex");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("USD/TRY");
-    await expect(page.getByRole("status")).toHaveText(
-      "No official rate has been published here yet. Rates appear after the first daily update.",
-    );
-    await expect(header(page)).toHaveCount(0);
+    await expect(header(page)).toHaveCount(1);
+    await expect(page.locator("[data-no-data]")).toHaveCount(0);
   });
 
-  test("publishes the calendars but no latest.json", async ({ request }) => {
+  test("publishes the calendars and latest.json exactly as data/ holds them", async ({ request }) => {
     expect((await request.get("/data/calendar/tcmb.json")).status()).toBe(200);
     expect((await request.get("/data/calendar/target.json")).status()).toBe(200);
     // Story 4.1: the Upcoming Event calendar is published unchanged.
     const events = await request.get("/data/calendar/events.json");
     expect(events.status()).toBe(200);
     expect(await events.text()).toBe(readFileSync(fileURLToPath(new URL("../../data/calendar/events.json", import.meta.url)), "utf8"));
-    expect((await request.get("/data/latest.json")).status()).toBe(404);
+    const latest = await request.get("/data/latest.json");
+    expect(latest.status()).toBe(200);
+    expect(await latest.json()).toEqual(JSON.parse(readFileSync(fileURLToPath(new URL("../../data/latest.json", import.meta.url)), "utf8")));
   });
 
   test("every Launch Currency has a page in each language", async ({ request }) => {

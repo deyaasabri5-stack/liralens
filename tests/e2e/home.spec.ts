@@ -1,11 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { existsSync } from "node:fs";
 import { siteConfig } from "../../site.config";
 
 // Story 1.17: Home, "The lira today". Most tests run on the fixture build (synthetic data from
-// tests/fixtures/site-data, served on FIXTURE_ORIGIN, build clock Mon 30 Nov 2026 09:00 Istanbul);
-// the last block checks the real build, which has no rates yet and so shows no number.
+// tests/fixtures/site-data, served on FIXTURE_ORIGIN, build clock Mon 30 Nov 2026 09:00 Istanbul).
+// The real build's rates are checked in tests/e2e/converter.spec.ts and currency.spec.ts.
 
 const FIXTURE_ORIGIN = "http://localhost:4323";
 const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
@@ -447,27 +446,3 @@ for (const c of [
     });
   });
 }
-
-test.describe("Home, real build (no rates)", () => {
-  // Asserts today's empty data/; once the EVDS backfill writes data/latest.json this no longer applies.
-  test.skip(existsSync("data/latest.json"), "data/latest.json exists: the real build has rates now");
-
-  for (const lang of ["tr", "en"] as const) {
-    test(`/${lang}/: h1 and the Converter's no-rate text; no Rate header, banner, number, teaser or dead link`, async ({
-      page,
-    }) => {
-      await openAt(page, WEDNESDAY_LATE, `/${lang}/`, (p) => p);
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText(H1[lang]);
-      await expect(header(page)).toHaveCount(0);
-      await expect(banner(page)).toHaveCount(0);
-      await expect(page.locator("[data-no-rate]")).toBeVisible();
-      await expect(page.locator("main")).not.toContainText(/\d+[.,]\d{2}/);
-      await expect(page.locator("[data-home-teasers], .home-teaser, [data-home-links]")).toHaveCount(0);
-      // Every link in the content leads to a built page (the mailto: "Report an error" link aside).
-      const hrefs = await page.locator("main a[href]:not([href^='mailto:'])").evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href));
-      await expect(page.locator("main a[data-report-error][href^='mailto:']")).toHaveCount(1);
-      for (const href of hrefs) expect((await page.request.get(href)).status(), href).toBe(200);
-      await expect(page).toHaveTitle(`${H1[lang]} · Lira Lens`);
-    });
-  }
-});

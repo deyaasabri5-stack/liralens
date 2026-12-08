@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { existsSync } from "node:fs";
 
 // Story 2.1: the History Chart with Range chips on Currency pages. Runs against the fixture build
 // (synthetic history from tests/fixtures/generate-history.mjs; see playwright.config.ts); the last
@@ -780,18 +779,4 @@ test.describe("History Chart crosshair (fixture data)", () => {
       }
     });
   }
-});
-
-test.describe("History Chart (real build, no rates yet)", () => {
-  test.skip(existsSync("data/latest.json"), "data/latest.json exists: the real build has rates now");
-
-  test("/en/currency/usd/ has no chart and fetches no history", async ({ page }) => {
-    const requests = dataRequests(page);
-    await page.goto("/en/currency/usd/");
-    await expect(page.locator("[data-no-data]")).toBeVisible();
-    await expect(chart(page)).toHaveCount(0);
-    await expect(page.locator("[data-chart-summary], [data-chart-table], [data-chart-table-toggle]")).toHaveCount(0);
-    await expect(page.locator("[data-chart-live], [data-chart-label], [data-chart-crosshair], [data-chart-keys]")).toHaveCount(0);
-    expect(requests).toEqual([]);
-  });
 });

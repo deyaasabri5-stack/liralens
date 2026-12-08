@@ -1,5 +1,4 @@
 import { expect, test, type Page } from "@playwright/test";
-import { existsSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { siteConfig } from "../../site.config";
 
@@ -264,14 +263,4 @@ test("at 400px every USD/TRY Event clusters: the cluster matches and its list ma
   // CPI: the cluster still holds one, so it matches too.
   await openChart(page, "/en/currency/usd/?range=all&type=cpi-release", "All");
   await expect(layer(page).locator(".rate-chart__cluster")).toHaveAttribute("data-highlight", "match");
-});
-
-test("real build: no visible status line on a Currency page, even with the past-effects query", async ({ page }) => {
-  // Asserts today's empty data/ (no chart at all); once real rates exist the none-marked status is intended.
-  test.skip(existsSync("data/latest.json"), "data/latest.json exists: the real build has rates now");
-  for (const path of ["/en/currency/usd/", "/tr/currency/usd/", "/en/currency/usd/?range=all&type=tcmb-decision"]) {
-    await page.goto(path);
-    await page.locator("footer").scrollIntoViewIfNeeded();
-    await expect(page.locator("[data-chart-highlight]:visible")).toHaveCount(0);
-  }
 });

@@ -1,6 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { existsSync } from "node:fs";
 import { siteConfig } from "../../site.config";
 
 // Story 1.16: the Rate Date line and Stale banner, judged at build and re-judged in the browser. Since
@@ -256,22 +255,6 @@ test.describe("Stale banner (fixture data)", () => {
         await expectNoAxeViolations(page);
       });
     }
-  }
-});
-
-test.describe("Stale banner, real build (no rates)", () => {
-  // Asserts today's empty data/; once the EVDS backfill writes data/latest.json this no longer applies.
-  test.skip(existsSync("data/latest.json"), "data/latest.json exists: the real build has rates now");
-
-  for (const path of ["/en/", "/tr/", "/en/currency/usd/", "/tr/currency/gbp/"]) {
-    test(`${path}: no Rate Date line, no banner and no number, even on a late Wednesday`, async ({ page }) => {
-      await openAt(page, WEDNESDAY_LATE, path, (p) => p);
-      await expect(banner(page)).toHaveCount(0);
-      await expect(line(page)).toHaveCount(0);
-      // No empty box: where the container is built (Home), it takes no space.
-      if ((await container(page).count()) > 0) expect((await container(page).boundingBox())?.height ?? 0).toBe(0);
-      await expect(page.locator("main")).not.toContainText(/\d+[.,]\d{4}/);
-    });
   }
 });
 

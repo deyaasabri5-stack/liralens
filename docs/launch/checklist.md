@@ -610,9 +610,10 @@ requires is not complete.
   `SURVEY_USD_TRY`; **or** it is not confirmed and the Survey Marker panel stays hidden
   (`verified: false`; `npm run check:launch` prints this as a note). Series code: ____ · Query date:
   ____ · Median or mean: ____ · or "panel hidden": ____ · Status: ____
-  *Agent-observed 2026-12-08 (not a sign-off):* candidate `TP.BEK.S05.B.M` (median, end of current
-  year, TRY, monthly 2013-01 to 2026-11; mean `TP.BEK.S05.B.A`); left off, so the panel is hidden,
-  because EVDS dates each survey by month only (overnight log, "Needs the user's attention").
+  *Agent-observed 2026-12-08 (not a sign-off):* `TP.BEK.S05.B.M` confirmed by the agent's live query
+  of 2026-12-08 (median, end of current year, TRY per USD, monthly 2013-01 to 2026-11, latest 51.59);
+  now on (`verified: true`), shown by survey month ("November 2026 survey") as the user decided on
+  2026-12-08. The builder still fills and ticks this item.
 
 ## NFR-L6 — Outlook backtest (Story 8.11)
 
@@ -621,11 +622,12 @@ requires is not complete.
   [`go-live.md`](go-live.md) C7); Sources & Method shows each hit rate; every horizon is `pass`,
   `caution` (with the failed periods disclosed) or `held` (not shown), and no Outlook page shows a held
   horizon's band (evidence: `tests/e2e/outlook.spec.ts` held-back states; check the real pages too).
-  Statuses (20 / 60 / 120 trading days) USD: ____ · EUR: ____ · GBP: ____ · Basket: ____ ·
+  Statuses (5 / 20 / 60 trading days) USD: ____ · EUR: ____ · GBP: ____ · Basket: ____ ·
   Date: ____ · Status: ____
-  *Agent-observed 2026-12-08 (not a sign-off; the files use 5 / 20 / 60 publishing days):* USD
-  held / caution / held · EUR caution / held / held · GBP held / caution / held · Basket held / held /
-  held. No horizon passes; hit rates per period are in the overnight log (Phase C).
+  *Agent-observed 2026-12-08 after the switch to TCMB bulletin dates (not a sign-off):* USD held /
+  held / held · EUR caution / held / held · GBP held / held / held · Basket held / held / held. No
+  horizon passes; hit rates per period are in the overnight log (Phase C follow-up). The Outlook
+  stays held for launch (user decision 2026-12-08); tuning it is post-launch work.
 
 ## NFR-L7 — "Official vs street exchange rates" (Story 8.11)
 
