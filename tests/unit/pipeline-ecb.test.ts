@@ -40,7 +40,10 @@ function deps(dataDir: string, f: typeof fetch, now: string): PipelineDeps {
   return { fetch: f, now: () => new Date(now), dataDir, log: (s) => out.push(s), error: (s) => out.push(s) };
 }
 
-/** EVDS fixtures with the given `DD-MM-YYYY` days removed from every series. */
+/**
+ * EVDS fixtures with the given `DD-MM-YYYY` EVDS rows removed from every series. EVDS files each
+ * bulletin under the next row's date, so removing rows 27 and 30 Nov removes the bulletins of 26 and 27 Nov.
+ */
 const evdsWithout =
   (...days: string[]) =>
   (_: string, body: { items: Record<string, unknown>[] }) => ({
@@ -69,7 +72,7 @@ function expectValidFiles(dir: string): void {
 describe("ECB backup for missed EVDS days", () => {
   it("two missed days (EVDS ends Wed, Fri 17:00): ECB fills Thu and Fri for EUR, USD, GBP, JOD, BHD and OMR only", async () => {
     const dir = dataDirWithCalendars();
-    const f = fixtureFetch(evdsWithout("26-11-2026", "27-11-2026"));
+    const f = fixtureFetch(evdsWithout("27-11-2026", "30-11-2026"));
     expect(await runPipeline(ENV, deps(dir, f.fetch, ist("2026-11-27T17:00:00")))).toBe(0);
     expectValidFiles(dir);
     expect(f.ecbCalls()).toHaveLength(1);
@@ -136,7 +139,7 @@ describe("ECB backup for missed EVDS days", () => {
 
   it("a later EVDS run replaces every ECB record it covers and recomputes the derived records", async () => {
     const dir = dataDirWithCalendars();
-    await runPipeline(ENV, deps(dir, fixtureFetch(evdsWithout("26-11-2026", "27-11-2026")).fetch, ist("2026-11-27T17:00:00")));
+    await runPipeline(ENV, deps(dir, fixtureFetch(evdsWithout("27-11-2026", "30-11-2026")).fetch, ist("2026-11-27T17:00:00")));
     expect(rates(dir, "JOD").some((r) => r.source === "ECB")).toBe(true);
 
     const f = fixtureFetch();
@@ -162,9 +165,9 @@ describe("ECB backup for missed EVDS days", () => {
 
   it("EVDS covering only some ECB days: no ECB record remains for a date EVDS covers", async () => {
     const dir = dataDirWithCalendars();
-    await runPipeline(ENV, deps(dir, fixtureFetch(evdsWithout("26-11-2026", "27-11-2026")).fetch, ist("2026-11-27T17:00:00")));
+    await runPipeline(ENV, deps(dir, fixtureFetch(evdsWithout("27-11-2026", "30-11-2026")).fetch, ist("2026-11-27T17:00:00")));
     // EVDS now has Thursday, still not Friday.
-    expect(await runPipeline(ENV, deps(dir, fixtureFetch(evdsWithout("27-11-2026")).fetch, ist("2026-11-27T17:30:00")))).toBe(0);
+    expect(await runPipeline(ENV, deps(dir, fixtureFetch(evdsWithout("30-11-2026")).fetch, ist("2026-11-27T17:30:00")))).toBe(0);
     for (const code of FILLED) {
       const series = rates(dir, code);
       expect(series.find((r) => r.date === "2026-11-26")!.source).toBe("TCMB_EVDS");
@@ -204,7 +207,8 @@ describe("ECB backup for missed EVDS days", () => {
 
   it("only SAR missed (ecbFallback none): no SAR record added and no ECB request", async () => {
     const dir = dataDirWithCalendars();
-    const f = fixtureFetch((series, body) => (series === "TP.DK.SAR.A" ? evdsWithout("27-11-2026")(series, body) : body));
+    // EVDS 30 Nov holds the bulletin of Fri 27 Nov.
+    const f = fixtureFetch((series, body) => (series === "TP.DK.SAR.A" ? evdsWithout("30-11-2026")(series, body) : body));
     expect(await runPipeline(ENV, deps(dir, f.fetch, ist("2026-11-27T17:00:00")))).toBe(0);
     expect(f.ecbCalls()).toHaveLength(0);
     expect(rates(dir, "SAR").at(-1)!.date).toBe("2026-11-26");

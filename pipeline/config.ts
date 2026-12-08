@@ -16,6 +16,15 @@ export const EVDS_BASE_URL = "https://evds3.tcmb.gov.tr/igmevdsms-dis/";
 export { FIRST_DATE } from "../src/lib/data/constants.ts";
 
 /**
+ * Calendar days the rate query starts before `FIRST_DATE` (or ends after today). EVDS files each
+ * TCMB bulletin under the next EVDS row's date (pipeline/bulletin-dates.ts), so the run needs the
+ * row before the first kept one, and the row after today: the one holding today's 15:30 bulletin,
+ * dated the next working day (Friday's bulletin is EVDS Monday; before a holiday, later still).
+ */
+export const EVDS_LOOKBACK_DAYS = 10;
+export const EVDS_LOOKAHEAD_DAYS = 14;
+
+/**
  * ECB data API (SDMX REST) base URL: euro foreign exchange reference rates, free and keyless.
  * Used only to fill missed EVDS days (Story 1.5). Pending its first live check (pipeline/README.md).
  */

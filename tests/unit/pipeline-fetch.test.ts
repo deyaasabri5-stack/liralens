@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVDS_BASE_URL } from "../../pipeline/config";
 import { dataUrl, dateChunks, fromEvdsDate, parseSeriesItems, toEvdsDate } from "../../pipeline/evds";
 import { FIRST_DATE } from "../../pipeline/config";
-import { fetchEvdsSeries, roundValue } from "../../pipeline/fetch-evds";
+import { addDays, bulletinStart, fetchEvdsSeries, roundValue } from "../../pipeline/fetch-evds";
+import { EVDS_LOOKAHEAD_DAYS, EVDS_LOOKBACK_DAYS } from "../../pipeline/config";
 import { fixtureFetch } from "./pipeline-helpers";
 
 const units = vi.hoisted(() => ({ overrides: {} as Record<string, number>, verified: true }));
@@ -67,7 +68,8 @@ describe("fetchEvdsSeries", () => {
     const res = await fetchEvdsSeries("USD", deps(f.fetch));
     expect(res.status).toBe("ok");
     if (res.status !== "ok") return;
-    expect(res.records.length).toBe(5);
+    // EVDS dates as recorded (23..27 and 30 Nov; weekends come with no value).
+    expect(res.records.length).toBe(6);
     // The recorded EVDS answer (tests/fixtures/evds/README.md): "50.40280000" for 23-11-2026.
     expect(res.records[0]).toEqual({
       pair: "USD/TRY",
@@ -77,32 +79,40 @@ describe("fetchEvdsSeries", () => {
       method: "direct",
       series: "TP.DK.USD.A",
     });
-    // 2005-01-01..2026-11-30 asked in ranges under the 1000-row cap, oldest first.
-    const ranges = dateChunks(FIRST_DATE, "2026-11-30");
+    // From EVDS_LOOKBACK_DAYS before 2005-01-01 to EVDS_LOOKAHEAD_DAYS after today, in ranges under
+    // the 1000-row cap, oldest first: the run needs the EVDS row before the first kept one, and the
+    // row after today that holds today's bulletin (bulletin-dates.ts).
+    const ranges = dateChunks("2004-12-22", "2026-12-14");
+    expect(addDays(FIRST_DATE, -EVDS_LOOKBACK_DAYS)).toBe("2004-12-22");
+    expect(addDays("2026-11-30", EVDS_LOOKAHEAD_DAYS)).toBe("2026-12-14");
     expect(f.calls).toHaveLength(ranges.length);
     expect(f.calls.map((c) => c.url)).toEqual(ranges.map(([a, b]) => dataUrl("TP.DK.USD.A", a, b)));
     for (const c of f.calls) {
       expect(c.headers).toEqual({ key: KEY });
       expect(c.url).not.toContain(KEY);
     }
-    expect(f.calls[0]!.url).toContain("startDate=01-01-2005");
-    expect(f.calls.at(-1)!.url).toContain("endDate=30-11-2026");
+    expect(f.calls[0]!.url).toContain("startDate=22-12-2004");
+    expect(f.calls.at(-1)!.url).toContain("endDate=14-12-2026");
   });
 
-  it("drops records before 2005-01-01 silently", async () => {
-    // EVDS itself never sends them; the guard stays in case it ever does.
+  it("keeps EVDS dates, the look-back rows included (the run moves them to bulletin dates and drops pre-2005 ones)", async () => {
     const f = (async (input: string | URL | Request) =>
       Response.json(
-        String(input).includes("startDate=01-01-2005")
+        String(input).includes("startDate=22-12-2004")
           ? { items: [{ Tarih: "31-12-2004", TP_DK_USD_A: "1.34" }, { Tarih: "03-01-2005", TP_DK_USD_A: "1.35" }] }
           : { items: [] },
       )) as typeof fetch;
     const res = await fetchEvdsSeries("USD", deps(f));
-    expect(res).toMatchObject({ status: "ok", records: [{ date: "2005-01-03", value: 1.35 }] });
-    if (res.status === "ok") expect(res.records.every((r) => r.date >= FIRST_DATE)).toBe(true);
+    expect(res).toMatchObject({ status: "ok", records: [{ date: "2004-12-31", value: 1.34 }, { date: "2005-01-03", value: 1.35 }] });
   });
 
-  it("drops records before the series' own `since` date (QAR: a stray 0 on 2013-08-19)", async () => {
+  it("bulletinStart: FIRST_DATE, or the series' later `since` bulletin date (QAR 2018-06-29, AED 2021-12-21)", () => {
+    expect(bulletinStart("USD")).toBe(FIRST_DATE);
+    expect(bulletinStart("QAR")).toBe("2018-06-29");
+    expect(bulletinStart("AED")).toBe("2021-12-21");
+  });
+
+  it("returns every EVDS row with a value, the stray QAR 0 included (dropped later by `since`)", async () => {
     const f = (async (input: string | URL | Request) => {
       const url = String(input);
       const items = [
@@ -118,7 +128,10 @@ describe("fetchEvdsSeries", () => {
     }) as typeof fetch;
     expect(await fetchEvdsSeries("QAR", deps(f))).toEqual({
       status: "ok",
-      records: [{ pair: "QAR/TRY", date: "2018-07-02", value: 1.2456, source: "TCMB_EVDS", method: "direct", series: "TP.DK.QAR.A" }],
+      records: [
+        { pair: "QAR/TRY", date: "2013-08-19", value: 0, source: "TCMB_EVDS", method: "direct", series: "TP.DK.QAR.A" },
+        { pair: "QAR/TRY", date: "2018-07-02", value: 1.2456, source: "TCMB_EVDS", method: "direct", series: "TP.DK.QAR.A" },
+      ],
     });
   });
 
@@ -141,11 +154,11 @@ describe("fetchEvdsSeries", () => {
     const res = await fetchEvdsSeries("USD", deps(capped));
     expect(res.status).toBe("ok");
     if (res.status !== "ok") return;
-    const days = (Date.parse("2026-11-30") - Date.parse("2005-01-01")) / 86_400_000 + 1;
+    const days = (Date.parse("2026-12-14") - Date.parse("2004-12-22")) / 86_400_000 + 1;
     expect(res.records).toHaveLength(days);
     expect(new Set(res.records.map((r) => r.date)).size).toBe(days);
-    expect(res.records[0]!.date).toBe("2005-01-01");
-    expect(res.records.at(-1)!.date).toBe("2026-11-30");
+    expect(res.records[0]!.date).toBe("2004-12-22");
+    expect(res.records.at(-1)!.date).toBe("2026-12-14");
   });
 
   it("applies the unit multiplier before returning (unit 100, raw 1234 → 12.34)", async () => {

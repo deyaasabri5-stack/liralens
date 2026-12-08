@@ -7,8 +7,10 @@
  *    invalid one only logs a warning naming the file (and the bad entry): the rates do not depend on
  *    it, and the build and CI validate it. The entries (or `null`) go to step 8. (b) Loads the
  *    stored `rates/{CODE}.json` series (an invalid one refuses the run).
- * 3. Fetches every direct series from TCMB EVDS (unit divisor applied, values rounded, pre-2005
- *    dropped). Any one series unavailable (network, timeout, 5xx, truncated or empty) → all of EVDS
+ * 3. Fetches every direct series from TCMB EVDS (unit divisor applied, values rounded) a few days
+ *    past today, then moves every record from its EVDS date to its TCMB bulletin date
+ *    (`toBulletinDates`, bulletin-dates.ts) and drops those before 2005 or the series' `since`.
+ *    Any one series unavailable (network, timeout, 5xx, truncated or empty) → all of EVDS
  *    counts as unavailable for this run, later series are not requested, and the stored EVDS
  *    records are kept instead (and the stored Outlook files too, step 7). A 4xx (bad key or code)
  *    fails the run.
@@ -91,7 +93,8 @@ import { ECB_DENOMINATOR, baseCode, crossCodes, directCode, seriesId } from "./e
 import { EcbClientError, fetchEcbRates, type EcbRate } from "./fetch-ecb.ts";
 import { readPublishedEvents } from "./events.ts";
 import { istanbulToday } from "./evds.ts";
-import { fetchEvdsSeries, roundValue } from "./fetch-evds.ts";
+import { toBulletinDates } from "./bulletin-dates.ts";
+import { bulletinStart, fetchEvdsSeries, roundValue, type FetchedRate } from "./fetch-evds.ts";
 import { fetchOfficialSeries } from "./fetch-series.ts";
 import { fetchSurveySeries } from "./fetch-survey.ts";
 import { githubClient, openCalendarMarkerIssues, openMarkerOwedIssues, type GitHubClient } from "./marker-alerts.ts";
@@ -196,7 +199,7 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
 
     // 3. Fetch EVDS. One unavailable series makes all of EVDS count as unavailable for this run (later
     //    series are not requested): keep the stored EVDS records and still try the ECB for missed days.
-    const fetched = new Map<string, unknown[]>();
+    const evdsDated = new Map<string, FetchedRate[]>();
     let evdsOk = true;
     for (const c of direct) {
       const result = await fetchEvdsSeries(c.code, { fetch: deps.fetch, key, today });
@@ -205,8 +208,15 @@ export async function runPipeline(env: Record<string, string | undefined>, deps:
         evdsOk = false;
         break;
       }
-      fetched.set(pairOf(c.code), result.records);
+      evdsDated.set(pairOf(c.code), result.records);
     }
+    // 3b. EVDS dates → TCMB bulletin dates (user decision 2026-12-08): each record moves to the date
+    //     of the EVDS row before it, rows repeating the previous bulletin (after an eve) are dropped,
+    //     then records before FIRST_DATE or the series' `since` go. Stored records already carry
+    //     bulletin dates and are never moved again.
+    const fetched: Map<string, unknown[]> = evdsOk
+      ? toBulletinDates(evdsDated, (pair) => bulletinStart(pair.slice(0, pair.indexOf("/"))), today)
+      : new Map();
     if (!evdsOk && quotedCurrencies().some((c) => !stored.has(pairOf(c.code)))) {
       log("pipeline: no complete stored data to fall back on; nothing written, data/ is unchanged.");
       return 0;

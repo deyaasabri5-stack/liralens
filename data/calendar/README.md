@@ -17,19 +17,23 @@ throw rather than guess, so **add the next year before it starts** (both files).
 ### `tcmb.json` (source `TCMB_EVDS`)
 
 Turkish official holidays under Law 2429 (*Ulusal Bayram ve Genel Tatiller Hakkında Kanun*),
-plus the religious-holiday dates announced by the Diyanet İşleri Başkanlığı. The half-day eves are
-**not** listed: EVDS has a Rate on every weekday eve (see "Half-day eves" below).
+including the half-day eves, plus the religious-holiday dates announced by the Diyanet İşleri
+Başkanlığı. The days listed are the days TCMB issues **no rate bulletin**; Rate Dates are bulletin
+dates (see "Half-day eves" below and `pipeline/README.md`, "How EVDS dates a Rate").
 
 | Holiday | 2026 | 2027 |
 | --- | --- | --- |
 | New Year's Day | 01-01 | 01-01 |
+| Ramazan Bayramı eve (half day) | 03-19 | 03-08 |
 | Ramazan Bayramı, days 1–3 | 03-20 to 03-22 | 03-09 to 03-11 |
 | National Sovereignty and Children's Day | 04-23 | 04-23 |
 | Labour and Solidarity Day | 05-01 | 05-01 |
 | Commemoration of Atatürk, Youth and Sports Day | 05-19 | 05-19 |
+| Kurban Bayramı eve (half day) | 05-26 | 05-15 |
 | Kurban Bayramı, days 1–4 | 05-27 to 05-30 | 05-16 to 05-19 |
 | Democracy and National Unity Day | 07-15 | 07-15 |
 | Victory Day | 08-30 | 08-30 |
+| Republic Day eve (half day, afternoon) | 10-28 | 10-28 |
 | Republic Day | 10-29 | 10-29 |
 
 In 2027, 19 May is both a Kurban Bayramı day and Youth and Sports Day; it is listed once.
@@ -42,22 +46,20 @@ Sources:
 - Diyanet religious days 2027: <https://vakithesaplama.diyanet.gov.tr/icerik.php?icerik=154>
   (checked 2026-11-30: arefe 8 March, Ramazan Bayramı 9–11 March; arefe 15 May, Kurban Bayramı 16–19 May)
 
-#### Half-day eves: EVDS publishes on them (checked live 2026-12-08)
+#### Half-day eves: no bulletin (checked against the TCMB archive 2026-12-08)
 
-The story asked to list a half-day eve only if TCMB does not publish its indicative rates on it. The
-live EVDS query of 2026-12-08 (agent-observed, `TP.DK.USD.A`, `TP.DK.EUR.A`, `TP.DK.KWD.A`) has a
-Rate on every weekday eve checked from 2021 to 2026, each different from the day before:
-2021-05-12, 2021-07-19, 2021-10-28, 2022-07-08, 2022-10-28, 2023-04-20, 2023-06-27, 2024-04-09,
-2024-10-28, 2025-06-05, 2025-10-28, 2026-03-19, 2026-05-26 and 2026-10-28 (USD/TRY 2026-03-19:
-44.1325, after 44.1207 on 03-18). So the eves were removed from this file.
+The site dates every Rate by its TCMB bulletin (user decision 2026-12-08), so a publishing day here is
+a day TCMB issues a bulletin. TCMB's public daily bulletin archive (agent-checked by hand
+2026-12-08, evidence only, never a data source: NFR-C1) has **no bulletin** on the eves 2017-08-31, 2024-04-09, 2025-10-28,
+2026-03-19, 2026-05-26 and 2026-10-28 (HTTP 404), while the weekdays around them have one. The half
+day ends before the 15:30 announcement. So the eves are listed here again.
 
-Why a third-party archive showed no table on those dates (the earlier evidence, bigpara.hurriyet.com.tr,
-2025-10-28, 2026-03-19, 2026-05-26): EVDS dates each indicative rate by the day it applies to. The
-2026-12-08 row was already in EVDS at 15:01 Istanbul time that day, before the 15:30 announcement,
-and the first working day after each holiday repeats the eve's value exactly. So the table announced
-at 15:30 on a working day is the EVDS Rate of the next working day; no table is announced on an eve
-afternoon (the half day ends at noon), which a site listing tables by announcement date shows as a
-gap on the eve.
+EVDS does have a row on each eve (14 checked, 2021–2026), which is why the Phase C check of the
+same day first removed them: EVDS files each bulletin under the **next** working day, so its eve row
+holds the bulletin of the day before the eve, and its first row after the holiday repeats that
+bulletin exactly (for example bulletin 18.03.2026, USD 44.1325, is EVDS 19-03-2026 and 23-03-2026).
+The pipeline moves each EVDS row to its bulletin date and drops that repeat
+(`pipeline/bulletin-dates.ts`), so no Rate is ever dated on an eve.
 
 ### `target.json` (source `ECB`)
 

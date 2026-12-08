@@ -38,47 +38,53 @@ describe("calendar contents", () => {
 
   it("TCMB lists the fixed Law 2429 holidays every year", () => {
     for (const year of [2026, 2027]) {
-      for (const md of ["01-01", "04-23", "05-01", "05-19", "07-15", "08-30", "10-29"]) {
+      for (const md of ["01-01", "04-23", "05-01", "05-19", "07-15", "08-30", "10-28", "10-29"]) {
         expect(days(tcmb, year)).toContain(`${year}-${md}`);
       }
     }
   });
 
-  it("TCMB lists exactly the Law 2429 and Diyanet holidays, without the half-day eves (EVDS publishes on them)", () => {
+  it("TCMB lists exactly the Law 2429 and Diyanet holidays, with the half-day eves (no TCMB bulletin on them)", () => {
     const tcmb2026 = [
       "2026-01-01",
+      "2026-03-19", // Ramazan Bayramı eve
       "2026-03-20",
       "2026-03-21",
       "2026-03-22",
       "2026-04-23",
       "2026-05-01",
       "2026-05-19",
+      "2026-05-26", // Kurban Bayramı eve
       "2026-05-27",
       "2026-05-28",
       "2026-05-29",
       "2026-05-30",
       "2026-07-15",
       "2026-08-30",
+      "2026-10-28", // Republic Day eve
       "2026-10-29",
     ];
     const tcmb2027 = [
       "2027-01-01",
+      "2027-03-08", // Ramazan Bayramı eve
       "2027-03-09",
       "2027-03-10",
       "2027-03-11",
       "2027-04-23",
       "2027-05-01",
+      "2027-05-15", // Kurban Bayramı eve
       "2027-05-16",
       "2027-05-17",
       "2027-05-18",
       "2027-05-19", // also Youth and Sports Day
       "2027-07-15",
       "2027-08-30",
+      "2027-10-28", // Republic Day eve
       "2027-10-29",
     ];
-    expect(days(tcmb, 2026)).toHaveLength(14);
+    expect(days(tcmb, 2026)).toHaveLength(17);
     expect(days(tcmb, 2026)).toEqual(tcmb2026);
-    expect(days(tcmb, 2027)).toHaveLength(13);
+    expect(days(tcmb, 2027)).toHaveLength(16);
     expect(days(tcmb, 2027)).toEqual(tcmb2027);
   });
 });

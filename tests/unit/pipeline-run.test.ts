@@ -188,7 +188,8 @@ describe("runPipeline", () => {
   it("updates generatedAt when content changes", async () => {
     const dir = dataDir();
     await runPipeline(ENV, deps(dir, fixtureFetch().fetch, "2026-11-30T14:00:00.000Z"));
-    const more = fixtureFetch(editSeries("EUR", (field, items) => [...items, { Tarih: "30-11-2026", [field]: "49.6" }]));
+    // EVDS files the bulletin of Mon 30 Nov under Tue 1 Dec.
+    const more = fixtureFetch(editSeries("EUR", (field, items) => [...items, { Tarih: "01-12-2026", [field]: "49.6" }]));
     expect(await runPipeline(ENV, deps(dir, more.fetch, "2026-11-30T15:07:00.000Z"))).toBe(0);
     const meta = MetaFile.parse(JSON.parse(readFileSync(join(dir, "meta.json"), "utf8")));
     expect(meta.generatedAt).toBe("2026-11-30T15:07:00.000Z");
@@ -223,9 +224,10 @@ describe("runPipeline", () => {
     await runPipeline(ENV, deps(dir, fixtureFetch().fetch));
     const before = snapshot(dir);
     out = [];
+    // EVDS rows 27 and 30 Nov hold the bulletins of 26 and 27 Nov.
     const jump = fixtureFetch(editSeries("GBP", (field) => [
-      { Tarih: "26-11-2026", [field]: "50" },
-      { Tarih: "27-11-2026", [field]: "61" },
+      { Tarih: "27-11-2026", [field]: "50" },
+      { Tarih: "30-11-2026", [field]: "61" },
     ]));
     expect(await runPipeline(ENV, deps(dir, jump.fetch, "2026-12-01T14:00:00.000Z"))).not.toBe(0);
     expect(snapshot(dir)).toEqual(before);
@@ -235,8 +237,8 @@ describe("runPipeline", () => {
   it("rejects a duplicate date: prints pair, date, reason, exits non-zero, writes nothing", async () => {
     const dir = dataDir();
     const dup = fixtureFetch(editSeries("AZN", (field) => [
-      { Tarih: "26-11-2026", [field]: "24.9" },
-      { Tarih: "26-11-2026", [field]: "24.9" },
+      { Tarih: "27-11-2026", [field]: "24.9" },
+      { Tarih: "27-11-2026", [field]: "24.9" },
     ]));
     expect(await runPipeline(ENV, deps(dir, dup.fetch))).not.toBe(0);
     expect(readdirSync(dir)).toEqual(["calendar"]);
@@ -275,7 +277,7 @@ describe("runPipeline", () => {
     const withOld = (async (input: string | URL | Request, init?: RequestInit) => {
       const res = await f.fetch(input, init);
       const url = String(input);
-      if (isEcbUrl(url) || !url.includes("startDate=01-01-2005")) return res;
+      if (isEcbUrl(url) || !url.includes("startDate=22-12-2004")) return res;
       const body = (await res.json()) as { items: Record<string, unknown>[] };
       const field = (/series=([^&]+)/.exec(url)?.[1] ?? "").replaceAll(".", "_");
       return Response.json({ items: [{ Tarih: "31-12-2004", [field]: "1350000" }, ...body.items] });
@@ -298,7 +300,8 @@ describe("runPipeline", () => {
 
   it("gives previous: null for a one-record series", async () => {
     const dir = dataDir();
-    const one = fixtureFetch(editSeries("RUB", (field) => [{ Tarih: "27-11-2026", [field]: "0.53" }]));
+    // EVDS 30 Nov = the bulletin of Fri 27 Nov.
+    const one = fixtureFetch(editSeries("RUB", (field) => [{ Tarih: "30-11-2026", [field]: "0.53" }]));
     expect(await runPipeline(ENV, deps(dir, one.fetch))).toBe(0);
     const latest = LatestFile.parse(JSON.parse(readFileSync(join(dir, "latest.json"), "utf8")));
     expect(latest["RUB/TRY"]!.previous).toBeNull();
@@ -317,10 +320,10 @@ describe("runPipeline", () => {
   });
 
   it("lets a reviewed move past the 20% rule; an unreviewed one still fails", async () => {
-    // Mon 2026-11-30 18:00 Istanbul, so the 30-11 row is inside the range EVDS is asked for.
+    // Mon 2026-11-30 18:00 Istanbul; EVDS files that day's bulletin under Tue 1 Dec.
     const MON = "2026-11-30T15:00:00.000Z";
     const jump = () =>
-      fixtureFetch(editSeries("GBP", (field, items) => [...items, { Tarih: "30-11-2026", [field]: "90" }]));
+      fixtureFetch(editSeries("GBP", (field, items) => [...items, { Tarih: "01-12-2026", [field]: "90" }]));
     expect(await runPipeline(ENV, deps(dataDir(), jump().fetch, MON))).toBe(1);
     const reviewed = reviewedMoveKeys([{ pair: "GBP/TRY", date: "2026-11-30", reason: "test", source: "test" }]);
     expect(await runPipeline(ENV, { ...deps(dataDir(), jump().fetch, MON), reviewedMoves: reviewed })).toBe(0);
@@ -343,11 +346,12 @@ describe("runPipeline", () => {
     await runPipeline(ENV, deps(dir, fixtureFetch().fetch));
     const before = snapshot(dir, { dirs: true });
 
-    const later = fixtureFetch(editSeries("SAR", (_, items) => items.filter((i) => i.Tarih !== "23-11-2026")));
+    // EVDS 24 Nov holds the bulletin of 23 Nov.
+    const later = fixtureFetch(editSeries("SAR", (_, items) => items.filter((i) => i.Tarih !== "24-11-2026")));
     expect(await runPipeline(ENV, deps(dir, later.fetch, "2026-12-01T14:00:00.000Z"))).toBe(1);
     expect(out.join("\n")).toMatch(/SAR\/TRY -: EVDS history now starts 2026-11-24, later than the stored 2026-11-23/);
 
-    const earlier = fixtureFetch(editSeries("QAR", (_, items) => items.filter((i) => i.Tarih !== "27-11-2026")));
+    const earlier = fixtureFetch(editSeries("QAR", (_, items) => items.filter((i) => i.Tarih !== "30-11-2026")));
     expect(await runPipeline(ENV, deps(dir, earlier.fetch, "2026-12-01T14:00:00.000Z"))).toBe(1);
     expect(out.join("\n")).toMatch(/QAR\/TRY -: EVDS history now ends 2026-11-26, earlier than the stored 2026-11-27/);
     expect(snapshot(dir, { dirs: true })).toEqual(before);
@@ -477,17 +481,29 @@ describe("runPipeline: Outlook files (Story 5.3)", () => {
 });
 
 describe("runPipeline: Large Moves and marker-owed alerts (Story 2.5)", () => {
-  /** Weekdays from 2026-10-01 to 2026-11-27 (41 changes) as EVDS items: +0.1 % a day, −3 % on 2026-11-10 and +5 % on 2026-11-25. */
+  /**
+   * Bulletins of the weekdays from 2026-10-01 to 2026-11-27 (41 changes): +0.1 % a day, −3 % on
+   * 2026-11-10 and +5 % on 2026-11-25. As EVDS items, each filed under the next weekday (bulletin-dates.ts),
+   * after one EVDS row for 1 Oct (the bulletin of 30 Sep) so the first bulletin has a row before it.
+   */
   const usdHistory = (field: string) => {
-    const items: Record<string, unknown>[] = [];
+    const evds = (t: number) => {
+      const [y, m, d] = new Date(t).toISOString().slice(0, 10).split("-");
+      return `${d}-${m}-${y}`;
+    };
+    const nextWeekday = (t: number) => {
+      let n = t + 86_400_000;
+      while ([0, 6].includes(new Date(n).getUTCDay())) n += 86_400_000;
+      return n;
+    };
     let value = 40;
+    const items: Record<string, unknown>[] = [{ Tarih: evds(Date.UTC(2026, 9, 1)), [field]: value.toFixed(4) }];
     for (let t = Date.UTC(2026, 9, 1); t <= Date.UTC(2026, 10, 27); t += 86_400_000) {
       const iso = new Date(t).toISOString().slice(0, 10);
       const dow = new Date(t).getUTCDay();
       if (dow === 0 || dow === 6) continue;
       value *= iso === "2026-11-25" ? 1.05 : iso === "2026-11-10" ? 0.97 : 1.001;
-      const [y, m, d] = iso.split("-");
-      items.push({ Tarih: `${d}-${m}-${y}`, [field]: value.toFixed(4) });
+      items.push({ Tarih: evds(nextWeekday(t)), [field]: value.toFixed(4) });
     }
     return items;
   };
@@ -580,8 +596,8 @@ describe("runPipeline: Large Moves and marker-owed alerts (Story 2.5)", () => {
     const dir = dataDir();
     const gh = fakeGitHub();
     const jump = fixtureFetch(editSeries("GBP", (field) => [
-      { Tarih: "26-11-2026", [field]: "50" },
-      { Tarih: "27-11-2026", [field]: "61" },
+      { Tarih: "27-11-2026", [field]: "50" },
+      { Tarih: "30-11-2026", [field]: "61" },
     ]));
     expect(await runPipeline(ENV, withAlerts(dir, jump.fetch, gh.client))).toBe(1);
     expect(readdirSync(dir)).toEqual(["calendar"]);

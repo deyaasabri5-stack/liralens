@@ -3,13 +3,14 @@
  *
  * Every call goes through `assertVerifiedSeries()`, so a series the live probe has not confirmed
  * can never be fetched. The unit (a divisor: value = raw ÷ unit) and rounding are applied here,
- * before validation, and records dated before `FIRST_DATE` (config.ts) are dropped.
+ * before validation. Records keep their EVDS dates; the run moves them to TCMB bulletin dates
+ * (`bulletin-dates.ts`) and only then drops those before `FIRST_DATE` or the series' `since`.
  *
  * Plain, erasable TypeScript only: Node runs pipeline files with built-in type stripping.
  */
 import { assertVerifiedSeries } from "../src/lib/currencies.ts";
 import { VALUE_DECIMALS } from "../src/lib/data/constants.ts";
-import { FIRST_DATE } from "./config.ts";
+import { EVDS_LOOKAHEAD_DAYS, EVDS_LOOKBACK_DAYS, FIRST_DATE } from "./config.ts";
 import { EvdsHttpError, getEvdsRange, isTruncated, parseSeriesItems } from "./evds.ts";
 
 /**
@@ -42,13 +43,30 @@ export interface FetchEvdsDeps {
   fetch: typeof fetch;
   /** The EVDS API key; sent only in the `key` header. */
   key: string;
-  /** Query end date, `YYYY-MM-DD` (today in Europe/Istanbul). */
+  /** Today in Europe/Istanbul, `YYYY-MM-DD`; the query runs `EVDS_LOOKAHEAD_DAYS` past it. */
   today: string;
 }
 
+/** `iso` plus `days` calendar days (negative to go back), as `YYYY-MM-DD`. */
+export function addDays(iso: string, days: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(Date.UTC(y!, m! - 1, d! + days, 12)).toISOString().slice(0, 10);
+}
+
+/** The first bulletin date kept for `code`: `FIRST_DATE`, or the registry's later `since`. */
+export function bulletinStart(code: string): string {
+  const series = assertVerifiedSeries(code);
+  return series.since !== undefined && series.since > FIRST_DATE ? series.since : FIRST_DATE;
+}
+
 /**
- * Fetches the full daily history of `code`/TRY from `FIRST_DATE` to `deps.today`, in ranges under
- * the EVDS 1000-row cap (`getEvdsRange`), merged in date order.
+ * Fetches the daily history of `code`/TRY from `EVDS_LOOKBACK_DAYS` before `FIRST_DATE` to
+ * `EVDS_LOOKAHEAD_DAYS` after `deps.today`, in ranges under the EVDS 1000-row cap (`getEvdsRange`),
+ * merged in date order. Records keep their **EVDS dates**: `toBulletinDates()`
+ * (`bulletin-dates.ts`) then moves them to TCMB bulletin dates and drops those before
+ * `bulletinStart(code)`. The look-back gives the first kept record a row before it; the look-ahead
+ * picks up the row EVDS files today's 15:30 bulletin under (the next working day, which can be
+ * several calendar days away over a holiday).
  *
  * Throws (a configuration or client error, not an outage, so the run fails) when the series is
  * unknown or not yet verified, or EVDS answers 4xx (bad key, bad code). Returns `unavailable` for a
@@ -64,7 +82,7 @@ export async function fetchEvdsSeries(code: string, deps: FetchEvdsDeps): Promis
   const series = assertVerifiedSeries(code);
   let body: unknown;
   try {
-    body = await getEvdsRange(series.code, FIRST_DATE, deps.today, deps.key, deps.fetch);
+    body = await getEvdsRange(series.code, addDays(FIRST_DATE, -EVDS_LOOKBACK_DAYS), addDays(deps.today, EVDS_LOOKAHEAD_DAYS), deps.key, deps.fetch);
   } catch (e) {
     if (e instanceof EvdsHttpError && e.status >= 400 && e.status < 500) throw new Error(`${code}: ${e.message}`);
     return { status: "unavailable", reason: `${code}: ${e instanceof Error ? e.message : String(e)}` };
@@ -74,14 +92,10 @@ export async function fetchEvdsSeries(code: string, deps: FetchEvdsDeps): Promis
   if (isTruncated(body)) return { status: "unavailable", reason: `${code}: truncated response (totalCount above items received)` };
   if (!items.some((i) => i.value !== null)) return { status: "unavailable", reason: `${code}: EVDS returned no values` };
 
-  // Records before FIRST_DATE, or before the series' own `since` date (stray records before the
-  // series really starts), are dropped.
-  const from = series.since !== undefined && series.since > FIRST_DATE ? series.since : FIRST_DATE;
   const records: FetchedRate[] = [];
   for (const item of items) {
     if (item.value === null) continue;
     const date = item.date ?? String(item.tarih);
-    if (item.date !== null && item.date < from) continue;
     records.push({
       pair: `${code}/TRY`,
       date,

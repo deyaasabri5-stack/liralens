@@ -102,8 +102,9 @@ describe("currency registry", () => {
     const direct = launchCurrencies().filter((c) => c.evdsSeries !== null);
     expect(direct.map((c) => c.code)).toEqual(["USD", "EUR", "GBP", "AZN", "RUB", "KZT", "SAR", "AED", "QAR", "KWD"]);
     for (const c of direct) {
-      // QAR: EVDS has a stray 0 on 2013-08-19 before the series starts on 2018-07-02.
-      const since = c.code === "QAR" ? { since: "2018-07-02" } : {};
+      // QAR: EVDS has a stray 0 on 2013-08-19 before the series starts (bulletin 2018-06-29, EVDS
+      // row 2018-07-02); AED: one EVDS row before AED's first bulletin (2021-12-21).
+      const since = c.code === "QAR" ? { since: "2018-06-29" } : c.code === "AED" ? { since: "2021-12-21" } : {};
       expect(c.evdsSeries).toEqual({ code: `TP.DK.${c.code}.A`, unit: 1, verified: true, ...since });
     }
     for (const code of ["TRY", "JOD", "BHD", "OMR"]) expect(byCode(code)?.evdsSeries).toBeNull();

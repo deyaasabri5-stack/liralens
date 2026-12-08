@@ -30,8 +30,9 @@ export interface EvdsSeries {
   readonly verified: boolean;
   /**
    * Optional first date (`YYYY-MM-DD`) the pipeline keeps for this series, when EVDS holds stray
-   * records before the series really starts. Records dated before it are dropped like those before
-   * `FIRST_DATE`. Absent: `FIRST_DATE` alone applies.
+   * records before the series really starts. It is a TCMB bulletin date (the Rate Date the site
+   * stores, see pipeline/bulletin-dates.ts), not an EVDS row date. Records dated before it are
+   * dropped like those before `FIRST_DATE`. Absent: `FIRST_DATE` alone applies.
    */
   readonly since?: string;
 }
@@ -114,9 +115,11 @@ export const CURRENCIES = [
   { code: "RUB", kind: "launch", evdsSeries: evds("RUB"), peg: null, ecbFallback: "none", outlook: false, order: 7, nativeLang: "ru" },
   { code: "KZT", kind: "launch", evdsSeries: evds("KZT"), peg: null, ecbFallback: "none", outlook: false, order: 8, nativeLang: "kk" },
   { code: "SAR", kind: "launch", evdsSeries: evds("SAR"), peg: null, ecbFallback: "none", outlook: false, order: 9, nativeLang: "ar" },
-  { code: "AED", kind: "launch", evdsSeries: evds("AED"), peg: null, ecbFallback: "none", outlook: false, order: 10, nativeLang: "ar" },
-  // EVDS has a lone 0 for QAR on 2013-08-19 and then nothing until 2018-07-02 (checked live 2026-12-08).
-  { code: "QAR", kind: "launch", evdsSeries: evds("QAR", "2018-07-02"), peg: null, ecbFallback: "none", outlook: false, order: 11, nativeLang: "ar" },
+  // EVDS has one AED row (4.7304) before AED first appears in a TCMB bulletin (21.12.2021, checked 2026-12-08).
+  { code: "AED", kind: "launch", evdsSeries: evds("AED", "2021-12-21"), peg: null, ecbFallback: "none", outlook: false, order: 10, nativeLang: "ar" },
+  // EVDS has a lone 0 for QAR on 2013-08-19 and then nothing until its 2018-07-02 row, which is the
+  // TCMB bulletin of 29.06.2018 (checked live 2026-12-08).
+  { code: "QAR", kind: "launch", evdsSeries: evds("QAR", "2018-06-29"), peg: null, ecbFallback: "none", outlook: false, order: 11, nativeLang: "ar" },
   { code: "KWD", kind: "launch", evdsSeries: evds("KWD"), peg: null, ecbFallback: "none", outlook: false, order: 12, nativeLang: "ar" },
   {
     code: "JOD",

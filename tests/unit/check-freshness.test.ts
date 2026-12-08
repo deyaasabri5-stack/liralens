@@ -79,11 +79,11 @@ describe("checkFreshness", () => {
     expect(checkFreshness(dataDir("2026-11-27"), istanbul("2026-12-01T18:00:00")).exitCode).toBe(1);
   });
 
-  it("does not count Turkish holidays (but counts the half-day eve, when EVDS publishes)", () => {
-    // 2026-10-29 is a TCMB holiday: from Wed 10-28 (the eve), only Fri 10-30 is missed.
-    expect(checkFreshness(dataDir("2026-10-28"), istanbul("2026-10-30T18:00:00")).exitCode).toBe(0);
-    // From Tue 10-27, the eve 10-28 and Fri 10-30 are missed.
-    expect(checkFreshness(dataDir("2026-10-27"), istanbul("2026-10-30T18:00:00")).exitCode).toBe(1);
+  it("does not count Turkish holidays, half-day eves included (no TCMB bulletin on them)", () => {
+    // 2026-10-28 (eve) and 2026-10-29 are TCMB holidays: from Tue 10-27, only Fri 10-30 is missed.
+    expect(checkFreshness(dataDir("2026-10-27"), istanbul("2026-10-30T18:00:00")).exitCode).toBe(0);
+    // From Mon 10-26, Tue 10-27 and Fri 10-30 are missed.
+    expect(checkFreshness(dataDir("2026-10-26"), istanbul("2026-10-30T18:00:00")).exitCode).toBe(1);
   });
 
   it("counts today only after 16:30 Istanbul", () => {

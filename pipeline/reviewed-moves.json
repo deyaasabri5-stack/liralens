@@ -1,68 +1,68 @@
 [
   {
     "pair": "USD/TRY",
-    "date": "2021-12-22",
-    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the EVDS Rate of 22 December is the TCMB indicative rate announced at 15:30 on 21 December, the first one after the announcement (the 21 December Rate is the 20 December 15:30 rate, before it). Agent-checked 2026-12-08, not yet reviewed by the builder.",
-    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB EVDS TP.DK.USD.A, 21 and 22 Dec 2021."
+    "date": "2021-12-21",
+    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the Rate of 21 December is the TCMB indicative rate announced at 15:30 on 21 December (bulletin 2021/238), the first one after the announcement; the 20 December Rate (bulletin 2021/237) is from before it. Rate Dates are TCMB bulletin dates; EVDS files these two rates under 21 and 22 December. Agent-checked 2026-12-08, not yet reviewed by the builder.",
+    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB indicative-rate bulletins 2021/237 (20.12.2021) and 2021/238 (21.12.2021), checked by hand 2026-12-08; TCMB EVDS TP.DK.USD.A, 21 and 22 Dec 2021 (EVDS dates)."
   },
   {
     "pair": "EUR/TRY",
-    "date": "2021-12-22",
-    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the EVDS Rate of 22 December is the TCMB indicative rate announced at 15:30 on 21 December, the first one after the announcement (the 21 December Rate is the 20 December 15:30 rate, before it). Agent-checked 2026-12-08, not yet reviewed by the builder.",
-    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB EVDS TP.DK.EUR.A, 21 and 22 Dec 2021."
+    "date": "2021-12-21",
+    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the Rate of 21 December is the TCMB indicative rate announced at 15:30 on 21 December (bulletin 2021/238), the first one after the announcement; the 20 December Rate (bulletin 2021/237) is from before it. Rate Dates are TCMB bulletin dates; EVDS files these two rates under 21 and 22 December. Agent-checked 2026-12-08, not yet reviewed by the builder.",
+    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB indicative-rate bulletins 2021/237 (20.12.2021) and 2021/238 (21.12.2021), checked by hand 2026-12-08; TCMB EVDS TP.DK.EUR.A, 21 and 22 Dec 2021 (EVDS dates)."
   },
   {
     "pair": "GBP/TRY",
-    "date": "2021-12-22",
-    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the EVDS Rate of 22 December is the TCMB indicative rate announced at 15:30 on 21 December, the first one after the announcement (the 21 December Rate is the 20 December 15:30 rate, before it). Agent-checked 2026-12-08, not yet reviewed by the builder.",
-    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB EVDS TP.DK.GBP.A, 21 and 22 Dec 2021."
+    "date": "2021-12-21",
+    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the Rate of 21 December is the TCMB indicative rate announced at 15:30 on 21 December (bulletin 2021/238), the first one after the announcement; the 20 December Rate (bulletin 2021/237) is from before it. Rate Dates are TCMB bulletin dates; EVDS files these two rates under 21 and 22 December. Agent-checked 2026-12-08, not yet reviewed by the builder.",
+    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB indicative-rate bulletins 2021/237 (20.12.2021) and 2021/238 (21.12.2021), checked by hand 2026-12-08; TCMB EVDS TP.DK.GBP.A, 21 and 22 Dec 2021 (EVDS dates)."
   },
   {
     "pair": "RUB/TRY",
-    "date": "2021-12-22",
-    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the EVDS Rate of 22 December is the TCMB indicative rate announced at 15:30 on 21 December, the first one after the announcement (the 21 December Rate is the 20 December 15:30 rate, before it). Agent-checked 2026-12-08, not yet reviewed by the builder.",
-    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB EVDS TP.DK.RUB.A, 21 and 22 Dec 2021."
+    "date": "2021-12-21",
+    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the Rate of 21 December is the TCMB indicative rate announced at 15:30 on 21 December (bulletin 2021/238), the first one after the announcement; the 20 December Rate (bulletin 2021/237) is from before it. Rate Dates are TCMB bulletin dates; EVDS files these two rates under 21 and 22 December. Agent-checked 2026-12-08, not yet reviewed by the builder.",
+    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB indicative-rate bulletins 2021/237 (20.12.2021) and 2021/238 (21.12.2021), checked by hand 2026-12-08; TCMB EVDS TP.DK.RUB.A, 21 and 22 Dec 2021 (EVDS dates)."
   },
   {
     "pair": "SAR/TRY",
-    "date": "2021-12-22",
-    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the EVDS Rate of 22 December is the TCMB indicative rate announced at 15:30 on 21 December, the first one after the announcement (the 21 December Rate is the 20 December 15:30 rate, before it). Agent-checked 2026-12-08, not yet reviewed by the builder.",
-    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB EVDS TP.DK.SAR.A, 21 and 22 Dec 2021."
+    "date": "2021-12-21",
+    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the Rate of 21 December is the TCMB indicative rate announced at 15:30 on 21 December (bulletin 2021/238), the first one after the announcement; the 20 December Rate (bulletin 2021/237) is from before it. Rate Dates are TCMB bulletin dates; EVDS files these two rates under 21 and 22 December. Agent-checked 2026-12-08, not yet reviewed by the builder.",
+    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB indicative-rate bulletins 2021/237 (20.12.2021) and 2021/238 (21.12.2021), checked by hand 2026-12-08; TCMB EVDS TP.DK.SAR.A, 21 and 22 Dec 2021 (EVDS dates)."
   },
   {
     "pair": "AED/TRY",
-    "date": "2021-12-22",
-    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the EVDS Rate of 22 December is the TCMB indicative rate announced at 15:30 on 21 December, the first one after the announcement (the 21 December Rate is the 20 December 15:30 rate, before it). Agent-checked 2026-12-08, not yet reviewed by the builder.",
-    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB EVDS TP.DK.AED.A, 21 and 22 Dec 2021."
+    "date": "2021-12-21",
+    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the Rate of 21 December is the TCMB indicative rate announced at 15:30 on 21 December (bulletin 2021/238), the first one after the announcement; the 20 December Rate (bulletin 2021/237) is from before it. Rate Dates are TCMB bulletin dates; EVDS files these two rates under 21 and 22 December. Agent-checked 2026-12-08, not yet reviewed by the builder.",
+    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB indicative-rate bulletins 2021/237 (20.12.2021) and 2021/238 (21.12.2021), checked by hand 2026-12-08; TCMB EVDS TP.DK.AED.A, 21 and 22 Dec 2021 (EVDS dates)."
   },
   {
     "pair": "QAR/TRY",
-    "date": "2021-12-22",
-    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the EVDS Rate of 22 December is the TCMB indicative rate announced at 15:30 on 21 December, the first one after the announcement (the 21 December Rate is the 20 December 15:30 rate, before it). Agent-checked 2026-12-08, not yet reviewed by the builder.",
-    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB EVDS TP.DK.QAR.A, 21 and 22 Dec 2021."
+    "date": "2021-12-21",
+    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the Rate of 21 December is the TCMB indicative rate announced at 15:30 on 21 December (bulletin 2021/238), the first one after the announcement; the 20 December Rate (bulletin 2021/237) is from before it. Rate Dates are TCMB bulletin dates; EVDS files these two rates under 21 and 22 December. Agent-checked 2026-12-08, not yet reviewed by the builder.",
+    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB indicative-rate bulletins 2021/237 (20.12.2021) and 2021/238 (21.12.2021), checked by hand 2026-12-08; TCMB EVDS TP.DK.QAR.A, 21 and 22 Dec 2021 (EVDS dates)."
   },
   {
     "pair": "KWD/TRY",
-    "date": "2021-12-22",
-    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the EVDS Rate of 22 December is the TCMB indicative rate announced at 15:30 on 21 December, the first one after the announcement (the 21 December Rate is the 20 December 15:30 rate, before it). Agent-checked 2026-12-08, not yet reviewed by the builder.",
-    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB EVDS TP.DK.KWD.A, 21 and 22 Dec 2021."
+    "date": "2021-12-21",
+    "reason": "Real move: the lira rallied more than 20% after President Erdogan announced the FX-protected lira deposit scheme late on Monday 20 December 2021; the Rate of 21 December is the TCMB indicative rate announced at 15:30 on 21 December (bulletin 2021/238), the first one after the announcement; the 20 December Rate (bulletin 2021/237) is from before it. Rate Dates are TCMB bulletin dates; EVDS files these two rates under 21 and 22 December. Agent-checked 2026-12-08, not yet reviewed by the builder.",
+    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan (all-time low 18.36 per USD on Monday 20 Dec, speech late that day, 11.09 on Tuesday morning, 'more than 20 percent higher' overnight); TCMB indicative-rate bulletins 2021/237 (20.12.2021) and 2021/238 (21.12.2021), checked by hand 2026-12-08; TCMB EVDS TP.DK.KWD.A, 21 and 22 Dec 2021 (EVDS dates)."
   },
   {
     "pair": "JOD/TRY",
-    "date": "2021-12-22",
-    "reason": "Real move: JOD/TRY is derived from USD/TRY through the fixed JOD peg to the US dollar, so it carries the same 22 December 2021 rally of the lira after the FX-protected deposit announcement of 20 December 2021 (see the USD/TRY entry). Agent-checked 2026-12-08, not yet reviewed by the builder.",
-    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan; TCMB EVDS TP.DK.USD.A, 21 and 22 Dec 2021; peg in src/lib/currencies.ts."
+    "date": "2021-12-21",
+    "reason": "Real move: JOD/TRY is derived from USD/TRY through the fixed JOD peg to the US dollar, so it carries the same 21 December 2021 rally of the lira after the FX-protected deposit announcement of 20 December 2021 (see the USD/TRY entry). Agent-checked 2026-12-08, not yet reviewed by the builder.",
+    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan; TCMB indicative-rate bulletins 2021/237 (20.12.2021) and 2021/238 (21.12.2021), checked by hand 2026-12-08; TCMB EVDS TP.DK.USD.A, 21 and 22 Dec 2021 (EVDS dates); peg in src/lib/currencies.ts."
   },
   {
     "pair": "BHD/TRY",
-    "date": "2021-12-22",
-    "reason": "Real move: BHD/TRY is derived from USD/TRY through the fixed BHD peg to the US dollar, so it carries the same 22 December 2021 rally of the lira after the FX-protected deposit announcement of 20 December 2021 (see the USD/TRY entry). Agent-checked 2026-12-08, not yet reviewed by the builder.",
-    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan; TCMB EVDS TP.DK.USD.A, 21 and 22 Dec 2021; peg in src/lib/currencies.ts."
+    "date": "2021-12-21",
+    "reason": "Real move: BHD/TRY is derived from USD/TRY through the fixed BHD peg to the US dollar, so it carries the same 21 December 2021 rally of the lira after the FX-protected deposit announcement of 20 December 2021 (see the USD/TRY entry). Agent-checked 2026-12-08, not yet reviewed by the builder.",
+    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan; TCMB indicative-rate bulletins 2021/237 (20.12.2021) and 2021/238 (21.12.2021), checked by hand 2026-12-08; TCMB EVDS TP.DK.USD.A, 21 and 22 Dec 2021 (EVDS dates); peg in src/lib/currencies.ts."
   },
   {
     "pair": "OMR/TRY",
-    "date": "2021-12-22",
-    "reason": "Real move: OMR/TRY is derived from USD/TRY through the fixed OMR peg to the US dollar, so it carries the same 22 December 2021 rally of the lira after the FX-protected deposit announcement of 20 December 2021 (see the USD/TRY entry). Agent-checked 2026-12-08, not yet reviewed by the builder.",
-    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan; TCMB EVDS TP.DK.USD.A, 21 and 22 Dec 2021; peg in src/lib/currencies.ts."
+    "date": "2021-12-21",
+    "reason": "Real move: OMR/TRY is derived from USD/TRY through the fixed OMR peg to the US dollar, so it carries the same 21 December 2021 rally of the lira after the FX-protected deposit announcement of 20 December 2021 (see the USD/TRY entry). Agent-checked 2026-12-08, not yet reviewed by the builder.",
+    "source": "Al Jazeera, 'Turkish lira rockets after Erdogan's promise to protect deposits', 21 Dec 2021: https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan; TCMB indicative-rate bulletins 2021/237 (20.12.2021) and 2021/238 (21.12.2021), checked by hand 2026-12-08; TCMB EVDS TP.DK.USD.A, 21 and 22 Dec 2021 (EVDS dates); peg in src/lib/currencies.ts."
   }
 ]

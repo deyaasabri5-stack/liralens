@@ -6,7 +6,8 @@ The pipeline is the only code that calls TCMB EVDS or the ECB, and the only code
 | File | Role |
 | ---- | ---- |
 | `evds.ts` | Shared EVDS helpers: URLs, `DD-MM-YYYY` dates, fetch with a 30 s timeout, response parsing, and `getEvdsRange()`, which asks in ranges under the EVDS3 1000-row cap (see "The EVDS3 row cap" below). Used by the probe and every fetcher. |
-| `fetch-evds.ts` | `fetchEvdsSeries(code, deps)`: returns `{status:"ok",records}` or `{status:"unavailable",reason}`. Divides by the unit, rounds to 6 decimals, drops records before `FIRST_DATE` (2005-01-01, in `config.ts`), never writes files. Calls `assertVerifiedSeries()` first. |
+| `fetch-evds.ts` | `fetchEvdsSeries(code, deps)`: returns `{status:"ok",records}` (still dated by EVDS) or `{status:"unavailable",reason}`. Asks from `EVDS_LOOKBACK_DAYS` before `FIRST_DATE` (2005-01-01) to `EVDS_LOOKAHEAD_DAYS` after today (`config.ts`), divides by the unit, rounds to 6 decimals, never writes files. Calls `assertVerifiedSeries()` first. `bulletinStart(code)`: `FIRST_DATE` or the series' later `since`. |
+| `bulletin-dates.ts` | `toBulletinDates(series, from, today)`: moves every fetched EVDS record to its TCMB bulletin date (the date of the EVDS row before it), drops the row EVDS repeats after a half-day eve, then drops records before `from(pair)` or after today. See "How EVDS dates a Rate" below. |
 | `ecb.ts` | ECB data-API helpers: the `EXR/D.TRY+USD+GBP.EUR.SP00.A` URL for a date range (currencies taken from the registry), fetch with a 30 s timeout, SDMX-CSV parsing. |
 | `fetch-ecb.ts` | `fetchEcbRates(dates, deps)`: the ECB TRY, USD and GBP rates per EUR for the given dates, as `{status:"ok",records}` or `{status:"unavailable",reason}`. One request, none for no dates; never writes files. |
 | `fetch-survey.ts` | `fetchSurveySeries(config, deps)` (Story 5.7): the TCMB Survey of Market Participants series (expected USD/TRY at year-end) as `survey-usd-try` Observations, `{status:"ok",observations}` or `{status:"unavailable",reason}`. Reuses the `evds.ts` helpers; throws while `SURVEY_USD_TRY` (`config.ts`) is not verified and on a 4xx; never writes files. |
@@ -31,10 +32,15 @@ is never logged). Then, in order:
    `verified: false`, or when `EVDS_KEY` is missing. Then takes the lock `data/.pipeline.lock`
    (refuses if another run holds it) and refuses if a `data/.staging-*` directory exists (see
    "Interrupted write" below).
-2. Fetches the full daily history (`FIRST_DATE` 2005-01-01, or a series' later `since` date, to today
-   in Europe/Istanbul) of every Launch Currency with a direct EVDS series, in ranges of 900 days
-   (see "The EVDS3 row cap" below). The registry `unit` is a **divisor**: stored value =
-   raw ÷ unit (unit 100, raw 1234 → 12.34). Values are rounded to 6 decimal places.
+2. Fetches the full daily history (from 10 days before `FIRST_DATE` 2005-01-01 to 14 days after
+   today in Europe/Istanbul) of every Launch Currency with a direct EVDS series, in ranges of 900
+   days (see "The EVDS3 row cap" below). The registry `unit` is a **divisor**: stored value =
+   raw ÷ unit (unit 100, raw 1234 → 12.34). Values are rounded to 6 decimal places. Then every
+   record moves from its EVDS date to its **TCMB bulletin date** (`toBulletinDates()`, see "How EVDS
+   dates a Rate" below), and records dated before `FIRST_DATE` (or a series' later `since`, which is
+   a bulletin date) are dropped. Every Rate Date in `data/` is a bulletin date. The look-ahead is
+   what lets the 16:07 run pick up the bulletin TCMB announced at 15:30 that day: EVDS files it under
+   the next working day.
    **If EVDS is unavailable** for any series (network error, timeout, HTTP 5xx, truncated response,
    unexpected body or no values) it logs the reason; all of EVDS then counts as unavailable for that
    run (later series are not requested) and the stored EVDS records of `data/rates/` are kept instead (if there are none, it writes nothing and exits 0). An HTTP **4xx** (bad
@@ -88,8 +94,13 @@ euro reference rates (`ECB_BASE_URL` in `config.ts`, free, no key) for **those d
 
 - For each pair with an `ecbFallback` in the registry, the missed days are
   `missedPublishingDates(latest EVDS date, data/calendar/tcmb.json, now)` (weekdays after the latest
-  EVDS date, not Turkish holidays, today only after 16:30 Istanbul), kept only when they are also
-  TARGET working days (`data/calendar/target.json`). No missed days → **no ECB request at all**.
+  EVDS Rate Date, not Turkish holidays or half-day eves, today only after 16:30 Istanbul), kept only
+  when they are also TARGET working days (`data/calendar/target.json`). No missed days → **no ECB
+  request at all**.
+- The dates already line up: an ECB reference rate for day D is set around 14:10 CET on D and
+  published around 16:00 CET on D, and a TCMB bulletin for D is announced at 15:30 Istanbul on D. So
+  an ECB fill dated D stands in for the missing TCMB bulletin dated D (under the old EVDS dating, the
+  ECB date was one working day ahead of the TCMB rate it replaced).
 - One request covers the first to the last of those dates:
   `EXR/D.TRY+USD+GBP.EUR.SP00.A?startPeriod=…&endPeriod=…&format=csvdata&detail=dataonly`.
 
@@ -183,17 +194,19 @@ the Outlook's own `asOf`.
 
 After the Outlook files, the run builds `data/series/survey-usd-try.json` (`SeriesFile` of
 `Observation`s in `src/lib/data/schemas.ts`) for the Survey Marker panel on the USD/TRY Outlook page.
-**The step is still off:** `SURVEY_USD_TRY` in `config.ts` has `code: null, verified: false`. The
-live query of 2026-12-08 found the series, `TP.BEK.S05.B.M` ("5B. (Median) Expectation of US Dollar
-Rate in the Interbank Foreign Exchange Market by the End of the Current Year (TRY)", group
-`bie_urbek`, monthly 2013-01 to 2026-11; the mean is `TP.BEK.S05.B.A`, the modified mean
-`TP.PKAUO.S05.B.U`), but EVDS dates each survey by **month only** (`Tarih` "2026-11"), while this
-step and the panel need the survey's day ("survey of 13 Nov 2026"). Turning it on needs a decision
-first (overnight log, "Needs the user's attention"). `statistic` (`"median" | "mean"`, default `"median"` because the
-planning docs do not say which; the value is `SURVEY_USD_TRY_STATISTIC` in
-`src/lib/data/constants.ts`) decides whether the panel says "median" or "mean" of the answers. While `verified` is false the run logs one line, `survey step
-disabled: series not confirmed`, fetches nothing and leaves any stored survey file alone (a `null`
-`code` counts as disabled too). The step runs only on runs that reach the write step (step 7): an
+**The step is on** (user decision 2026-12-08: show the survey by month): `SURVEY_USD_TRY` in
+`config.ts` is `TP.BEK.S05.B.M`, `verified: true`, confirmed by the agent's live query of 2026-12-08
+(series metadata: "5B. (Median) Expectation of US Dollar Rate in the Interbank Foreign Exchange
+Market by the End of the Current Year (TRY)", group `bie_urbek`, frequency monthly, source TCMB,
+2013-01 to 2026-11, 2026-11: 51.59; the mean is `TP.BEK.S05.B.A`, the modified mean
+`TP.PKAUO.S05.B.U`). EVDS dates each survey by **month only** (`Tarih` "2026-11"), so each
+Observation is dated on the first day of its survey month (`2026-11-01`) and the panel names the
+month ("November 2026 survey", "Kasım 2026 anketi"), never a day. The schema enforces it: a survey
+`date` must be a month's first day and `surveyDate` must equal it. `statistic` (`"median" | "mean"`,
+`"median"`, as the series name says; the value is `SURVEY_USD_TRY_STATISTIC` in
+`src/lib/data/constants.ts`) decides whether the panel says "median" or "mean" of the answers. With
+`verified: false` (or a `null` `code`) the run logs one line, `survey step
+disabled: series not confirmed`, fetches nothing and leaves any stored survey file alone. The step runs only on runs that reach the write step (step 7): an
 early return before it (EVDS and the ECB both bringing nothing, no complete stored data, a rejected
 rate series) skips it, with no log line. Its file counts as content for the unchanged check, so
 `meta.json` `generatedAt` moves when only the survey changed.
@@ -331,38 +344,81 @@ restore any missing file from its `old/` folder, delete the staging directory an
 Tests run against synthetic fixtures in `tests/fixtures/evds/` and `tests/fixtures/ecb/` and never
 call the network.
 
-## First backfill (done 2026-12-08, agent-run)
+## First backfill (done 2026-12-08, agent-run; re-run the same day with bulletin dates)
 
-`npm run pipeline` with the live key wrote 23 files (14 pairs, latest EVDS date 2026-12-08, 2,926
-Large Moves, `cpi-yoy.json` and `policy-rate.json`) in about 15 s. The only moves the 20% check
-rejected were on **2021-12-22** (−25% for every pair quoted then: the lira's rally after the
-FX-protected deposit announcement of the evening of 20 Dec 2021); they are in
-`reviewed-moves.json` with sources. No move was rejected for KZT (EVDS has KZT only from
-2025-11-03), RUB in 2022, or USD/TRY in 2018.
+`npm run pipeline` with the live key first wrote the data dated by EVDS (commit 8f06db9). After the
+user's decision of 2026-12-08 to date every Rate by its TCMB bulletin, it was re-run at 16:02
+Istanbul with `toBulletinDates()`: 24 files (14 pairs, latest Rate Date 2026-12-08 = that day's
+bulletin 2026/231, 2,903 Large Moves, `cpi-yoy.json`, `policy-rate.json` and now
+`survey-usd-try.json`) in about 90 s on a slow connection. Every value of 49 archived TCMB bulletins
+(2005–2026, 394 currency values) matches the stored Rate on the bulletin's date, and none of the 16
+no-bulletin days checked has a Rate. The 50 EVDS rows that only repeat the previous bulletin (after
+a half-day eve, or on a holiday EVDS filled in) are gone, so each history has 50 fewer records.
+
+The only moves the 20% check rejected were on **2021-12-21** (−25% for every pair quoted then: the
+TCMB bulletin of 21 Dec 2021, the first after the FX-protected deposit announcement of the evening of
+20 Dec 2021); they are in `reviewed-moves.json` with sources (11 entries; the AED one no longer
+matches a move, see the AED row). No move was rejected for KZT, RUB in 2022, or USD/TRY in 2018.
+Migration note: the re-run needed no manual step, because the stored EVDS history started and ended
+on the same dates as the bulletin history (EVDS had already filed the 8 Dec bulletin under 9 Dec);
+had it not, the shrink check would have refused the run and the old `data/rates/` files would have
+had to be moved away first.
 
 | Pair | First Rate Date | Last | Records | Why it starts there |
 | --- | --- | --- | --- | --- |
-| USD, EUR, GBP, SAR, KWD | 2005-01-03 | 2026-12-08 | 5,518 | first trading day of the new lira |
-| JOD, BHD, OMR (pegs), BASKET | 2005-01-03 | 2026-12-08 | 5,518 | derived from USD (and EUR) |
-| RUB | 2010-04-12 | 2026-12-08 | 4,188 | EVDS series start |
-| QAR | 2018-07-02 | 2026-12-08 | 2,115 | EVDS has one stray `0` on 2013-08-19, then nothing until 2018-07-02; the registry's `since` drops it |
-| AED | 2021-12-21 | 2026-12-08 | 1,249 | EVDS series start |
-| AZN | 2021-12-22 | 2026-12-08 | 1,248 | EVDS series start |
-| KZT | 2025-11-03 | 2026-12-08 | 277 | EVDS series start (the real start, not the cap: the series metadata says `START_DATE` 03-11-2025) |
+| USD, EUR, GBP, SAR, KWD | 2005-01-03 | 2026-12-08 | 5,468 | first bulletin of the new lira (the 31.12.2004 bulletin is in old lira) |
+| JOD, BHD, OMR (pegs), BASKET | 2005-01-03 | 2026-12-08 | 5,468 | derived from USD (and EUR) |
+| RUB | 2010-04-09 | 2026-12-08 | 4,149 | EVDS series start (EVDS row 2010-04-12) |
+| QAR | 2018-06-29 | 2026-12-08 | 2,097 | bulletin 29.06.2018 (EVDS row 2018-07-02); EVDS has one stray `0` on 2013-08-19 before it; the registry's `since` drops it |
+| AED | 2021-12-21 | 2026-12-08 | 1,238 | first bulletin with AED (21.12.2021); EVDS has one earlier row (2021-12-21, 4.7304) that no bulletin carries, dropped by `since` |
+| AZN | 2021-12-21 | 2026-12-08 | 1,238 | first bulletin with AZN (EVDS row 2021-12-22) |
+| KZT | 2025-10-31 | 2026-12-08 | 275 | first bulletin with KZT (EVDS row 2025-11-03, the series start) |
 
-The EVDS fixtures in `tests/fixtures/evds/` are now short recorded answers (see its README); the
+The EVDS fixtures in `tests/fixtures/evds/` are short recorded answers (see its README); the
 three `TP_TEST_*` edge-case fixtures stay synthetic and say so.
 
-### How EVDS dates a Rate (checked live 2026-12-08: read before trusting a Rate Date)
+### How EVDS dates a Rate (proven 2026-12-08: read before trusting a Rate Date)
 
-EVDS dates each indicative rate by the **working day it applies to**, which is the working day
-**after** TCMB announces it at 15:30. TCMB's `today.xml` bulletin dated 07.12.2026 (No. 2026/230)
-has USD buying 50.9287; EVDS stores 50.9287 under **08-12-2026**, and it was already there at 15:01
-Istanbul time on 8 December, before that day's announcement. The same shift shows in history: the
-crash day Fri 10 Aug 2018 is EVDS 13-08-2018 (+10.0%), and the 20 Dec 2021 evening announcement shows
-on EVDS 22-12-2021. A rate announced on a half-day eve does not exist (the half day ends before
-15:30), which is why EVDS has a Rate on every eve but a third-party list of bulletins does not.
-Consequences are listed in the overnight log ("Needs the user's attention"); the code is unchanged.
+TCMB announces its indicative rates at 15:30 Istanbul in a daily bulletin dated that day (TCMB's
+public daily bulletin archive on its website; read by hand as evidence only, never by the pipeline
+and never a data source: NFR-C1, `scripts/lint.mjs` rule 4). **EVDS files each bulletin
+under the next EVDS row's date**, i.e. the next working day, which is the day the rates apply to.
+The site uses the **bulletin date** as the Rate Date (user decision 2026-12-08); the pipeline converts
+in `bulletin-dates.ts`, once, at ingest. Evidence (agent-run 2026-12-08, 66 archive requests, ~1 s
+apart; ForexBuying in the archive equals EVDS's "(Buying)" value to every digit, including the
+31.12.2004 bulletin's old-lira USD 1,336,300 = EVDS 03-01-2005 1.3363):
+
+| Case | TCMB bulletin (archive) | EVDS row with the same values |
+| --- | --- | --- |
+| Ordinary days | 01, 02, 03.12.2026 | 02, 03, 04-12-2026 |
+| Friday → Monday | Fri 04.12.2026 (USD 50.8084); Fri 10.08.2018 (5.9389, the crash day) | Mon 07-12-2026; Mon 13-08-2018 |
+| Today | 07.12.2026 (50.9287); 08.12.2026 (50.9550, No. 2026/231) | 08-12-2026; 09-12-2026 (appeared between 15:57 and 16:02 Istanbul on 8 Dec) |
+| Half-day eve | 18.03.2026 (44.1325); no bulletin on 19.03 (HTTP 404) | 19-03-2026 **and** 23-03-2026 (the post-holiday row repeats it) |
+| Same, other eves | 25.05.2026, 27.10.2026, 27.10.2025, 08.04.2024; no bulletin on 26.05.2026, 28.10.2026, 28.10.2025, 09.04.2024 | eve row and post-holiday row both |
+| Holiday row in EVDS | 29.12.2017; no bulletin on 01.01.2018 | 01-01-2018 **and** 02-01-2018 |
+| 2017 oddity | 29.08.2017; no bulletin on 30.08, 31.08 (eve), 01.09, 04.09.2017 | 31-08-2017 and 05-09-2017 (the archive codes have no 30-08, 01-09, 04-09 rows) |
+| Dec 2021 | 17, 20, 21, 22.12.2021 (20.12: 17.4731; 21.12: 13.0226) | 20, 21, 22, 23-12-2021 |
+| Same USD value, two bulletins | 18.10.2022 and 19.10.2022 both exist (18.5663, 18.5661) | 19-10 repeats 18.5663 by chance in USD only; EUR and the others differ |
+| Series starts | QAR 29.06.2018; AZN and AED 21.12.2021; KZT 31.10.2025 | 02-07-2018; 22-12-2021; 03-11-2025 |
+
+**The rule** (checked on every case above): an EVDS row dated D holds the latest bulletin announced
+before D. So its bulletin date is the date of the EVDS row before it, **except** when the row before
+it is a day with no bulletin (a half-day eve, or a holiday EVDS filled in): then the row only repeats
+that bulletin and is dropped. "The previous EVDS row's date" alone would date a Rate on an eve, and
+"the previous TCMB publishing day" needs a holiday calendar back to 2005 that we do not have. The
+pipeline therefore recognises the repeat from the data: a row is a repeat when every series with a
+value on it and on the row before is unchanged (at least 2 series compared). One series alone is
+not enough (see 18/19 Oct 2022). Across 2005–2026 this finds exactly 50 repeats, every one after an
+eve (Ramazan or Kurban Bayramı arefe, 28 October) or on a filled-in holiday, and no others. Every
+stored Rate Date is therefore a TCMB publishing day, half-day eves are again listed in
+`data/calendar/tcmb.json` as non-publishing days, and the 16:30 freshness rule ("today counts as
+missed only after 16:30") matches TCMB's 15:30 announcement.
+
+**Daily refresh timing (observed 2026-12-08):** at 15:47 Istanbul TCMB's bulletin 08.12.2026 was out
+but EVDS had no 09-12-2026 row; the row appeared between 15:57 and 16:02. The 16:07 run therefore
+picks up the bulletin announced that afternoon and the site's latest Rate Date equals that day's
+bulletin date. The margin is small; the 17:07 and 18:37 retries cover a slower day (all still
+before or near the 17:30 NFR-2 target). One observation only: watch the first scheduled runs.
 
 ## EVDS3 live probe
 
@@ -449,5 +505,7 @@ Notes from the same session:
   earlier value.
 - **`EVDS_BASE_URL`** `https://evds3.tcmb.gov.tr/igmevdsms-dis/` answers for data, `serieList`,
   `datagroups` and `categories`; confirmed.
-- **Half-day eves.** EVDS has a Rate on every weekday eve from 2021 to 2026 (13 checked), so the eves
-  were removed from `data/calendar/tcmb.json` (details in `data/calendar/README.md`).
+- **Half-day eves.** EVDS has a row on every weekday eve from 2021 to 2026 (13 checked), so the eves
+  were first removed from `data/calendar/tcmb.json`. That row only carries the previous day's
+  bulletin: TCMB publishes no bulletin on an eve, and with bulletin dates (see "How EVDS dates a
+  Rate") the eves are listed again (details in `data/calendar/README.md`).

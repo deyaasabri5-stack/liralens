@@ -1,5 +1,5 @@
 {
-  "totalCount": 7,
+  "totalCount": 8,
   "items": [
     {
       "Tarih": "23-11-2026",
@@ -48,6 +48,13 @@
       "TP_DK_AED_A": null,
       "UNIXTIME": {
         "$numberLong": "1795899600"
+      }
+    },
+    {
+      "Tarih": "30-11-2026",
+      "TP_DK_AED_A": "13.70060000",
+      "UNIXTIME": {
+        "$numberLong": "1795986000"
       }
     }
   ]
