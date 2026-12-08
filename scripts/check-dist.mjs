@@ -34,6 +34,13 @@
 //     a data component (AD_FORBIDDEN_ANCESTORS) or the Disclaimer, none is the element just before the
 //     Disclaimer, no name appears twice on a page, and nothing in a slot has `autoplay`. Each error
 //     names the page path and the slot.
+//   - Consent gate (Story 8.4, D7): no <script src> names any origin but the site's own and, only while
+//     `analytics` is "umami", siteConfig.umami.origin; with `ads` on that still holds (ad and consent
+//     scripts are injected only after consent, never in the HTML). With `ads` on, each page has exactly
+//     one [data-consent-banner], server-rendered `hidden`, with one [data-consent-accept] and one
+//     [data-consent-reject] button.
+//   - Headers (Story 8.4, D5): `{outDir}/_headers` exists and equals renderHeaders(siteConfig)
+//     (src/lib/headers.ts), so a build whose integration stopped writing it fails.
 //   - Data Sources (Story 3.4): every `source` value in the data directory's JSON files ($LL_DATA_DIR,
 //     else data/: rates, calendar, …) is a src/lib/sources.ts id; and each built Sources & Method page
 //     ({lang}/sources/index.html) has the #data-sources section and a [data-source-card] for every
@@ -61,6 +68,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { siteConfig } from "../site.config.ts";
 import { AD_SLOT_POSITIONS } from "../src/lib/ad-slots.ts";
+import { renderHeaders } from "../src/lib/headers.ts";
 import { UNOFFICIAL_LINE_LANGS } from "../src/i18n/locales.ts";
 import { ARABIC_FONT_CSS_PATH, ARABIC_FONT_DIST_FILES } from "../src/lib/arabic-font.ts";
 import { contactPlaceholderFields, mailtoHref, siteContact } from "../src/lib/contact.ts";
@@ -392,6 +400,56 @@ export function monetizationErrors(html, pagePath, { ads = siteConfig.ads, donat
     const next = siblings[siblings.indexOf(slot) + 1];
     if (next && Object.hasOwn(next.attrs, "data-disclaimer")) errors.push(`${at} is directly before the Disclaimer`);
     if ([slot, ...descendants(slot)].some((n) => Object.hasOwn(n.attrs, "autoplay"))) errors.push(`${at} contains an autoplay element`);
+  }
+  return errors;
+}
+
+/**
+ * The consent gate problems of one built page (Story 8.4, D7); empty when it passes. The options
+ * default to the effective siteConfig, so the e2e fixture build's PUBLIC_LL_FIXTURE_ADS counts.
+ * @param {string} html
+ * @param {string} pagePath
+ * @param {{ ads?: boolean, analytics?: string, origin?: string, umamiOrigin?: string }} [options]
+ * @returns {string[]}
+ */
+export function consentGateErrors(
+  html,
+  pagePath,
+  { ads = siteConfig.ads, analytics = siteConfig.analytics, origin = siteConfig.siteUrl, umamiOrigin = siteConfig.umami.origin } = {},
+) {
+  const errors = [];
+  /** @type {string[]} */
+  const scriptOrigins = [];
+  for (const script of scriptElements(html)) {
+    if (!Object.hasOwn(script.attrs, "src")) continue;
+    const src = decodeEntities(script.attrs.src).trim();
+    try {
+      scriptOrigins.push(new URL(src, `${origin}${pagePath}`).origin);
+    } catch {
+      errors.push(`${pagePath}: <script src=${JSON.stringify(src)}> is not a URL`);
+    }
+  }
+  const site = new URL(origin).origin;
+  const allowed = analytics === "umami" ? [site, umamiOrigin] : [site];
+  for (const o of scriptOrigins) {
+    if (!allowed.includes(o)) {
+      errors.push(
+        `${pagePath}: a <script src> loads from ${o}; only ${allowed.join(" and ")} may serve scripts in the HTML (ad and consent scripts load only after consent, src/lib/consent/gate.ts)`,
+      );
+    }
+  }
+  if (!ads) return errors;
+  const all = [...descendants(parseHtml(html))];
+  const banners = all.filter((n) => Object.hasOwn(n.attrs, "data-consent-banner"));
+  if (banners.length !== 1) {
+    errors.push(`${pagePath}: ${banners.length} consent banner(s) [data-consent-banner]; with ads on each page has exactly one`);
+  } else {
+    if (!Object.hasOwn(banners[0].attrs, "hidden")) errors.push(`${pagePath}: the consent banner must be server-rendered hidden (a consent adapter shows it)`);
+    const inside = [...descendants(banners[0])];
+    for (const attr of ["data-consent-accept", "data-consent-reject"]) {
+      const buttons = inside.filter((n) => Object.hasOwn(n.attrs, attr));
+      if (buttons.length !== 1 || buttons[0].tag !== "button") errors.push(`${pagePath}: the consent banner needs one <button ${attr}>`);
+    }
   }
   return errors;
 }
@@ -1049,6 +1107,7 @@ export function checkDist(
     add(file, arabicFontLinkErrors(html, pagePathFor(file), origin));
     add(file, footerErrors(html, exists));
     add(file, monetizationErrors(html, pagePathFor(file)));
+    add(file, consentGateErrors(html, pagePathFor(file), { origin }));
     add(file, brokenLinkErrors(html, pagePathFor(file), exists, origin));
     add(file, h1Errors(html));
     add(file, budgetErrors(html, pagePathFor(file), readAsset, { origin, sizeOf }));
@@ -1056,6 +1115,11 @@ export function checkDist(
     if (needsReportError(file, enabled)) add(file, reportErrorErrors(html, origin.replace(/\/+$/, "") + pagePathFor(file)));
   }
   for (const [file, list] of titleErrors(pages, origin)) add(file, list);
+  // Story 8.4 (D5): the generated security headers.
+  if (!exists("_headers")) add("_headers", ["missing: the build must write it from src/lib/headers.ts (astro.config.mjs securityHeaders)"]);
+  else if (readFileSync(join(distDir, "_headers"), "utf8") !== renderHeaders(siteConfig)) {
+    add("_headers", ["does not equal renderHeaders(siteConfig) (src/lib/headers.ts)"]);
+  }
   const allFiles = readdirSync(distDir, { withFileTypes: true, recursive: true })
     .filter((e) => e.isFile())
     .map((e) => relative(distDir, join(e.parentPath, e.name)).split(sep).join("/"));
@@ -1129,5 +1193,5 @@ if (isMain) {
     for (const { file, errors } of failures) for (const error of errors) console.error(`  ${file}: ${error}`);
   }
   if (missingPages.length > 0 || failures.length > 0) process.exit(1);
-  console.log(`check-dist: all ${files} built pages pass (Disclaimer, not-an-official-translation line, Arabic font, footer, monetization (ads ${siteConfig.ads ? "on" : "off"}, donations ${siteConfig.donations ? "on" : "off"}), links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources, calculations, editorial rules and corrections, Report an error links)`);
+  console.log(`check-dist: all ${files} built pages pass (Disclaimer, not-an-official-translation line, Arabic font, footer, monetization (ads ${siteConfig.ads ? "on" : "off"}, donations ${siteConfig.donations ? "on" : "off"}), consent gate, _headers, links, one h1, unique titles, sitemap, JS and inline-data budgets, Data Sources, calculations, editorial rules and corrections, Report an error links)`);
 }

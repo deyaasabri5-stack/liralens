@@ -350,5 +350,9 @@
   "Outlook.historyLink": "Полная история",
   "Seo.outlookDescription": "Обзор {pair}: линия без изменений и то, насколько курс менялся в прошлом. Это описание прошлой изменчивости, а не прогноз.",
   "AdSlot.label": "Реклама",
-  "AdSlot.caption": "Реклама"
+  "AdSlot.caption": "Реклама",
+  "Consent.title": "Рекламные файлы cookie",
+  "Consent.body": "Мы спрашиваем разрешения, прежде чем загрузить рекламу или использовать файлы cookie.",
+  "Consent.accept": "Принять",
+  "Consent.reject": "Отклонить"
 }

@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_CHECKLIST,
   MONETIZATION_GATE_ITEM,
+  consentConfigErrors,
   donationUrlErrors,
   gateItemTicked,
   monetizationErrors,
@@ -14,6 +15,11 @@ import {
 
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const off = { ads: false, donations: false, donationUrl: "" };
+/** A consent tool and ad network that pass (Story 8.4): names here are placeholders, never a vendor. */
+const realLike = {
+  consentTool: { adapter: "certified-cmp" as never, origins: ["https://cmp.test"] },
+  adNetwork: { scriptUrl: "https://ads.test/loader.js", origins: ["https://ads.test"] },
+};
 const unticked = `## Monetization\n\n- [ ] **${MONETIZATION_GATE_ITEM}.** Date: ____\n`;
 const ticked = `## Monetization\n\n- [x] **${MONETIZATION_GATE_ITEM}.** Date: 2027-01-01\n`;
 
@@ -24,7 +30,7 @@ describe("monetizationErrors (Story 8.3, D2)", () => {
   });
 
   it("Gate missing: fails naming the flag and the checklist item when ads or donations is on", () => {
-    const ads = monetizationErrors({ ...off, ads: true }, unticked);
+    const ads = monetizationErrors({ ...off, ads: true, ...realLike }, unticked);
     expect(ads).toHaveLength(1);
     expect(ads[0]).toContain("site.config.ts ads is true");
     expect(ads[0]).toContain(`"${MONETIZATION_GATE_ITEM}"`);
@@ -32,17 +38,17 @@ describe("monetizationErrors (Story 8.3, D2)", () => {
     expect(donations).toHaveLength(2); // the gate, and the placeholder host
     expect(donations[0]).toContain("site.config.ts donations is true");
     expect(donations[0]).toContain(MONETIZATION_GATE_ITEM);
-    expect(monetizationErrors({ ...off, ads: true }, undefined)).toHaveLength(1);
-    expect(monetizationErrors({ ...off, ads: true }, "no such item here")).toHaveLength(1);
+    expect(monetizationErrors({ ...off, ads: true, ...realLike }, undefined)).toHaveLength(1);
+    expect(monetizationErrors({ ...off, ads: true, ...realLike }, "no such item here")).toHaveLength(1);
   });
 
   it("Gate ticked: passes", () => {
-    expect(monetizationErrors({ ads: true, donations: false, donationUrl: "" }, ticked)).toEqual([]);
+    expect(monetizationErrors({ ads: true, donations: false, donationUrl: "", ...realLike }, ticked)).toEqual([]);
     // A configured donation URL must not be a placeholder host, even with the gate ticked.
     expect(monetizationErrors({ ads: false, donations: true, donationUrl: "https://donate.example/x" }, ticked)).toEqual([
       'donations is on but donationUrl "https://donate.example/x" is a placeholder host (donate.example): set the donation provider\'s real address',
     ]);
-    expect(monetizationErrors({ ...off, ads: true }, ticked.replace("[x]", "[X]"))).toEqual([]);
+    expect(monetizationErrors({ ...off, ads: true, ...realLike }, ticked.replace("[x]", "[X]"))).toEqual([]);
   });
 
   it("Empty URL: fails when donations is on with an empty or non-https donationUrl", () => {
@@ -75,6 +81,63 @@ describe("monetizationErrors (Story 8.3, D2)", () => {
       'donations is on but donationUrl " https://donate.example/x" has surrounding whitespace',
     ]);
     expect(donationUrlErrors(on("https://donate.example/x\n"), "", { allowReserved: true })[0]).toContain("surrounding whitespace");
+  });
+});
+
+describe("consentConfigErrors (Story 8.4, D6)", () => {
+  const ads = (consentTool: unknown, adNetwork: unknown) =>
+    consentConfigErrors({ ...off, ads: true, consentTool, adNetwork } as Parameters<typeof consentConfigErrors>[0]);
+
+  it("passes with ads off whatever the consent and ad settings are", () => {
+    expect(consentConfigErrors(off)).toEqual([]);
+    expect(consentConfigErrors({ ...off, consentTool: { adapter: "fake", origins: [] }, adNetwork: { scriptUrl: "http://x", origins: [] } })).toEqual([]);
+  });
+
+  it("passes with ads on, a real adapter and an https script whose origin is listed", () => {
+    expect(ads(realLike.consentTool, realLike.adNetwork)).toEqual([]);
+  });
+
+  it.each(["none", "fake"])("Bad config: fails naming consentTool.adapter when it is %s", (adapter) => {
+    const errors = ads({ adapter, origins: [] }, realLike.adNetwork);
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain(`consentTool.adapter is "${adapter}"`);
+  });
+
+  it("treats a missing consent tool as the fail-closed none", () => {
+    expect(consentConfigErrors({ ...off, ads: true, adNetwork: realLike.adNetwork })[0]).toContain('consentTool.adapter is "none"');
+  });
+
+  it.each(["", "http://ads.test/loader.js", "ads.test/loader.js", "javascript:alert(1)"])(
+    "Bad config: fails naming adNetwork.scriptUrl for %j",
+    (scriptUrl) => {
+      const errors = ads(realLike.consentTool, { scriptUrl, origins: ["https://ads.test"] });
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain("adNetwork.scriptUrl");
+      expect(errors[0]).toContain("is not an https: URL");
+    },
+  );
+
+  it("Bad config: fails naming adNetwork.origins when the script's origin is not listed", () => {
+    const errors = ads(realLike.consentTool, { scriptUrl: "https://cdn.ads.test/loader.js", origins: ["https://ads.test"] });
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("adNetwork.origins");
+    expect(errors[0]).toContain("https://cdn.ads.test");
+  });
+
+  it.each(["*", "'unsafe-inline'", "https://ads.test; script-src *", "https://ads.test/path", "http://ads.test", "https://ADS.test", "https:", ""])(
+    "Bad config: fails naming the key for the origin %j",
+    (bad) => {
+      const consent = ads({ ...realLike.consentTool, origins: [bad] }, realLike.adNetwork);
+      expect(consent).toEqual([expect.stringContaining(`consentTool.origins holds ${JSON.stringify(bad)}`)]);
+      const network = ads(realLike.consentTool, { ...realLike.adNetwork, origins: ["https://ads.test", bad] });
+      expect(network).toEqual([expect.stringContaining(`adNetwork.origins holds ${JSON.stringify(bad)}`)]);
+    },
+  );
+
+  it("monetizationErrors includes them", () => {
+    const errors = monetizationErrors({ ...off, ads: true }, ticked);
+    expect(errors.some((e) => e.includes("consentTool.adapter"))).toBe(true);
+    expect(errors.some((e) => e.includes("adNetwork.scriptUrl"))).toBe(true);
   });
 });
 

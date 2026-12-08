@@ -350,5 +350,9 @@
   "Outlook.historyLink": "Geçmişin tamamını gör",
   "Seo.outlookDescription": "{pair} Görünümü: değişmezlik çizgisi ve kurun geçmişte ne kadar hareket ettiği. Geçmişteki dalgalanmanın bir tarifi; tahmin değildir.",
   "AdSlot.label": "Reklam",
-  "AdSlot.caption": "Reklam"
+  "AdSlot.caption": "Reklam",
+  "Consent.title": "Reklam çerezleri",
+  "Consent.body": "Reklamlar yüklenmeden ve çerez kullanılmadan önce iznini istiyoruz.",
+  "Consent.accept": "Kabul et",
+  "Consent.reject": "Reddet"
 }

@@ -110,7 +110,8 @@ for (const c of CASES) {
       expect(await rows.evaluateAll((els) => els.map((el) => el.getAttribute("data-date")))).toEqual(ROW_IDS.map((id) => id.slice(-10)));
       await expect(page.locator("#upcoming-tcmb-decision-2026-11-19")).toHaveCount(0);
       await expect(page.locator("#upcoming-tcmb-decision-2027-03-18")).toHaveCount(0);
-      await expect(page.locator("h2")).toHaveCount(ROW_IDS.length);
+      // In <main>: the fixture build (ads on) also has the hidden consent banner's h2 (Story 8.4).
+      await expect(page.locator("main h2")).toHaveCount(ROW_IDS.length);
       const first = row(page, ROW_IDS[0]!);
       await expect(first.locator("time")).toHaveAttribute("datetime", "2026-12-03");
       await expect(first.locator("time bdi")).toHaveText(c.firstDate);

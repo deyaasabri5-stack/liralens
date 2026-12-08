@@ -1,0 +1,31 @@
+---
+// The consent banner (Story 8.4, D4), server-rendered `hidden` inside the consent gate
+// (src/components/ConsentGate.astro) and so only while site.config.ts `ads` is on. A consent
+// adapter's `ask()` un-hides it (the fake adapter, src/lib/consent/fake.ts, uses this built-in one).
+// A labelled region (aria-labelledby its heading, `Consent.title`)
+// with one short sentence and two equally prominent buttons, Reject and Accept: the same class, so the
+// same size and style, each at least --target-min square with the global focus ring. It sits at the
+// end of <body>, so Tab reaches it after the page, and it never takes focus. Fixed at the bottom,
+// above the phone Navigation bar (src/styles/global.css .consent-banner). All text is rendered here:
+// no label reaches client JS.
+import type { Locale } from "../../site.config";
+import { t } from "../i18n/t";
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+const titleId = "consent-banner-title";
+---
+
+<section class="consent-banner" data-consent-banner aria-labelledby={titleId} hidden>
+  <div class="consent-banner__inner shell-width">
+    <h2 class="consent-banner__title" id={titleId}>{t(lang, "Consent.title")}</h2>
+    <p class="consent-banner__body">{t(lang, "Consent.body")}</p>
+    <div class="consent-banner__actions">
+      <button type="button" class="consent-banner__button" data-consent-reject>{t(lang, "Consent.reject")}</button>
+      <button type="button" class="consent-banner__button" data-consent-accept>{t(lang, "Consent.accept")}</button>
+    </div>
+  </div>
+</section>

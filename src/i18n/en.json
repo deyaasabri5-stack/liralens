@@ -350,5 +350,9 @@
   "Outlook.historyLink": "See the full history",
   "Seo.outlookDescription": "The {pair} Outlook: the No-Change Line and how far the rate has moved in the past. A description of past variability, not a forecast.",
   "AdSlot.label": "Advertisement",
-  "AdSlot.caption": "Ad"
+  "AdSlot.caption": "Ad",
+  "Consent.title": "Advertising cookies",
+  "Consent.body": "We ask before any ad loads or uses cookies.",
+  "Consent.accept": "Accept",
+  "Consent.reject": "Reject"
 }

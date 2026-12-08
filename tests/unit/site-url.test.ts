@@ -114,11 +114,12 @@ describe("hard-coded domain scan", () => {
     expect(hardCodedDomainHits("see https://x.com. or x.com/en/", "x.com")).toHaveLength(2);
   });
 
-  it("allows site.config.ts, public/_headers and documentation; skips build output, lockfiles and binaries", () => {
-    for (const f of ["site.config.ts", "public/_headers", "wrangler.jsonc", "docs/launch/checklist.md", "README.md", "pipeline/README.md"]) {
+  it("allows site.config.ts, the _headers generator and documentation; skips build output, lockfiles and binaries", () => {
+    for (const f of ["site.config.ts", "src/lib/headers.ts", "wrangler.jsonc", "docs/launch/checklist.md", "README.md", "pipeline/README.md"]) {
       expect(isDomainScanAllowed(f), f).toBe(true);
     }
-    for (const f of ["src/lib/seo.ts", "tests/unit/seo.test.ts", ".github/workflows/ci.yml", "public/robots.txt", "src/content/learn/x/en.md"]) {
+    // Story 8.4: public/_headers is gone (generated from src/lib/headers.ts), so it is no longer allowed.
+    for (const f of ["public/_headers", "src/lib/seo.ts", "tests/unit/seo.test.ts", ".github/workflows/ci.yml", "public/robots.txt", "src/content/learn/x/en.md"]) {
       expect(isDomainScanAllowed(f), f).toBe(false);
     }
     for (const f of ["node_modules/x/index.js", "dist/index.html", "dist-fixtures/en/index.html", "package-lock.json", "public/fonts/a.woff2", "public/x.png"]) {
@@ -154,11 +155,11 @@ describe("lint: one site origin (Story 8.1)", () => {
   }
   const run = (dir: string) => spawnSync(process.execPath, [lint], { env: { ...process.env, LINT_ROOT: dir }, encoding: "utf8" });
 
-  it("passes when only site.config.ts, public/_headers and docs name the host", () => {
+  it("passes when only site.config.ts, src/lib/headers.ts and docs name the host", () => {
     const res = run(
       fixture(PLACEHOLDER, {
         "src/lib/ok.ts": "export const origin = siteConfig.siteUrl;\n",
-        "public/_headers": `https://:a.:b.${WD}/*\n  X-Robots-Tag: noindex\n`,
+        "src/lib/headers.ts": `export const rule = "https://:a.:b.${WD}/*";\n`,
         "docs/launch/checklist.md": `Check https://pr-7-lira-lens.acct.${WD}/ and ${PLACEHOLDER}/.\n`,
       }),
     );

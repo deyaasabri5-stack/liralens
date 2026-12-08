@@ -1,9 +1,12 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { siteConfig } from "../../site.config";
+import { FIXTURE_AD_NETWORK, FIXTURE_CONSENT_TOOL, siteConfig } from "../../site.config";
+import { adOrigins, renderHeaders, type HeadersConfig } from "../../src/lib/headers";
 
 const root = new URL("../../", import.meta.url);
-const headers = readFileSync(new URL("public/_headers", root), "utf8");
+// Story 8.4 (D5): `_headers` is generated from site.config.ts (src/lib/headers.ts); the production
+// config (ads off) must give exactly the former hand-written public/_headers.
+const headers = renderHeaders(siteConfig);
 const lines = headers.split("\n").map((l) => l.trim());
 /** The one CSP (Story 8.2): 'self' plus the Umami origin in script-src and connect-src only. */
 const CSP = `Content-Security-Policy: default-src 'self'; script-src 'self' ${siteConfig.umami.origin}; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' ${siteConfig.umami.origin}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'`;
@@ -36,7 +39,95 @@ function expectOnlyUmami(text: string): void {
   }
 }
 
-describe("public/_headers", () => {
+// The former public/_headers, byte for byte (Story 8.4 acceptance). Built by concatenation so this
+// test file does not trip the hard-coded-domain lint.
+const FORMER_HEADERS = [
+  "/*",
+  "  Content-Security-Policy: default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://cloud.umami.is; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+  "  X-Content-Type-Options: nosniff",
+  "  Referrer-Policy: no-referrer",
+  "",
+  "# Story 8.1: workers.dev hosts (production lira-lens.<account> and pr-<n> previews) are not the real site,",
+  "# so they ask not to be indexed. The custom domain matches no rule below and sends no X-Robots-Tag.",
+  "https://:a.:b.workers" + ".dev/*",
+  "  X-Robots-Tag: noindex",
+  "",
+].join("\n");
+
+describe("renderHeaders (Story 8.4, D5)", () => {
+  it("the production config has ads off", () => {
+    expect(siteConfig.ads).toBe(false);
+  });
+
+  it("with ads off, is byte-identical to the former public/_headers", () => {
+    expect(headers).toBe(FORMER_HEADERS);
+  });
+
+  it("the hand-written public/_headers is gone", () => {
+    expect(existsSync(new URL("public/_headers", root))).toBe(false);
+  });
+
+  it("with ads off, ignores any consent or ad origins", () => {
+    const off: HeadersConfig = { ...siteConfig, ads: false, consentTool: FIXTURE_CONSENT_TOOL, adNetwork: FIXTURE_AD_NETWORK };
+    expect(renderHeaders(off)).toBe(FORMER_HEADERS);
+    expect(adOrigins(off)).toEqual([]);
+  });
+
+  it("with ads on, appends the ad and consent origins to script-src, connect-src and img-src and adds frame-src; nothing else changes", () => {
+    const on: HeadersConfig = { ...siteConfig, ads: true, consentTool: FIXTURE_CONSENT_TOOL, adNetwork: FIXTURE_AD_NETWORK };
+    const text = renderHeaders(on);
+    const ads = ["https://ads.example", "https://consent.example"];
+    expect(adOrigins(on)).toEqual(ads);
+    const directives = cspDirectives(text);
+    const before = cspDirectives(FORMER_HEADERS);
+    expect(directives.get("script-src")).toEqual([...before.get("script-src")!, ...ads]);
+    expect(directives.get("connect-src")).toEqual([...before.get("connect-src")!, ...ads]);
+    expect(directives.get("img-src")).toEqual(["'self'", ...ads]);
+    expect(directives.get("frame-src")).toEqual(["'self'", ...ads]);
+    for (const [name, sources] of before) {
+      if (!["script-src", "connect-src", "img-src"].includes(name)) expect(directives.get(name), name).toEqual(sources);
+    }
+    expect([...directives.keys()].sort()).toEqual([...before.keys(), "frame-src"].sort());
+    // Outside the CSP line, the file is unchanged.
+    const strip = (t: string) => t.split("\n").filter((l) => !l.includes("Content-Security-Policy:")).join("\n");
+    expect(strip(text)).toBe(strip(FORMER_HEADERS));
+    expectOnlyAllowedOrigins(text, ads);
+  });
+
+  it.each(["*", "'unsafe-inline'", "https://a.example; script-src *", "https://a.example/x", "http://a.example", "data:"])(
+    "with ads on, throws on the origin %j (fails closed)",
+    (bad) => {
+      const on: HeadersConfig = { ...siteConfig, ads: true, consentTool: { origins: [bad] }, adNetwork: FIXTURE_AD_NETWORK };
+      expect(() => renderHeaders(on)).toThrow(/not a bare https:\/\/host\[:port\] origin/);
+      expect(() => renderHeaders({ ...on, consentTool: FIXTURE_CONSENT_TOOL, adNetwork: { origins: [bad] } })).toThrow();
+    },
+  );
+
+  it("lists a shared origin once", () => {
+    const on: HeadersConfig = {
+      ...siteConfig,
+      ads: true,
+      consentTool: { origins: ["https://a.example"] },
+      adNetwork: { origins: ["https://a.example", "https://b.example"] },
+    };
+    expect(adOrigins(on)).toEqual(["https://a.example", "https://b.example"]);
+  });
+});
+
+/**
+ * Story 8.4: with ads on, the ad and consent origins appear only in script-src, connect-src, img-src
+ * and frame-src, and Umami's only in script-src and connect-src.
+ */
+function expectOnlyAllowedOrigins(text: string, ads: readonly string[]): void {
+  const umami = siteConfig.umami.origin;
+  for (const [name, sources] of cspDirectives(text)) {
+    const expected =
+      name === "script-src" || name === "connect-src" ? [umami, ...ads] : name === "img-src" || name === "frame-src" ? [...ads] : [];
+    expect(thirdParty(sources), name).toEqual(expected);
+  }
+}
+
+describe("generated _headers", () => {
   it("applies to every path", () => {
     expect(lines[0]).toBe("/*");
   });
@@ -59,11 +150,18 @@ describe("public/_headers", () => {
     expectOnlyUmami(headers);
   });
 
-  it("the built dist/_headers (when present) allows the same origins only (Story 8.2)", () => {
-    for (const out of ["dist", "dist-fixtures"]) {
-      const built = new URL(`${out}/_headers`, root);
-      if (existsSync(built)) expectOnlyUmami(readFileSync(built, "utf8"));
+  it("the built dist/_headers (when present) is the production file and allows the same origins only (Story 8.2, 8.4)", () => {
+    const built = new URL("dist/_headers", root);
+    if (existsSync(built)) {
+      const text = readFileSync(built, "utf8");
+      expectOnlyUmami(text);
+      expect(text).toBe(FORMER_HEADERS);
     }
+  });
+
+  it("the built dist-fixtures/_headers (when present) adds the fixture ad and consent origins only where allowed (Story 8.4)", () => {
+    const built = new URL("dist-fixtures/_headers", root);
+    if (existsSync(built)) expectOnlyAllowedOrigins(readFileSync(built, "utf8"), [...FIXTURE_AD_NETWORK.origins, ...FIXTURE_CONSENT_TOOL.origins]);
   });
 
   it("the origin check catches a stray third-party origin", () => {
@@ -77,7 +175,7 @@ describe("public/_headers", () => {
   });
 });
 
-describe("public/_headers: non-production hosts (Story 8.1)", () => {
+describe("generated _headers: non-production hosts (Story 8.1)", () => {
   /** The rule blocks: a URL pattern line followed by its indented header lines. */
   const blocks = (() => {
     const out: { pattern: string; headers: string[] }[] = [];

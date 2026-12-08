@@ -105,8 +105,8 @@ Do these only once NFR-L1 is not blocked.
     `location: https://<domain>/en/?x=1`. Date: ____ · Status: ____
 - [ ] **Set `siteUrl`.** In `site.config.ts`, replace the `.example` placeholder with
   `https://<domain>` (https, lowercase, no trailing slash), then run `npm run lint` and
-  `npm run build`. Outside the docs, only `site.config.ts`, `public/_headers` and `wrangler.jsonc`
-  may name the domain; the lint fails if another file does. Canonicals, hreflang, og:url, the
+  `npm run build`. Outside the docs, only `site.config.ts`, `src/lib/headers.ts` (which generates
+  the built `_headers` file) and `wrangler.jsonc` may name the domain; the lint fails if another file does. Canonicals, hreflang, og:url, the
   sitemap and `robots.txt` follow. Date: ____ · Status: ____
 - [ ] **Check the deployed addresses.** After the deploy with the real `siteUrl`:
   `curl -s https://<domain>/robots.txt` shows `Sitemap: https://<domain>/sitemap-index.xml`, and a
@@ -115,7 +115,8 @@ Do these only once NFR-L1 is not blocked.
 
 ## Non-production hosts are not indexed
 
-Method chosen: **X-Robots-Tag via `public/_headers`.** The rule `https://:a.:b.workers.dev/*` sends
+Method chosen: **X-Robots-Tag via the `_headers` file** (generated at build time from
+`src/lib/headers.ts` since Story 8.4; it used to be the hand-written `public/_headers`). The rule `https://:a.:b.workers.dev/*` sends
 `X-Robots-Tag: noindex` on the production `workers.dev` address and on every `pr-<n>` preview.
 `workers_dev` and `preview_urls` stay on in `wrangler.jsonc`, so same-repo PR previews still deploy.
 
@@ -149,7 +150,8 @@ Every service stays on a free plan. The only new running cost is the yearly doma
 Story 8.2 built cookieless analytics: the Umami Cloud beacon loads only through
 `src/components/ThirdPartyScripts.astro`, `src/lib/track.ts` sends exactly four anonymous events
 (`chart_view`, `event_open`, `outlook_view`, `language_switch`, props only `pair` and `lang`), and
-`public/_headers` allows `https://cloud.umami.is` in `script-src` and `connect-src` only. It ships
+the generated `_headers` CSP (`src/lib/headers.ts`) allows `https://cloud.umami.is` in `script-src`
+and `connect-src` only. It ships
 **off**: `site.config.ts` has `analytics: "none"` and an all-zero placeholder `umami.websiteId`, and
 `npm run check:launch` fails until both are set. Tests use a stubbed beacon; nothing has been sent to
 Umami yet.
@@ -185,7 +187,7 @@ not match the CSP after the fix below, set NFR-L8 analytics to `blocked`.
 - [ ] **The collect host matches the CSP.** After the deploy, open a page on the production domain with
   the browser's developer tools: the beacon loads from `https://cloud.umami.is/script.js` and its event
   requests go to the same origin, with no CSP error in the console. If Umami Cloud posts to another
-  host, add that origin to `site.config.ts` and to `public/_headers` `connect-src` (and update
+  host, add that origin to `site.config.ts` and to the `connect-src` built by `src/lib/headers.ts` (and update
   `tests/unit/headers.test.ts`) in a separate change. Collect host seen: ____ · Date: ____ · Status: ____
 - [ ] **`language_switch` survives the navigation.** On the production domain, switch the language and
   check that the `language_switch` event (with the chosen language) appears in the Umami dashboard.
@@ -216,13 +218,19 @@ How to read the success metrics in the Umami dashboard:
 Story 8.3 built the switches, but both stay **off**: `site.config.ts` has `ads: false`,
 `donations: false` and an empty `donationUrl`. With ads on, `<AdSlot>`
 (`src/components/AdSlot.astro`) shows only at the named positions in `src/lib/ad-slots.ts` (Home after
-the teasers, a Learn Article after its body); no ad script loads yet (the consent gate is Story 8.4).
+the teasers, a Learn Article after its body). Story 8.4 added the consent gate: with ads on, an ad
+script loads only after the visitor accepts in the consent banner, and only into those slots
+(`src/lib/consent/gate.ts`); the generated `_headers` CSP adds the ad and consent origins only then.
+`site.config.ts` keeps `consentTool: { adapter: "none" }` (fails closed: no banner, no ad) and an
+empty `adNetwork` until the sub-items below are done.
 With donations on, the footer shows a "Donate" link (new tab) right after About. The tests turn both on
 only in the e2e fixture build, with a fake `https://donate.example` address.
 
 **Gate:** `scripts/check-monetization.ts` (in `npm run lint` and `npm run build`) fails while `ads` or
 `donations` is `true` and the item below is not ticked, and fails while `donations` is `true` with an
-empty or non-`https:` `donationUrl`. Tick it only after every sub-item is done.
+empty or non-`https:` `donationUrl`. Since Story 8.4 it also fails while `ads` is `true` and
+`consentTool.adapter` is `"none"` or `"fake"`, or `adNetwork.scriptUrl` is not an `https:` address
+whose origin is listed in `adNetwork.origins`. Tick it only after every sub-item is done.
 
 **Blocked rule:** if any sub-item cannot be done (for example no adult can hold the AdSense account),
 monetization stays off. That does not block the launch: the site launches with both flags off.
@@ -232,8 +240,37 @@ monetization stays off. That does not block the launch: the site launches with b
     guardian may need to hold it. Never record who it is here. Terms URL: ____ · Date checked: ____ ·
     Holder meets the age rule: yes / no · Status: ____
   - [ ] **Certified consent tool.** A Google-certified IAB TCF consent tool that also covers KVKK
-    (explicit consent), plugged in through Story 8.4's consent gate. Tool and certification URL: ____ ·
+    (explicit consent), plugged in through Story 8.4's consent gate. Its account holder must meet the
+    tool's age rule (18+ is common, so a parent or guardian may need to hold it; never record who).
+    To fill in when it is chosen (a code change, reviewed like any other):
+    - a registry adapter for it in `src/lib/consent/registry.ts` implementing
+      `src/lib/consent/adapter.ts` (`load`, `ask`, `state`, `onChange`), with its name added to
+      `CONSENT_ADAPTER_NAMES` in `site.config.ts`;
+    - `site.config.ts` `consentTool.adapter` (that name) and `consentTool.origins` (every origin its
+      scripts, frames and requests use: they go into the generated CSP);
+    - its banner must keep Accept and Reject equally prominent, never take focus, and sit above the
+      phone Navigation bar (as the built-in banner does);
+    - the visitor must be able to withdraw or change consent as easily as giving it (for example a
+      footer "privacy choices" link that reopens the tool). Today `runConsentGate`
+      (`src/lib/consent/gate.ts`) ignores a later "denied" once the ad script is injected, so a change
+      to "denied" must stop ads: a page reload is the expected handling (the adapter or the gate
+      reloads after a withdrawal), checked in a test;
+    - once Privacy covers ads, the banner must link to the Privacy page and name the ad partners (or
+      link to the tool's partner list);
+    - the ads-on CSP (`src/lib/headers.ts`) may need widening for the chosen vendor (for example
+      `style-src` for injected styles, `img-src data:`). That is a code change in
+      `src/lib/headers.ts` with its test (`tests/unit/headers.test.ts`), never a hand edit;
+    - decide what an Ad slot shows when ads are on but consent is denied or not yet given: today it
+      stays an empty labelled box with its reserved height (`--size-ad-slot`, 250px). Choose between
+      collapsing it and serving non-personalised ads when the vendor is chosen.
+
+    Tool and certification URL: ____ · Terms URL: ____ · Holder meets the age rule: yes / no ·
     Date: ____ · Status: ____
+  - [ ] **Ad network script and origins.** Set `site.config.ts` `adNetwork.scriptUrl` (an `https:`
+    address; the gate injects it only after "granted") and `adNetwork.origins` (every origin its
+    scripts, images, frames and requests use, including the script's own). The network's page code must
+    fill the slot bodies through `window.llAdNetwork.fill(body, name)` or an adapter shim in
+    `src/lib/consent/`. Check on a preview that the CSP shows no violation. Date: ____ · Status: ____
   - [ ] **20/B tax certificate.** The income-tax exemption certificate for social-media and web
     content earnings (Gelir Vergisi Kanunu 20/B), held by the account holder. Obtained: yes / no ·
     Date: ____ · Status: ____
@@ -258,16 +295,20 @@ monetization stays off. That does not block the launch: the site launches with b
     flag goes on. Wording affected today:
     - Privacy (`src/content/pages/privacy/{tr,en}.md`): it says the site sets **no cookies** and
       contacts no third party except Umami. Ads would add the ad network and the consent tool, and
-      likely cookies or similar storage after consent.
+      likely cookies or similar storage after consent. Privacy must then name the consent tool, how
+      and where the consent choice is stored, the ad cookies, and the ad network (Story 8.4).
     - Terms (`src/content/pages/terms/{tr,en}.md`): nothing about ads, sponsored content or donations.
     - About (`src/content/pages/about/{tr,en}.md`): how the site is funded, if it says so.
-    - The AR and RU versions of each, and the AR/RU "Reklam" and donation strings (native or legal
-      review).
+    - The AR and RU versions of each, the AR/RU "Reklam" and donation strings, and the AR/RU consent
+      banner strings (`Consent.*` in `src/i18n/ar.json` and `ru.json`, agent-written in Story 8.4)
+      (native or legal review).
 
     Date: ____ · Status: ____
   - When the gate is passed: set `ads` and/or `donations` to `true` in `site.config.ts`. The tests
     that assert the off state must change in the same commit: `tests/unit/site-config.test.ts`
-    ("keeps ads and donations off") and the real-build test in `tests/e2e/monetization.spec.ts`.
+    ("keeps ads and donations off", and the consent defaults), the `_headers` tests in
+    `tests/unit/headers.test.ts`, and the real-build tests in `tests/e2e/monetization.spec.ts` and
+    `tests/e2e/consent.spec.ts`.
 
 ## NFR-L8 — the "Reklam" ad label
 

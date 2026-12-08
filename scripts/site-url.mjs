@@ -4,7 +4,8 @@
 //
 // - `siteUrl` in site.config.ts is the one public origin: `https:`, a host, no credentials, path,
 //   query, fragment or trailing slash.
-// - No tracked file other than site.config.ts, public/_headers, wrangler.jsonc (a custom-domain route)
+// - No tracked file other than site.config.ts, src/lib/headers.ts (the generator of the built
+//   `_headers` file, Story 8.4), wrangler.jsonc (a custom-domain route)
 //   and the documentation (docs/**, any README.md at any depth) may name that host or any
 //   `*.workers.dev` address. Tests build origins from
 //   `siteConfig.siteUrl` or use a neutral fixture origin such as `https://site.test`.
@@ -74,14 +75,14 @@ export function siteUrlLaunchProblems(url) {
 
 /**
  * True when `relPath` (repository-relative, "/" separators) may name the site host or a
- * `*.workers.dev` address: site.config.ts, public/_headers, wrangler.jsonc and documentation
+ * `*.workers.dev` address: site.config.ts, src/lib/headers.ts, wrangler.jsonc and documentation
  * (docs/**, any README.md at any depth).
  * @param {string} relPath
  */
 export function isDomainScanAllowed(relPath) {
   return (
     relPath === "site.config.ts" ||
-    relPath === "public/_headers" ||
+    relPath === "src/lib/headers.ts" ||
     relPath === "wrangler.jsonc" ||
     relPath.startsWith("docs/") ||
     relPath === "README.md" ||

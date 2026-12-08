@@ -39,6 +39,9 @@ const FIXTURE_PORT = 4323;
 // monetization flag in this build, so the Ad slots and the footer donation link (fake
 // https://donate.example URL) are tested (tests/e2e/monetization.spec.ts); no ad script loads. The
 // real build keeps both off, and scripts/check-locales.ts fails lint/build whenever either is set.
+// Story 8.4: PUBLIC_LL_FIXTURE_ADS=on also selects the test-only fake consent adapter and a stub ad
+// script on https://ads.example (consent origin https://consent.example). The fake adapter stays
+// unarmed (no banner, no ad) unless a test sets window.__llFakeConsent (tests/e2e/consent.spec.ts).
 const FIXTURE_ENV = {
   LL_DATA_DIR: "tests/fixtures/site-data",
   LL_EVENTS_DIR: "tests/fixtures/site-events/events",
@@ -57,6 +60,9 @@ const FIXTURE_ENV = {
 // Story 8.2 (D9): no test may ever reach the real Umami: the browser cannot resolve its host at all.
 // tests/e2e/analytics.spec.ts serves a stub beacon with page.route, which answers before any lookup.
 const UMAMI_HOST = new URL(siteConfig.umami.origin).hostname;
+// Story 8.4: nor the fixture's reserved ad and consent hosts (tests/e2e/consent.spec.ts stubs them).
+const BLOCKED_HOSTS = [UMAMI_HOST, "ads.example", "consent.example"];
+const HOST_RESOLVER_RULES = BLOCKED_HOSTS.map((host) => `MAP ${host} ~NOTFOUND`).join(", ");
 
 // Serves the already-built dist/ (run `npm run build` first); the fixture server builds its own.
 export default defineConfig({
@@ -70,7 +76,7 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
-      use: { ...devices["Desktop Chrome"], launchOptions: { args: [`--host-resolver-rules=MAP ${UMAMI_HOST} ~NOTFOUND`] } },
+      use: { ...devices["Desktop Chrome"], launchOptions: { args: [`--host-resolver-rules=${HOST_RESOLVER_RULES}`] } },
     },
   ],
   webServer: [

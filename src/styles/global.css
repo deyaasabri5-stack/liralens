@@ -30,12 +30,18 @@
   );
   /* Estimated sticky header height: the wordmark target, 2 × its padding and the 1px border (rounded up). */
   --header-reserve: calc(var(--target-min) + 3 * var(--space-1));
+  /*
+   * The consent banner's height while it is visible (Story 8.4): set on <html> by
+   * src/lib/consent/gate.ts, 0px otherwise (and always with ads off), so the last content can scroll
+   * clear of the banner.
+   */
+  --consent-reserve: 0px;
 }
 
-/* Keep skip-link and Tab targets clear of the sticky header and the fixed bar. */
+/* Keep skip-link and Tab targets clear of the sticky header, the fixed bar and the consent banner. */
 html {
   scroll-padding-block-start: var(--header-reserve);
-  scroll-padding-block-end: var(--nav-reserve);
+  scroll-padding-block-end: calc(var(--nav-reserve) + var(--consent-reserve));
 }
 
 @media (min-width: 768px) {
@@ -250,9 +256,9 @@ main:focus {
   overflow-wrap: anywhere;
 }
 
-/* Keep the last content line clear of the fixed bar. */
+/* Keep the last content line clear of the fixed bar (and the consent banner, Story 8.4). */
 body {
-  padding-block-end: var(--nav-reserve);
+  padding-block-end: calc(var(--nav-reserve) + var(--consent-reserve));
 }
 
 /* The tab touches the screen edges, so its ring is drawn inside it. */
@@ -266,11 +272,11 @@ body {
 
 @media (min-width: 768px), (max-height: 480px) {
   html {
-    scroll-padding-block-end: 0;
+    scroll-padding-block-end: var(--consent-reserve);
   }
 
   body {
-    padding-block-end: 0;
+    padding-block-end: var(--consent-reserve);
   }
 
   .nav-bar {
@@ -3675,4 +3681,81 @@ body {
 
 .ad-slot__body {
   min-block-size: var(--size-ad-slot);
+}
+
+/* ---------- Consent banner (Story 8.4): fixed at the bottom, above the phone Navigation bar ---------- */
+
+/* Rendered only while ads are on, and `hidden` until a consent adapter asks. Below the Navigation
+   bar in stacking order (its z-index is 2), and on phones placed just above it, so it never covers
+   the bar. The gate keeps --consent-reserve equal to its height while it shows. */
+.consent-banner {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: var(--nav-reserve);
+  z-index: 1;
+  box-sizing: border-box;
+  padding-block: var(--space-3);
+  background-color: var(--color-surface);
+  border-block-start: 1px solid var(--color-border);
+  color: var(--color-text-primary);
+}
+
+.consent-banner[hidden] {
+  display: none;
+}
+
+@media (min-width: 768px), (max-height: 480px) {
+  .consent-banner {
+    inset-block-end: 0;
+  }
+}
+
+.consent-banner__inner > * + * {
+  margin-block-start: var(--space-2);
+}
+
+.consent-banner__title {
+  margin-block: 0;
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+}
+
+.consent-banner__body {
+  margin-block: 0;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line-height);
+}
+
+/* Reject and Accept: equal columns, the same class, so the same size and style. */
+.consent-banner__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.consent-banner__button {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--color-brand);
+  border-radius: var(--radius-full);
+  background-color: transparent;
+  color: var(--color-brand);
+  font: inherit;
+  font-size: var(--type-label-size);
+  font-weight: var(--type-label-weight);
+  line-height: var(--type-label-line-height);
+  cursor: pointer;
+}
+
+@media (forced-colors: active) {
+  .consent-banner {
+    border-block-start-color: CanvasText;
+  }
 }

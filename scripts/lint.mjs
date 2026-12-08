@@ -24,7 +24,7 @@
 //      and a draw module may be loaded only with a dynamic `import()`, never a static import or
 //      re-export (an `import type` is allowed: it is erased). Checked in src/, pipeline/, scripts/ and tests/.
 //   9. One site origin (Story 8.1, AD-21): site.config.ts `siteUrl` is a bare `https://host` origin (no
-//      path, query or trailing slash), and no file other than site.config.ts, public/_headers,
+//      path, query or trailing slash), and no file other than site.config.ts, src/lib/headers.ts,
 //      wrangler.jsonc and the documentation (docs/**, any README.md at any depth) names its host or
 //      any `*.workers.dev` address
 //      (scripts/site-url.mjs). Files come from `git ls-files` (tracked plus untracked, not ignored),
@@ -32,6 +32,11 @@
 //  10. One analytics call site (Story 8.2): `umami.track`, `window.umami` or `globalThis.umami` in
 //      src/** or scripts/** (code, comments blanked) outside src/lib/track.ts fails, naming file:line.
 //      tests/ and docs are exempt. Every event goes through track() and its closed four-event list.
+//  11. One ad and consent script site (Story 8.4): any `llAdNetwork` or `scriptUrl` identifier (so
+//      `adNetwork.scriptUrl` and destructuring alike) in src/** or scripts/** (code, comments blanked)
+//      outside src/lib/consent/ fails, naming file:line. The consent gate (src/lib/consent/gate.ts) is
+//      the only code that may create an ad or consent-tool script. scripts/check-monetization.ts may use
+//      `scriptUrl` to validate it (it never loads it), but not `llAdNetwork`. tests/ and docs are exempt.
 //
 // LINT_ROOT overrides the repository root (used by the lint's own tests with a fixture tree).
 import { execFileSync } from "node:child_process";
@@ -487,6 +492,20 @@ function umamiCheck(raw, full) {
   ]);
 }
 for (const dir of ["src", "scripts"]) walk(join(root, dir), notSelf, (f) => scanFile(f, [], [umamiCheck]));
+
+// 11. Ad and consent scripts only through src/lib/consent/. Whole-file check, comments blanked.
+const CONSENT_DIR = join(root, "src", "lib", "consent") + sep;
+const MONETIZATION_CHECK = join(root, "scripts", "check-monetization.ts");
+const AD_SCRIPT_USE = /\b(?:llAdNetwork|scriptUrl)\b/g;
+function adScriptCheck(raw, full) {
+  if (full.startsWith(CONSENT_DIR)) return [];
+  const text = blankComments(blankHtmlComments(raw));
+  return [...text.matchAll(AD_SCRIPT_USE)].filter((m) => !(full === MONETIZATION_CHECK && m[0] === "scriptUrl")).map((m) => [
+    m.index,
+    `"${m[0].replace(/\s+/g, "")}" outside src/lib/consent/; only the consent gate may load an ad or consent-tool script (Story 8.4)`,
+  ]);
+}
+for (const dir of ["src", "scripts"]) walk(join(root, dir), notSelf, (f) => scanFile(f, [], [adScriptCheck]));
 
 if (errors.length > 0) {
   console.error(`lint: ${errors.length} problem(s)`);

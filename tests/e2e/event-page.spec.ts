@@ -37,7 +37,8 @@ async function disclaimerIsLast(page: Page): Promise<boolean> {
   return page.evaluate(() => {
     const footer = document.querySelector("footer")!;
     const d = document.querySelector("[data-disclaimer]")!;
-    const bodyChildren = [...document.body.children].filter((el) => el.tagName !== "SCRIPT");
+    // Story 8.4: the fixture build (ads on) ends <body> with the consent banner, after the footer.
+    const bodyChildren = [...document.body.children].filter((el) => el.tagName !== "SCRIPT" && !el.hasAttribute("data-consent-banner"));
     return d.parentElement === footer && footer.lastElementChild === d && bodyChildren.at(-1) === footer;
   });
 }

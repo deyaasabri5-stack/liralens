@@ -54,6 +54,25 @@ describe("site config", () => {
     expect(fresh.CONFIGURED_DONATION_URL).toBe("");
   });
 
+  it("keeps the consent tool and ad network at their fail-closed defaults (Story 8.4, D1)", async () => {
+    const { CONFIGURED_CONSENT_TOOL, CONFIGURED_AD_NETWORK, CONSENT_ADAPTER_NAMES } = await import("../../site.config");
+    expect(CONSENT_ADAPTER_NAMES).toEqual(["none", "fake"]);
+    expect(siteConfig.consentTool).toEqual({ adapter: "none", origins: [] });
+    expect(siteConfig.adNetwork).toEqual({ scriptUrl: "", origins: [] });
+    expect(CONFIGURED_CONSENT_TOOL).toEqual({ adapter: "none", origins: [] });
+    expect(CONFIGURED_AD_NETWORK).toEqual({ scriptUrl: "", origins: [] });
+  });
+
+  it("PUBLIC_LL_FIXTURE_ADS=on also sets the fake adapter and the .example consent and ad origins (Story 8.4, D1)", async () => {
+    vi.stubEnv("PUBLIC_LL_FIXTURE_ADS", "on");
+    vi.resetModules();
+    const fresh = await import("../../site.config");
+    expect(fresh.siteConfig.consentTool).toEqual({ adapter: "fake", origins: ["https://consent.example"] });
+    expect(fresh.siteConfig.adNetwork).toEqual({ scriptUrl: "https://ads.example/ad.js", origins: ["https://ads.example"] });
+    expect(fresh.CONFIGURED_CONSENT_TOOL).toEqual({ adapter: "none", origins: [] });
+    expect(fresh.CONFIGURED_AD_NETWORK).toEqual({ scriptUrl: "", origins: [] });
+  });
+
   it("ignores any other monetization switch value", async () => {
     vi.stubEnv("PUBLIC_LL_FIXTURE_ADS", "yes");
     vi.stubEnv("PUBLIC_LL_FIXTURE_DONATIONS", "true");

@@ -1,17 +1,34 @@
 ---
-// The one place third-party scripts load (Story 8.2, AD-11): rendered by src/layouts/Base.astro at the
-// end of <head>. Today that is only the Umami Cloud beacon, when site.config.ts `analytics` is
-// "umami" (the real config keeps "none" until the owner's LIVE STEP; the e2e fixture build turns it on
-// with PUBLIC_LL_FIXTURE_ANALYTICS). Deferred, with `data-domains` set to the production host, so
-// local, preview and workers.dev visits are never counted; src/lib/track.ts reads the same list.
+// The one place third-party scripts load (Story 8.2, AD-11). src/layouts/Base.astro renders it twice:
+// `part="head"` (the default) at the end of <head>, and `part="body"` as the last child of <body>.
+//
+// head: the Umami Cloud beacon, when site.config.ts `analytics` is "umami" (the real config keeps
+// "none" until the owner's LIVE STEP; the e2e fixture build turns it on with
+// PUBLIC_LL_FIXTURE_ANALYTICS). Deferred, with `data-domains` set to the production host, so local,
+// preview and workers.dev visits are never counted; src/lib/track.ts reads the same list.
 // `data-exclude-search` and `data-exclude-hash` keep query strings (`?event=…`) and hashes out of
-// the recorded page addresses.
-// With analytics off the page holds no Umami script and no Umami origin.
-// public/_headers allows exactly siteConfig.umami.origin in script-src and connect-src
-// (tests/unit/headers.test.ts).
-import { siteConfig } from "../../site.config";
+// the recorded page addresses. With analytics off the page holds no Umami script and no Umami origin.
+//
+// body (Story 8.4, D3): the consent gate and its banner (src/components/ConsentGate.astro), only while
+// site.config.ts `ads` is on. Ad and consent-tool scripts are created only by the gate
+// (src/lib/consent/gate.ts), after a "granted" answer. With ads off this part renders nothing.
+//
+// The generated `_headers` CSP (src/lib/headers.ts) allows siteConfig.umami.origin in script-src and
+// connect-src, and the consent and ad origins only while ads are on (tests/unit/headers.test.ts).
+import { siteConfig, type Locale } from "../../site.config";
+import ConsentGate from "./ConsentGate.astro";
 
-const umami = siteConfig.analytics === "umami";
+interface Props {
+  /** Where this copy renders: "head" (default) or "body". */
+  part?: "head" | "body";
+  /** The page language, for the consent banner (part="body"). */
+  lang?: Locale;
+}
+
+const part = Astro.props.part ?? "head";
+const lang = Astro.props.lang ?? siteConfig.locales.default;
+const umami = part === "head" && siteConfig.analytics === "umami";
+const consentGate = part === "body" && siteConfig.ads;
 const src = `${siteConfig.umami.origin}/script.js`;
 const domains = new URL(siteConfig.siteUrl).hostname;
 ---
@@ -29,3 +46,4 @@ const domains = new URL(siteConfig.siteUrl).hostname;
     />
   )
 }
+{consentGate && <ConsentGate lang={lang} />}

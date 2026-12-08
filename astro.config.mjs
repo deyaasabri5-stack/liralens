@@ -1,10 +1,11 @@
 // @ts-check
-import { existsSync, readFileSync, readdirSync, renameSync, rmdirSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, renameSync, rmdirSync, statSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
-import { fixtureDonations, siteConfig } from "./site.config.ts";
+import { fixtureAds, fixtureDonations, siteConfig } from "./site.config.ts";
+import { renderHeaders } from "./src/lib/headers.ts";
 import { isSitemapPage } from "./src/lib/seo.ts";
 import { dataDir } from "./src/lib/data/load.ts";
 import { publishDataFiles } from "./scripts/publish-data.ts";
@@ -65,6 +66,25 @@ function publishData() {
 }
 
 /**
+ * Writes `{outDir}/_headers` (Story 8.4, D5) from the effective siteConfig: the security headers and
+ * the CSP, which allows the consent tool and ad network origins only while `ads` is on. There is no
+ * hand-written public/_headers; src/lib/headers.ts is the one source.
+ * @returns {import("astro").AstroIntegration}
+ */
+function securityHeaders() {
+  return {
+    name: "lira-lens:security-headers",
+    hooks: {
+      "astro:build:done": ({ dir, logger }) => {
+        const file = join(fileURLToPath(dir), "_headers");
+        writeFileSync(file, renderHeaders(siteConfig));
+        logger.info(`wrote ${file} (ads ${siteConfig.ads ? "on" : "off"})`);
+      },
+    },
+  };
+}
+
+/**
  * The built HTML for a page URL (`/x/` → `{outDir}/x/index.html`), or `null`.
  * @param {string} url
  * @returns {string | null}
@@ -108,6 +128,12 @@ export default defineConfig({
           // Story 8.3: the donations fixture switch, so the real build's bundles drop the fixture
           // donation URL (site.config.ts reads it; undefined outside Vite builds).
           __LL_FIXTURE_DONATIONS__: JSON.stringify(fixtureDonations() === "on"),
+          // Story 8.4: the ads fixture switch, so the real build's bundles drop the fake consent
+          // adapter and the `.example` consent and ad origins (site.config.ts, src/lib/consent/registry.ts).
+          __LL_FIXTURE_ADS__: JSON.stringify(fixtureAds() === "on"),
+          // Story 8.4: the effective ads flag, so with ads off the consent gate's client script
+          // (src/components/ConsentGate.astro) folds to nothing: no consent or ad code in any bundle.
+          __LL_ADS__: JSON.stringify(siteConfig.ads),
         },
     build: {
       assetsInlineLimit: 0,
@@ -126,6 +152,7 @@ export default defineConfig({
   integrations: [
     notFoundPages(),
     publishData(),
+    securityHeaders(),
     // Only enabled-locale Content Pages that are their own canonical and indexable: never `/`, a
     // not-found page, a fallback page or anything outside /{enabled}/ (Story 1.12). It reads each
     // page's built canonical; scripts/check-dist.mjs re-verifies the result.

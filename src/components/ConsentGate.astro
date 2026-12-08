@@ -1,0 +1,26 @@
+---
+// The consent gate (Story 8.4, D3), rendered by src/components/ThirdPartyScripts.astro (part="body",
+// the last child of <body>) only while site.config.ts `ads` is on; with ads off nothing of it reaches
+// the page: no markup, no script, no origin. Its client script (src/lib/consent/gate.ts) asks the
+// configured consent adapter and injects the ad network's script only after a "granted" answer, into
+// the named Ad slots only. The script comes first and the banner last, so the banner is the last
+// element of the page.
+import type { Locale } from "../../site.config";
+import ConsentBanner from "./ConsentBanner.astro";
+
+interface Props {
+  lang: Locale;
+}
+
+const { lang } = Astro.props;
+---
+
+<script>
+  import { startConsentGate } from "../lib/consent/gate";
+
+  // astro.config.mjs `vite.define`: the effective ads flag. With ads off this folds to nothing, so no
+  // bundle carries consent or ad code.
+  declare const __LL_ADS__: boolean;
+  if (__LL_ADS__) startConsentGate();
+</script>
+<ConsentBanner lang={lang} />

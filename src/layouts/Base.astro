@@ -10,6 +10,8 @@
 // Arabic pages (Story 7.5) link the self-hosted Noto Sans Arabic stylesheet (src/lib/arabic-font.ts);
 // no other page links it or preloads any font.
 // Story 8.2: <ThirdPartyScripts> ends the head; it is the only place a third-party script loads.
+// Story 8.4: <ThirdPartyScripts part="body"> ends the body: with `ads` on, the consent gate and its
+// banner (the page's last element, so Tab reaches it last); with ads off it renders nothing.
 // Pages never write <title> or meta tags themselves: <SeoHead> builds them from the props below.
 import { siteConfig, type Locale } from "../../site.config";
 import { dirOf, enabledLocales, UNOFFICIAL_LINE_LANGS } from "../i18n/locales";
@@ -166,5 +168,6 @@ const arabicFont = lang === "ar";
       {unofficialLine && <UnofficialTranslationLine lang={lang} />}
       <Disclaimer lang={lang} pagePath={pagePath} />
     </footer>
+    <ThirdPartyScripts part="body" lang={lang} />
   </body>
 </html>

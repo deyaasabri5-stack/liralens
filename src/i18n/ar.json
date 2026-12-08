@@ -350,5 +350,9 @@
   "Outlook.historyLink": "اطّلع على السجل الكامل",
   "Seo.outlookDescription": "نظرة {pair}: خط عدم التغيّر ومدى تحرّك السعر في الماضي. وصف للتقلّب السابق، وليس توقعًا.",
   "AdSlot.label": "إعلان",
-  "AdSlot.caption": "إعلان"
+  "AdSlot.caption": "إعلان",
+  "Consent.title": "ملفات تعريف الارتباط الإعلانية",
+  "Consent.body": "نطلب إذنك قبل تحميل أي إعلان أو استخدام ملفات تعريف الارتباط.",
+  "Consent.accept": "قبول",
+  "Consent.reject": "رفض"
 }

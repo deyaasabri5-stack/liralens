@@ -32,6 +32,7 @@ import {
   footerErrors,
   AD_FORBIDDEN_ANCESTORS,
   monetizationErrors,
+  consentGateErrors,
   launchWarnings,
   h1Errors,
   internalLinks,
@@ -56,6 +57,7 @@ import {
 import { SOURCE_IDS } from "../../src/lib/sources";
 import { ARABIC_FONT_DIST_FILES } from "../../src/lib/arabic-font";
 import { siteConfig } from "../../site.config";
+import { renderHeaders } from "../../src/lib/headers";
 
 /** The public origin (site.config.ts): the build and checkDist use it. */
 const SITE = siteConfig.siteUrl;
@@ -262,6 +264,70 @@ describe("monetizationErrors() (Story 8.3, D6)", () => {
     expect(monetizationErrors(page(DISCLAIMER, slot("home-after-teasers", `<video autoplay></video>`)), "/tr/", adsOn)).toEqual([
       '/tr/: Ad slot "home-after-teasers" contains an autoplay element',
     ]);
+  });
+});
+
+describe("consentGateErrors() (Story 8.4, D7)", () => {
+  const SITE = "https://site.test";
+  const UMAMI = "https://umami.test";
+  const opts = (ads: boolean, analytics = "umami") => ({ ads, analytics, origin: SITE, umamiOrigin: UMAMI });
+  const BANNER = `<section data-consent-banner hidden><button data-consent-reject>Reject</button><button data-consent-accept>Accept</button></section>`;
+  const html = (body: string, head = "") => `<!doctype html><html lang="en"><head>${head}</head><body>${body}</body></html>`;
+  const own = `<script type="module" src="/_astro/a.js"></script><script src="${SITE}/_astro/b.js"></script>`;
+  const umami = `<script defer src="${UMAMI}/script.js"></script>`;
+  const loadsFrom = (o: string, allowed: string) =>
+    `/en/: a <script src> loads from ${o}; only ${allowed} may serve scripts in the HTML (ad and consent scripts load only after consent, src/lib/consent/gate.ts)`;
+
+  it("Real build (ads off): passes the site's own scripts, and Umami's while analytics is umami", () => {
+    expect(consentGateErrors(html("<p>x</p>", own + umami), "/en/", opts(false))).toEqual([]);
+  });
+
+  it("allows Umami's script only while analytics is umami", () => {
+    expect(consentGateErrors(html("", own + umami), "/en/", opts(false, "none"))).toEqual([loadsFrom(UMAMI, SITE)]);
+    expect(consentGateErrors(html(BANNER, umami), "/en/", opts(true, "none"))).toEqual([loadsFrom(UMAMI, SITE)]);
+  });
+
+  it("Real build (ads off): fails a script from any other origin", () => {
+    expect(consentGateErrors(html("", `<script async src="https://ads.example/ad.js"></script>`), "/en/", opts(false))).toEqual([
+      loadsFrom("https://ads.example", `${SITE} and ${UMAMI}`),
+    ]);
+    expect(consentGateErrors(html("", `<script src="//cdn.test/x.js"></script>`), "/en/", opts(false))).toHaveLength(1);
+    // Inline scripts and commented-out tags are not loads.
+    expect(consentGateErrors(html("", `<script>1</script><!-- <script src="https://x.test/a.js"></script> -->`), "/en/", opts(false))).toEqual([]);
+  });
+
+  it("Ads on: passes one hidden banner with both buttons and only site/Umami scripts", () => {
+    expect(consentGateErrors(html(`<main></main>${BANNER}`, own + umami), "/en/", opts(true))).toEqual([]);
+  });
+
+  it("Ads on: fails a missing, doubled, visible or incomplete banner", () => {
+    expect(consentGateErrors(html("<main></main>"), "/en/", opts(true))).toEqual([
+      "/en/: 0 consent banner(s) [data-consent-banner]; with ads on each page has exactly one",
+    ]);
+    expect(consentGateErrors(html(BANNER + BANNER), "/en/", opts(true))).toHaveLength(1);
+    expect(consentGateErrors(html(BANNER.replace(" hidden", "")), "/en/", opts(true))).toEqual([
+      "/en/: the consent banner must be server-rendered hidden (a consent adapter shows it)",
+    ]);
+    expect(consentGateErrors(html(`<section data-consent-banner hidden><button data-consent-reject>R</button></section>`), "/en/", opts(true))).toEqual([
+      "/en/: the consent banner needs one <button data-consent-accept>",
+    ]);
+    expect(consentGateErrors(html(`<section data-consent-banner hidden><a data-consent-accept>A</a><button data-consent-reject>R</button></section>`), "/en/", opts(true))).toEqual([
+      "/en/: the consent banner needs one <button data-consent-accept>",
+    ]);
+  });
+
+  it("Ads on: fails any third-party script in the HTML, ad and consent origins included", () => {
+    for (const src of ["https://ads.example/ad.js", "https://consent.example/cmp.js", "https://x.test/a.js"]) {
+      expect(consentGateErrors(html(BANNER, `<script async src="${src}"></script>`), "/en/", opts(true)), src).toEqual([
+        loadsFrom(new URL(src).origin, `${SITE} and ${UMAMI}`),
+      ]);
+    }
+  });
+
+  it("defaults to the effective siteConfig (real config: ads and analytics off)", () => {
+    expect(siteConfig.ads).toBe(false);
+    expect(consentGateErrors(html("", `<script src="/_astro/a.js"></script>`), "/en/")).toEqual([]);
+    expect(consentGateErrors(html("", `<script src="${siteConfig.umami.origin}/script.js"></script>`), "/en/")).toHaveLength(1);
   });
 });
 
@@ -666,7 +732,8 @@ describe("checkDist() and the CLI", () => {
     "sitemap-index.xml": `<sitemapindex><sitemap><loc>${siteUrl}/sitemap-0.xml</loc></sitemap></sitemapindex>`,
     "sitemap-0.xml": `<urlset>${paths.map((p) => `<url><loc>${siteUrl}${p}</loc></url>`).join("")}</urlset>`,
   });
-  const ASSETS = { "a.js": "", "x.png": "" };
+  // Story 8.4: every built dist holds the generated _headers.
+  const ASSETS = { "a.js": "", "x.png": "", _headers: renderHeaders(siteConfig) };
 
   it("lists every failing file", () => {
     const root = fixture({
@@ -719,6 +786,25 @@ describe("checkDist() and the CLI", () => {
     expect(checkDist(root).failures).toEqual([
       { file: "en/index.html", errors: ['/en/: Ad slot "home-after-teasers" is built while ads are off (site.config.ts ads: false)'] },
     ]);
+  });
+
+  it("fails when _headers is missing or differs from renderHeaders(siteConfig) (Story 8.4, D5)", () => {
+    const pages = { ...sitemapFiles("/en/"), "en/index.html": good("En", "/en/") };
+    const { _headers: _omit, ...noHeaders } = ASSETS;
+    expect(checkDist(fixture({ ...noHeaders, ...pages })).failures).toEqual([
+      { file: "_headers", errors: ["missing: the build must write it from src/lib/headers.ts (astro.config.mjs securityHeaders)"] },
+    ]);
+    rmSync(dir!, { recursive: true, force: true });
+    expect(checkDist(fixture({ ...ASSETS, _headers: ASSETS._headers.replace("nosniff", "x"), ...pages })).failures).toEqual([
+      { file: "_headers", errors: ["does not equal renderHeaders(siteConfig) (src/lib/headers.ts)"] },
+    ]);
+  });
+
+  it("fails naming the page for a third-party <script src> (Story 8.4, D7)", () => {
+    const root = fixture({ ...ASSETS, ...sitemapFiles("/en/"), "en/index.html": good("En", "/en/", `<script src="https://x.test/a.js"></script>`) });
+    const failures = checkDist(root).failures;
+    expect(failures.map((f) => f.file)).toEqual(["en/index.html"]);
+    expect(failures[0]!.errors).toEqual([expect.stringContaining("/en/: a <script src> loads from https://x.test; only")]);
   });
 
   it("fails on sitemap problems and a {lang}/404/index.html page", () => {
@@ -814,7 +900,7 @@ describe("Data Sources (Story 3.4)", () => {
 
   function tree(files: Record<string, string>): string {
     dir = mkdtempSync(join(tmpdir(), "check-dist-sources-"));
-    for (const [path, body] of Object.entries(files)) {
+    for (const [path, body] of Object.entries({ _headers: renderHeaders(siteConfig), ...files })) {
       mkdirSync(join(dir, path, ".."), { recursive: true });
       writeFileSync(join(dir, path), body);
     }
@@ -1199,6 +1285,7 @@ describe("Report an error (Story 3.7)", () => {
       const files: Record<string, string> = {
         "a.js": "",
         "x.png": "",
+        _headers: renderHeaders(siteConfig),
         "sitemap-index.xml": `<sitemapindex><sitemap><loc>${siteUrl}/sitemap-0.xml</loc></sitemap></sitemapindex>`,
         "sitemap-0.xml": `<urlset>${["/en/", "/en/currency/usd/", "/en/events/"].map((p) => `<url><loc>${siteUrl}${p}</loc></url>`).join("")}</urlset>`,
         "en/index.html": pageAt("En", "/en/", true),
