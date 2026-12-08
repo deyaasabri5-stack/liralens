@@ -93,8 +93,10 @@ const FORBIDDEN_SOURCES = [
   { pattern: /banca\s*d['’]?\s*italia|bancaditalia/i, name: "Banca d'Italia" },
   { pattern: /frankfurter/i, name: "Frankfurter" },
 ];
+// Build output is skipped (it is generated from the scanned sources): dist/ and the e2e fixture build
+// dist-fixtures/, which renders the exempt sources-data prose since it was published (2026-12-08).
 const FORBIDDEN_SKIP_DIRS = new Set([
-  "node_modules", "dist", ".astro", ".wrangler", ".git", "test-results", "playwright-report", "blob-report", "coverage",
+  "node_modules", "dist", "dist-fixtures", ".astro", ".wrangler", ".git", "test-results", "playwright-report", "blob-report", "coverage",
   "data", ".claude", ".vscode", ".idea", ".cache", "playwright", "ms-playwright",
 ]);
 // `.env` holds the EVDS key: never read it. `.env.example` and other dotfiles are scanned.

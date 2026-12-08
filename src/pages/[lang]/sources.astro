@@ -13,8 +13,10 @@
 // mentioned. Built for a language only when the page resolves for it through the review
 // gate and the fallback (en↔tr), like About. The title is "Sources & Method · Lira Lens".
 //
-// Story 5.4: #outlook-method ("Outlook bands") and #outlook-backtest ("Backtest results") always
-// render: their tables need no prose. The method settings table comes from BAND_CONFIG and the
+// Story 5.4: #outlook-method ("Outlook bands") and #outlook-backtest ("Backtest results") render only
+// while the language's Outlook pages are built (`outlookPagesBuilt`, the outlook-explanation gate;
+// fact-check follow-up 2026-12-08): while the Outlook is held, the page says nothing about bands that
+// are shown nowhere. When built, their tables need no prose. The method settings table comes from BAND_CONFIG and the
 // registry; the backtest tables (one per `outlook: true` pair, registry order) come only from the
 // data/derived/outlook-{code}.json files (pages never recompute a band or a status). Each section's
 // prose (sources-outlook-method / sources-outlook-backtest) shows only while it is publishable, with
@@ -43,6 +45,7 @@ import {
   outlookProseHtml,
   type CheckedOutlook,
 } from "../../lib/outlook-method-view";
+import { outlookPagesBuilt } from "../../lib/outlook-links";
 import { sourcesPath } from "../../lib/routes";
 import { SOURCES, localizedSourceText } from "../../lib/sources";
 import type { Locale } from "../../../site.config";
@@ -68,6 +71,7 @@ export const getStaticPaths = (async () => {
       const outlookBacktest = await getFixedText("sources-outlook-backtest", lang);
       const editorial = await getFixedText("sources-editorial", lang);
       const corrections = await getFixedText("sources-corrections", lang);
+      const outlookBuilt = await outlookPagesBuilt(lang);
       return [
         {
           params: { lang },
@@ -78,6 +82,7 @@ export const getStaticPaths = (async () => {
             prose,
             calculations,
             pegCaptionHtml: pegCaption?.html ?? null,
+            outlookBuilt,
             outlooks,
             outlookMethod,
             outlookBacktest,
@@ -101,6 +106,8 @@ interface Props {
   calculations: ResolvedFixedText | null;
   /** The `derived-peg` caption's HTML in the calculations prose's language (`null` with no prose). */
   pegCaptionHtml: string | null;
+  /** Whether this language's Outlook pages are built; without them both Outlook sections are absent. */
+  outlookBuilt: boolean;
   /** Every `outlook: true` pair's checked Outlook file, in registry order (the backtest gate passed). */
   outlooks: readonly CheckedOutlook[];
   /** The "Outlook bands" prose, or `null` while no language of it is publishable (settings table only). */
@@ -113,8 +120,20 @@ interface Props {
   corrections: ResolvedFixedText | null;
 }
 
-const { lang, page, natives, prose, calculations, pegCaptionHtml, outlooks, outlookMethod, outlookBacktest, editorial, corrections } =
-  Astro.props;
+const {
+  lang,
+  page,
+  natives,
+  prose,
+  calculations,
+  pegCaptionHtml,
+  outlookBuilt,
+  outlooks,
+  outlookMethod,
+  outlookBacktest,
+  editorial,
+  corrections,
+} = Astro.props;
 const shownLang = page.fallback && isEnabledLocale(page.shownLang) ? page.shownLang : undefined;
 if (page.fallback && shownLang === undefined) {
   throw new Error(`Sources: /${lang}/ falls back to ${page.shownLang}, which is not an enabled language`);
@@ -290,86 +309,92 @@ const backtests = outlooks.map((o) => backtestTable(o.code, o.file, lang));
         )
       }
     </section>
-    <section id="outlook-method" class="trust-section" aria-labelledby="outlook-method-heading" data-outlook-method-section>
-      <h2 id="outlook-method-heading">{t(lang, "Sources.outlookMethod")}</h2>
-      {
-        methodProse !== null && (
-          <div class="sources-prose" data-outlook-method-prose>
-            <FixedText lang={lang} pagePath={sourcesPath(lang)} text={methodProse.text} html={methodProse.html} />
-          </div>
-        )
-      }
-      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="outlook-settings-caption" data-outlook-settings-table>
-        <table class="method-table">
-          <caption id="outlook-settings-caption">{t(lang, "Sources.outlookSettingsCaption")}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t(lang, "Sources.outlookSetting")}</th>
-              <th scope="col">{t(lang, "Sources.outlookValue")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {settings.map((row) => (
-              <tr data-outlook-setting={row.key}>
-                <th scope="row">{row.label}</th>
-                <td dir={row.ltr === true ? "ltr" : undefined}>{row.value}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
-    <section id="outlook-backtest" class="trust-section" aria-labelledby="outlook-backtest-heading" data-outlook-backtest-section>
-      <h2 id="outlook-backtest-heading">{t(lang, "Sources.outlookBacktest")}</h2>
-      {
-        backtestProse !== null && (
-          <div class="sources-prose" data-outlook-backtest-prose>
-            <FixedText lang={lang} pagePath={sourcesPath(lang)} text={backtestProse.text} html={backtestProse.html} />
-          </div>
-        )
-      }
-      {backtests.map((table) => (
-        <div class="table-scroll backtest-scroll" tabindex="0" role="region" aria-labelledby={table.captionId} data-backtest-table={table.code}>
-          <table class="method-table">
-            <caption id={table.captionId}>{table.caption}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t(lang, "Sources.backtestHorizon")}</th>
-                <th scope="col">{t(lang, "Sources.backtestWindow")}</th>
-                <th scope="col">{t(lang, "Sources.backtestPeriod")}</th>
-                <th scope="col">{t(lang, "Sources.backtestHitRate")}</th>
-                <th scope="col">{t(lang, "Sources.backtestSeparate")}</th>
-                <th scope="col">{t(lang, "Sources.backtestResult")}</th>
-                <th scope="col">{t(lang, "Sources.backtestStatus")}</th>
-              </tr>
-            </thead>
-            {table.horizons.map((h) => (
-              <tbody data-backtest-horizon={h.days} data-backtest-status={h.status}>
-                {h.rows.map((row, i) => (
-                  <tr data-backtest-run={row.run} data-backtest-result={row.result}>
-                    {i === 0 && (
-                      <th scope="rowgroup" rowspan={h.rows.length}>
-                        {h.label}
-                      </th>
-                    )}
-                    <td>{row.window}</td>
-                    <th scope="row">{row.period}</th>
-                    <td>{row.hitRate}</td>
-                    <td>{row.separate}</td>
-                    <td data-backtest-result-cell={row.result}>{row.resultText}</td>
-                    {i === 0 && (
-                      <td rowspan={h.rows.length} data-backtest-status-cell>
-                        {h.statusText}
-                      </td>
-                    )}
+    {
+      outlookBuilt && (
+        <Fragment>
+          <section id="outlook-method" class="trust-section" aria-labelledby="outlook-method-heading" data-outlook-method-section>
+            <h2 id="outlook-method-heading">{t(lang, "Sources.outlookMethod")}</h2>
+            {
+              methodProse !== null && (
+                <div class="sources-prose" data-outlook-method-prose>
+                  <FixedText lang={lang} pagePath={sourcesPath(lang)} text={methodProse.text} html={methodProse.html} />
+                </div>
+              )
+            }
+            <div class="table-scroll" tabindex="0" role="region" aria-labelledby="outlook-settings-caption" data-outlook-settings-table>
+              <table class="method-table">
+                <caption id="outlook-settings-caption">{t(lang, "Sources.outlookSettingsCaption")}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t(lang, "Sources.outlookSetting")}</th>
+                    <th scope="col">{t(lang, "Sources.outlookValue")}</th>
                   </tr>
-                ))}
-              </tbody>
+                </thead>
+                <tbody>
+                  {settings.map((row) => (
+                    <tr data-outlook-setting={row.key}>
+                      <th scope="row">{row.label}</th>
+                      <td dir={row.ltr === true ? "ltr" : undefined}>{row.value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+          <section id="outlook-backtest" class="trust-section" aria-labelledby="outlook-backtest-heading" data-outlook-backtest-section>
+            <h2 id="outlook-backtest-heading">{t(lang, "Sources.outlookBacktest")}</h2>
+            {
+              backtestProse !== null && (
+                <div class="sources-prose" data-outlook-backtest-prose>
+                  <FixedText lang={lang} pagePath={sourcesPath(lang)} text={backtestProse.text} html={backtestProse.html} />
+                </div>
+              )
+            }
+            {backtests.map((table) => (
+              <div class="table-scroll backtest-scroll" tabindex="0" role="region" aria-labelledby={table.captionId} data-backtest-table={table.code}>
+                <table class="method-table">
+                  <caption id={table.captionId}>{table.caption}</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t(lang, "Sources.backtestHorizon")}</th>
+                      <th scope="col">{t(lang, "Sources.backtestWindow")}</th>
+                      <th scope="col">{t(lang, "Sources.backtestPeriod")}</th>
+                      <th scope="col">{t(lang, "Sources.backtestHitRate")}</th>
+                      <th scope="col">{t(lang, "Sources.backtestSeparate")}</th>
+                      <th scope="col">{t(lang, "Sources.backtestResult")}</th>
+                      <th scope="col">{t(lang, "Sources.backtestStatus")}</th>
+                    </tr>
+                  </thead>
+                  {table.horizons.map((h) => (
+                    <tbody data-backtest-horizon={h.days} data-backtest-status={h.status}>
+                      {h.rows.map((row, i) => (
+                        <tr data-backtest-run={row.run} data-backtest-result={row.result}>
+                          {i === 0 && (
+                            <th scope="rowgroup" rowspan={h.rows.length}>
+                              {h.label}
+                            </th>
+                          )}
+                          <td>{row.window}</td>
+                          <th scope="row">{row.period}</th>
+                          <td>{row.hitRate}</td>
+                          <td>{row.separate}</td>
+                          <td data-backtest-result-cell={row.result}>{row.resultText}</td>
+                          {i === 0 && (
+                            <td rowspan={h.rows.length} data-backtest-status-cell>
+                              {h.statusText}
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  ))}
+                </table>
+              </div>
             ))}
-          </table>
-        </div>
-      ))}
-    </section>
+          </section>
+        </Fragment>
+      )
+    }
     {
       policySections.map((s) => (
         <section id={s.id} class="trust-section" aria-labelledby={`${s.id}-heading`} data-policy-section={s.id}>

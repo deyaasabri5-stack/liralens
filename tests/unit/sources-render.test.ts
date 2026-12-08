@@ -35,6 +35,9 @@ const state = {
   outlookMethodEn: false,
   outlookBacktestTr: false,
   outlookBacktestEn: false,
+  // The Outlook pages are built (outlook-explanation publishable), as in the fixture build; false = the
+  // real build while the Outlook is held, where both Outlook sections are absent.
+  outlookExplanation: true,
 };
 
 // Story 5.4: the page reads the fixture Outlook files (the backtest gate runs in getStaticPaths).
@@ -80,6 +83,8 @@ vi.mock("astro:content", () => ({
         { id: "sources-outlook-method/en", data: state.outlookMethodEn ? OK : UNREVIEWED, rendered: { html: fixedHtml("sources-outlook-method", "en") } },
         { id: "sources-outlook-backtest/tr", data: state.outlookBacktestTr ? OK : UNREVIEWED, rendered: { html: fixedHtml("sources-outlook-backtest", "tr") } },
         { id: "sources-outlook-backtest/en", data: state.outlookBacktestEn ? OK : UNREVIEWED, rendered: { html: fixedHtml("sources-outlook-backtest", "en") } },
+        { id: "outlook-explanation/tr", data: state.outlookExplanation ? OK : UNREVIEWED, rendered: { html: "<p>Görünüm</p>" } },
+        { id: "outlook-explanation/en", data: state.outlookExplanation ? OK : UNREVIEWED, rendered: { html: "<p>Outlook</p>" } },
         { id: "derived-peg/tr", data: OK, rendered: { html: "<p>USD/TRY kuru ve resmî USD sabit kurundan hesaplanmıştır.</p>" } },
         { id: "derived-peg/en", data: OK, rendered: { html: "<p>Calculated from USD/TRY and the official USD peg.</p>" } },
       ];
@@ -94,6 +99,7 @@ vi.mock("astro:content", () => ({
         { id: "sources-outlook-method", data: { required: false, requiresLegal: false, legalReviewed: false } },
         { id: "sources-outlook-backtest", data: { required: false, requiresLegal: false, legalReviewed: false } },
         { id: "derived-peg", data: { required: true, requiresLegal: false, legalReviewed: false } },
+        { id: "outlook-explanation", data: { required: false, requiresLegal: false, legalReviewed: false } },
       ];
     }
     if (name === "pages") {
@@ -300,13 +306,13 @@ describe("Sources & Method texts (voice and review state)", () => {
     "src/content/fixed/sources-corrections",
   ]) {
     for (const lang of ["tr", "en"]) {
-      it(`${dir}/${lang}.md has no exclamation mark and the real draft is unreviewed`, () => {
+      it(`${dir}/${lang}.md has no exclamation mark and the real text is published (fact-check of 2026-12-08)`, () => {
         const file = readFileSync(new URL(`../../${dir}/${lang}.md`, import.meta.url), "utf8");
         const body = file.split(/^---$/m).slice(2).join("---");
         expect(body.trim()).not.toBe("");
         expect(body).not.toContain("!");
         expect(body).not.toMatch(/^#/m);
-        if (dir.startsWith("src/")) expect(file).toMatch(/factChecked: false\nlanguageReviewed: false/);
+        if (dir.startsWith("src/")) expect(file).toMatch(/factChecked: true\nlanguageReviewed: true/);
       });
     }
   }
@@ -316,11 +322,13 @@ describe("Sources & Method texts (voice and review state)", () => {
     expect(meta).toMatch(/^required: false$/m);
     const en = readFileSync(new URL("../../src/content/fixed/sources-data/en.md", import.meta.url), "utf8");
     expect(en).toContain("primary source");
-    expect(en).toMatch(/ECB.*backup.*cross-check/s);
+    expect(en).toMatch(/ECB.*only as a backup/s);
+    // No code compares EVDS with the ECB, so the text claims no cross-check (fact-check 2026-12-08).
+    expect(en).not.toMatch(/cross-check/);
     expect(en).toContain("TÜİK via TCMB EVDS");
     const tr = readFileSync(new URL("../../src/content/fixed/sources-data/tr.md", import.meta.url), "utf8");
     expect(tr).toContain('"TÜİK (TCMB EVDS üzerinden)"');
-    expect(en).toMatch(/never uses the TCMB today\.xml file, the TCMB kurlar web pages or any API tier that allows only non-commercial use/);
+    expect(en).toMatch(/never takes data from the TCMB today\.xml file, the TCMB kurlar web pages or any API tier that allows only non-commercial use/);
   });
 });
 
@@ -551,6 +559,23 @@ describe("Sources & Method page, #outlook-method and #outlook-backtest (Story 5.
       expect(backtest.match(/<th scope="rowgroup" rowspan="\d+">/g)).toHaveLength(3 * outlookCodes().length);
       expect(backtest).not.toMatch(/[{}]/);
     }
+  });
+
+  it("while the Outlook is held (no Outlook page built): neither section, no settings or backtest table, in TR and EN", async () => {
+    await withState({ outlookExplanation: false, outlookMethodTr: true, outlookMethodEn: true, outlookBacktestTr: true, outlookBacktestEn: true }, async () => {
+      for (const lang of ["tr", "en"] as const) {
+        const html = await render(lang);
+        expect(sectionById(html, "outlook-method")).toBeNull();
+        expect(sectionById(html, "outlook-backtest")).toBeNull();
+        expect(html).not.toContain("data-outlook-settings-table");
+        expect(html).not.toContain("data-backtest-table");
+        expect(html).not.toContain("data-outlook-method-prose");
+        expect(html).not.toContain("data-outlook-backtest-prose");
+        // The other sections are unaffected.
+        expect(html).toContain('<section id="data-sources"');
+        expect(html).toContain('<section id="calculations"');
+      }
+    });
   });
 
   it("GBP: statuses in words, the held horizon's 2021 row out of range, untested retry rows", async () => {

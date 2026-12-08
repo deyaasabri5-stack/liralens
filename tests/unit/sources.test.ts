@@ -92,6 +92,18 @@ describe("data source registry", () => {
     for (const s of SOURCES) for (const lang of ["ar", "ru"] as const) expect(s.label[lang].trim()).not.toBe("");
   });
 
+  it("claims no ECB cross-check and no shown survey panel; the survey label is Turkish on TR pages (fact-check 2026-12-08)", () => {
+    for (const lang of ["tr", "en"] as const) {
+      expect(sourceById("ECB").usedFor[lang]).not.toMatch(/cross-check|çapraz/i);
+    }
+    expect(sourceById("ECB").usedFor.en).toBe("A backup for days when TCMB EVDS has no Rate.");
+    expect(sourceLabel("TCMB_SURVEY", "tr")).toBe("TCMB Piyasa Katılımcıları Anketi");
+    expect(sourceLabel("TCMB_SURVEY", "en")).toBe("TCMB Survey of Market Participants");
+    expect(sourceById("TCMB_SURVEY").usedFor.en).toMatch(/median year-end USD\/TRY/);
+    expect(sourceById("TCMB_SURVEY").usedFor.en).toMatch(/not shown on the site at present/);
+    expect(sourceById("TCMB_SURVEY").usedFor.tr).toMatch(/şu anda sitede gösterilmeyen/);
+  });
+
   it("points the survey and TÜİK CPI at the EVDS pages they are delivered through (no invented URLs)", () => {
     const evds = sourceById("TCMB_EVDS");
     for (const id of ["TCMB_SURVEY", "TUIK_EVDS"] as const) {

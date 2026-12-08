@@ -75,8 +75,9 @@ export const SOURCES = [
     id: "ECB",
     label: { en: "ECB", tr: "ECB", ar: "ECB", ru: "ECB" },
     usedFor: {
-      en: "A backup for days when TCMB EVDS has no Rate, and a cross-check of TCMB EVDS Rates.",
-      tr: "TCMB EVDS'de kur bulunmayan günler için yedek kaynak ve TCMB EVDS kurlarının çapraz kontrolü.",
+      // No code compares EVDS with the ECB, so the card claims no cross-check (fact-check 2026-12-08).
+      en: "A backup for days when TCMB EVDS has no Rate.",
+      tr: "TCMB EVDS'de kur bulunmayan günler için yedek kaynak.",
     },
     attribution: {
       en: "Source: European Central Bank (ECB) euro foreign exchange reference rates.",
@@ -98,13 +99,14 @@ export const SOURCES = [
     id: "TCMB_SURVEY",
     label: {
       en: "TCMB Survey of Market Participants",
-      tr: "TCMB Survey of Market Participants",
+      tr: "TCMB Piyasa Katılımcıları Anketi",
       ar: "TCMB Survey of Market Participants",
       ru: "TCMB Survey of Market Participants",
     },
     usedFor: {
-      en: "The USD/TRY value that surveyed professionals expect, shown in its own panel on the USD/TRY Outlook and never used for the shaded ranges.",
-      tr: "Ankete katılan profesyonellerin beklediği USD/TRY değeri; USD/TRY Görünümü'nde ayrı bir panelde gösterilir ve gölgeli aralıklarda hiç kullanılmaz.",
+      // The Outlook is held for launch (2026-12-08), so the card does not say the panel is shown.
+      en: "The median year-end USD/TRY value expected by the professionals TCMB surveys. Lira Lens collects it for a USD/TRY Outlook panel that is not shown on the site at present; it is never used to calculate a Rate.",
+      tr: "TCMB'nin anket yaptığı profesyonellerin yıl sonu için beklediği USD/TRY değerinin medyanı. Lira Lens bu değeri, şu anda sitede gösterilmeyen bir USD/TRY Görünümü paneli için toplar; hiçbir kurun hesaplanmasında kullanılmaz.",
     },
     attribution: {
       en: "Source: Central Bank of the Republic of Türkiye (TCMB), Survey of Market Participants, delivered through the Electronic Data Delivery System (EVDS).",

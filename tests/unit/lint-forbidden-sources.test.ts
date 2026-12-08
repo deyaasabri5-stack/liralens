@@ -77,6 +77,14 @@ describe("lint: forbidden data sources", () => {
     expect(res.status).toBe(1);
     expect(res.stderr).toContain(".env.example:1:");
   });
+  it("ignores the build outputs dist/ and dist-fixtures/, but scans a look-alike directory", () => {
+    const ref = "today" + ".xml\n";
+    const clean = fixture({ "dist/en/sources/index.html": ref, "dist-fixtures/en/sources/index.html": ref });
+    expect(runLint(clean).status, runLint(clean).stderr).toBe(0);
+    const res = runLint(fixture({ "dist-other/x.html": ref }));
+    expect(res.status).toBe(1);
+    expect(res.stderr).toContain("dist-other/x.html:1:");
+  });
 });
 
 describe("lint: Sources & Method non-use statement exemption (Story 3.4)", () => {

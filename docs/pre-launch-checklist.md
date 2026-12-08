@@ -119,7 +119,7 @@ The gate only sees that a value is no longer a marked placeholder; it cannot tel
   `src/content/pages/sources/{tr,en}.md`, and the `Sources.*`, `Footer.sources` and
   `Seo.sourcesDescription` labels in `src/i18n/{tr,en}.json` (not gated by review flags).
 - **Sources & Method: Data Sources prose.** Fact-check and language-review
-  `src/content/fixed/sources-data/{tr,en}.md` (TCMB EVDS primary; ECB backup and cross-check only;
+  `src/content/fixed/sources-data/{tr,en}.md` (TCMB EVDS primary; ECB backup only, no cross-check;
   TÜİK's site for release dates and links only, TÜİK data credited "TÜİK via TCMB EVDS"; TCMB
   daily XML file, kurlar pages and non-commercial API tiers never used). It is optional: until it is
   reviewed, the section shows only the source Cards.
