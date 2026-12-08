@@ -8,6 +8,7 @@ is the launch hub: Epic 8 stories add their sections to it. The automated gate
 ## How to fill in an item
 
 - Tick an item (`- [x]`) only after you have done it yourself. An agent never ticks one.
+- Supporting docs: [`a11y-audit.md`](a11y-audit.md) (the manual accessibility audit, Story 8.8).
 - Fill every blank field (`____`). Each item's **status** is one of: `done`, `blocked`, or
   `not applicable` with the reason.
 - Write only yes/no answers, dates (`YYYY-MM-DD`), terms or evidence URLs and amounts. **Never** write
@@ -477,8 +478,42 @@ initial transfer ≤ 300 KB per page.
   Corrections made: `____`
   Date: ____ · Status: ____
 
+## NFR-4 — Manual keyboard and screen-reader audit (Story 8.8)
+
+The script to follow is [`a11y-audit.md`](a11y-audit.md): the five journeys (UJ-1 to UJ-5) by
+keyboard and with VoiceOver (macOS and iOS) and TalkBack, the touch-gesture checks, the Arabic
+mirroring checklist (only if Arabic is enabled) and every screen-reader item deferred from earlier
+stories (its section 8). File each problem as a GitHub issue with the "Accessibility problem"
+template (`.github/ISSUE_TEMPLATE/a11y.md`, label `a11y`). No part of this audit has been done yet.
+
+**Blocked rule:** an open `a11y` issue marked "Blocker: yes" sets NFR-4 to `blocked` until it is
+fixed and re-tested with the same assistive technology.
+
+- [ ] **Keyboard-only walk, UJ-1 to UJ-5, TR and EN** (desktop; [`a11y-audit.md`](a11y-audit.md)
+  sections 4 and 5). Date: ____ · Result (pass / fail): ____ · Issues: ____ · Status: ____
+- [ ] **VoiceOver on macOS Safari, UJ-1 to UJ-5, TR and EN.** Date: ____ · Result: ____ ·
+  Issues: ____ · Status: ____
+- [ ] **VoiceOver on iOS Safari, UJ-1 to UJ-5, TR and EN.** Date: ____ · Result: ____ ·
+  Issues: ____ · Status: ____
+- [ ] **TalkBack on Android Chrome** (or `not applicable: no Android device`, with the date you
+  looked for one). Date: ____ · Result: ____ · Issues: ____ · Status: ____
+- [ ] **Touch-gesture checks on a phone** ([`a11y-audit.md`](a11y-audit.md) section 6: tap places the
+  crosshair, horizontal drag only after the gesture locks, vertical scroll still works, the sheet
+  closes with X, Esc and swipe down, nothing swipe-only or hover-only, Share uses the phone's share
+  sheet; on desktop "Link copied" or a selectable field). Date: ____ · Result: ____ · Status: ____
+- [ ] **Arabic mirroring checklist** ([`a11y-audit.md`](a11y-audit.md) section 7), or
+  `not applicable until Arabic is enabled`. Date: ____ · Result: ____ · Status: ____
+- [ ] **Arabic and Russian journeys** (UJ-3 in Arabic, UJ-4 in Russian) and the AR/RU deferred items
+  D-4 to D-6 and D-8, or `not applicable until enabled`. Date: ____ · Result: ____ · Status: ____
+- [ ] **Deferred screen-reader items D-1 to D-15** ([`a11y-audit.md`](a11y-audit.md) section 8).
+  Date: ____ · Result: ____ · Status: ____
+- [ ] **Every `a11y` issue marked "Blocker: yes" is fixed and re-tested.** Blockers filed: ____ ·
+  open: ____ · Non-blocking issues left for later: ____ · Date: ____ · Status: ____
+- [ ] **NFR-4 manual audit overall.** Audit date: ____ · Result (pass / fail): ____ ·
+  Status (done / blocked): ____
+
 ## Later sections
 
-Stories 8.8, 8.10 and 8.11 add their own sections here: NFR-L3 to NFR-L7; the rest of NFR-L8 (the
-KVKK Art. 9 lawyer view, the AR/RU not-an-official-translation line and the terms of use); the
-accessibility audit; and the go-live review.
+Stories 8.10 and 8.11 add their own sections here: NFR-L3 to NFR-L7; the rest of NFR-L8 (the
+KVKK Art. 9 lawyer view, the AR/RU not-an-official-translation line and the terms of use); and the
+go-live review.
