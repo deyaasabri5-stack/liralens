@@ -10,8 +10,8 @@
  * - the No-Change Line, 2px dashed text-secondary, from (asOf, noChange) to `lineEnd`;
  * - per visible band, the `outlook-band` fill fanning out from (asOf, noChange) to (endDate,
  *   lower/upper), and its two 1.5px chart-line edges. The selected band (`selectedDays`, Story 5.6:
- *   the chip the visitor chose) has solid edges and its prepared label; the others are dashed and
- *   dimmed, with no label. No midpoint and no single future line.
+ *   the chip the visitor chose) has solid edges and its prepared label; the others have dashed
+ *   edges (full opacity, so ≥3:1: Story 8.7) and no label. No midpoint and no single future line.
  *
  * Colors come from tokens through CSS classes (`currentColor`); no transitions, no transforms.
  */
@@ -120,8 +120,10 @@ export function renderOutlook(container: HTMLElement, data: OutlookChartData, se
           stroke: "currentColor",
           strokeWidth: 1.5,
           strokeDasharray: band.selected ? undefined : "4 3",
-          strokeOpacity: band.selected ? 1 : 0.6,
-          className: band.selected ? "outlook-chart__edge outlook-chart__edge--selected" : "outlook-chart__edge outlook-chart__edge--dim",
+          // Full opacity on every edge (Story 8.7, UX-DR9): the band fill is below 3:1, so its edges are
+          // the boundary and must reach 3:1; the unselected ones are told apart by their dashes.
+          strokeOpacity: 1,
+          className: band.selected ? "outlook-chart__edge outlook-chart__edge--selected" : "outlook-chart__edge outlook-chart__edge--unselected",
           ariaHidden: "true",
         }),
       ),

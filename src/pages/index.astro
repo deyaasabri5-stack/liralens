@@ -20,7 +20,7 @@ const lang = siteConfig.locales.default;
   languageSwitcher={false}
 >
   <h1>{t(lang, "Site.name")}</h1>
-  <ul>
+  <ul class="page-links">
     {
       enabledLocales().map((l) => (
         <li>

@@ -23,7 +23,7 @@ const { lang } = Astro.props;
 <Base lang={lang} pageTitle={t(lang, "NotFound.title")} description={t(lang, "Seo.notFoundDescription")} currentPath={null} notFound>
   <h1>{t(lang, "NotFound.title")}</h1>
   <p>{t(lang, "NotFound.body")}</p>
-  <ul>
+  <ul class="page-links">
     <li><a href={homePath(lang)}>{t(lang, "Nav.home")}</a></li>
     <li><a href={currenciesPath(lang)}>{t(lang, "Currencies.title")}</a></li>
   </ul>

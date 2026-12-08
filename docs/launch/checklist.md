@@ -405,8 +405,43 @@ initial transfer ≤ 300 KB per page.
   (Local `wrangler dev` already applies these rules: `tests/e2e/cache.spec.ts`.)
   Date: ____ · Status: ____
 
+## Automated accessibility sweep (Story 8.7)
+
+- [ ] **TR/EN accessibility and reflow sweep passes in CI.** Evidence: `tests/e2e/a11y-sweep.spec.ts`,
+  `tests/e2e/a11y-states.spec.ts` and `tests/e2e/reflow-tr-en.spec.ts` (helpers in
+  `tests/e2e/a11y-helpers.ts`). "Real" is the real build (:4322, TR/EN, flags off: Home, Currencies,
+  USD, Basket, AED, empty Events, empty Learn, 404); "fixture" is the fixture build (:4323, the 18
+  `A11Y_TEMPLATES` pages). What runs, in TR and EN:
+  - Templates: every real and fixture template, light and dark: zero axe WCAG 2.0/2.1 A/AA violations,
+    landmarks, lang/dir, skip link first, heading order, Disclaimer present with its Turkish block
+    `lang="tr"`. Root `/` (its redirect script stubbed) and `/404.html` of both builds: axe and targets, light, 320px and
+    1280px.
+  - Touch targets: every real and fixture template, light, 320px and 1280px, every control at least
+    44×44 (only the listed exemptions: the unfocused skip link, `display: inline` links in running
+    text); plus, on the fixture build, picker open, language menu open, "View as table", Event sheet and
+    panel, Share and the consent banner.
+  - Focus ring (≥2px, ≥3:1, every Tab stop until focus wraps): every real and fixture template in light
+    at 1280×800; dark on fixture Home, USD, Outlook USD, a Learn Article and Events.
+  - Signs: fixture Home, Currencies and six Currency pages (▲ with +, ▼ with −, at least one ▼); EUR
+    5Y table Event rows. Light only.
+  - Boundaries (unfilled controls and Outlook band edges ≥3:1): fixture Home with the picker open,
+    Currencies, USD, a Learn Article, Events, Outlook USD and GBP; light and dark.
+  - States (axe and shell, fixture, light and dark): Stale (built and client-side), Converter error,
+    picker Phase-2 search, Event sheet and panel, cause-unclear Event page and sheet,
+    missing-translation notices (EN Event, TR Article only), held-back Outlook horizons, Outlook without
+    a survey panel, empty What's Ahead, Ad slots and donation link, consent banner.
+  - Reflow (light): every real and fixture template at 320px, 400% zoom, 200% text and text spacing;
+    on fixture USD, the short screen (320×256: header not sticky, Event sheet full screen); landscape
+    800×360 on fixture USD, Outlook USD and a Learn Article; reduced motion on fixture USD (fades only,
+    ≤150ms).
+
+  `deploy.yml` runs `npm run test:e2e`, so a failure blocks the deploy and names the build, page,
+  language, scheme and state. Screen-reader checks are not automated here: they are Story 8.8's
+  manual pass.
+  Date: ____ · Status: ____
+
 ## Later sections
 
-Stories 8.7 to 8.11 add their own sections here: NFR-L3 to NFR-L7; the rest of NFR-L8 (the KVKK
+Stories 8.8 to 8.11 add their own sections here: NFR-L3 to NFR-L7; the rest of NFR-L8 (the KVKK
 Art. 9 lawyer view, the AR/RU not-an-official-translation line and the terms of use); the
 accessibility and content audits; and the go-live review.

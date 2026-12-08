@@ -168,7 +168,7 @@ test.describe("Outlook pages (fixture build)", () => {
         "outlook-chart__band--dim",
         "outlook-chart__band--selected",
         "outlook-chart__edge",
-        "outlook-chart__edge--dim",
+        "outlook-chart__edge--unselected",
         "outlook-chart__edge--selected",
         "outlook-chart__grid",
         "outlook-chart__history",
@@ -178,7 +178,7 @@ test.describe("Outlook pages (fixture build)", () => {
     );
     // The selected edges are solid; the others dashed.
     expect(await svg.locator("g.outlook-chart__edge--selected").getAttribute("stroke-dasharray")).toBeNull();
-    await expect(svg.locator("g.outlook-chart__edge--dim").first()).toHaveAttribute("stroke-dasharray", "4 3");
+    await expect(svg.locator("g.outlook-chart__edge--unselected").first()).toHaveAttribute("stroke-dasharray", "4 3");
     await expect(svg.locator("g.outlook-chart__no-change")).toHaveAttribute("stroke-dasharray", "6 4");
   });
 

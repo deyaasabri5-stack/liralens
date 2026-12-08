@@ -299,3 +299,399 @@ export const A11Y_TEMPLATES = [
   "learn/what-moves-a-currency/",
   "404.html",
 ] as const;
+
+// ---------------------------------------------------------------------------------------------
+// Story 8.7: the TR/EN sweep on both builds (tests/e2e/a11y-sweep.spec.ts, a11y-states.spec.ts,
+// reflow-tr-en.spec.ts).
+// ---------------------------------------------------------------------------------------------
+
+/** The real build's origin (`npm run build`, TR/EN, flags off); keep in sync with PORT in playwright.config.ts. */
+export const REAL_ORIGIN = "http://localhost:4322";
+export const real = (path: string) => `${REAL_ORIGIN}${path}`;
+
+/**
+ * Story 8.7 (D1): every page template the real build has, as a path below `/{lang}/`. Events and Learn
+ * are their empty states there (no published Event or Article yet).
+ */
+export const REAL_TEMPLATES = [
+  "",
+  "currencies/",
+  "currency/usd/",
+  "currency/basket/",
+  "currency/aed/",
+  "events/",
+  "learn/",
+  "404.html",
+] as const;
+
+/** The two builds of the sweep, each with its URL maker and its templates. */
+export const BUILDS = [
+  { name: "real", url: real, templates: REAL_TEMPLATES as readonly string[] },
+  { name: "fixture", url: fx, templates: A11Y_TEMPLATES as readonly string[] },
+] as const;
+
+/** The base languages the sweep covers. */
+export const TR_EN = ["tr", "en"] as const;
+
+/**
+ * The skip link is the first Tab stop: it reads `text` (the Interface Language's "Skip to content")
+ * and targets the page's one `main`.
+ */
+export async function expectSkipLinkFirst(page: Page, text: string) {
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    window.scrollTo(0, 0);
+  });
+  await page.keyboard.press("Tab");
+  const first = await page.evaluate(() => {
+    const el = document.activeElement as HTMLAnchorElement | null;
+    if (!el || el === document.body) return null;
+    const href = el.getAttribute("href") ?? "";
+    const target = href.startsWith("#") ? document.getElementById(href.slice(1)) : null;
+    return { cls: String(el.className), text: el.textContent?.trim() ?? "", href, targetIsMain: target?.tagName === "MAIN" };
+  });
+  expect(first, "something takes the first Tab").not.toBeNull();
+  expect(first!.cls).toContain("skip-link");
+  expect(first!.text).toBe(text);
+  expect(first!.targetIsMain, `skip link ${first!.href} targets main`).toBe(true);
+}
+
+/**
+ * Headings in `main` (those in the accessibility tree: not hidden, not display:none): the first is the
+ * h1, and no level is skipped going down (h2 → h4 fails; going back up is fine).
+ */
+export async function expectHeadingOrder(page: Page) {
+  const levels = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("main :is(h1, h2, h3, h4, h5, h6)")]
+      .filter((el) => !el.closest("[hidden], [aria-hidden='true'], [inert]") && getComputedStyle(el).display !== "none" && getComputedStyle(el).visibility !== "hidden")
+      .map((el) => ({ level: Number(el.tagName[1]), text: (el.textContent ?? "").trim().slice(0, 40) })),
+  );
+  expect(levels.length, "headings in main").toBeGreaterThan(0);
+  expect(levels[0]!.level, `first heading in main: "${levels[0]!.text}"`).toBe(1);
+  const skips: string[] = [];
+  for (let i = 1; i < levels.length; i++) {
+    if (levels[i]!.level > levels[i - 1]!.level + 1) skips.push(`h${levels[i - 1]!.level} "${levels[i - 1]!.text}" → h${levels[i]!.level} "${levels[i]!.text}"`);
+  }
+  expect(skips, "skipped heading levels").toEqual([]);
+}
+
+/**
+ * Every page template carries the Disclaimer (at least one `[data-disclaimer]`); on a non-Turkish page
+ * its Turkish block (always its first text block; the translation follows it) carries `lang="tr"`.
+ */
+export async function expectTurkishDisclaimerLang(page: Page, lang: string) {
+  const disclaimers = page.locator("[data-disclaimer]");
+  const n = await disclaimers.count();
+  expect(n, "Disclaimer on the page").toBeGreaterThanOrEqual(1);
+  if (lang === "tr") return;
+  for (let i = 0; i < n; i++) await expect(disclaimers.nth(i).locator(".disclaimer__text").first()).toHaveAttribute("lang", "tr");
+}
+
+/** The controls the target-size sweep measures (D4). */
+const TARGET_SELECTOR =
+  'a, button, summary, input, select, textarea, label, [role=tab], [role=radio], [role=option], [role=button], [tabindex="0"]';
+
+/**
+ * Story 8.7 (D4, UX-DR79): the only controls allowed below 44×44, each with its reason. Each entry is a
+ * CSS selector matched with `closest()`; with `inlineOnly`, the control itself must also be laid out
+ * `display: inline` (a block or button-like link inside a paragraph is not exempt).
+ */
+export const TARGET_EXEMPTIONS: readonly { readonly selector: string; readonly reason: string; readonly inlineOnly?: boolean }[] = [
+  { selector: ".skip-link:not(:focus)", reason: "the skip link is shown (and sized 44px) only while focused" },
+  {
+    selector: "p a, dd a, figcaption a, td a, th a, .disclaimer__text a",
+    reason: "inline link in running text (UX-DR79; WCAG 2.5.8 inline exception)",
+    inlineOnly: true,
+  },
+];
+
+/**
+ * Story 8.7 (D4): every visible control (see TARGET_SELECTOR) is at least `min`×`min`, unless it matches
+ * a TARGET_EXEMPTIONS entry. A visually hidden input (tiny, or transparent over its chip) is measured by
+ * its label (wrapping, or `label[for]`); one with no visible label fails. Lists offenders.
+ */
+export async function expectTargets(page: Page, min = 44) {
+  const small = await page.evaluate(
+    ({ selector, exemptions, min }) => {
+      const out: string[] = [];
+      const seen = new Set<Element>();
+      const name = (el: Element) =>
+        `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}.${String(el.className).trim().split(/\s+/).slice(0, 2).join(".")} "${(el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 30)}"`;
+      const shown = (el: Element) => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !el.closest("[inert], [aria-hidden='true']");
+      const hiddenInput = (el: Element): el is HTMLInputElement => {
+        if (!(el instanceof HTMLInputElement) || el.type === "hidden") return false;
+        const b = el.getBoundingClientRect();
+        return b.width <= 2 || b.height <= 2 || parseFloat(getComputedStyle(el).opacity) === 0;
+      };
+      const labelOf = (input: HTMLInputElement) =>
+        input.closest("label") ?? (input.id ? document.querySelector<HTMLElement>(`label[for="${CSS.escape(input.id)}"]`) : null);
+      for (const raw of document.querySelectorAll<HTMLElement>(selector)) {
+        if (raw instanceof HTMLInputElement && raw.type === "hidden") continue;
+        let el: HTMLElement = raw;
+        if (hiddenInput(raw)) {
+          // Rendered (not display:none / visibility:hidden / inert) but not seen: its label is the target.
+          if (!raw.checkVisibility({ checkVisibilityCSS: true }) || raw.closest("[inert], [aria-hidden='true']")) continue;
+          const label = labelOf(raw);
+          if (!label || !shown(label)) {
+            out.push(`${name(raw)}: visually hidden input with no visible label`);
+            continue;
+          }
+          el = label;
+        } else if (raw instanceof HTMLLabelElement) {
+          // A label that holds or names a visible field is not a target of its own: the field is.
+          const field = raw.control;
+          if (field && !hiddenInput(field)) continue;
+          if (field) el = raw;
+        }
+        if (seen.has(el)) continue;
+        seen.add(el);
+        if (!shown(el)) continue;
+        const b = el.getBoundingClientRect();
+        if (b.width === 0 && b.height === 0) continue;
+        if (b.width >= min - 0.5 && b.height >= min - 0.5) continue;
+        const exempt = exemptions.some(
+          (x) =>
+            (el.closest(x.selector) !== null || raw.closest(x.selector) !== null) &&
+            (!x.inlineOnly || getComputedStyle(raw).display === "inline"),
+        );
+        if (exempt) continue;
+        out.push(`${name(el)} ${Math.round(b.width * 10) / 10}×${Math.round(b.height * 10) / 10}`);
+      }
+      return out;
+    },
+    { selector: TARGET_SELECTOR, exemptions: TARGET_EXEMPTIONS as { selector: string; reason: string; inlineOnly?: boolean }[], min },
+  );
+  expect(small, `controls below ${min}×${min}`).toEqual([]);
+}
+
+/**
+ * In-page helpers (as a string, evaluated in the page): `parse` (throws on a color it cannot read),
+ * `over`, `lum`, `ratio`, `hex` and `backdrop(el)`, the opaque color behind `el` (its ancestors'
+ * backgrounds composited, white at the bottom).
+ */
+const COLOR_FNS = `
+  const parse = (c) => {
+    const m = String(c).match(/^rgba?\\(([^)]+)\\)$/);
+    if (!m) throw new Error("a11y-helpers: unparsed color " + JSON.stringify(c));
+    const p = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+    if (p.length < 3 || p.some((v) => !Number.isFinite(v))) throw new Error("a11y-helpers: unparsed color " + JSON.stringify(c));
+    return [p[0], p[1], p[2], p[3] ?? 1];
+  };
+  const over = (top, bottom) => [0, 1, 2].map((i) => top[i] * top[3] + bottom[i] * (1 - top[3]));
+  const lum = (c) => {
+    const ch = (v) => { const s = v / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * ch(c[0]) + 0.7152 * ch(c[1]) + 0.0722 * ch(c[2]);
+  };
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  const backdrop = (el) => {
+    const layers = [];
+    for (let n = el; n; n = n.parentElement) {
+      const bg = parse(getComputedStyle(n).backgroundColor);
+      if (bg[3] > 0) layers.push(bg);
+      if (bg[3] >= 1) break;
+    }
+    let bg = [255, 255, 255];
+    for (const layer of layers.reverse()) bg = over(layer, bg);
+    return bg;
+  };
+  const hex = (c) => "#" + c.slice(0, 3).map((v) => Math.round(v).toString(16).padStart(2, "0")).join("");
+`;
+
+type ColorLib = {
+  parse: (c: string) => number[];
+  over: (t: number[], b: number[]) => number[];
+  ratio: (a: number[], b: number[]) => number;
+  backdrop: (el: Element) => number[];
+  hex: (c: number[]) => string;
+};
+
+/** What has focus now and its ring: outline (≥2px, ≥3:1 against the color behind it) or a box-shadow ring. */
+export async function focusRingInfo(page: Page) {
+  return page.evaluate((fns) => {
+    const lib = new Function(`${fns}; return { parse, over, ratio, backdrop, hex };`)() as ColorLib;
+    const el = document.activeElement as HTMLElement | null;
+    if (!el || el === document.body) return null;
+    const box = el.getBoundingClientRect();
+    // A visually hidden control (a chip's radio: tiny, or transparent over its pill) shows its ring on
+    // the chip around it.
+    const hidden = box.width <= 2 || box.height <= 2 || parseFloat(getComputedStyle(el).opacity) === 0;
+    const ringEl = hidden ? (el.closest("label") ?? el.parentElement ?? el) : el;
+    const s = getComputedStyle(ringEl);
+    const id = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}.${String(el.className).trim().split(/\s+/).slice(0, 2).join(".")} "${(el.textContent ?? el.getAttribute("aria-label") ?? "").trim().replace(/\s+/g, " ").slice(0, 30)}"`;
+    // The ring sits outside the box (outline-offset ≥ 0): the color behind it is the parent's backdrop.
+    const offset = parseFloat(s.outlineOffset) || 0;
+    const behind = lib.backdrop(offset >= 0 ? (ringEl.parentElement ?? ringEl) : ringEl);
+    let kind = "outline";
+    let ringWidth = s.outlineStyle === "none" ? 0 : parseFloat(s.outlineWidth);
+    let color: number[] | null = ringWidth > 0 ? lib.parse(s.outlineColor) : null;
+    if (ringWidth < 2 && s.boxShadow !== "none") {
+      // A box-shadow ring: "rgb(..) 0px 0px 0px 2px" (spread ≥ 2, no blur).
+      const m = s.boxShadow.match(/(rgba?\([^)]+\))\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+(-?[\d.]+)px\s+(-?[\d.]+)px/);
+      if (m && parseFloat(m[4]!) === 0) {
+        kind = "box-shadow";
+        ringWidth = parseFloat(m[5]!);
+        color = lib.parse(m[1]!);
+      }
+    }
+    const opaque = color ? lib.over(color, behind) : behind;
+    // Mark the element so a wrap back to it is detected by identity, not by a (non-unique) name.
+    const first = el.hasAttribute("data-a11y-ring-seen");
+    el.setAttribute("data-a11y-ring-seen", "");
+    return {
+      id,
+      seenBefore: first,
+      visible: box.width > 0 && box.height > 0,
+      kind,
+      width: ringWidth,
+      contrast: lib.ratio(opaque, behind),
+      color: lib.hex(opaque),
+      behind: lib.hex(behind),
+    };
+  }, COLOR_FNS);
+}
+
+/**
+ * Story 8.7 (D5): Tab through the page from the top until focus comes back to a control already
+ * visited (or leaves the page); every focused control shows a ≥2px ring at ≥3:1 against the color
+ * behind it. Fails when `cap` stops pass without wrapping. Returns the number of stops visited.
+ */
+export async function expectFocusRings(page: Page, cap = 250) {
+  await page.evaluate(() => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    for (const el of document.querySelectorAll("[data-a11y-ring-seen]")) el.removeAttribute("data-a11y-ring-seen");
+    window.scrollTo(0, 0);
+  });
+  const bad: string[] = [];
+  let stops = 0;
+  let wrapped = false;
+  for (let i = 0; i < cap; i++) {
+    await page.keyboard.press("Tab");
+    const info = await focusRingInfo(page);
+    if (info === null || info.seenBefore) {
+      wrapped = true;
+      break;
+    }
+    stops++;
+    if (!info.visible) continue;
+    if (info.width < 2 || info.contrast < 3) {
+      bad.push(`${info.id}: ${info.kind} ${info.width}px ${info.color} on ${info.behind} = ${info.contrast.toFixed(2)}:1`);
+    }
+  }
+  expect(wrapped, `Tab order did not wrap within ${cap} stops`).toBe(true);
+  expect(stops, "focusable controls").toBeGreaterThan(3);
+  expect(bad, "focus rings below 2px or 3:1").toEqual([]);
+  return stops;
+}
+
+/**
+ * Story 8.7 (D7): every visible control's boundary is at least 3:1 against the color behind it (never
+ * the decorative `border` token alone). A fill counts as the boundary only when it is itself ≥3:1
+ * against what is behind; otherwise the border must be. A control with neither fill nor border (a
+ * link-styled text button) is exempt, its text being the affordance; a text field never is. A visually
+ * hidden radio/checkbox is judged by its chip (label, wrapping or `label[for]`); one with no visible
+ * label fails. Lists offenders.
+ */
+export async function expectControlBoundaries(page: Page) {
+  const bad = await page.evaluate((fns) => {
+    const lib = new Function(`${fns}; return { parse, over, ratio, backdrop, hex };`)() as ColorLib;
+    const out: string[] = [];
+    const controls = new Set<HTMLElement>();
+    const name = (el: Element) =>
+      `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""}.${String(el.className).trim().split(/\s+/).slice(0, 2).join(".")} "${(el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 24)}"`;
+    for (const el of document.querySelectorAll<HTMLElement>("input, select, textarea, button, summary, [role=tab], [role=radio], [role=combobox]")) {
+      if (el instanceof HTMLInputElement && el.type === "hidden") continue;
+      if (!el.checkVisibility({ checkVisibilityCSS: true }) || el.closest("[inert], [aria-hidden='true']")) continue;
+      const b = el.getBoundingClientRect();
+      if (el instanceof HTMLInputElement && (b.width <= 2 || b.height <= 2 || parseFloat(getComputedStyle(el).opacity) === 0)) {
+        // Drawn as the chip (label) around it.
+        const label = el.closest("label") ?? (el.id ? document.querySelector<HTMLElement>(`label[for="${CSS.escape(el.id)}"]`) : null);
+        if (!label || !label.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) out.push(`${name(el)}: visually hidden input with no visible label`);
+        else controls.add(label);
+        continue;
+      }
+      if (el instanceof HTMLInputElement && ["radio", "checkbox"].includes(el.type)) continue; // native, drawn by the browser
+      controls.add(el);
+    }
+    for (const el of controls) {
+      if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+      const s = getComputedStyle(el);
+      const behind = lib.backdrop(el.parentElement ?? el);
+      const own = lib.parse(s.backgroundColor);
+      const fillRatio = own[3] > 0 ? lib.ratio(lib.over(own, behind), behind) : 1;
+      if (fillRatio >= 3) continue; // the fill is the boundary
+      const textField = el.matches("input, select, textarea, [role=combobox]");
+      const sides = ["top", "right", "bottom", "left"] as const;
+      const widths = sides.map((side) => (s.getPropertyValue(`border-${side}-style`) === "none" ? 0 : parseFloat(s.getPropertyValue(`border-${side}-width`))));
+      const hasBorder = widths.some((w) => w > 0);
+      const visibleFill = fillRatio > 1.05;
+      if (!hasBorder && !textField && !visibleFill) continue; // a text-only control (link-styled)
+      if (!hasBorder) {
+        out.push(`${name(el)}: no border, and its fill is only ${fillRatio.toFixed(2)}:1`);
+        continue;
+      }
+      for (let i = 0; i < 4; i++) {
+        if (widths[i] === 0) continue;
+        const c = lib.over(lib.parse(s.getPropertyValue(`border-${sides[i]}-color`)), behind);
+        const r = lib.ratio(c, behind);
+        if (r < 3) {
+          out.push(`${name(el)}: border-${sides[i]} ${lib.hex(c)} on ${lib.hex(behind)} = ${r.toFixed(2)}:1`);
+          break;
+        }
+      }
+    }
+    return out;
+  }, COLOR_FNS);
+  expect(bad, "controls whose boundary is below 3:1").toEqual([]);
+}
+
+/**
+ * Story 8.7 (D7): each Outlook band's edge lines (`.outlook-chart__edge`) are stroked at least 3:1
+ * (stroke-opacity and opacity composited) against the color behind the chart, against each band fill
+ * over it, and against all band fills stacked (the fans overlap). A stroke of `none` fails. Returns how
+ * many edges were checked.
+ */
+export async function expectOutlookBandEdges(page: Page) {
+  const r = await page.evaluate((fns) => {
+    const lib = new Function(`${fns}; return { parse, over, ratio, backdrop, hex };`)() as ColorLib;
+    const edges = [...document.querySelectorAll<SVGElement>(".outlook-chart__edge path, path.outlook-chart__edge, .outlook-chart__edge line")];
+    const bad: string[] = [];
+    /** `el`'s own opacity times every ancestor's up to (and including) its svg. */
+    const opacityOf = (el: Element) => {
+      let o = 1;
+      const svg = el.closest("svg");
+      for (let n: Element | null = el; n && n !== svg?.parentElement; n = n.parentElement) o *= parseFloat(getComputedStyle(n).opacity);
+      return o;
+    };
+    for (const e of edges) {
+      const s = getComputedStyle(e);
+      const what = String(e.parentElement?.getAttribute("class") ?? e.getAttribute("class"));
+      if (s.stroke === "none" || parseFloat(s.strokeWidth) === 0) {
+        bad.push(`${what}: no stroke`);
+        continue;
+      }
+      const svg = e.closest("svg")!;
+      const behind = lib.backdrop(svg);
+      const c = lib.parse(s.stroke);
+      const stroke = [c[0]!, c[1]!, c[2]!, c[3]! * parseFloat(s.strokeOpacity) * opacityOf(e)];
+      // The band fills of this chart, each as an rgba layer.
+      const fills = [...svg.querySelectorAll<SVGElement>(".outlook-chart__band path, path.outlook-chart__band")].map((b) => {
+        const bs = getComputedStyle(b);
+        if (bs.fill === "none") return null;
+        const f = lib.parse(bs.fill);
+        return [f[0]!, f[1]!, f[2]!, f[3]! * parseFloat(bs.fillOpacity) * opacityOf(b)];
+      }).filter((f): f is number[] => f !== null);
+      const grounds: [string, number[]][] = [["background", behind]];
+      fills.forEach((f, i) => grounds.push([`band fill #${i}`, lib.over(f, behind)]));
+      if (fills.length > 1) grounds.push(["all band fills", fills.reduce((g, f) => lib.over(f, g), behind)]);
+      for (const [label, ground] of grounds) {
+        const drawn = lib.over(stroke, ground);
+        const ratio = lib.ratio(drawn, ground);
+        if (ratio < 3) bad.push(`${what}: ${lib.hex(drawn)} on ${label} ${lib.hex(ground)} = ${ratio.toFixed(2)}:1`);
+      }
+    }
+    return { count: edges.length, bad };
+  }, COLOR_FNS);
+  expect(r.count, "Outlook band edges drawn").toBeGreaterThan(0);
+  expect(r.bad, "band edges below 3:1").toEqual([]);
+  return r.count;
+}

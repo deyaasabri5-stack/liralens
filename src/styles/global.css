@@ -515,6 +515,16 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Link lists on the root language picker and the not-found pages (Story 8.7): each link at least
+   --target-min tall and wide (UX-DR79). */
+.page-links a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--target-min);
+  min-inline-size: var(--target-min);
+  overflow-wrap: anywhere;
+}
+
 /* Caption size and text-secondary, always shown in full: never collapsed, clipped or truncated. */
 .disclaimer {
   padding-block-start: var(--space-4);
@@ -1989,9 +1999,14 @@ body {
   color: var(--color-border);
 }
 
-.outlook-chart__history,
-.outlook-chart__edge {
+.outlook-chart__history {
   color: var(--color-chart-line);
+}
+
+/* The band edges are the band's boundary (the fill is below 3:1): brand, so they stay ≥3:1 even where
+   the fans' translucent fills stack (Story 8.7, UX-DR9; chart-line there was 2.70:1 in light). */
+.outlook-chart__edge {
+  color: var(--color-brand);
 }
 
 /* The fill is decoration only: the edges, the label, the summary and the table carry the values. */
