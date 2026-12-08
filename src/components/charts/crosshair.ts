@@ -9,13 +9,14 @@
  */
 import type { Locale } from "../../../site.config";
 import { isolateFor } from "../../i18n/bidi";
-import { formatPercent, formatRate, formatRateDate } from "../../i18n/format";
+import { formatPercent, formatRateDate } from "../../i18n/format";
 import { dirOf } from "../../i18n/locales";
 import { t } from "../../i18n/t";
 import { pctChange, previousRateDate } from "../../lib/analytics/change";
 import type { Rate } from "../../lib/data/schemas";
 import { derivedCaption } from "../../lib/rate-view";
 import { sourceLabel } from "../../lib/sources";
+import { formatChartValue, type ChartKind } from "./kind";
 import { dayNumber, minusMonths, type Range } from "./range";
 
 /** The keys that move the crosshair on the focused plot. */
@@ -110,14 +111,15 @@ export function derivedLine(record: Rate, lang: Locale, pegText: string | null):
 /**
  * The Crosshair label's lines: the Rate Date, the Rate, the Data Source and, for a derived (or
  * pegged) Rate, the derived line (`pegText` is the reviewed `derived-peg` fixed text, plain).
- * In Arabic the date, Rate and source are bidi-isolated (Story 7.6, D5).
+ * In Arabic the date, Rate and source are bidi-isolated (Story 7.6, D5). For the lira strength index
+ * (`kind`), the value has 2 decimals and there is no derived line.
  */
-export function crosshairLabel(record: Rate, lang: Locale, pegText: string | null = null): string[] {
+export function crosshairLabel(record: Rate, lang: Locale, pegText: string | null = null, kind: ChartKind = "rate"): string[] {
   // Story 7.6: each value is bidi-isolated in Arabic (the label reads in the page direction).
-  const lines = [formatRateDate(record.date, lang), formatRate(record.value, lang), sourceLabel(record.source, lang)].map((s) =>
+  const lines = [formatRateDate(record.date, lang), formatChartValue(record.value, lang, kind), sourceLabel(record.source, lang)].map((s) =>
     isolateFor(lang, s),
   );
-  const derived = derivedLine(record, lang, pegText);
+  const derived = kind === "liraIndex" ? null : derivedLine(record, lang, pegText);
   if (derived !== null) lines.push(derived);
   return lines;
 }
@@ -134,8 +136,14 @@ export interface CrosshairLine {
  * language the reviewed `derived-peg` text is shown in when it fell back, plus `dir` when that
  * language's direction differs from the page's (English on an Arabic page).
  */
-export function crosshairLabelLines(record: Rate, lang: Locale, pegText: string | null, pegLang: Locale | null = null): CrosshairLine[] {
-  const lines = crosshairLabel(record, lang, pegText);
+export function crosshairLabelLines(
+  record: Rate,
+  lang: Locale,
+  pegText: string | null,
+  pegLang: Locale | null = null,
+  kind: ChartKind = "rate",
+): CrosshairLine[] {
+  const lines = crosshairLabel(record, lang, pegText, kind);
   const isPeg = derivedCaption(lang, record)?.kind === "peg" && pegText !== null && pegText.length > 0;
   return lines.map((text, i) => {
     if (!isPeg || i !== lines.length - 1 || pegLang === null || pegLang === lang) return { text };
@@ -186,6 +194,9 @@ function part(text: string, lang: Locale, partLang?: string): CrosshairLine {
  * differs, e.g. English on an Arabic page): a fallback Event title (its `titleLang`) and the fallback
  * `derived-peg` text (`pegLang`), so the live region marks the language of each part as the label does.
  * Adjacent page-language parts are merged; the parts' texts joined are `crosshairAnnouncement`.
+ *
+ * For the lira strength index (`kind`, follow-up of 2026-12-08) the text reads "{date}, index
+ * {value}, {change}, source {source}" (its chart has no Events, no derived line and no Large Moves).
  */
 export function crosshairAnnouncementParts(
   records: readonly Rate[],
@@ -195,6 +206,7 @@ export function crosshairAnnouncementParts(
   events: readonly CrosshairEvent[] = [],
   unexplained = false,
   pegLang: Locale | null = null,
+  kind: ChartKind = "rate",
 ): CrosshairLine[] {
   const cur = records[index];
   if (cur === undefined) throw new RangeError(`crosshairAnnouncement: no record at ${index}`);
@@ -211,10 +223,18 @@ export function crosshairAnnouncementParts(
   }
   const vars = {
     date: formatRateDate(cur.date, lang),
-    rate: formatRate(cur.value, lang),
+    rate: formatChartValue(cur.value, lang, kind),
     code: cur.pair.split("/")[0] ?? cur.pair,
     source: sourceLabel(cur.source, lang),
   };
+  if (kind === "liraIndex") {
+    const indexVars = { date: vars.date, value: vars.rate, source: vars.source };
+    return [
+      {
+        text: change === null ? t(lang, "Lira.crosshairAnnounceNoChange", indexVars) : t(lang, "Lira.crosshairAnnounce", { ...indexVars, change }),
+      },
+    ];
+  }
   // Each title is filled in as a mark, then split out as its own part.
   const event = events.length === 0 ? null : events.map((_, i) => titleMark(i)).join("; ");
   let text: string;
@@ -264,8 +284,9 @@ export function crosshairAnnouncement(
   pegText: string | null = null,
   events: readonly CrosshairEvent[] = [],
   unexplained = false,
+  kind: ChartKind = "rate",
 ): string {
-  return crosshairAnnouncementParts(records, index, lang, pegText, events, unexplained)
+  return crosshairAnnouncementParts(records, index, lang, pegText, events, unexplained, null, kind)
     .map((p) => p.text)
     .join("");
 }

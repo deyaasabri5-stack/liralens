@@ -50,12 +50,18 @@
  * all events" link (the landing address without `type`); the line is unhidden (empty) at setup so its first fill is announced, refilled only when its text changes, and hidden on a failure with the type words. Focus never moves. The list
  * rows of that type show their type word. Without a type the status line stays hidden and empty.
  * The address is never rewritten.
+ *
+ * Follow-up of 2026-12-08: a chart with `data-index="lira"` (the Turkish lira page) fetches the Lira
+ * Basket's history as usual, turns it into the lira strength index with the lazy `toLiraIndex` (a
+ * history without the base day fails like any unusable file) and draws it with `kind` "liraIndex".
+ * Its `chart_view` carries the pair "TRY".
  */
 import { isEnabledLocale } from "../../i18n/locales";
 import { parseChartQuery, withoutTypeParam } from "../../lib/chart-query";
 import { rangeForDate, SHOW_DATE_EVENT, type ShowDateDetail } from "../../lib/event-sheet";
 
 import { trackChartInView } from "../../lib/track";
+import type { ChartKind } from "./kind";
 
 type DrawModule = typeof import("./rate-chart-draw");
 type Records = Awaited<ReturnType<DrawModule["loadRates"]>>;
@@ -100,6 +106,8 @@ function setUp(root: HTMLElement): void {
   const pegLangRaw = root.dataset.pegLang;
   const pegLang: Lang | null = pegLangRaw !== undefined && isEnabledLocale(pegLangRaw) ? pegLangRaw : null;
   const center = root.dataset.center || undefined;
+  // `data-index="lira"`: LIRA_INDEX_ATTR in kind.ts (only types are imported from there).
+  const kind: ChartKind = root.dataset.index === "lira" ? "liraIndex" : "rate";
   const currentEvent = root.dataset.currentEvent || undefined;
   const markers = root.querySelector<HTMLElement>("[data-chart-markers]");
   const list = [...root.ownerDocument.querySelectorAll<HTMLElement>("[data-events-in-range]")].find((el) => el.dataset.pair === pair) ?? null;
@@ -204,7 +212,7 @@ function setUp(root: HTMLElement): void {
     const range = center === undefined ? checkedRange() : CENTRED_RANGE;
     try {
       plot!.hidden = false;
-      drawn = mod.renderChart(plot!, records, range, pair, lang, center, events, query.type);
+      drawn = mod.renderChart(plot!, records, range, pair, lang, center, events, query.type, kind);
     } catch {
       showError();
       return;
@@ -236,7 +244,7 @@ function setUp(root: HTMLElement): void {
     const open = mod.openMarkerFor;
     crosshair ??= mod.attachCrosshair({ plot: plot!, overlay: overlay!, rule: rule!, dot: dot!, label: label!, live: live! }, lang, pegText, (id) => {
       if (markers) open(markers, id);
-    }, pegLang);
+    }, pegLang, kind);
     crosshair.update({ ...drawn, unexplained }, range);
     if (markers) mod.placeMarkers(markers, drawn, lang, currentEvent);
     filterList(new Set(drawn.events.map((e) => e.id)));
@@ -244,7 +252,7 @@ function setUp(root: HTMLElement): void {
     root.dataset.drawnRange = range;
     root.removeAttribute("aria-busy");
     // Story 8.2: `chart_view` once this chart is drawn and in view (once per page load).
-    trackChartInView(root, pair || undefined);
+    trackChartInView(root, kind === "liraIndex" ? "TRY" : pair || undefined);
     if (pendingShow) {
       const request = pendingShow;
       pendingShow = null;
@@ -315,7 +323,8 @@ function setUp(root: HTMLElement): void {
           root.dataset.largeMoves = "done";
         });
       }
-      records = await mod.loadRates(url, pair);
+      const loaded = await mod.loadRates(url, pair);
+      records = kind === "liraIndex" ? mod.toLiraIndex(loaded) : loaded;
       events = mod.readEventSlice(root);
       refreshUnexplained();
     } catch {

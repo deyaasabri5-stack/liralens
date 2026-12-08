@@ -116,8 +116,12 @@ export function derivedCaption(lang: Locale, latest: Rate): DerivedCaption | nul
  * %50 EUR", built from the registry weights in registry order.
  */
 export function basketCaption(lang: Locale): string {
-  const parts = basketComponents()
+  return t(lang, "Currency.basketCaption", { name: currencyName(BASKET_CODE, lang), parts: basketParts(lang) });
+}
+
+/** The Lira Basket's weights alone: "50% USD + 50% EUR" / "%50 USD + %50 EUR" (registry order). */
+export function basketParts(lang: Locale): string {
+  return basketComponents()
     .map((c) => isolateFor(lang, `${formatWholePercent(c.basketWeight, lang)} ${c.code}`))
     .join(" + ");
-  return t(lang, "Currency.basketCaption", { name: currencyName(BASKET_CODE, lang), parts });
 }

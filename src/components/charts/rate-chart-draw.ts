@@ -24,14 +24,17 @@
  *   events" label (all strings live here, never in the initial JS); the summary states the count and
  *   `placeMarkers` marks each marker `data-highlight="match"` or `"dim"`.
  *
+ * - Follow-up of 2026-12-08: `toLiraIndex` turns the Lira Basket's history into the lira strength
+ *   index (src/lib/analytics/liraIndex.ts), and `renderChart`'s `kind` words and formats that chart.
+ *
  * Colors and sizes come from tokens.css through CSS: the line is `currentColor`, coloured by
  * `.rate-chart__line { color: var(--color-chart-line) }`; the plot's block size, margins and
  * label size are read from the container's computed style.
  */
 import * as Plot from "@observablehq/plot";
 import type { Locale } from "../../../site.config";
-import { formatRate } from "../../i18n/format";
 import { t } from "../../i18n/t";
+import { liraIndexSeries } from "../../lib/analytics/liraIndex";
 import { CALENDARS, type UpcomingEventType } from "../../lib/calendars";
 import { LargeMovesFile, RatesFile, type LargeMove, type Rate } from "../../lib/data/schemas";
 import {
@@ -52,6 +55,7 @@ import {
 import type { EventSliceEntry } from "../../lib/content/event-slice";
 import type { EventTypeName } from "../../lib/content/event-types";
 import { drawableEvents } from "./events";
+import { formatChartValue, type ChartKind } from "./kind";
 import { chartName, chartSummary } from "./summary";
 import { chartTable } from "./table";
 
@@ -73,6 +77,17 @@ export async function loadRates(url: string, pair: string, fetchImpl: typeof fet
   if (!parsed.success) throw new Error(`${url}: does not match RatesFile`);
   if (parsed.data[0]?.pair !== pair) throw new Error(`${url}: holds ${parsed.data[0]?.pair}, not ${pair}`);
   return parsed.data;
+}
+
+/**
+ * The lira strength index from the Lira Basket's history (`loadRates` of BASKET/TRY): same dates,
+ * sources and pair, each value replaced by the index. Throws when the history has no record on the
+ * index's base day (the chart then shows its load failure, like any unusable file).
+ */
+export function toLiraIndex(records: readonly Rate[]): Rate[] {
+  const series = liraIndexSeries(records);
+  if (series === null || series.length === 0) throw new Error("toLiraIndex: the Basket history has no record on the base day");
+  return series;
 }
 
 /**
@@ -202,6 +217,8 @@ export function buildTable(doc: Document, model: ReturnType<typeof chartTable>):
  * sets the axis unit, the table sampling and the crosshair steps, and is always CENTRED_RANGE.
  * `events` is the page's Event slice (Story 2.7); only those dated in the window are used.
  * `highlight` (Story 4.5) is the past-effects type the address names, or null.
+ * `kind` (follow-up of 2026-12-08): `"liraIndex"` names the chart, summary and table after the lira
+ * strength index instead of `pair` (still the records' pair, for the captions) and formats its values.
  */
 export function renderChart(
   container: HTMLElement,
@@ -212,7 +229,11 @@ export function renderChart(
   center?: string,
   events: readonly EventSliceEntry[] = [],
   highlight: UpcomingEventType | null = null,
+  kind: ChartKind = "rate",
 ): DrawnChart {
+  const fmt = (v: number) => formatChartValue(v, lang, kind);
+  // What the name, summary and table call the line: the pair, or the index's name.
+  const label = kind === "liraIndex" ? t(lang, "Lira.indexName") : pair;
   // A centred chart always draws with CENTRED_RANGE; its period is named by the centre, or by the
   // actual days when the data cut the window short.
   if (center !== undefined) range = CENTRED_RANGE;
@@ -234,7 +255,7 @@ export function renderChart(
   // Approximate glyph advance of tabular digits at the label size, for margins and tick spacing.
   const charWidth = fontSize * 0.62;
   const maxValue = Math.max(...view.records.map((r) => r.value));
-  const yLabelChars = Math.max(formatRate(maxValue, lang).length, formatRate(Math.min(...view.records.map((r) => r.value)), lang).length);
+  const yLabelChars = Math.max(fmt(maxValue).length, fmt(Math.min(...view.records.map((r) => r.value))).length);
   const marginLeft = Math.ceil(yLabelChars * charWidth + fontSize);
   const marginRight = Math.ceil(fontSize * 2);
   const marginTop = Math.ceil(fontSize);
@@ -264,7 +285,7 @@ export function renderChart(
     y: { nice: true },
     marks: [
       Plot.gridY({ className: "rate-chart__grid", stroke: "currentColor", strokeOpacity: 1 }),
-      Plot.axisY({ tickFormat: (v: number) => formatRate(v, lang), tickSize: 0, label: null }),
+      Plot.axisY({ tickFormat: (v: number) => fmt(v), tickSize: 0, label: null }),
       Plot.axisX({ ticks, tickFormat: (d: Date) => tickLabel(utcDateToIso(d), unit, lang), label: null }),
       // The line itself is visual only (a generic <g> may not carry Plot's aria-label); the plot
       // container is the named, focusable chart, described by the text summary (Story 2.2).
@@ -298,19 +319,23 @@ export function renderChart(
     start: view.start,
     end: view.end,
     segments: segments.length,
-    name: chartName(pair, range, lang, period),
+    name: chartName(label, range, lang, period),
     summary: chartSummary(
       view.records,
       range,
       view.startsAtEarliest,
-      pair,
+      label,
       lang,
       period,
       inWindow.length,
       highlight === null ? undefined : { type: highlight, count: matches },
+      kind,
     ),
     table: () =>
-      buildTable(container.ownerDocument, chartTable(view.records, range, pair, lang, period, { windowStart: view.start, windowEnd: view.end, events: inWindow })),
+      buildTable(
+        container.ownerDocument,
+        chartTable(view.records, range, label, lang, period, { windowStart: view.start, windowEnd: view.end, events: inWindow }, kind),
+      ),
     events: inWindow,
     highlight:
       highlight === null || facts === null

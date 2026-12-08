@@ -8,10 +8,11 @@
  * through src/i18n/format.ts only. Neutral verbs ("rose", "fell"), never hype.
  */
 import type { Locale } from "../../../site.config";
-import { formatPercent, formatRate, formatRateDate } from "../../i18n/format";
+import { formatPercent, formatRateDate } from "../../i18n/format";
 import { t, type MessageKey } from "../../i18n/t";
 import { pctChange } from "../../lib/analytics/change";
 import { CALENDARS, type UpcomingEventType } from "../../lib/calendars";
+import { formatChartValue, type ChartKind } from "./kind";
 import { CENTRED_WINDOW_DAYS, type Range } from "./range";
 
 /** The range as a name: "past month", "past year", "past 5 years", "all data". */
@@ -69,6 +70,9 @@ export function chartName(pair: string, range: Range, lang: Locale, center?: Cen
  * Direction comes from `pctChange(first, last)`: rose above 0, fell below 0, unchanged only at
  * exactly 0. When `pctChange` is null (a value it cannot divide by), the sentence drops the percent
  * and the direction is read from the two values themselves.
+ *
+ * `kind` (follow-up of 2026-12-08): for the lira strength index, `pair` is the index's name, values
+ * have 2 decimals and the one-record sentence says "one value", not "one rate".
  */
 export function chartSummary(
   records: readonly { readonly date: string; readonly value: number }[],
@@ -79,8 +83,9 @@ export function chartSummary(
   center?: CentredPeriod,
   markers = 0,
   highlight?: ChartHighlight,
+  kind: ChartKind = "rate",
 ): string {
-  let sentence = summarySentence(records, range, startsAtEarliest, pair, lang, center);
+  let sentence = summarySentence(records, range, startsAtEarliest, pair, lang, center, kind);
   if (markers >= 1) {
     // Story 2.7: ", with N Event Markers." replaces the sentence's final full stop.
     const clause = markers === 1 ? t(lang, "Chart.withEventMarker") : t(lang, "Chart.withEventMarkers", { n: String(markers) });
@@ -105,13 +110,16 @@ function summarySentence(
   startsAtEarliest: boolean,
   pair: string,
   lang: Locale,
-  center?: CentredPeriod,
+  center: CentredPeriod | undefined,
+  kind: ChartKind,
 ): string {
+  const fmt = (value: number) => formatChartValue(value, lang, kind);
   const first = records[0];
   const last = records.at(-1);
   if (first === undefined || last === undefined) throw new RangeError("chartSummary: no records");
   if (records.length === 1) {
-    return t(lang, "Chart.summaryOne", { pair, value: formatRate(last.value, lang), date: formatRateDate(last.date, lang) });
+    const key = kind === "liraIndex" ? "Lira.summaryOne" : "Chart.summaryOne";
+    return t(lang, key, { pair, value: fmt(last.value), date: formatRateDate(last.date, lang) });
   }
   const period =
     center !== undefined
@@ -121,7 +129,7 @@ function summarySentence(
       : t(lang, PERIOD_PHRASE[range]);
   const pct = pctChange(first.value, last.value);
   const sign = pct !== null ? Math.sign(pct) : Math.sign(last.value - first.value);
-  const vars = { pair, period, first: formatRate(first.value, lang), last: formatRate(last.value, lang) };
+  const vars = { pair, period, first: fmt(first.value), last: fmt(last.value) };
   if (Number.isNaN(sign)) throw new RangeError("chartSummary: a Rate is not a finite number");
   if (sign === 0) return t(lang, "Chart.summaryUnchanged", vars);
   if (pct === null) return t(lang, sign > 0 ? "Chart.summaryRoseNoPct" : "Chart.summaryFellNoPct", vars);

@@ -60,8 +60,8 @@ const STARTS: Record<string, string> = { "1M": "2026-10-27", "1Y": "2025-11-27",
 
 test.describe("History Chart (fixture data)", () => {
   for (const [lang, chips, title, legend] of [
-    ["en", EN_CHIPS, "History", "Range"],
-    ["tr", TR_CHIPS, "Geçmiş", "Aralık"],
+    ["en", EN_CHIPS, "USD/TRY history", "Range"],
+    ["tr", TR_CHIPS, "USD/TRY geçmişi", "Aralık"],
   ] as const) {
     test(`/${lang}/currency/usd/: region, chips, default 1Y and one fetch of USD.json`, async ({ page }) => {
       const requests = dataRequests(page);
@@ -162,13 +162,17 @@ test.describe("History Chart (fixture data)", () => {
       expect(summaryId).toBeTruthy();
       const keysId = await keysNote(page).getAttribute("id");
       expect(keysId).toBeTruthy();
-      // The summary first, then the keyboard shortcuts note (Story 2.3).
-      await expect(plot(page)).toHaveAttribute("aria-describedby", `${summaryId} ${keysId}`);
+      // The unit line (TRY labelling, 2026-12-08), the summary, then the keyboard shortcuts note (Story 2.3).
+      const unitId = await page.locator("[data-chart-unit]").getAttribute("id");
+      expect(unitId).toBeTruthy();
+      await expect(plot(page)).toHaveAttribute("aria-describedby", `${unitId} ${summaryId} ${keysId}`);
       await expect(summary(page)).toBeVisible();
       await expect(summary(page)).toHaveText(summaryStart);
       const noteText = (await keysNote(page).textContent()) ?? "";
+      const unitText = (await page.locator("[data-chart-unit]").textContent()) ?? "";
+      const esc = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
       await expect(page.getByRole("img", { name: `${pre}${names["1Y"]}` })).toHaveAccessibleDescription(
-        new RegExp(`${summaryStart.source.replace(/\$$/, "")} ${noteText.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}$`),
+        new RegExp(`^${esc(unitText)} ${summaryStart.source.replace(/^\^/, "").replace(/\$$/, "")} ${esc(noteText)}$`),
       );
       // The plot takes keyboard focus.
       await plot(page).focus();
@@ -395,7 +399,7 @@ test.describe("History Chart (fixture data)", () => {
       await page.getByRole("button", { name: "Try again" }).focus();
       await page.keyboard.press("Enter");
       await expect(chart(page)).toHaveAttribute("data-drawn-range", "1Y");
-      await expect(page.getByRole("heading", { level: 2, name: "History" })).toBeFocused();
+      await expect(page.getByRole("heading", { level: 2, name: "USD/TRY history" })).toBeFocused();
       await expect(page.getByText("The chart couldn't load.")).toBeHidden();
       await expect(plot(page).locator("svg .rate-chart__line path")).toHaveCount(1);
     });

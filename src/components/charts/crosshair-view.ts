@@ -37,6 +37,7 @@ import {
   type CrosshairEvent,
 } from "./crosshair";
 import { eventsOnDay, markerDays, stepEventDay } from "./events";
+import type { ChartKind } from "./kind";
 import { DEFAULT_RANGE, type Range } from "./range";
 
 /** What the crosshair needs from one draw (a subset of rate-chart-draw.ts DrawnChart). */
@@ -91,7 +92,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(Math.max(v, lo), M
 
 /**
  * Wires the crosshair to one plot. `openEvent` (Story 2.8) is called with an Event id when Enter is
- * pressed on the focused plot with the crosshair on that Event's marker day.
+ * pressed on the focused plot with the crosshair on that Event's marker day. `kind` (follow-up of
+ * 2026-12-08) words the label and the live region for the lira strength index.
  */
 export function attachCrosshair(
   els: CrosshairElements,
@@ -99,6 +101,7 @@ export function attachCrosshair(
   pegText: string | null,
   openEvent?: (eventId: string) => void,
   pegLang: Locale | null = null,
+  kind: ChartKind = "rate",
 ): Crosshair {
   const { plot, overlay, rule, dot, label, live } = els;
   let chart: CrosshairChart | null = null;
@@ -151,8 +154,8 @@ export function attachCrosshair(
     const gap = isGap(chart, index, events.length);
     const parts =
       at >= 0
-        ? crosshairAnnouncementParts(chart.history, at, lang, pegText, events, gap, pegLang)
-        : crosshairAnnouncementParts(chart.records, index, lang, pegText, events, gap, pegLang);
+        ? crosshairAnnouncementParts(chart.history, at, lang, pegText, events, gap, pegLang, kind)
+        : crosshairAnnouncementParts(chart.records, index, lang, pegText, events, gap, pegLang, kind);
     // Story 7.12 (D6): a part in another language (a fallback Event title, the fallback peg text) is a
     // child <span lang> (+ dir on Arabic pages), so a screen reader can switch voice for it.
     live.replaceChildren(
@@ -190,7 +193,7 @@ export function attachCrosshair(
 
     const events = dayEvents(chart, i);
     const texts: { text: string; lang?: string; dir?: string }[] = [
-      ...crosshairLabelLines(record, lang, pegText, pegLang),
+      ...crosshairLabelLines(record, lang, pegText, pegLang, kind),
       ...crosshairEventLines(events, lang),
       ...crosshairGapLines(isGap(chart, i, events.length), lang).map((text) => ({ text })),
     ];

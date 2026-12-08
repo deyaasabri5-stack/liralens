@@ -27,14 +27,23 @@
 // Story 4.5: below the Range chips (no centre only), an empty, hidden role="status" line; with a
 // past-effects `type` in the address the controller fills it ("Showing past TCMB rate decisions" and
 // a "Show all events" link) on each draw.
+// Follow-up of 2026-12-08 (TRY labelling): the h2 names the pair ("USD/TRY history") and a unit line
+// under it says what the line measures ("Price of 1 US dollar in Turkish lira (TRY). When the line goes
+// up, the lira has weakened."); the plot is also described by it. With `index` (the Turkish lira page)
+// the chart draws the lira strength index from `code`'s history (the Lira Basket): `data-index="lira"`,
+// its own title, unit line and name, and no Large Moves file.
 import type { Locale } from "../../../site.config";
 import { dirOf } from "../../i18n/locales";
+import { currencyName } from "../../i18n/currency-name";
+import { formatRateDate } from "../../i18n/format";
 import { t, type MessageKey } from "../../i18n/t";
+import { LIRA_INDEX_BASE, LIRA_INDEX_BASE_DATE } from "../../lib/analytics/liraIndex";
 import { getFixedText } from "../../lib/content/fixed";
 import { plainText } from "../../lib/converter-view";
 import { byCode } from "../../lib/currencies";
 import { eventSliceJson, type EventSliceEntry } from "../../lib/content/event-slice";
 import { largeMovesDataPath, ratesDataPath } from "../../lib/routes";
+import { LIRA_INDEX_ATTR } from "./kind";
 import { DEFAULT_RANGE, RANGES, type Range } from "./range";
 import { chartName } from "./summary";
 
@@ -50,10 +59,22 @@ interface Props {
   events?: readonly EventSliceEntry[];
   /** The id of the Event page's own Event: its marker gets aria-current="page" (Story 2.7). */
   currentEvent?: string;
+  /** Draws the lira strength index from `code`'s history (the Lira Basket) instead of the Rates. */
+  index?: boolean;
 }
 
-const { lang, code, pair, center, events = [], currentEvent } = Astro.props;
-const id = center === undefined ? `rate-chart-${code.toLowerCase()}` : `rate-chart-${code.toLowerCase()}-${center}`;
+const { lang, code, pair, center, events = [], currentEvent, index = false } = Astro.props;
+const id = index
+  ? "lira-index-chart"
+  : center === undefined
+    ? `rate-chart-${code.toLowerCase()}`
+    : `rate-chart-${code.toLowerCase()}-${center}`;
+const baseDate = formatRateDate(LIRA_INDEX_BASE_DATE, lang);
+const title = index ? t(lang, "Lira.chartTitle") : t(lang, "Chart.history", { pair });
+const unitLine = index
+  ? t(lang, "Lira.chartUnit", { base: String(LIRA_INDEX_BASE), date: baseDate })
+  : t(lang, "Chart.unitLine", { name: currencyName(code, lang) });
+const nameLabel = index ? t(lang, "Lira.indexName") : pair;
 const LABELS: Readonly<Record<Range, readonly [MessageKey, MessageKey]>> = {
   "1M": ["Chart.range1M", "Chart.range1MFull"],
   "1Y": ["Chart.range1Y", "Chart.range1YFull"],
@@ -72,7 +93,8 @@ const pegLang = pegFixed?.fallback === true ? pegFixed.shownLang : undefined;
   aria-labelledby={`${id}-title`}
   data-rate-chart
   data-url={ratesDataPath(code)}
-  data-large-moves-url={largeMovesDataPath()}
+  data-large-moves-url={index ? undefined : largeMovesDataPath()}
+  data-index={index ? LIRA_INDEX_ATTR : undefined}
   data-pair={pair}
   data-lang={lang}
   data-peg-text={pegText}
@@ -80,7 +102,8 @@ const pegLang = pegFixed?.fallback === true ? pegFixed.shownLang : undefined;
   data-center={center}
   data-current-event={events.length > 0 ? currentEvent : undefined}
 >
-  <h2 class="rate-chart__title" id={`${id}-title`} tabindex="-1">{t(lang, "Chart.history")}</h2>
+  <h2 class="rate-chart__title" id={`${id}-title`} tabindex="-1">{title}</h2>
+  <p class="rate-chart__unit" id={`${id}-unit`} data-chart-unit>{unitLine}</p>
   {
     center === undefined && (
       <fieldset class="rate-chart__ranges">
@@ -110,8 +133,8 @@ const pegLang = pegFixed?.fallback === true ? pegFixed.shownLang : undefined;
       tabindex="0"
       role="img"
       aria-roledescription={t(lang, "Chart.roleDescription")}
-      aria-label={chartName(pair, DEFAULT_RANGE, lang, center)}
-      aria-describedby={`${id}-summary ${id}-keys`}
+      aria-label={chartName(nameLabel, DEFAULT_RANGE, lang, center)}
+      aria-describedby={`${id}-unit ${id}-summary ${id}-keys`}
       data-chart-plot
     >
       <div class="rate-chart__skeleton" data-chart-skeleton></div>

@@ -5,13 +5,15 @@
  * APIs. Change is `pctChange` vs the previous row (AD-5); numbers and dates via src/i18n/format.ts.
  */
 import type { Locale } from "../../../site.config";
-import { formatIsolatedList, formatPercent, formatRate, formatRateDate } from "../../i18n/format";
+import { formatIsolatedList, formatPercent, formatRateDate } from "../../i18n/format";
 import { t, type MessageKey } from "../../i18n/t";
 import { pctChange } from "../../lib/analytics/change";
+import { LIRA_INDEX_BASE, LIRA_INDEX_BASE_DATE } from "../../lib/analytics/liraIndex";
 import type { SourceId } from "../../lib/data/schemas";
 import { sourceLabel } from "../../lib/sources";
 import { periodName, type CentredPeriod } from "./summary";
 import { eventsByRow } from "./events";
+import { formatChartValue, type ChartKind } from "./kind";
 import { dayNumber, type Range } from "./range";
 
 /** How the rows of a range are sampled. */
@@ -22,6 +24,13 @@ const GRANULARITY_KEY: Readonly<Record<Granularity, MessageKey>> = {
   daily: "Chart.granularityDaily",
   weekly: "Chart.granularityWeekly",
   monthly: "Chart.granularityMonthly",
+};
+
+/** The same for the lira strength index: "values", not "rates". */
+const INDEX_GRANULARITY_KEY: Readonly<Record<Granularity, MessageKey>> = {
+  daily: "Lira.granularityDaily",
+  weekly: "Lira.granularityWeekly",
+  monthly: "Lira.granularityMonthly",
 };
 
 /** The ISO week (Monday to Sunday) of a date, as a number: days since 1970-01-01 are UTC day numbers, and day 4 was a Monday. */
@@ -77,6 +86,8 @@ export interface TableEvents {
  * "no previous row". Story 2.7: with at least one Event in the window an Event column comes last;
  * a row lists the Events dated after the previous row up to its own date ("Event: {title}", joined
  * by "; "), the first row those from the window start; other cells are empty.
+ * `kind` (follow-up of 2026-12-08): for the lira strength index, `pair` is the index's name, the
+ * value column reads "Index (3 Jan 2005 = 100)" and values have 2 decimals.
  */
 export function chartTable(
   records: readonly { readonly date: string; readonly value: number; readonly source: SourceId }[],
@@ -85,6 +96,7 @@ export function chartTable(
   lang: Locale,
   center?: CentredPeriod,
   events?: TableEvents,
+  kind: ChartKind = "rate",
 ): ChartTableModel {
   const rows = tableRows(records, range);
   if (rows.length === 0) throw new RangeError("chartTable: no records");
@@ -93,13 +105,14 @@ export function chartTable(
   const caption = t(lang, "Chart.tableCaption", {
     pair,
     period: periodName(range, lang, center),
-    granularity: t(lang, GRANULARITY_KEY[GRANULARITY[range]]),
+    granularity: t(lang, (kind === "liraIndex" ? INDEX_GRANULARITY_KEY : GRANULARITY_KEY)[GRANULARITY[range]]),
     sources: formatIsolatedList(
       ids.map((id) => sourceLabel(id, lang)),
       lang,
     ),
   });
-  const headers = [t(lang, "Chart.colDate"), t(lang, "Chart.colRate"), t(lang, "Chart.colChange")];
+  const valueHeader = kind === "liraIndex" ? t(lang, "Lira.colIndex", { date: formatRateDate(LIRA_INDEX_BASE_DATE, lang), base: String(LIRA_INDEX_BASE) }) : t(lang, "Chart.colRate");
+  const headers = [t(lang, "Chart.colDate"), valueHeader, t(lang, "Chart.colChange")];
   if (mixed) headers.push(t(lang, "Chart.colSource"));
   const withEvents = events !== undefined && events.events.length > 0;
   const byRow = withEvents ? eventsByRow(rows.map((r) => r.date), events.events, events.windowStart, events.windowEnd) : [];
@@ -113,7 +126,7 @@ export function chartTable(
       const pct = prev === undefined ? null : pctChange(prev.value, r.value);
       const change: TableCell =
         prev === undefined ? { text: "—", hiddenText: t(lang, "Chart.noPrevious") } : { text: pct === null ? "—" : formatPercent(pct, lang) };
-      const cells: TableCell[] = [{ text: formatRateDate(r.date, lang) }, { text: formatRate(r.value, lang) }, change];
+      const cells: TableCell[] = [{ text: formatRateDate(r.date, lang) }, { text: formatChartValue(r.value, lang, kind) }, change];
       if (mixed) cells.push({ text: sourceLabel(r.source, lang) });
       if (withEvents) cells.push({ text: (byRow[i] ?? []).map((e) => t(lang, "Chart.eventCell", { title: e.title })).join("; ") });
       return cells;
