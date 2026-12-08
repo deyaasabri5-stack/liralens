@@ -21,6 +21,8 @@
     "markers:check": "node scripts/markers-check.ts",
     "check:launch": "node scripts/check-launch.ts",
     "links:check": "node scripts/check-external-links.ts",
+    "check:pipeline-week": "node scripts/check-pipeline-week.ts",
+    "smoke:prod": "playwright test -c playwright.smoke.config.ts",
     "deploy": "wrangler deploy"
   },
   "dependencies": {

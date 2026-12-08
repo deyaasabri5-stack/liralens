@@ -8,8 +8,14 @@ is the launch hub: Epic 8 stories add their sections to it. The automated gate
 ## How to fill in an item
 
 - Tick an item (`- [x]`) only after you have done it yourself. An agent never ticks one.
-- Supporting docs: [`a11y-audit.md`](a11y-audit.md) (the manual accessibility audit, Story 8.8)
-  and [`legal-signoff.md`](legal-signoff.md) (the lawyer questions and where each answer goes,
+- A `not applicable` item is ticked too, once its reason is written.
+- `npm run check:launch` lists every unticked item outside the Monetization gate section, and every
+  item whose status is `blocked`. Items tagged *(at or after go-live)* can only be done on or after
+  the go-live deploy, so it does not count them: do them on go-live day ([`go-live.md`](go-live.md)
+  phase H).
+- Supporting docs: [`go-live.md`](go-live.md) (every live step in order, Story 8.11),
+  [`a11y-audit.md`](a11y-audit.md) (the manual accessibility audit, Story 8.8) and
+  [`legal-signoff.md`](legal-signoff.md) (the lawyer questions and where each answer goes,
   Story 8.10).
 - Fill every blank field (`____`). Each item's **status** is one of: `done`, `blocked`, or
   `not applicable` with the reason.
@@ -111,7 +117,7 @@ Do these only once NFR-L1 is not blocked.
   `npm run build`. Outside the docs, only `site.config.ts`, `src/lib/headers.ts` (which generates
   the built `_headers` file) and `wrangler.jsonc` may name the domain; the lint fails if another file does. Canonicals, hreflang, og:url, the
   sitemap and `robots.txt` follow. Date: ____ · Status: ____
-- [ ] **Check the deployed addresses.** After the deploy with the real `siteUrl`:
+- [ ] **Check the deployed addresses.** *(at or after go-live)* After the deploy with the real `siteUrl`:
   `curl -s https://<domain>/robots.txt` shows `Sitemap: https://<domain>/sitemap-index.xml`, and a
   page such as `https://<domain>/en/` has its canonical, hreflang and og:url links on
   `https://<domain>`. Date: ____ · Status: ____
@@ -123,7 +129,7 @@ Method chosen: **X-Robots-Tag via the `_headers` file** (generated at build time
 `X-Robots-Tag: noindex` on the production `workers.dev` address and on every `pr-<n>` preview.
 `workers_dev` and `preview_urls` stay on in `wrangler.jsonc`, so same-repo PR previews still deploy.
 
-- [ ] **Verify live, after the domain is set up:**
+- [ ] **Verify live, after the domain is set up:** *(at or after go-live)*
   - `curl -sI https://lira-lens.<account>.workers.dev/en/ | grep -i x-robots-tag` shows `noindex`.
   - `curl -sI https://pr-<n>-lira-lens.<account>.workers.dev/en/ | grep -i x-robots-tag` (an open
     PR's preview) shows `noindex`.
@@ -187,12 +193,12 @@ not match the CSP after the fix below, set NFR-L8 analytics to `blocked`.
   `tests/e2e/analytics.spec.ts` "the real build (analytics off) has no Umami script". The id is not a
   secret, but it is an account identifier: it lives in `site.config.ts` only, never in this
   checklist. Date: ____ · Status: ____
-- [ ] **The collect host matches the CSP.** After the deploy, open a page on the production domain with
+- [ ] **The collect host matches the CSP.** *(at or after go-live)* After the deploy, open a page on the production domain with
   the browser's developer tools: the beacon loads from `https://cloud.umami.is/script.js` and its event
   requests go to the same origin, with no CSP error in the console. If Umami Cloud posts to another
   host, add that origin to `site.config.ts` and to the `connect-src` built by `src/lib/headers.ts` (and update
   `tests/unit/headers.test.ts`) in a separate change. Collect host seen: ____ · Date: ____ · Status: ____
-- [ ] **`language_switch` survives the navigation.** On the production domain, switch the language and
+- [ ] **`language_switch` survives the navigation.** *(at or after go-live)* On the production domain, switch the language and
   check that the `language_switch` event (with the chosen language) appears in the Umami dashboard.
   Date: ____ · Status: ____
 - [ ] **Fill in the Privacy facts.** Replace the Umami `[PLACEHOLDER]` texts in
@@ -351,12 +357,12 @@ here.
   property) and Bing Webmaster Tools: add each TXT record in Cloudflare DNS. No verification meta
   tag, file or script goes into the site. Submit `https://<domain>/sitemap-index.xml` in both at
   go-live (Story 8.11), not before. Google date: ____ · Bing date: ____ · Status: ____
-- [ ] **Coverage report is clean after the first crawl.** Search Console → Pages: no errors for the
+- [ ] **Coverage report is clean after the first crawl.** *(at or after go-live)* Search Console → Pages: no errors for the
   main templates (Home, Currencies list, Currency page, Event Summary page, Learn Article, Sources &
   Method). Pages left out as "Alternate page with proper canonical tag" (fallback pages) or
   "Excluded by noindex tag" (empty indexes, Currency pages without data, not-found pages) are
   expected. Date: ____ · Status: ____
-- [ ] **Live address checks.**
+- [ ] **Live address checks.** *(at or after go-live)*
   - An unknown address in each enabled locale and a bare one return 404 with the localized
     not-found page: `curl -sI https://<domain>/tr/nope/`, `https://<domain>/en/nope/` (and each other
     enabled locale) and `https://<domain>/nope` each show `404`.
@@ -389,16 +395,16 @@ initial transfer ≤ 300 KB per page.
   28.2 KB JS / 0.3 KB data / 41.2 KB total; fixture build Home 42.9 KB JS / 0.9 KB data / 155.8 KB
   total (AR Home, with both Arabic font weights); every fixture route ready in under 0.75 s.
   Date: ____ · Status: ____
-- [ ] **Lighthouse (mobile) on the production site.** Run
+- [ ] **Lighthouse (mobile) on the production site.** *(at or after go-live)* Run
   `npx --yes lighthouse https://<domain>/tr/ --form-factor=mobile --only-categories=performance`
   and the same for `/en/currency/usd/` (and `/ar/` once Arabic is live). Record the performance
   score, LCP, CLS and TBT. Expected: LCP ≤ 3 s, CLS < 0.1.
   Home score: ____ · Currency score: ____ · Date: ____ · Status: ____
-- [ ] **Field data once traffic exists.** CrUX (PageSpeed Insights, "Discover what your real users
+- [ ] **Field data once traffic exists.** *(at or after go-live)* CrUX (PageSpeed Insights, "Discover what your real users
   are experiencing") or Cloudflare Web Analytics Core Web Vitals: LCP, INP and CLS at the 75th
   percentile, mobile. Expected: LCP ≤ 2.5 s, INP ≤ 200 ms, CLS < 0.1.
   Date: ____ · Status: ____
-- [ ] **Live cache headers.** `curl -sI` each and check `cache-control`:
+- [ ] **Live cache headers.** *(at or after go-live)* `curl -sI` each and check `cache-control`:
   - `https://<domain>/_astro/<any file>`: `public, max-age=31536000, immutable`;
   - `https://<domain>/data/<any file>`: `public, max-age=300, must-revalidate`;
   - `https://<domain>/fonts/noto-sans-arabic.css` (once Arabic is live): `public, max-age=604800`;
@@ -597,7 +603,84 @@ requires is not complete.
 - [ ] **NFR-L8 overall** (this section and both NFR-L8 sections above). Status (done / blocked): ____ ·
   Date: ____
 
-## Later sections
+## NFR-L5 — TCMB survey series (Story 8.11)
 
-Story 8.11 adds its own sections here: NFR-L5 to NFR-L7, the research freshness re-checks, the
-pipeline week and rollback, and the go-live review.
+- [ ] **The TCMB Survey of Market Participants series is confirmed by a live EVDS query**
+  ([`go-live.md`](go-live.md) C5), with `code` and `verified: true` set in `pipeline/config.ts`
+  `SURVEY_USD_TRY`; **or** it is not confirmed and the Survey Marker panel stays hidden
+  (`verified: false`; `npm run check:launch` prints this as a note). Series code: ____ · Query date:
+  ____ · Median or mean: ____ · or "panel hidden": ____ · Status: ____
+
+## NFR-L6 — Outlook backtest (Story 8.11)
+
+- [ ] **The band backtest has run on real data** for the 2018, 2021 and post-2023 periods
+  (`data/derived/outlook-{usd,eur,gbp,basket}.json`, written by the pipeline after the backfill,
+  [`go-live.md`](go-live.md) C7); Sources & Method shows each hit rate; every horizon is `pass`,
+  `caution` (with the failed periods disclosed) or `held` (not shown), and no Outlook page shows a held
+  horizon's band (evidence: `tests/e2e/outlook.spec.ts` held-back states; check the real pages too).
+  Statuses (20 / 60 / 120 trading days) USD: ____ · EUR: ____ · GBP: ____ · Basket: ____ ·
+  Date: ____ · Status: ____
+
+## NFR-L7 — "Official vs street exchange rates" (Story 8.11)
+
+- [ ] **The Article has `legalReviewed: true` after a legal check** ([`legal-signoff.md`](legal-signoff.md)
+  §7), **or** it stays unpublished: then write `not applicable: Article not published at launch`
+  (`npm run check:launch` prints a note while it is unpublished). Date: ____ · Status: ____
+
+## Sources and research freshness (NFR-C1, NFR-C5, NFR-C6)
+
+Re-read each by its due date ([`go-live.md`](go-live.md) F4, F5, C9). Fix any change that affects
+attribution, permitted use or storage before launch.
+
+- [ ] **Research report 2, the third-party rate aggregator note** (source [6] of
+  `_bmad-output/planning-artifacts/research/technical-foreign-community-currencies-for-try-sit-2026-11-30/research.md`),
+  **due 2026-12-30.** Changes found: ____ · Date: ____ · Status: ____
+- [ ] **EVDS terms of use** (docId=18), **due 2027-01-09**; `termsCheckedOn` updated in
+  `src/lib/sources.ts`. Changes found: ____ · Date: ____ · Status: ____
+- [ ] **KVKK cookie guide** (already stale; re-read before launch). Changes found: ____ · Date: ____ ·
+  Status: ____
+- [ ] **JOD, BHD and OMR pegs re-verified** against their central banks, `verifiedOn` updated in
+  `src/lib/currencies.ts` (a changed value goes through a PR). `npm run check:launch` lists a peg with
+  no `verifiedOn`. Dates: JOD ____ · BHD ____ · OMR ____ · Status: ____
+- [ ] **No unlicensed rate source in `pipeline/`** (NFR-C1): `npm run lint` passes (rule 4 in
+  `scripts/lint.mjs`) and `pipeline/config.ts` names only the EVDS and ECB addresses. Date: ____ ·
+  Status: ____
+
+## Pipeline and rollback (NFR-2, AD-12, NFR-5)
+
+- [ ] **The last 5 working days refreshed and deployed on time.** `git pull`, then
+  `npm run check:pipeline-week` exits 0 (each TCMB publishing day has a TCMB EVDS Rate committed by
+  the bot by 17:30 Istanbul), and each day's Data refresh `deploy` job finished by 17:30
+  ([`go-live.md`](go-live.md) F6). Days covered: ____ to ____ · Date: ____ · Status: ____
+- [ ] **Rollback rehearsal.** Deploy dispatched with the previous good SHA, the old version confirmed
+  live, then `main` deployed again ([`go-live.md`](go-live.md) F7). Rolled back to (short SHA): ____ ·
+  Date: ____ · Status: ____
+- [ ] **Every service is still on a free plan** (GitHub, Cloudflare, Umami Cloud, EVDS); the domain
+  fee is the only running cost. Date: ____ · Status: ____
+
+## Go-live review (Story 8.11)
+
+Before the deploy ([`go-live.md`](go-live.md) phase G):
+
+- [ ] **`MARKER_ALERTS_FROM` set to the launch date** in `pipeline/config.ts`. Date set: ____ ·
+  Status: ____
+- [ ] **Final flags.** `site.config.ts` shows `ads: false`, `donations: false`, and
+  `locales.enabled`: ____ (each language with its UI file and content Language-Reviewed). Date: ____ ·
+  Status: ____
+- [ ] **NFR-L1 to NFR-L8 each `done` or `not applicable` with a reason, with a date and evidence, and
+  no item `blocked`;** the SEO (8.5), performance (8.6), automated accessibility (8.7), manual
+  accessibility (8.8) and content (8.9) audits are marked passed. Date: ____ · Status: ____
+
+On go-live day ([`go-live.md`](go-live.md) phase H):
+
+- [ ] **Deploy `main` to production.** *(at or after go-live)* Deploy run green. SHA: ____ ·
+  Date: ____ · Status: ____
+- [ ] **Production smoke run passes.** *(at or after go-live)*
+  `SMOKE_BASE_URL=https://<domain> npm run smoke:prod` (`tests/smoke/production.spec.ts`): every
+  template in every enabled locale; the Converter converts USD/TRY with Rate Date and Data Source;
+  a History Chart draws; an Event Summary opens; the Disclaimer is last on every page; zero cookies;
+  the Umami pageview is accepted. If it fails: roll back by the rehearsed path and postpone.
+  Date: ____ · Status: ____
+- [ ] **Sitemap submitted** to Google Search Console and Bing Webmaster Tools. *(at or after go-live)*
+  Date: ____ · Status: ____
+- [ ] **Public launch date.** *(at or after go-live)* Date: ____

@@ -6,7 +6,15 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   analyticsProblems,
+  checklistProblems,
+  dataProblems,
+  DEFAULT_CHECKLIST_FILE,
   DEFAULT_PAGES_DIR,
+  launchErrorGroups,
+  launchNotes,
+  legalReviewProblems,
+  markerAlertsProblems,
+  registryProblems,
   EVENT_COVERAGE_WINDOWS,
   eventCoverageErrors,
   launchErrors,
@@ -18,6 +26,7 @@ import {
 } from "../../scripts/check-launch.ts";
 import { DEFAULT_DATA_DIR } from "../../scripts/check-upcoming.ts";
 import { contactPlaceholderFields, siteContact } from "../../src/lib/contact.ts";
+import { CURRENCIES, type Currency } from "../../src/lib/currencies.ts";
 import { CONFIGURED_ANALYTICS, siteConfig } from "../../site.config.ts";
 
 // Story 3.1: `npm run check:launch`, the launch gate (docs/pre-launch-checklist.md).
@@ -346,5 +355,156 @@ describe("eventCoverageErrors() (Story 8.9, D3)", () => {
     const errors = launchErrors({ ...NO_UPCOMING, contact: REAL, pagesDir: PUBLISHED, langs: ["tr", "en"], eventsDir });
     expect(errors).toContain(`published Event Summaries: ${count}, needs at least 20 (fact-check and language-review the drafts in src/content/events/)`);
     expect(errors).toContain("no published Event Summary in 2018 (Event coverage, Story 8.9)");
+  });
+});
+
+// Story 8.11: the rest of the launch blockers, run by the CLI (launchErrors() only with `extended`).
+describe("Story 8.11 launch checks", () => {
+  let dir: string | undefined;
+  afterEach(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+    dir = undefined;
+  });
+
+  const FIXTURE_DATA = join(ROOT, "tests", "fixtures", "site-data");
+
+  it("dataProblems(): the synthetic fixture data is complete; an empty data dir lists latest.json, the Rate files and the Outlook files", () => {
+    const launchWithEvds = CURRENCIES.filter((c) => c.kind === "launch" && c.evdsSeries !== null);
+    // The fixture has Rate files for every launch currency it uses; check only latest.json and Outlook there.
+    expect(dataProblems(FIXTURE_DATA, CURRENCIES.filter((c) => c.outlook && c.evdsSeries === null))).toEqual([]);
+    dir = mkdtempSync(join(tmpdir(), "check-launch-data-"));
+    expect(dataProblems(dir)).toEqual([
+      `${dir}/latest.json is missing: no Rates yet. Run the EVDS probe and the first backfill (LIVE STEP, docs/launch/go-live.md)`,
+      `${dir}/rates/ has no Rate file for ${launchWithEvds.map((c) => c.code).join(", ")}: run the first backfill (\`npm run pipeline\`)`,
+      `${dir}/derived/ has no Outlook backtest file for usd, eur, gbp, basket: the pipeline writes them after the backfill (NFR-L6)`,
+    ]);
+  });
+
+  it("registryProblems(): names unverified EVDS series and pegs with no verifiedOn", () => {
+    const usd = CURRENCIES.find((c) => c.code === "USD") as Currency;
+    const jod = CURRENCIES.find((c) => c.code === "JOD") as Currency;
+    const verified: Currency = { ...usd, evdsSeries: { code: "TP.DK.USD.A", unit: 1, verified: true } };
+    expect(registryProblems([verified, jod])).toEqual(jod.peg?.verifiedOn ? [] : [expect.stringContaining("the JOD peg")]);
+    const unconfirmedPeg: Currency = { ...jod, peg: { base: "USD", per: 0.709, verifiedOn: null } };
+    expect(registryProblems([usd, unconfirmedPeg])).toEqual([
+      "src/lib/currencies.ts: the EVDS series for USD are not confirmed by the live probe (`npm run probe:evds`, then set verified: true)",
+      "src/lib/currencies.ts: the JOD peg has no verifiedOn date: re-verify it against its central bank and set verifiedOn (NFR-C6)",
+    ]);
+  });
+
+  it("registryProblems(): the real registry still lists the OMR peg (verifiedOn null until re-verified)", () => {
+    const omr = CURRENCIES.find((c) => c.code === "OMR");
+    const problems = registryProblems();
+    expect(problems.some((p) => p.includes("the OMR peg"))).toBe(omr?.peg?.verifiedOn === null);
+  });
+
+  it("markerAlertsProblems(): null and a malformed date block; a date passes", () => {
+    expect(markerAlertsProblems(null)).toEqual([expect.stringContaining("MARKER_ALERTS_FROM is null: set it to the launch date")]);
+    expect(markerAlertsProblems("2027-02-01")).toEqual([]);
+    expect(markerAlertsProblems("1 Feb 2027")).toEqual(['pipeline/config.ts MARKER_ALERTS_FROM "1 Feb 2027" is not a YYYY-MM-DD date']);
+  });
+
+  it("legalReviewProblems(): names requiresLegal pages without legalReviewed; the fixture pages pass", () => {
+    expect(legalReviewProblems(PUBLISHED)).toEqual([]);
+    expect(legalReviewProblems(DEFAULT_PAGES_DIR)).toEqual(
+      expect.arrayContaining([expect.stringContaining("privacy/meta.yaml: legalReviewed is not true"), expect.stringContaining("terms/meta.yaml: legalReviewed is not true")]),
+    );
+    dir = mkdtempSync(join(tmpdir(), "check-launch-"));
+    cpSync(PUBLISHED, dir, { recursive: true });
+    writeFileSync(join(dir, "terms", "meta.yaml"), "requiresLegal: true\nlegalReviewed: false\n");
+    expect(legalReviewProblems(dir)).toEqual([
+      `${dir}/terms/meta.yaml: legalReviewed is not true: a lawyer must review the terms page first (docs/launch/legal-signoff.md)`,
+    ]);
+  });
+
+  it("checklistProblems(): one line per section of open items; blocked items; Monetization, go-live-tagged and check:launch items skipped", () => {
+    const md = [
+      "# Launch checklist",
+      "- [ ] **Not in a section.** Status: ____",
+      "## NFR-L1: the name is free",
+      "- [x] **TÜRKPATENT, `LIRA LENS`.** Date: 2027-01-02 · Status: done",
+      "- [ ] **WIPO.** Date: ____",
+      "  · Status: ____",
+      "- [x] **USPTO.** Result: conflict",
+      "  Status: blocked",
+      "- [ ] **NFR-L1 overall.** Status (done / blocked): ____",
+      "## Automated gate",
+      "- [ ] **`npm run check:launch` exits 0.** Date: ____",
+      "## Monetization gate (PRD §7.2): stays off at launch",
+      "- [ ] **Monetization gate passed (PRD §7.2).** Status: ____",
+      "  - [ ] **AdSense account holder is 18+.** Status: ____",
+      "## Go-live",
+      "- [ ] **Deploy `main` to production (at or after go-live).** SHA: ____",
+      "- [ ] **Field data**",
+      "",
+      "  once traffic exists (at or after go-live). Date: ____",
+      "- [ ] Plain item without bold text that is long enough to be cut at eighty characters for the summary line here",
+    ].join("\n");
+    expect(checklistProblems(md)).toEqual([
+      'docs/launch/checklist.md "NFR-L1: the name is free": "USPTO" is marked blocked',
+      'docs/launch/checklist.md "(top)": 1 open item(s): Not in a section',
+      'docs/launch/checklist.md "NFR-L1: the name is free": 2 open item(s): WIPO; NFR-L1 overall',
+      'docs/launch/checklist.md "Go-live": 1 open item(s): Plain item without bold text that is long enough to be cut at eighty characters',
+    ]);
+    expect(checklistProblems("## Done\n- [x] **A.** Status: done\n")).toEqual([]);
+    expect(checklistProblems("## S\n- [ ] **A.** Status: **blocked** (no adult holder)\n")).toEqual([
+      'docs/launch/checklist.md "S": "A" is marked blocked',
+      'docs/launch/checklist.md "S": 1 open item(s): A',
+    ]);
+  });
+
+  it("checklistProblems(): the real checklist lists open items and never the Monetization gate", () => {
+    const problems = checklistProblems(readFileSync(DEFAULT_CHECKLIST_FILE, "utf8"));
+    expect(problems.length).toBeGreaterThan(0);
+    expect(problems.some((p) => p.includes("Monetization gate"))).toBe(false);
+    expect(problems.some((p) => p.includes("is marked blocked"))).toBe(false);
+  });
+
+  it("launchErrors() runs the extended checks only when given `extended`, after the older groups", () => {
+    const base = { ...NO_UPCOMING, contact: REAL, pagesDir: PUBLISHED, langs: ["tr", "en"] as const };
+    expect(launchErrors(base)).toEqual([]);
+    const extended = { siteDataDir: FIXTURE_DATA, currencies: [] as Currency[], markerAlertsFrom: null, checklist: "## S\n- [ ] **A.**\n" };
+    const groups = launchErrorGroups({ ...base, extended });
+    expect(groups.map((g) => g.title)).toEqual([
+      "Production domain and analytics (accounts, domain, Umami)",
+      "İletişim contact details (Law 5651)",
+      "Trust pages (review flags, [PLACEHOLDER] facts)",
+      "Content (Upcoming notes, Event coverage)",
+      "Legal review (docs/launch/legal-signoff.md)",
+      "Data and pipeline (EVDS probe, backfill, pegs, alerts)",
+      "Launch checklist (docs/launch/checklist.md: items you tick by hand)",
+    ]);
+    expect(launchErrors({ ...base, extended })).toEqual([
+      expect.stringContaining("MARKER_ALERTS_FROM is null"),
+      'docs/launch/checklist.md "S": 1 open item(s): A',
+    ]);
+    expect(launchErrors({ ...base, extended: { ...extended, markerAlertsFrom: "2027-02-01", checklist: null } })).toEqual(["docs/launch/checklist.md is missing"]);
+  });
+
+  it("launchNotes(): survey hidden, Learn series, AR/RU off and the street-rate Article", () => {
+    expect(launchNotes({ surveyVerified: true, officialSeriesVerified: true, enabledLocales: ["tr", "en", "ar"], streetArticleLegalReviewed: true })).toEqual([]);
+    const notes = launchNotes({ surveyVerified: false, officialSeriesVerified: false, enabledLocales: ["tr", "en"], streetArticleLegalReviewed: false });
+    expect(notes).toHaveLength(4);
+    expect(notes[0]).toMatch(/^NFR-L5: .*Survey Marker panel stays hidden/);
+    expect(notes[2]).toContain("not applicable until enabled");
+    expect(notes[3]).toMatch(/^NFR-L7: /);
+  });
+
+  it("the CLI prints grouped problems, every real blocker and the notes", () => {
+    const run = spawnSync(process.execPath, [CLI], { cwd: tmpdir(), encoding: "utf8", env: { ...process.env, LL_PAGES_DIR: "", EVENTS_DIR: "", LL_EVENTS_DIR: "", LL_DATA_DIR: "", LL_CHECKLIST_FILE: "" } });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toMatch(/^Launch checklist \(docs\/launch\/checklist\.md: items you tick by hand\): \d+$/m);
+    for (const p of checklistProblems(readFileSync(DEFAULT_CHECKLIST_FILE, "utf8"))) expect(run.stderr).toContain(p);
+    for (const p of registryProblems()) expect(run.stderr).toContain(p);
+    for (const p of legalReviewProblems(DEFAULT_PAGES_DIR)) expect(run.stderr).toContain(p);
+    expect(run.stdout).toContain("check-launch: note (not blocking):");
+  });
+
+  it("the CLI reads LL_CHECKLIST_FILE", () => {
+    dir = mkdtempSync(join(tmpdir(), "check-launch-"));
+    const file = join(dir, "checklist.md");
+    writeFileSync(file, "## Only section\n- [ ] **The one open item.**\n");
+    const run = spawnSync(process.execPath, [CLI], { cwd: tmpdir(), encoding: "utf8", env: { ...process.env, LL_CHECKLIST_FILE: file } });
+    expect(run.stderr).toContain('docs/launch/checklist.md "Only section": 1 open item(s): The one open item');
   });
 });

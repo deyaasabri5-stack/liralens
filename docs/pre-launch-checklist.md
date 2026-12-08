@@ -39,13 +39,26 @@ problem, when:
   Privacy (TR and EN) has three: the Umami Cloud region, the Umami Cloud plan and its retention, and
   the retention of Cloudflare's request logs.
 
+- **Story 8.11: everything else still open.** The CLI also lists, grouped by area: a Privacy or
+  Terms page whose `meta.yaml` still has `legalReviewed: false` (see
+  [`docs/launch/legal-signoff.md`](launch/legal-signoff.md)); missing real data (`data/latest.json`,
+  a launch currency's `data/rates/{CODE}.json`, an Outlook `data/derived/outlook-{code}.json`); EVDS
+  series not yet `verified` and pegs with no `verifiedOn` in `src/lib/currencies.ts`;
+  `MARKER_ALERTS_FROM` still `null` in `pipeline/config.ts`; and every unticked or `blocked` item of
+  [`docs/launch/checklist.md`](launch/checklist.md) outside the Monetization gate (items tagged
+  *(at or after go-live)* are not counted). It prints notes that do not block (the Survey Marker
+  panel hidden, AR/RU off, the street-rate Article unpublished). The order to work through it all is
+  [`docs/launch/go-live.md`](launch/go-live.md).
+
 `npm run build` prints the contact placeholders and the unpublished trust pages as warnings (it does
 not fail on them). It does not print the `[PLACEHOLDER]` text check; only `check:launch` reports it.
 The build fails outright when Privacy is published without a native TR text, or when a published
 Privacy text still holds `[PLACEHOLDER]`.
 
-`check:launch` is not yet run automatically: `npm run deploy` does not call it. Run it by hand before
-the launch deploy; wiring it into the deploy step is an Epic 8 live-launch task.
+`check:launch` is run by hand, not by `deploy.yml` or `npm run deploy` (Story 8.11 decision): the same
+deploy path ships the daily data refresh, and after launch a new open item (for example an
+unreviewed note for a new calendar date) would then stop the day's Rates from going live. It is a
+required step before the go-live deploy ([`docs/launch/go-live.md`](launch/go-live.md) phase G).
 
 The tests that touch the contact details and the About page are data-driven: they read
 `siteConfig.contact` and check whether About is published, so filling in the real details or
