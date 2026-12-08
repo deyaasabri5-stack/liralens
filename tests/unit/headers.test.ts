@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIXTURE_AD_NETWORK, FIXTURE_CONSENT_TOOL, siteConfig } from "../../site.config";
-import { adOrigins, renderHeaders, type HeadersConfig } from "../../src/lib/headers";
+import { adOrigins, CACHE_RULES, renderHeaders, type HeadersConfig } from "../../src/lib/headers";
 
 const root = new URL("../../", import.meta.url);
 // Story 8.4 (D5): `_headers` is generated from site.config.ts (src/lib/headers.ts); the production
@@ -39,13 +39,24 @@ function expectOnlyUmami(text: string): void {
   }
 }
 
-// The former public/_headers, byte for byte (Story 8.4 acceptance). Built by concatenation so this
-// test file does not trip the hard-coded-domain lint.
+// The former public/_headers (Story 8.4 acceptance) plus the Story 8.6 cache blocks, byte for byte.
+// Built by concatenation so this test file does not trip the hard-coded-domain lint.
 const FORMER_HEADERS = [
   "/*",
   "  Content-Security-Policy: default-src 'self'; script-src 'self' https://cloud.umami.is; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self' https://cloud.umami.is; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
   "  X-Content-Type-Options: nosniff",
   "  Referrer-Policy: no-referrer",
+  "",
+  "# Story 8.6: cache rules. HTML has none (Cloudflare revalidates it on every load); /* never gets one,",
+  "# because Cloudflare joins the values of every matching rule.",
+  "/_astro/*",
+  "  Cache-Control: public, max-age=31536000, immutable",
+  "",
+  "/data/*",
+  "  Cache-Control: public, max-age=300, must-revalidate",
+  "",
+  "/fonts/*",
+  "  Cache-Control: public, max-age=604800",
   "",
   "# Story 8.1: workers.dev hosts (production lira-lens.<account> and pr-<n> previews) are not the real site,",
   "# so they ask not to be indexed. The custom domain matches no rule below and sends no X-Robots-Tag.",
@@ -59,7 +70,7 @@ describe("renderHeaders (Story 8.4, D5)", () => {
     expect(siteConfig.ads).toBe(false);
   });
 
-  it("with ads off, is byte-identical to the former public/_headers", () => {
+  it("with ads off, is byte-identical to the former public/_headers plus the cache blocks (Story 8.6)", () => {
     expect(headers).toBe(FORMER_HEADERS);
   });
 
@@ -216,6 +227,60 @@ describe("generated _headers: non-production hosts (Story 8.1)", () => {
       ],
     });
     expect(blocks.filter((b) => b.headers.some((h) => h.startsWith("X-Robots-Tag"))).map((b) => b.pattern)).toEqual([HOST_RULE]);
+  });
+});
+
+/** The rule blocks of a `_headers` text: a URL pattern line followed by its indented header lines. */
+function ruleBlocks(text: string): { pattern: string; headers: string[] }[] {
+  const out: { pattern: string; headers: string[] }[] = [];
+  for (const raw of text.split("\n")) {
+    if (raw.trim() === "" || raw.trim().startsWith("#")) continue;
+    if (/^\s/.test(raw)) out[out.length - 1]?.headers.push(raw.trim());
+    else out.push({ pattern: raw.trim(), headers: [] });
+  }
+  return out;
+}
+
+/** Story 8.6 (D2–D4): the cache blocks of a rendered `_headers`. */
+function expectCacheRules(text: string): void {
+  const blocks = ruleBlocks(text);
+  const cache = (pattern: string) => blocks.find((b) => b.pattern === pattern)?.headers.filter((h) => h.startsWith("Cache-Control:"));
+  expect(cache("/_astro/*")).toEqual(["Cache-Control: public, max-age=31536000, immutable"]);
+  expect(cache("/data/*")).toEqual(["Cache-Control: public, max-age=300, must-revalidate"]);
+  expect(cache("/fonts/*")).toEqual(["Cache-Control: public, max-age=604800"]);
+  // Never on /*: Cloudflare joins every matching rule's value with commas. HTML has no rule at all.
+  expect(cache("/*")).toEqual([]);
+  const withCache = blocks.filter((b) => b.headers.some((h) => h.startsWith("Cache-Control:"))).map((b) => b.pattern);
+  expect(withCache.sort()).toEqual(["/_astro/*", "/data/*", "/fonts/*"]);
+  // Each cache block sets only Cache-Control.
+  for (const pattern of withCache) expect(blocks.find((b) => b.pattern === pattern)!.headers).toHaveLength(1);
+}
+
+describe("generated _headers: cache rules (Story 8.6)", () => {
+  it("/_astro/* immutable for a year, /data/* 5 minutes, /fonts/* one week; none on /* or HTML", () => {
+    expectCacheRules(headers);
+    expect(CACHE_RULES.map(([p]) => p)).toEqual(["/_astro/*", "/data/*", "/fonts/*"]);
+  });
+
+  it("the fonts are not immutable (their names are unhashed, D4)", () => {
+    const fonts = ruleBlocks(headers).find((b) => b.pattern === "/fonts/*")!;
+    expect(fonts.headers.join(" ")).not.toMatch(/immutable/);
+  });
+
+  it("ads on keeps the same cache rules", () => {
+    expectCacheRules(renderHeaders({ ...siteConfig, ads: true, consentTool: FIXTURE_CONSENT_TOOL, adNetwork: FIXTURE_AD_NETWORK }));
+  });
+
+  it("the check catches a Cache-Control on /*", () => {
+    const bad = headers.replace("  Referrer-Policy: no-referrer", "  Referrer-Policy: no-referrer\n  Cache-Control: no-cache");
+    expect(() => expectCacheRules(bad)).toThrow();
+  });
+
+  it("the built dist/_headers and dist-fixtures/_headers (when present) have the cache rules", () => {
+    for (const name of ["dist/_headers", "dist-fixtures/_headers"]) {
+      const built = new URL(name, root);
+      if (existsSync(built)) expectCacheRules(readFileSync(built, "utf8"));
+    }
   });
 });
 

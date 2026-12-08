@@ -76,8 +76,9 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       # Story 8.5: the build check `seo` on the fresh dist/ and dist-fixtures/ (the first `npm test` ran before any build).
-      - name: SEO build check on the built sites
-        run: npx vitest run tests/unit/seo-build.test.ts
+      # Story 8.6: and the budget, Plot and font checks on every page of both builds.
+      - name: SEO and budget build checks on the built sites
+        run: npx vitest run tests/unit/seo-build.test.ts tests/unit/check-budgets.test.ts
         env:
           LL_REQUIRE_BUILDS: "1"
 

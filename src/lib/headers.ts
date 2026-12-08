@@ -6,7 +6,12 @@
  *   `script-src` and `connect-src` (Story 8.2).
  * - With `ads` on, the consent tool's and the ad network's origins are appended to `script-src`,
  *   `connect-src` and `img-src`, and a `frame-src` with 'self' and those origins is added. Nothing
- *   else changes. With `ads` off the output is exactly the former public/_headers.
+ *   else changes. With `ads` off the output is the former public/_headers plus the cache blocks below.
+ * - The cache blocks (Story 8.6, D2–D4): hashed `/_astro/*` files are immutable for a year; `/data/*`
+ *   is cached 5 minutes (well inside the 2-hour freshness target); the unhashed `/fonts/*` files are
+ *   cached one week, not immutable, so a replaced font is stale for at most a week. HTML gets no
+ *   Cache-Control: it keeps Cloudflare's static-assets default (revalidate every load). Never put a
+ *   Cache-Control on `/*`: Cloudflare joins the values of every matching rule with commas.
  * - The workers.dev block (Story 8.1): production `lira-lens.<account>` and `pr-<n>` preview hosts are
  *   not the real site, so they send `X-Robots-Tag: noindex`.
  *
@@ -75,6 +80,13 @@ export function contentSecurityPolicy(config: HeadersConfig): string {
   return directives.join("; ");
 }
 
+/** The Cache-Control rules (Story 8.6, D2–D4), as [path pattern, value] pairs. */
+export const CACHE_RULES: readonly (readonly [string, string])[] = [
+  ["/_astro/*", "public, max-age=31536000, immutable"],
+  ["/data/*", "public, max-age=300, must-revalidate"],
+  ["/fonts/*", "public, max-age=604800"],
+];
+
 /** The whole `_headers` file for `config`. */
 export function renderHeaders(config: HeadersConfig): string {
   return [
@@ -83,6 +95,9 @@ export function renderHeaders(config: HeadersConfig): string {
     "  X-Content-Type-Options: nosniff",
     "  Referrer-Policy: no-referrer",
     "",
+    "# Story 8.6: cache rules. HTML has none (Cloudflare revalidates it on every load); /* never gets one,",
+    "# because Cloudflare joins the values of every matching rule.",
+    ...CACHE_RULES.flatMap(([pattern, value]) => [pattern, `  Cache-Control: ${value}`, ""]),
     "# Story 8.1: workers.dev hosts (production lira-lens.<account> and pr-<n> previews) are not the real site,",
     "# so they ask not to be indexed. The custom domain matches no rule below and sends no X-Robots-Tag.",
     "https://:a.:b.workers.dev/*",

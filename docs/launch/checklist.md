@@ -364,8 +364,49 @@ here.
 
   Date: ____ · Status: ____
 
+## Performance budget audit (Story 8.6)
+
+Budgets (NFR-1, NFR-2, AD-9, AD-17), all gzip: initial JS ≤ 50 KB, inline data ≤ 20 KB, total
+initial transfer ≤ 300 KB per page.
+
+- [ ] **Automated budget evidence passes.** `npm run build` (and the e2e fixture build, with AR and RU
+  on) run `scripts/check-budgets.ts` on every built HTML page. It fails the build naming the page and
+  the rule for: a budget exceeded; Observable Plot in a page's initial (static) JS; the Arabic font
+  stylesheet on a page that is not `lang="ar"`, or missing on an Arabic page; a `fonts/*.woff2` over
+  80 KB. It prints one line per page and the largest value per template. Evidence:
+  `tests/unit/check-budgets.test.ts` (the same checks on the built `dist/` and `dist-fixtures/`),
+  `tests/e2e/performance.spec.ts` (fixture build, 360×800 with touch, 4G at 9/1.5 Mbps and 60 ms,
+  4× CPU: ready ≤ 3 s on Home, Currency, Outlook, What's Ahead and Learn in TR, EN, AR and RU; no
+  Plot before the page is ready; charts keep their plot height; layout shift < 0.1; offline, a copy
+  served from the browser cache (replayed) still shows the Rate Date and the Stale banner, as HTML
+  revalidates on every load and offline is best-effort (AD-17); no service worker; no polling) and
+  `tests/e2e/cache.spec.ts`.
+  Local measured summary (lab numbers on this machine, fixture data, not production): see the
+  Implementation Notes of `spec-8-6-performance-budget-audit.md`. Largest values: real build Home
+  28.2 KB JS / 0.3 KB data / 41.2 KB total; fixture build Home 42.9 KB JS / 0.9 KB data / 155.8 KB
+  total (AR Home, with both Arabic font weights); every fixture route ready in under 0.75 s.
+  Date: ____ · Status: ____
+- [ ] **Lighthouse (mobile) on the production site.** Run
+  `npx --yes lighthouse https://<domain>/tr/ --form-factor=mobile --only-categories=performance`
+  and the same for `/en/currency/usd/` (and `/ar/` once Arabic is live). Record the performance
+  score, LCP, CLS and TBT. Expected: LCP ≤ 3 s, CLS < 0.1.
+  Home score: ____ · Currency score: ____ · Date: ____ · Status: ____
+- [ ] **Field data once traffic exists.** CrUX (PageSpeed Insights, "Discover what your real users
+  are experiencing") or Cloudflare Web Analytics Core Web Vitals: LCP, INP and CLS at the 75th
+  percentile, mobile. Expected: LCP ≤ 2.5 s, INP ≤ 200 ms, CLS < 0.1.
+  Date: ____ · Status: ____
+- [ ] **Live cache headers.** `curl -sI` each and check `cache-control`:
+  - `https://<domain>/_astro/<any file>`: `public, max-age=31536000, immutable`;
+  - `https://<domain>/data/<any file>`: `public, max-age=300, must-revalidate`;
+  - `https://<domain>/fonts/noto-sans-arabic.css` (once Arabic is live): `public, max-age=604800`;
+  - `https://<domain>/en/` (HTML): no `immutable` and no long max-age (Cloudflare's default
+    revalidation), and only one Cache-Control value (no joined values).
+
+  (Local `wrangler dev` already applies these rules: `tests/e2e/cache.spec.ts`.)
+  Date: ____ · Status: ____
+
 ## Later sections
 
-Stories 8.4 to 8.11 add their own sections here: NFR-L3 to NFR-L7; the rest of NFR-L8 (the KVKK
-Art. 9 lawyer view, the AR/RU not-an-official-translation line and the terms of use); the consent
-gate; the performance, accessibility and content audits; and the go-live review.
+Stories 8.7 to 8.11 add their own sections here: NFR-L3 to NFR-L7; the rest of NFR-L8 (the KVKK
+Art. 9 lawyer view, the AR/RU not-an-official-translation line and the terms of use); the
+accessibility and content audits; and the go-live review.
