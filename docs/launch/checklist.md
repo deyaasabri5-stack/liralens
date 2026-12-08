@@ -8,7 +8,9 @@ is the launch hub: Epic 8 stories add their sections to it. The automated gate
 ## How to fill in an item
 
 - Tick an item (`- [x]`) only after you have done it yourself. An agent never ticks one.
-- Supporting docs: [`a11y-audit.md`](a11y-audit.md) (the manual accessibility audit, Story 8.8).
+- Supporting docs: [`a11y-audit.md`](a11y-audit.md) (the manual accessibility audit, Story 8.8)
+  and [`legal-signoff.md`](legal-signoff.md) (the lawyer questions and where each answer goes,
+  Story 8.10).
 - Fill every blank field (`____`). Each item's **status** is one of: `done`, `blocked`, or
   `not applicable` with the reason.
 - Write only yes/no answers, dates (`YYYY-MM-DD`), terms or evidence URLs and amounts. **Never** write
@@ -512,8 +514,90 @@ fixed and re-tested with the same assistive technology.
 - [ ] **NFR-4 manual audit overall.** Audit date: ____ · Result (pass / fail): ____ ·
   Status (done / blocked): ____
 
+## NFR-L3 — Privacy page and İletişim details (Story 8.10)
+
+The questions, the facts to fill and where each answer goes are in
+[`legal-signoff.md`](legal-signoff.md) §1 and §2. The automated part is `npm run check:launch`
+(contact placeholders, `[PLACEHOLDER]` facts, unpublished pages, `legalReviewed`).
+
+**Blocked rule:** NFR-L3 is `blocked` while any item below is open, the contact e-mail is not
+monitored, or the lawyer asks for a change that is not yet made.
+
+- [ ] **İletişim details filled in** (`site.config.ts` `contact`: full name, residence detail, a
+  monitored e-mail, a phone number) and **the hosting provider** (`contact.hosting`) confirmed as the
+  right legal entity and address. Shown on About & İletişim, linked from the Home page footer.
+  Date: ____ · Status: ____
+- [ ] **Lawyer confirmed the İletişim details** ([`legal-signoff.md`](legal-signoff.md) L-1 to L-4).
+  Date of advice: ____ · Changes made: ____ · Status: ____
+- [ ] **Test e-mail received and answered** (sent from another account to the published address).
+  Date: ____ · Status: ____
+- [ ] **Privacy facts filled in** (P-1 to P-5 in [`legal-signoff.md`](legal-signoff.md) §2: Umami
+  recorded fields, region, plan and retention; Cloudflare log retention; the Art. 9 basis) in TR and
+  EN (and AR/RU if enabled). Date: ____ · Status: ____
+- [ ] **Privacy compared line by line with the research checklist** (controller and contact e-mail;
+  request data via Cloudflare and cookieless counts via Umami; purposes; legal basis; recipients and
+  countries including transfers abroad; retention; KVKK Art. 11 rights and how to use them; the
+  `localStorage` keys `ll.lang`, `ll.lastPair`, `ll.langNoticeDismissed`) in TR, EN and every enabled
+  locale. Date: ____ · Status: ____
+- [ ] **Lawyer reviewed the Privacy notice** (L-8 to L-12), then `legalReviewed: true` in
+  `src/content/pages/privacy/meta.yaml` and the language flags set. Date of advice: ____ ·
+  Status: ____
+- [ ] **NFR-L3 overall.** Status (done / blocked): ____ · Date: ____
+
+## NFR-L4 — SPK disclaimer wording (Story 8.10)
+
+Steps in [`legal-signoff.md`](legal-signoff.md) §5. The Turkish text in
+`src/content/fixed/disclaimer/tr.md` was written from memory in Story 1.11 and has not yet been
+compared with the official text.
+
+**Blocked rule:** NFR-L4 is `blocked` until the Turkish text matches the official EK/3 wording and
+the lawyer has answered L-20 and L-21.
+
+- [ ] **Turkish text checked word for word against Tebliğ III-37.1, EK/3.** Official source (Resmî
+  Gazete date and number): ____ · Differences found and fixed (yes / no): ____ · Date: ____ ·
+  Status: ____
+- [ ] **Lawyer confirmed the wording and the Art. 79(1) "same font and size" question** (L-20, L-21).
+  Answer on font size: ____ · Date of advice: ____ · Status: ____
+- [ ] **English translation has the same meaning** (`src/content/fixed/disclaimer/en.md`).
+  Date: ____ · Status: ____
+- [ ] **Arabic and Russian translations confirmed by the lawyer** (their own `legalReviewed`), or
+  `not applicable until enabled`. Date: ____ · Status: ____
+- [ ] **"Disclaimer on every page" still passes** after any change: `npm run build`
+  (`disclaimerErrors` in `scripts/check-dist.mjs`) and `tests/e2e/disclaimer.spec.ts`; the Turkish
+  block is `lang="tr"` and the last element of every page. Date: ____ · Status: ____
+- [ ] **NFR-L4 overall.** Status (done / blocked): ____ · Date: ____
+
+## NFR-L8 — the rest of the legal research (Story 8.10)
+
+The analytics and Cloudflare settings and the "Reklam" label have their own NFR-L8 sections above;
+this section covers the rest and links all the evidence ([`legal-signoff.md`](legal-signoff.md) §9).
+
+**Blocked rule:** NFR-L8 is `blocked` while the KVKK Art. 9 advice is missing or any action it
+requires is not complete.
+
+- [ ] **KVKK Art. 9 lawyer view on transfers to Cloudflare and Umami** (L-5 to L-7). The advice and
+  its details are in your private notes. Required actions (for example a standard contract and its
+  notification within 5 business days, a text change): ____ · All completed (yes / no): ____ ·
+  Date of advice: ____ · Status: ____
+- [ ] **Terms of use reviewed by the lawyer** (L-13 to L-19): general information only, no warranty,
+  data credited to its Data Sources, Turkish governing law (FR-41); then `legalReviewed: true` in
+  `src/content/pages/terms/meta.yaml`. Date of advice: ____ · Status: ____
+- [ ] **AR/RU "not an official translation" line.** If Arabic or Russian is enabled: the
+  `translation-notice` texts reviewed (L-22) and the build test passes (`unofficialLineErrors` in
+  `scripts/check-dist.mjs`: every `/ar/` and `/ru/` page has exactly one line, before the
+  Disclaimer). Otherwise: `not applicable until enabled`. Date: ____ · Status: ____
+- [ ] **Data Source terms questions answered** (L-24 on ECB cross rates; the EVDS terms also cover
+  the survey and TÜİK data; `license` and `termsCheckedOn` updated in `src/lib/sources.ts`).
+  Date: ____ · Status: ____
+- [ ] **Evidence linked:** Umami and Cloudflare data-minimising settings →
+  [NFR-L8 — Analytics (Umami) and Cloudflare settings](#nfr-l8--analytics-umami-and-cloudflare-settings);
+  the "Reklam" label → [NFR-L8 — the "Reklam" ad label](#nfr-l8--the-reklam-ad-label); Umami (and,
+  later, AdSense) holder age rules → [NFR-L2](#nfr-l2-service-account-age-rules) and the Monetization
+  gate. Each of those is done. Date: ____ · Status: ____
+- [ ] **NFR-L8 overall** (this section and both NFR-L8 sections above). Status (done / blocked): ____ ·
+  Date: ____
+
 ## Later sections
 
-Stories 8.10 and 8.11 add their own sections here: NFR-L3 to NFR-L7; the rest of NFR-L8 (the
-KVKK Art. 9 lawyer view, the AR/RU not-an-official-translation line and the terms of use); and the
-go-live review.
+Story 8.11 adds its own sections here: NFR-L5 to NFR-L7, the research freshness re-checks, the
+pipeline week and rollback, and the go-live review.
