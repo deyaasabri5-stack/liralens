@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { siteConfig } from "../../site.config";
 
 // Story 6.2: the Learn index and its entry points (nav Learn item, Home Learn link). The fixture build
 // (tests/fixtures/site-learn/learn, LL_LEARN_DIR in playwright.config.ts) lists eight Articles: the
@@ -10,7 +11,7 @@ import AxeBuilder from "@axe-core/playwright";
 const FIXTURE_ORIGIN = "http://localhost:4323";
 const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
 /** The public origin the build writes into canonical and hreflang links (site.config.ts). */
-const SITE = "https://lira-lens.workers.dev";
+const SITE = siteConfig.siteUrl;
 
 const REAL = [
   "what-moves-a-currency",

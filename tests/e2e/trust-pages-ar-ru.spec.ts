@@ -12,7 +12,7 @@ import { siteConfig } from "../../site.config";
 // Keep FIXTURE_ORIGIN in sync with FIXTURE_PORT in playwright.config.ts.
 const FIXTURE_ORIGIN = "http://localhost:4323";
 const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
-const SITE = siteConfig.url.replace(/\/+$/, "");
+const SITE = siteConfig.siteUrl.replace(/\/+$/, "");
 
 type Dict = Record<string, string>;
 const readDict = (lang: string): Dict =>

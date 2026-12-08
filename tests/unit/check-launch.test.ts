@@ -4,9 +4,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import { DEFAULT_PAGES_DIR, launchErrors, placeholderTextErrors, readPageItems } from "../../scripts/check-launch.ts";
+import { DEFAULT_PAGES_DIR, launchErrors, placeholderTextErrors, readPageItems, siteUrlProblems } from "../../scripts/check-launch.ts";
 import { DEFAULT_DATA_DIR } from "../../scripts/check-upcoming.ts";
 import { contactPlaceholderFields, siteContact } from "../../src/lib/contact.ts";
+import { siteConfig } from "../../site.config.ts";
 
 // Story 3.1: `npm run check:launch`, the launch gate (docs/pre-launch-checklist.md).
 
@@ -15,7 +16,7 @@ const CLI = join(ROOT, "scripts", "check-launch.ts");
 const PUBLISHED = join(ROOT, "tests", "fixtures", "site-pages");
 const UPCOMING_FIXTURES = join(ROOT, "tests", "fixtures", "upcoming");
 /** Story 4.2: no calendar entry is upcoming on this "today", so no note is owed (keeps the page tests focused). */
-const NO_UPCOMING = { upcomingDir: join(UPCOMING_FIXTURES, "valid"), dataDir: join(UPCOMING_FIXTURES, "data"), today: "2099-12-31" };
+const NO_UPCOMING = { siteUrl: "https://launch-ready.com.tr", upcomingDir: join(UPCOMING_FIXTURES, "valid"), dataDir: join(UPCOMING_FIXTURES, "data"), today: "2099-12-31" };
 /** CLI env for the same: the fixture notes and calendar on a clock after every fixture entry. */
 const NO_UPCOMING_ENV = { LL_UPCOMING_DIR: NO_UPCOMING.upcomingDir, LL_DATA_DIR: NO_UPCOMING.dataDir, LL_BUILD_NOW: "2099-12-31T12:00:00+03:00" };
 const REAL = {
@@ -159,6 +160,8 @@ describe("launchErrors()", () => {
     for (const field of contactPlaceholderFields(siteContact())) {
       expect(expected).toContain(`site.config.ts ${field} is still a placeholder: fill in the real value`);
     }
+    // Story 8.1: so is a placeholder siteUrl.
+    for (const problem of siteUrlProblems(siteConfig.siteUrl)) expect(expected).toContain(problem);
     const env = { ...process.env, LL_PAGES_DIR: "" };
     const run = spawnSync(process.execPath, [CLI], { cwd: tmpdir(), encoding: "utf8", env });
     expect(run.status).toBe(expected.length > 0 ? 1 : 0);
@@ -170,12 +173,12 @@ describe("launchErrors()", () => {
     const run = spawnSync(process.execPath, [CLI], { cwd: tmpdir(), encoding: "utf8", env });
     expect(run.stderr).not.toContain("trust page");
     expect(run.stderr).not.toContain("upcoming note");
-    const placeholders = contactPlaceholderFields(siteContact());
+    const placeholders = [...contactPlaceholderFields(siteContact()), ...siteUrlProblems(siteConfig.siteUrl)];
     expect(run.status).toBe(placeholders.length > 0 ? 1 : 0);
   });
 
   it("names every upcoming calendar entry with no published TR or EN note (Story 4.2)", () => {
-    const base = { contact: REAL, pagesDir: PUBLISHED, langs: ["tr", "en"] as const, upcomingDir: join(UPCOMING_FIXTURES, "valid") };
+    const base = { siteUrl: "https://launch-ready.com.tr", contact: REAL, pagesDir: PUBLISHED, langs: ["tr", "en"] as const, upcomingDir: join(UPCOMING_FIXTURES, "valid") };
     // cpi-release-2026-12-03 has drafts only; tcmb-decision-2026-12-10 is published in EN; the past entry needs nothing.
     expect(launchErrors({ ...base, dataDir: join(UPCOMING_FIXTURES, "data"), today: "2026-12-01" })).toEqual([
       expect.stringContaining('upcoming note "cpi-release-2026-12-03" (2026-12-03) has no published TR or EN text'),

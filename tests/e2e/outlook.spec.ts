@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { siteConfig } from "../../site.config";
 
 // Stories 5.5, 5.6 and 5.7: the Outlook pages (5.7: the Survey Marker panel on USD/TRY), against the fixture build (synthetic Outlook and rates files from
 // tests/fixtures/site-data, and the reviewed explanation copy from tests/fixtures/site-fixed). The
@@ -11,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const FIXTURE_ORIGIN = "http://localhost:4323";
 const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
 /** The public origin the build writes into canonical and hreflang links (site.config.ts). */
-const SITE = "https://lira-lens.workers.dev";
+const SITE = siteConfig.siteUrl;
 
 async function expectNoAxeViolations(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();

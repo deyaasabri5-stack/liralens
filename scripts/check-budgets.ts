@@ -71,7 +71,7 @@ export function homePages(enabled: readonly string[] = siteConfig.locales.enable
  * The dist files besides the HTML and its JS that load initially: `<link rel="stylesheet">`,
  * `<link rel="preload" as="font">` and `<img src>` on the site's own origin, each once.
  */
-export function initialAssets(html: string, pagePath: string, origin: string = siteConfig.url): string[] {
+export function initialAssets(html: string, pagePath: string, origin: string = siteConfig.siteUrl): string[] {
   const base = new URL(pagePath, origin);
   const files = new Set<string>();
   for (const node of descendants(parseHtml(html))) {
@@ -108,7 +108,7 @@ const FONT_FILE = /\.(?:woff2?|ttf|otf)$/i;
  * The same-origin font files a stylesheet references with `url(...)` (Story 7.5, D5), as dist files,
  * each once. `cssFile` is the stylesheet's dist-relative path; relative URLs resolve against it.
  */
-export function stylesheetFonts(css: string, cssFile: string, origin: string = siteConfig.url): string[] {
+export function stylesheetFonts(css: string, cssFile: string, origin: string = siteConfig.siteUrl): string[] {
   const base = new URL(`/${cssFile}`, origin);
   const files = new Set<string>();
   for (const match of css.matchAll(/url\(\s*(?:"([^"]*)"|'([^']*)'|([^)\s]*))\s*\)/g)) {
@@ -137,7 +137,7 @@ export function measurePage(
   html: string,
   pagePath: string,
   readAsset: (distFile: string) => string | Buffer | null,
-  origin: string = siteConfig.url,
+  origin: string = siteConfig.siteUrl,
 ): PageSizes {
   const js = initialJs(html, pagePath, readAsset, origin).bytes;
   const inlineData = inlineJsonBodies(html).reduce((sum: number, body: string) => sum + gzipSize(body), 0);
@@ -176,7 +176,7 @@ export function checkBudgets(
   distDir: string,
   options: { pages?: readonly string[]; origin?: string; budgets?: Budgets } = {},
 ): PageResult[] {
-  const { pages = homePages(), origin = siteConfig.url, budgets = BUDGETS } = options;
+  const { pages = homePages(), origin = siteConfig.siteUrl, budgets = BUDGETS } = options;
   const readAsset = (file: string): Buffer | null => {
     const full = join(distDir, ...file.split("/"));
     return existsSync(full) && statSync(full).isFile() ? readFileSync(full) : null;

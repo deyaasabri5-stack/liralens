@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { siteConfig } from "../../site.config";
 
 // Story 6.1: the Learn Article page. Built only in the fixture build (synthetic Articles from
 // tests/fixtures/site-learn/learn, LL_LEARN_DIR in playwright.config.ts, next to the reviewed copies
@@ -12,7 +13,7 @@ const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
 /** `wrangler dev` serving the real dist/ (playwright.config.ts WRANGLER_PORT). */
 const WRANGLER_ORIGIN = "http://127.0.0.1:8788";
 /** The public origin the build writes into canonical and hreflang links (site.config.ts). */
-const SITE = "https://lira-lens.workers.dev";
+const SITE = siteConfig.siteUrl;
 
 const BOTH = "fixture-both-languages";
 const EN_ONLY = "fixture-english-only";

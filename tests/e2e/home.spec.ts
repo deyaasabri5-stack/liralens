@@ -295,7 +295,7 @@ test.describe("Home (fixture data)", () => {
     test(`/${lang}/: title and canonical`, async ({ page }) => {
       await openAt(page, MONDAY_MORNING, `/${lang}/`);
       await expect(page).toHaveTitle(`${H1[lang]} · Lira Lens`);
-      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${siteConfig.url}/${lang}/`);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", `${siteConfig.siteUrl}/${lang}/`);
     });
 
     for (const scheme of ["light", "dark"] as const) {

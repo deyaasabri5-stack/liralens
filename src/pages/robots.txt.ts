@@ -1,5 +1,5 @@
 // robots.txt (Story 1.12): a prerendered static endpoint, so the sitemap address comes from
-// siteConfig.url rather than a hand-written file in public/.
+// siteConfig.siteUrl rather than a hand-written file in public/.
 import type { APIRoute } from "astro";
 import { absoluteUrl } from "../lib/seo";
 

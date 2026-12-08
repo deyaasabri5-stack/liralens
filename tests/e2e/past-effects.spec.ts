@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { existsSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import { siteConfig } from "../../site.config";
 
 // Story 4.5: What's Ahead's past-effects link lands on the USD/TRY History Chart at All with that
 // type's Event Markers highlighted. Runs against the fixture build (playwright.config.ts): USD/TRY
@@ -12,7 +13,7 @@ import AxeBuilder from "@axe-core/playwright";
 const FIXTURE_ORIGIN = "http://localhost:4323";
 const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
 /** The public origin the build writes into canonical links (site.config.ts). */
-const SITE = "https://lira-lens.workers.dev";
+const SITE = siteConfig.siteUrl;
 
 /** A moment in Europe/Istanbul (UTC+3 all year): the fixture build clock. */
 const BUILD_CLOCK = new Date("2026-11-30T09:00:00+03:00");

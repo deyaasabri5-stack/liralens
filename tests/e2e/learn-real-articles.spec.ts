@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { siteConfig } from "../../site.config";
 
 // Story 6.3 (and 6.6, 6.7, 6.8): the six real Learn Articles, through their reviewed copies in the fixture build
 // (tests/fixtures/site-learn/learn, kept identical to src/content/learn by
@@ -302,7 +303,7 @@ const LEGAL_PENDING = "fixture-legal-pending";
 /** `wrangler dev` serving the real dist/ (playwright.config.ts WRANGLER_PORT). */
 const WRANGLER_ORIGIN = "http://127.0.0.1:8788";
 /** The public origin the build writes into canonical and hreflang links (site.config.ts). */
-const SITE = "https://lira-lens.workers.dev";
+const SITE = siteConfig.siteUrl;
 
 const STREET_CASES = [
   { lang: "en", title: "Official vs street exchange rates: what's the difference?", sentence: "Nobody can reliably predict exchange rates, official or street." },

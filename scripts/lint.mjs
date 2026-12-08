@@ -23,11 +23,19 @@
 //      (statically or dynamically) only by a chart draw module, src/components/charts/*-draw.{ts,js,mjs};
 //      and a draw module may be loaded only with a dynamic `import()`, never a static import or
 //      re-export (an `import type` is allowed: it is erased). Checked in src/, pipeline/, scripts/ and tests/.
+//   9. One site origin (Story 8.1, AD-21): site.config.ts `siteUrl` is a bare `https://host` origin (no
+//      path, query or trailing slash), and no file other than site.config.ts, public/_headers,
+//      wrangler.jsonc and the documentation (docs/**, any README.md at any depth) names its host or
+//      any `*.workers.dev` address
+//      (scripts/site-url.mjs). Files come from `git ls-files` (tracked plus untracked, not ignored),
+//      or a directory walk when the root is not a git work tree.
 //
 // LINT_ROOT overrides the repository root (used by the lint's own tests with a fixture tree).
-import { lstatSync, readFileSync, readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { hardCodedDomainHits, isDomainScanAllowed, isDomainScanSkipped, siteUrlShapeProblems } from "./site-url.mjs";
 
 const root = process.env.LINT_ROOT ?? fileURLToPath(new URL("..", import.meta.url));
 const self = fileURLToPath(import.meta.url);
@@ -400,6 +408,69 @@ walk(
   },
   FORBIDDEN_SKIP_DIRS,
 );
+
+// 9. One site origin. The siteUrl comes from LINT_ROOT's site.config.ts when it has one (the lint's
+//    own fixture trees may not), so the host scan follows the repository it lints.
+const SITE_CONFIG = join(root, "site.config.ts");
+let siteHost = "";
+if (existsSync(SITE_CONFIG)) {
+  let siteConfig;
+  try {
+    ({ siteConfig } = await import(pathToFileURL(SITE_CONFIG).href));
+  } catch (e) {
+    errors.push(`site.config.ts: could not be loaded to read siteUrl (${e instanceof Error ? e.message.split("\n")[0] : e})`);
+  }
+  // Loaded but without a `siteConfig` export: say so rather than silently skip the checks below.
+  if (siteConfig === undefined && !errors.some((e) => e.startsWith("site.config.ts: could not be loaded"))) {
+    errors.push("site.config.ts: has no `siteConfig` export, so siteUrl cannot be checked");
+  }
+  if (siteConfig !== undefined) {
+    const shape = siteUrlShapeProblems(siteConfig?.siteUrl);
+    for (const p of shape) errors.push(`site.config.ts: ${p}`);
+    if (shape.length === 0) siteHost = new URL(siteConfig.siteUrl).hostname;
+  }
+}
+
+/** Repository-relative files ("/" separators): git's list, or a walk outside a git work tree. */
+function domainScanFiles() {
+  try {
+    const out = execFileSync("git", ["ls-files", "-z", "--cached", "--others", "--exclude-standard"], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    return [...new Set(out.split("\0").filter((f) => f !== ""))];
+  } catch {
+    // Same scope as the git branch: every file, minus what isDomainScanSkipped drops (checked later).
+    const files = [];
+    const DOMAIN_SKIP_DIRS = new Set(["node_modules", ".astro", ".wrangler", ".git"]);
+    const walkAll = (dir) => {
+      for (const entry of readdirSync(dir)) {
+        const full = join(dir, entry);
+        const st = lstatSync(full);
+        if (st.isSymbolicLink()) continue;
+        if (st.isDirectory()) {
+          if (!DOMAIN_SKIP_DIRS.has(entry) && !/^dist(-[\w-]+)?$/.test(entry)) walkAll(full);
+        } else files.push(relative(root, full).split(sep).join("/"));
+      }
+    };
+    walkAll(root);
+    return files;
+  }
+}
+for (const rel of domainScanFiles()) {
+  if (isDomainScanAllowed(rel) || isDomainScanSkipped(rel)) continue;
+  const full = join(root, rel);
+  let st;
+  try {
+    st = lstatSync(full);
+  } catch {
+    continue; // deleted in the work tree
+  }
+  if (!st.isFile()) continue;
+  scanFile(full, [], [(text) => hardCodedDomainHits(text, siteHost)]);
+}
 
 if (errors.length > 0) {
   console.error(`lint: ${errors.length} problem(s)`);

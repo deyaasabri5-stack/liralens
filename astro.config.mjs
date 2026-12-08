@@ -83,7 +83,7 @@ function builtHtml(url) {
 
 // AD-1: static output, no adapter, no UI framework.
 export default defineConfig({
-  site: siteConfig.url,
+  site: siteConfig.siteUrl,
   output: "static",
   outDir: DIST,
   trailingSlash: "always",

@@ -6,6 +6,7 @@ import { REQUIRED_NATIVE } from "../../src/lib/content/page-items";
 import { SOURCES } from "../../src/lib/sources";
 import en from "../../src/i18n/en.json";
 import tr from "../../src/i18n/tr.json";
+import { siteConfig } from "../../site.config";
 
 // Story 3.3: src/pages/[lang]/terms.astro rendered with astro:content mocked. Terms is
 // legal-reviewed and published in TR only, so /en/terms/ is a fallback page (I/O matrix "TR only").
@@ -48,7 +49,7 @@ vi.mock("astro:content", () => ({
 }));
 
 const { default: Terms, getStaticPaths } = await import("../../src/pages/[lang]/terms.astro");
-const SITE = "https://lira-lens.workers.dev";
+const SITE = siteConfig.siteUrl;
 
 let container: AstroContainer;
 beforeAll(async () => {

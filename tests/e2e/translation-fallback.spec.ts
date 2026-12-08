@@ -13,7 +13,7 @@ import { siteConfig } from "../../site.config";
 // tests/e2e/seo.spec.ts. Keep FIXTURE_ORIGIN in sync with FIXTURE_PORT in playwright.config.ts.
 const FIXTURE_ORIGIN = "http://localhost:4323";
 const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
-const SITE = siteConfig.url.replace(/\/+$/, "");
+const SITE = siteConfig.siteUrl.replace(/\/+$/, "");
 
 /** A fixture Event with tr.md and en.md only (keep it without ar.md/ru.md: it is the fallback case). */
 const EVENT = "2023-06-fixture-rate-decision";

@@ -8,7 +8,7 @@
 //     (404.html included) has exactly one [data-unofficial-translation] element, the site <footer>
 //     element just before the Disclaimer; every other page (TR/EN, root /index.html and /404.html) has none.
 //   - Links (Story 1.12): every internal a[href], link[href], script[src] and img[src] (relative,
-//     root-relative or on the siteConfig.url origin; fragment and query stripped) maps to a file in
+//     root-relative or on the siteConfig.siteUrl origin; fragment and query stripped) maps to a file in
 //     dist (`/x/` → `x/index.html`).
 //   - Headings (Story 1.12): every page has exactly one <h1>.
 //   - Titles (Story 1.12): every page has a <title>, and no two pages share one (a fallback page, whose
@@ -36,7 +36,7 @@
 //   - Report an error (Story 3.7): every built Home ({lang}/index.html), Currency page
 //     ({lang}/currency/*/), Event Summary page ({lang}/events/*/) and Learn Article page
 //     ({lang}/learn/*/, Story 6.1) of an enabled language has exactly one a[data-report-error], inside <main> and outside the site footer, whose href is a mailto: link
-//     whose decoded body names that page's own absolute address (siteConfig.url + its path).
+//     whose decoded body names that page's own absolute address (siteConfig.siteUrl + its path).
 //   - Arabic font (Story 7.5, D2): a page whose <html lang> is "ar" links the Noto Sans Arabic stylesheet
 //     (src/lib/arabic-font.ts) exactly once; every other page links it never; no page preloads a font. A dist with no lang="ar" page (the real TR/EN build) holds no Arabic font file
 //     or font stylesheet (each found file is named); one with Arabic pages holds every one of them.
@@ -501,7 +501,7 @@ const LINK_ATTRS = { a: "href", link: "href", script: "src", img: "src" };
  * the attribute value as written. External, `mailto:`-style and fragment-only addresses are skipped.
  * @param {string} html
  * @param {string} pagePath the page's own root-relative URL path, e.g. `/en/` or `/404.html`
- * @param {string} origin the site's public origin (siteConfig.url)
+ * @param {string} origin the site's public origin (siteConfig.siteUrl)
  * @returns {{ href: string, path: string }[]}
  */
 export function internalLinks(html, pagePath, origin) {
@@ -586,7 +586,7 @@ export function titleOf(html) {
  * @param {string} [origin]
  * @returns {Map<string, string[]>}
  */
-export function titleErrors(pages, origin = siteConfig.url) {
+export function titleErrors(pages, origin = siteConfig.siteUrl) {
   /** @type {Map<string, string[]>} */
   const byTitle = new Map();
   /** @type {Map<string, string[]>} */
@@ -749,7 +749,7 @@ export function staticImports(js) {
  * @param {(distFile: string) => number} [sizeOf] gzip size of a dist file (for caching across pages)
  * @returns {{ bytes: number, files: string[] }}
  */
-export function initialJs(html, pagePath, readAsset, origin = siteConfig.url, sizeOf) {
+export function initialJs(html, pagePath, readAsset, origin = siteConfig.siteUrl, sizeOf) {
   const base = new URL(pagePath, origin);
   const seen = new Set();
   const files = [];
@@ -788,7 +788,7 @@ const kb = (bytes) => `${(bytes / 1024).toFixed(1)} KB`;
  * @returns {string[]}
  */
 export function budgetErrors(html, pagePath, readAsset, options = {}) {
-  const { origin = siteConfig.url, jsBudget = JS_BUDGET_BYTES, dataBudget = INLINE_DATA_BUDGET_BYTES, sizeOf } = options;
+  const { origin = siteConfig.siteUrl, jsBudget = JS_BUDGET_BYTES, dataBudget = INLINE_DATA_BUDGET_BYTES, sizeOf } = options;
   const errors = [];
   const js = initialJs(html, pagePath, readAsset, origin, sizeOf);
   if (js.bytes > jsBudget) {
@@ -817,7 +817,7 @@ export function htmlLang(html) {
  * @param {string} [origin]
  * @returns {string[]}
  */
-export function arabicFontLinkErrors(html, pagePath, origin = siteConfig.url) {
+export function arabicFontLinkErrors(html, pagePath, origin = siteConfig.siteUrl) {
   const base = new URL(pagePath, origin);
   const target = new URL(ARABIC_FONT_CSS_PATH, origin);
   let stylesheets = 0;
@@ -883,7 +883,7 @@ export function defaultDataDir() {
  */
 export function checkDist(
   distDir,
-  { origin = siteConfig.url, enabled = siteConfig.locales.enabled, dataDir = defaultDataDir() } = {},
+  { origin = siteConfig.siteUrl, enabled = siteConfig.locales.enabled, dataDir = defaultDataDir() } = {},
 ) {
   const files = filesWith(distDir, ".html");
   const pages = files.map((file) => ({ file, html: readFileSync(join(distDir, file), "utf8") }));

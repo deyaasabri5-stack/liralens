@@ -13,7 +13,10 @@
 //     TR or EN "why it matters" note in src/content/upcoming/{id}/ (Story 4.2; the build only warns
 //     while the notes are unreviewed drafts, and fails when a note is missing altogether);
 //   - a trust page Markdown file (src/content/pages/{id}/{lang}.md) still holds a `[PLACEHOLDER]`
-//     text: a fact not yet confirmed (Story 3.2: e.g. the Umami region, the retention periods).
+//     text: a fact not yet confirmed (Story 3.2: e.g. the Umami region, the retention periods);
+//   - site.config.ts `siteUrl` is not a bare `https://host` origin, or is still a placeholder (a
+//     reserved TLD such as `.example`, example.com/net/org, a `*.workers.dev` address, or a host
+//     containing "placeholder"): Story 8.1, the production domain (docs/launch/checklist.md).
 // An invalid contact or page file is reported too (the build fails on those as well).
 //
 // LL_PAGES_DIR overrides the pages directory (the same variable as src/content.config.ts); the default
@@ -31,6 +34,7 @@ import { pageMetaSchema, pageTextSchema, type PageMeta } from "../src/lib/conten
 import type { ContentLang, TranslationItem } from "../src/lib/content/translation.ts";
 import { LOCALES } from "../src/i18n/locales.ts";
 import { DEFAULT_DATA_DIR, DEFAULT_UPCOMING_DIR, upcomingLaunchErrors } from "./check-upcoming.ts";
+import { siteUrlLaunchProblems } from "./site-url.mjs";
 
 /** src/content/pages, resolved from this file (not the working directory). */
 export const DEFAULT_PAGES_DIR = fileURLToPath(new URL("../src/content/pages", import.meta.url));
@@ -127,7 +131,17 @@ export function placeholderTextErrors(pagesDir: string): string[] {
   return errors;
 }
 
+/**
+ * Problems with the public origin (Story 8.1): its shape, or that it is still a placeholder.
+ * Empty when the site may launch on it.
+ */
+export function siteUrlProblems(url: unknown): string[] {
+  return siteUrlLaunchProblems(url);
+}
+
 export interface LaunchOptions {
+  /** The public origin (default: site.config.ts `siteUrl`). */
+  readonly siteUrl?: unknown;
   /** The raw `contact` object (default: site.config.ts). */
   readonly contact?: unknown;
   /** The trust pages directory (default: src/content/pages). */
@@ -145,6 +159,7 @@ export interface LaunchOptions {
 /** Every launch-blocking problem; empty when the site may launch. */
 export function launchErrors(options: LaunchOptions = {}): string[] {
   const {
+    siteUrl = siteConfig.siteUrl,
     contact = siteConfig.contact,
     pagesDir = DEFAULT_PAGES_DIR,
     langs = siteConfig.locales.enabled as readonly ContentLang[],
@@ -152,7 +167,7 @@ export function launchErrors(options: LaunchOptions = {}): string[] {
     dataDir = DEFAULT_DATA_DIR,
     today,
   } = options;
-  const errors: string[] = [];
+  const errors: string[] = [...siteUrlProblems(siteUrl)];
   const parsed = contactSchema.safeParse(contact);
   if (!parsed.success) {
     errors.push(`site.config.ts contact is invalid: ${issues(parsed.error.issues)}`);
@@ -189,6 +204,6 @@ if (isMain) {
     process.exit(1);
   }
   console.log(
-    "check-launch: ok (contact details filled in, every trust page published in every enabled locale, Privacy native in TR, no [PLACEHOLDER] texts, every upcoming calendar entry has a published note)",
+    "check-launch: ok (real siteUrl, contact details filled in, every trust page published in every enabled locale, Privacy native in TR, no [PLACEHOLDER] texts, every upcoming calendar entry has a published note)",
   );
 }

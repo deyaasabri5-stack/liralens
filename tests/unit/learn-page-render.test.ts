@@ -1,5 +1,6 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { siteConfig } from "../../site.config";
 
 // Story 6.1: src/pages/[lang]/learn/[id].astro rendered with astro:content mocked. "both" is published
 // in TR and EN with a correction; "en-only" falls back to EN on /tr/; "draft" has no page.
@@ -108,7 +109,7 @@ vi.mock("astro:content", () => ({
 }));
 
 const { default: LearnPage, getStaticPaths } = await import("../../src/pages/[lang]/learn/[id].astro");
-const SITE = "https://lira-lens.workers.dev";
+const SITE = siteConfig.siteUrl;
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -170,7 +171,7 @@ describe("Learn Article page", () => {
     expect(html).toContain('<span class="event-sources__title"><bdi>Official report</bdi></span>');
     expect(html).not.toContain("data-translation-notice");
     expect(html).toContain(`<link rel="canonical" href="${SITE}/en/learn/both/">`);
-    expect(html).toMatch(/hreflang="tr" href="https:\/\/lira-lens\.workers\.dev\/tr\/learn\/both\/"/);
+    expect(html).toContain(`hreflang="tr" href="${SITE}/tr/learn/both/"`);
     // Report an error is after the article, the last element of the page content.
     expect(html.indexOf("data-report-error")).toBeGreaterThan(html.indexOf("data-learn-sources"));
     expect(html).toMatch(/<\/article>\s*<p class="report-error">[\s\S]*?<\/p>\s*<\/div>/);

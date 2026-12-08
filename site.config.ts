@@ -44,8 +44,14 @@ export function fixtureLocales(): string[] {
 }
 
 const config = {
-  /** Public origin used for the sitemap and, later, canonical URLs. */
-  url: "https://lira-lens.workers.dev",
+  /**
+   * The site's one public origin (Story 8.1, AD-21): canonicals, hreflang, og:url, the sitemap and
+   * robots.txt all derive from it. `https:`, lowercase host only: no port, path, query or trailing
+   * slash. Only this file, public/_headers, wrangler.jsonc and the docs (docs/**, README.md) may
+   * name this host or a `*.workers.dev` address: `npm run lint` enforces both (scripts/site-url.mjs). The value below is a reserved-TLD placeholder until the domain is
+   * registered; `npm run check:launch` fails while it is one (docs/launch/checklist.md).
+   */
+  siteUrl: "https://lira-lens.example",
   ads: false,
   donations: false,
   analytics: "umami",
@@ -70,7 +76,7 @@ const config = {
     },
   },
 } as const satisfies {
-  url: string;
+  siteUrl: string;
   ads: boolean;
   donations: boolean;
   analytics: "umami" | "none";

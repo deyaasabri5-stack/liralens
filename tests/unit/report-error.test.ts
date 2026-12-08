@@ -6,6 +6,9 @@ import { REPORT_ERROR_SELECTOR } from "../../src/lib/event-sheet";
 import { reportErrorHref } from "../../src/lib/routes";
 import { absoluteUrl } from "../../src/lib/seo";
 
+/** The public origin (site.config.ts): the build and checkDist use it. */
+const SITE = siteConfig.siteUrl;
+
 // Story 3.7 (FR-40): reportErrorHref and the ReportErrorLink component.
 
 const { default: ReportErrorLink } = await import("../../src/components/ReportErrorLink.astro");
@@ -34,7 +37,7 @@ describe("reportErrorHref() (Story 3.7)", () => {
   });
 
   it("TR: the Turkish subject and body; non-ASCII in the address decodes back exactly", () => {
-    const url = "https://lira-lens.workers.dev/tr/events/kış-şoku-ı/";
+    const url = `${SITE}/tr/events/kış-şoku-ı/`;
     const href = reportErrorHref("tr", url);
     expect(href).toContain("?subject=Hata%20bildirimi&body=Sayfa%3A%20https%3A%2F%2F");
     expect(href).not.toMatch(/[ışİ ]/);
@@ -42,7 +45,7 @@ describe("reportErrorHref() (Story 3.7)", () => {
   });
 
   it("a query string is kept, its ?, & and = encoded inside the body", () => {
-    const url = "https://lira-lens.workers.dev/en/currency/usd/?event=2023-06-x&a=b";
+    const url = `${SITE}/en/currency/usd/?event=2023-06-x&a=b`;
     const href = reportErrorHref("en", url);
     const body = href.split("&body=")[1]!;
     expect(body).not.toMatch(/[?&=]/);
@@ -52,7 +55,7 @@ describe("reportErrorHref() (Story 3.7)", () => {
 
   it("throws for a relative or non-http(s) address, and for a disabled locale", () => {
     expect(() => reportErrorHref("en", "/en/currency/usd/")).toThrow("not an absolute URL");
-    expect(() => reportErrorHref("en", "ftp://lira-lens.workers.dev/en/")).toThrow("not an http(s) URL");
+    expect(() => reportErrorHref("en", "ftp://site.test/en/")).toThrow("not an http(s) URL");
     expect(() => reportErrorHref("en", "mailto:a@b.org")).toThrow("not an http(s) URL");
     expect(() => reportErrorHref("ar" as Locale, absoluteUrl("/en/"))).toThrow();
   });

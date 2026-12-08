@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { siteConfig } from "../../site.config";
 
 // Story 2.6: the standalone Event Summary page. Built only in the fixture build (synthetic Events
 // from tests/fixtures/site-events/events, the third webServer in playwright.config.ts); the real
@@ -11,7 +12,7 @@ const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
 /** `wrangler dev` serving the real dist/ (playwright.config.ts WRANGLER_PORT). */
 const WRANGLER_ORIGIN = "http://127.0.0.1:8788";
 /** The public origin the build writes into canonical and hreflang links (site.config.ts). */
-const SITE = "https://lira-lens.workers.dev";
+const SITE = siteConfig.siteUrl;
 
 const NORMAL = "2023-06-fixture-rate-decision";
 const UNCLEAR = "2024-08-fixture-unclear-move";

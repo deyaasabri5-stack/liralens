@@ -10,7 +10,7 @@ const REAL_LATEST = loadSiteData("data").latest;
 // Story 1.12: titles, canonical, hreflang and OG on every page; the sitemap and robots.txt; the
 // localized not-found pages and, through `wrangler dev`, their HTTP 404 statuses.
 
-const SITE = siteConfig.url;
+const SITE = siteConfig.siteUrl;
 /** The second Playwright webServer (playwright.config.ts): `wrangler dev` with not_found_handling. */
 const WRANGLER_ORIGIN = "http://127.0.0.1:8788";
 

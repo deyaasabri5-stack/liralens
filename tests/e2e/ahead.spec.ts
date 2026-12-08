@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { siteConfig } from "../../site.config";
 
 // Story 4.3: the What's Ahead page. Built only in the fixture build: tests/fixtures/site-upcoming
 // (reviewed synthetic notes) joined to tests/fixtures/site-data/calendar/events.json, build clock
@@ -14,7 +15,7 @@ import AxeBuilder from "@axe-core/playwright";
 const FIXTURE_ORIGIN = "http://localhost:4323";
 const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
 /** The public origin the build writes into canonical and hreflang links (site.config.ts). */
-const SITE = "https://lira-lens.workers.dev";
+const SITE = siteConfig.siteUrl;
 
 const TCMB_CALENDAR = "https://www.tcmb.gov.tr/wps/wcm/connect/tr/tcmb+tr/main+menu/duyurular/takvim";
 const TUIK_CALENDAR = "https://www.tuik.gov.tr/Kurumsal/Veri_Takvimi";

@@ -225,8 +225,11 @@ curl -s -o /dev/null -w "%{http_code}\n" https://lira-lens.<subdomain>.workers.d
 curl -s -o /dev/null -w "%{http_code}\n" https://lira-lens.<subdomain>.workers.dev/nope  # 404
 ```
 
-After the first deploy, set `url` in `site.config.ts` to the real `workers.dev` origin so the
-sitemap uses it.
+`siteUrl` in `site.config.ts` is the one public origin (canonicals, hreflang, sitemap, robots.txt).
+It stays a reserved `.example` placeholder until the production domain is live, and
+`npm run check:launch` fails while it is one. Do not point it at the `workers.dev` address: those
+hosts send `X-Robots-Tag: noindex` (`public/_headers`). The domain steps are in
+`docs/launch/checklist.md`.
 
 ## Size baseline
 

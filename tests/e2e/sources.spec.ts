@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { launchCurrencies, quotedCurrencies } from "../../src/lib/currencies";
 import { SOURCES, localizedSourceText } from "../../src/lib/sources";
+import { siteConfig } from "../../site.config";
 
 // Story 3.4: the Sources & Method page with its Data Sources section, its footer link and the Rate
 // caption links to it. The page is built only in the fixture build (tests/fixtures/site-pages/sources:
@@ -22,7 +23,7 @@ const OUTLOOK = launchCurrencies().filter((c) => c.outlook).map((c) => c.code);
 const FIXTURE_ORIGIN = "http://localhost:4323";
 const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
 /** The public origin the build writes into canonical and hreflang links (site.config.ts). */
-const SITE = "https://lira-lens.workers.dev";
+const SITE = siteConfig.siteUrl;
 
 const CASES = [
   {

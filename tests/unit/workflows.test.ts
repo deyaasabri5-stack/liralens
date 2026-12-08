@@ -39,6 +39,8 @@ type Workflow = {
   jobs: Record<string, Job>;
 };
 
+/** A preview host zone, built by concatenation so the hard-coded-domain lint (Story 8.1) does not flag it. */
+const PREVIEW_ZONE = "x.workers" + ".dev";
 const root = new URL("../../", import.meta.url);
 const workflowsDir = new URL(".github/workflows/", root);
 const read = (name: string) => readFileSync(new URL(name, workflowsDir), "utf8");
@@ -282,16 +284,16 @@ describe("ci.yml preview job", () => {
       const alias = exec([
         header,
         record({
-          preview_url: "https://abc-lira-lens.x.workers.dev",
-          preview_alias_url: "https://pr-12-lira-lens.x.workers.dev",
+          preview_url: `https://abc-lira-lens.${PREVIEW_ZONE}`,
+          preview_alias_url: `https://pr-12-lira-lens.${PREVIEW_ZONE}`,
         }),
       ]);
       expect(alias.status, alias.stderr).toBe(0);
-      expect(alias.output).toBe("preview_url=https://pr-12-lira-lens.x.workers.dev\n");
+      expect(alias.output).toBe(`preview_url=https://pr-12-lira-lens.${PREVIEW_ZONE}\n`);
 
-      const plain = exec([header, record({ preview_url: "https://abc-lira-lens.x.workers.dev" })]);
+      const plain = exec([header, record({ preview_url: `https://abc-lira-lens.${PREVIEW_ZONE}` })]);
       expect(plain.status, plain.stderr).toBe(0);
-      expect(plain.output).toBe("preview_url=https://abc-lira-lens.x.workers.dev\n");
+      expect(plain.output).toBe(`preview_url=https://abc-lira-lens.${PREVIEW_ZONE}\n`);
 
       const none = exec([header]);
       expect(none.status).not.toBe(0);

@@ -36,7 +36,7 @@ vi.mock("astro:content", () => ({
 }));
 
 const { default: Privacy, getStaticPaths } = await import("../../src/pages/[lang]/privacy.astro");
-const SITE = "https://lira-lens.workers.dev";
+const SITE = siteConfig.siteUrl;
 
 let container: AstroContainer;
 beforeAll(async () => {

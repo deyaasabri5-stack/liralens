@@ -3,6 +3,9 @@
 The site may build and deploy to a preview while these items are open, but it must not launch until
 each one is done. Epic 8 completes this list; each story that adds a launch blocker adds it here.
 
+The launch hub is [`docs/launch/checklist.md`](launch/checklist.md) (Epic 8): it records the name
+check, account age rules, domain and audits, and links back here for the gate and human checks.
+
 ## Automated gate
 
 Run `npm run check:launch` (scripts/check-launch.ts). It must exit 0. It exits 1, listing each
@@ -23,6 +26,10 @@ problem, when:
 - **Privacy is published without a native Turkish text.** Once Privacy publishes in any language,
   `src/content/pages/privacy/tr.md` must be published too (KVKK aydınlatma metni in Turkish, never
   only as a fallback). The build fails on this as well.
+- **`siteUrl` is a placeholder (Story 8.1).** `siteUrl` in `site.config.ts` is not a bare
+  `https://host` origin, or its host is a reserved or temporary one (`.example`, `.invalid`, `.test`,
+  `.localhost`, example.com/net/org, any `*.workers.dev` address, or a host containing
+  "placeholder"). Set the real production domain (steps in `docs/launch/checklist.md`).
 - **A trust page text still holds `[PLACEHOLDER]`.** A `src/content/pages/{id}/{lang}.md` file marks
   a fact that is not confirmed yet with `[PLACEHOLDER] …`. Replace each with the confirmed fact. Today
   Privacy (TR and EN) has three: the Umami Cloud region, the Umami Cloud plan and its retention, and

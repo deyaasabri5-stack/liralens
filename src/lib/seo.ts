@@ -2,7 +2,7 @@
  * Page titles and the SEO head (Story 1.12, AD-9). Pure: no `astro:` import, no I/O. The only
  * consumer in the page tree is src/components/SeoHead.astro; astro.config.mjs uses
  * `isSitemapPage` to filter the sitemap. Paths come from src/lib/routes.ts and are made absolute
- * with `siteConfig.url`.
+ * with `siteConfig.siteUrl`.
  */
 import { siteConfig, type Locale } from "../../site.config";
 import { isEnabledLocale } from "../i18n/locales";
@@ -26,8 +26,8 @@ export function pageTitle(lang: Locale, page: string | null, pair?: string): str
     .join(TITLE_SEPARATOR);
 }
 
-/** `path` (root-relative) on the public origin `siteConfig.url`. */
-export function absoluteUrl(path: string, origin: string = siteConfig.url): string {
+/** `path` (root-relative) on the public origin `siteConfig.siteUrl`. */
+export function absoluteUrl(path: string, origin: string = siteConfig.siteUrl): string {
   if (!path.startsWith("/")) throw new Error(`absoluteUrl: ${JSON.stringify(path)} is not a root-relative path`);
   return origin.replace(/\/+$/, "") + path;
 }

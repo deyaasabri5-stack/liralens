@@ -1,5 +1,6 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { siteConfig } from "../../site.config";
 
 // Story 6.2: src/pages/[lang]/learn/index.astro rendered with astro:content mocked. "first" (order 1)
 // is published in TR and EN, "en-only" (order 2) falls back to EN on /tr/, "tr-only" (order 3) falls
@@ -54,7 +55,7 @@ vi.mock("astro:content", () => ({
 }));
 
 const { default: LearnIndex, getStaticPaths } = await import("../../src/pages/[lang]/learn/index.astro");
-const SITE = "https://lira-lens.workers.dev";
+const SITE = siteConfig.siteUrl;
 
 let container: AstroContainer;
 beforeAll(async () => {
@@ -98,7 +99,7 @@ describe("Learn index page", () => {
     // The index exists in every language: canonical to itself, hreflang to both.
     expect(html).toContain(`<link rel="canonical" href="${SITE}/en/learn/">`);
     expect(html).not.toContain('name="robots"');
-    expect(html).toMatch(/hreflang="tr" href="https:\/\/lira-lens\.workers\.dev\/tr\/learn\/"/);
+    expect(html).toContain(`hreflang="tr" href="${SITE}/tr/learn/"`);
     // The nav's Learn item is shown (the index lists an Article) and current here.
     expect(html).toMatch(/<a class="nav-bar__link" href="\/en\/learn\/" aria-current="page">/);
   });

@@ -12,7 +12,7 @@ import {
 } from "../../src/lib/seo";
 import { enabledLocales } from "../../src/i18n/locales";
 
-const URL_ = siteConfig.url;
+const URL_ = siteConfig.siteUrl;
 const ALL = enabledLocales().map((l) => l.code);
 
 describe("pageTitle()", () => {
@@ -30,7 +30,7 @@ describe("pageTitle()", () => {
 });
 
 describe("absoluteUrl()", () => {
-  it("prefixes siteConfig.url", () => {
+  it("prefixes siteConfig.siteUrl", () => {
     expect(absoluteUrl("/en/")).toBe(`${URL_}/en/`);
     expect(absoluteUrl("/", "https://x.test/")).toBe("https://x.test/");
     expect(() => absoluteUrl("en/")).toThrow(/root-relative/);

@@ -53,6 +53,10 @@ import {
 } from "../../scripts/check-dist.mjs";
 import { SOURCE_IDS } from "../../src/lib/sources";
 import { ARABIC_FONT_DIST_FILES } from "../../src/lib/arabic-font";
+import { siteConfig } from "../../site.config";
+
+/** The public origin (site.config.ts): the build and checkDist use it. */
+const SITE = siteConfig.siteUrl;
 
 const CLI = fileURLToPath(new URL("../../scripts/check-dist.mjs", import.meta.url));
 
@@ -532,7 +536,7 @@ describe("checkDist() and the CLI", () => {
   const good = (title: string, path: string | null, extra = "") =>
     page(`${FOOTER_NAV}${DISCLAIMER}`, `<h1>${title}</h1>${extra}${path === null ? "" : REPORT(`${siteUrl}${path}`)}`)
       .replace("<title>x</title>", `<title>${title}</title>${path === null ? `<meta name="robots" content="noindex">` : `<link rel="canonical" href="${siteUrl}${path}">`}`);
-  const siteUrl = "https://lira-lens.workers.dev";
+  const siteUrl = SITE;
   const sitemapFiles = (...paths: string[]) => ({
     "sitemap-index.xml": `<sitemapindex><sitemap><loc>${siteUrl}/sitemap-0.xml</loc></sitemap></sitemapindex>`,
     "sitemap-0.xml": `<urlset>${paths.map((p) => `<url><loc>${siteUrl}${p}</loc></url>`).join("")}</urlset>`,
@@ -931,7 +935,7 @@ describe("budgets (Story 1.14)", () => {
   it("the CLI fails naming the page over budget", () => {
     const dir = mkdtempSync(join(tmpdir(), "check-dist-budget-"));
     try {
-      const siteUrl = "https://lira-lens.workers.dev";
+      const siteUrl = SITE;
       const pageWith = (title: string, path: string, extra: string) =>
         page(DISCLAIMER, `<h1>${title}</h1>${extra}`).replace(
           "<title>x</title>",
@@ -978,7 +982,7 @@ describe("missingCurrencyPages (Story 5.1)", () => {
 });
 
 describe("Report an error (Story 3.7)", () => {
-  const url = "https://lira-lens.workers.dev/en/currency/usd/";
+  const url = `${SITE}/en/currency/usd/`;
   // checkDist uses the configured address; the cases pass it explicitly.
   const TO = `mailto:${siteContact().email}`;
   const withLink = (link: string, footer = "") => page(`${footer}${FOOTER_NAV}${DISCLAIMER}`, `<h1>x</h1>${link}`);
@@ -994,7 +998,7 @@ describe("Report an error (Story 3.7)", () => {
 
   it("passes with one mailto: link in <main> naming the page's own address (query kept, TR)", () => {
     expect(reportErrorErrors(withLink(REPORT(url)), url, TO)).toEqual([]);
-    const tr = "https://lira-lens.workers.dev/tr/currency/usd/";
+    const tr = `${SITE}/tr/currency/usd/`;
     expect(reportErrorErrors(withLink(REPORT(tr).replace("Page%3A%20", "Sayfa%3A%20")), tr, TO)).toEqual([]);
   });
 
@@ -1018,7 +1022,7 @@ describe("Report an error (Story 3.7)", () => {
     expect(reportErrorErrors(withLink(REPORT(url).replace(/&amp;body=[^"]*/, "")), url, TO)).toEqual([
       `the "Report an error" link's body does not name the page's own address ${url}`,
     ]);
-    const home = "https://lira-lens.workers.dev/en/";
+    const home = `${SITE}/en/`;
     expect(reportErrorErrors(withLink(REPORT(url)), home, TO)).toEqual([
       `the "Report an error" link's body does not name the page's own address ${home}`,
     ]);
@@ -1048,7 +1052,7 @@ describe("Report an error (Story 3.7)", () => {
   it("checkDist: a Currency page without the link fails naming the file", () => {
     const dir = mkdtempSync(join(tmpdir(), "check-dist-report-"));
     try {
-      const siteUrl = "https://lira-lens.workers.dev";
+      const siteUrl = SITE;
       const pageAt = (title: string, path: string, report: boolean) =>
         page(`${FOOTER_NAV}${DISCLAIMER}`, `<h1>${title}</h1>${report ? REPORT(`${siteUrl}${path}`) : ""}`).replace(
           "<title>x</title>",
@@ -1098,7 +1102,7 @@ describe("Arabic font (Story 7.5)", () => {
   it("passes a lang=ar page that links the stylesheet once, by root-relative, relative or absolute address", () => {
     expect(arabicFontLinkErrors(withHead("ar", LINK), "/ar/")).toEqual([]);
     expect(arabicFontLinkErrors(withHead("ar", `<link rel="stylesheet" href="../fonts/noto-sans-arabic.css">`), "/ar/")).toEqual([]);
-    expect(arabicFontLinkErrors(withHead("ar", `<link rel="stylesheet" href="https://lira-lens.workers.dev/fonts/noto-sans-arabic.css">`), "/ar/x/")).toEqual([]);
+    expect(arabicFontLinkErrors(withHead("ar", `<link rel="stylesheet" href="${SITE}/fonts/noto-sans-arabic.css">`), "/ar/x/")).toEqual([]);
   });
 
   it("fails a lang=ar page with no link or two links", () => {

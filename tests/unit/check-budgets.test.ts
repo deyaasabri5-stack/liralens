@@ -16,12 +16,13 @@ import {
   TOTAL_BUDGET_BYTES,
 } from "../../scripts/check-budgets.ts";
 import { gzipSize } from "../../scripts/check-dist.mjs";
+import { siteConfig } from "../../site.config";
 
 // Story 1.17: the Home budgets (initial JS 50 KB, inline data 20 KB, total initial transfer 300 KB,
 // all gzip), checked on temporary dist trees.
 
 const CLI = fileURLToPath(new URL("../../scripts/check-budgets.ts", import.meta.url));
-const ORIGIN = "https://lira-lens.workers.dev";
+const ORIGIN = siteConfig.siteUrl;
 
 /** About `kb` KB of incompressible text. */
 const noise = (kb: number) => randomBytes(Math.ceil(kb * 1024 * 1.05)).toString("base64");

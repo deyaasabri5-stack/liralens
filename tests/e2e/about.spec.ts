@@ -11,7 +11,7 @@ import { siteConfig } from "../../site.config";
 const FIXTURE_ORIGIN = "http://localhost:4323";
 const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
 /** The public origin the build writes into canonical and hreflang links (site.config.ts). */
-const SITE = "https://lira-lens.workers.dev";
+const SITE = siteConfig.siteUrl;
 
 /** site.config.ts `contact` (placeholders until launch: `npm run check:launch`). */
 const CONTACT = {

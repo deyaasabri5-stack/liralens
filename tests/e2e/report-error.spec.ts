@@ -9,8 +9,8 @@ import { siteConfig } from "../../site.config";
 /** The fixture build's preview server (playwright.config.ts FIXTURE_PORT). */
 const FIXTURE_ORIGIN = "http://localhost:4323";
 const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
-/** The public address the build names (site.config.ts url): the link names the page as published. */
-const published = (path: string) => `${siteConfig.url.replace(/\/+$/, "")}${path}`;
+/** The public address the build names (site.config.ts siteUrl): the link names the page as published. */
+const published = (path: string) => `${siteConfig.siteUrl.replace(/\/+$/, "")}${path}`;
 
 const NORMAL = "2023-06-fixture-rate-decision";
 

@@ -11,6 +11,7 @@ import { MARKER_TARGET_DAYS } from "../../src/lib/data/constants";
 import { t } from "../../src/i18n/t";
 import { SOURCES } from "../../src/lib/sources";
 import { methodSettingsRows, outlookCodes } from "../../src/lib/outlook-method-view";
+import { siteConfig } from "../../site.config";
 
 // Story 3.4: src/pages/[lang]/sources.astro rendered with astro:content mocked. Default state = the
 // fixture build: the page intro is published in TR and EN, the Data Sources prose in neither (Cards
@@ -117,7 +118,7 @@ vi.mock("astro:content", () => ({
 }));
 
 const { default: Sources, getStaticPaths } = await import("../../src/pages/[lang]/sources.astro");
-const SITE = "https://lira-lens.workers.dev";
+const SITE = siteConfig.siteUrl;
 
 let container: AstroContainer;
 beforeAll(async () => {

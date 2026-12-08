@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { siteConfig } from "../../site.config";
 
 // Story 7.11: native Arabic and Russian Learn Articles, proven on the fixture build
 // (PUBLIC_LL_FIXTURE_LOCALES=ar,ru in playwright.config.ts). Only the synthetic
@@ -12,7 +13,7 @@ import AxeBuilder from "@axe-core/playwright";
 // FIXTURE_PORT in playwright.config.ts.
 const FIXTURE_ORIGIN = "http://localhost:4323";
 const fx = (path: string) => `${FIXTURE_ORIGIN}${path}`;
-const SITE = "https://lira-lens.workers.dev";
+const SITE = siteConfig.siteUrl;
 
 const BOTH = "fixture-both-languages";
 /** A fixture Article with no ar.md/ru.md (the reviewed copy of a real one): the fallback case. */
