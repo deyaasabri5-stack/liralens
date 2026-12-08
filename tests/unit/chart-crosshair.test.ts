@@ -3,6 +3,7 @@ import {
   EVENT_STEP_KEYS,
   STEP_KEYS,
   crosshairAnnouncement,
+  crosshairAnnouncementParts,
   crosshairEventLines,
   crosshairGapLines,
   crosshairLabel,
@@ -319,5 +320,53 @@ describe("crosshairLabelLines (Story 7.7, D3)", () => {
     expect(crosshairLabelLines(direct, "ar", peg, "en").every((l) => l.lang === undefined)).toBe(true);
     const gbp: Rate = { pair: "GBP/TRY", date: "2026-11-27", value: 43, source: "ECB", method: "derived", inputs: ["ECB:EUR/GBP", "ECB:EUR/TRY"] };
     expect(crosshairLabelLines(gbp, "ru", peg, "en").every((l) => l.lang === undefined)).toBe(true);
+  });
+});
+
+describe("crosshairAnnouncementParts (Story 7.12, D6)", () => {
+  const peg = "Calculated from USD/TRY and the official USD peg.";
+  const jod: Rate[] = [
+    { pair: "JOD/TRY", date: "2026-11-26", value: 48, source: "TCMB_EVDS", method: "derived", inputs: ["TCMB_EVDS:USD/TRY", "peg:JOD"] },
+    { pair: "JOD/TRY", date: "2026-11-27", value: 48.96, source: "TCMB_EVDS", method: "derived", inputs: ["TCMB_EVDS:USD/TRY", "peg:JOD"] },
+  ];
+  const series = [usd("2026-11-24", 34.0), usd("2026-11-25", 34.5)];
+  const en = { title: "Fixture: the central bank raises its policy rate", titleLang: "en" };
+  const tr = { title: "Test verisi: Bir açıklama", titleLang: "tr" };
+  const joined = (parts: readonly { text: string }[]) => parts.map((p) => p.text).join("");
+
+  it("an English peg text on an Arabic page is its own part with lang=en dir=ltr; the rest is page language", () => {
+    const parts = crosshairAnnouncementParts(jod, 1, "ar", peg, [], false, "en");
+    expect(parts).toHaveLength(2);
+    expect(parts[0]!.lang).toBeUndefined();
+    expect(parts[0]!.text).toMatch(/[\u0600-\u06FF]/);
+    expect(parts[0]!.text.endsWith(". ")).toBe(true);
+    expect(parts[1]).toEqual({ text: peg, lang: "en", dir: "ltr" });
+    expect(joined(parts)).toBe(crosshairAnnouncement(jod, 1, "ar", peg));
+  });
+
+  it("on a Russian page the peg part has lang only; the gap sentence after it stays page language", () => {
+    const parts = crosshairAnnouncementParts(jod, 1, "ru", peg, [], true, "en");
+    expect(parts.map((p) => p.lang)).toEqual([undefined, "en", undefined]);
+    expect(parts[1]).toEqual({ text: peg, lang: "en" });
+    expect(parts[2]!.text).toBe(" Объяснение этого движения пока не записано.");
+    expect(joined(parts)).toBe(crosshairAnnouncement(jod, 1, "ru", peg, [], true));
+  });
+
+  it("fallback Event titles are parts with their language; a native title is not", () => {
+    const parts = crosshairAnnouncementParts(series, 1, "ar", null, [en, tr], false);
+    const marked = parts.filter((p) => p.lang !== undefined);
+    expect(marked).toEqual([
+      { text: en.title, lang: "en", dir: "ltr" },
+      { text: tr.title, lang: "tr", dir: "ltr" },
+    ]);
+    expect(joined(parts)).toBe(crosshairAnnouncement(series, 1, "ar", null, [en, tr]));
+    expect(crosshairAnnouncementParts(series, 1, "ru", null, [en]).find((p) => p.lang === "en")).toEqual({ text: en.title, lang: "en" });
+    const native = crosshairAnnouncementParts(series, 1, "en", null, [en]);
+    expect(native).toEqual([{ text: crosshairAnnouncement(series, 1, "en", null, [en]) }]);
+  });
+
+  it("no fallback anywhere: a single page-language part equal to the announcement", () => {
+    expect(crosshairAnnouncementParts(jod, 1, "en", peg, [], true, null)).toEqual([{ text: crosshairAnnouncement(jod, 1, "en", peg, [], true) }]);
+    expect(crosshairAnnouncementParts(jod, 1, "en", peg, [], false, "en")).toEqual([{ text: crosshairAnnouncement(jod, 1, "en", peg) }]);
   });
 });

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { expect, test, type Page } from "@playwright/test";
+import { TEMPLATES } from "./a11y-helpers";
 
 // Story 7.2: Arabic and Russian interface labels and locale enablement. The fixture build
 // (PUBLIC_LL_FIXTURE_LOCALES=ar,ru in playwright.config.ts) has every Content Page under /ar/ and
@@ -24,24 +25,6 @@ const EN = readDict("en");
 const LANGS = [
   { code: "ar", dir: "rtl", dict: readDict("ar") },
   { code: "ru", dir: "ltr", dict: readDict("ru") },
-] as const;
-
-/** One page per Content Page template, as a path below `/{lang}/`. */
-const TEMPLATES = [
-  "",
-  "currencies/",
-  "currency/usd/",
-  "currency/basket/",
-  "events/",
-  "events/2023-06-fixture-rate-decision/",
-  "learn/",
-  "learn/fixture-both-languages/",
-  "outlook/usd/",
-  "ahead/",
-  "about/",
-  "privacy/",
-  "terms/",
-  "sources/",
 ] as const;
 
 /** Collects uncaught page errors and console errors. */

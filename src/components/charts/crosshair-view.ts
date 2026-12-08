@@ -26,7 +26,7 @@
 import type { Locale } from "../../../site.config";
 import type { Rate } from "../../lib/data/schemas";
 import {
-  crosshairAnnouncement,
+  crosshairAnnouncementParts,
   crosshairEventLines,
   crosshairGapLines,
   crosshairLabelLines,
@@ -149,10 +149,22 @@ export function attachCrosshair(
     const at = chart.history.indexOf(record);
     const events = dayEvents(chart, index);
     const gap = isGap(chart, index, events.length);
-    live.textContent =
+    const parts =
       at >= 0
-        ? crosshairAnnouncement(chart.history, at, lang, pegText, events, gap)
-        : crosshairAnnouncement(chart.records, index, lang, pegText, events, gap);
+        ? crosshairAnnouncementParts(chart.history, at, lang, pegText, events, gap, pegLang)
+        : crosshairAnnouncementParts(chart.records, index, lang, pegText, events, gap, pegLang);
+    // Story 7.12 (D6): a part in another language (a fallback Event title, the fallback peg text) is a
+    // child <span lang> (+ dir on Arabic pages), so a screen reader can switch voice for it.
+    live.replaceChildren(
+      ...parts.map(({ text, lang: partLang, dir }) => {
+        if (partLang === undefined) return plot.ownerDocument.createTextNode(text);
+        const span = plot.ownerDocument.createElement("span");
+        span.textContent = text;
+        span.lang = partLang;
+        if (dir !== undefined) span.dir = dir;
+        return span;
+      }),
+    );
   }
 
   function announceLater(): void {

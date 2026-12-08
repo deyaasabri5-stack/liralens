@@ -164,26 +164,38 @@ export function crosshairGapLines(unexplained: boolean, lang: Locale): string[] 
   return unexplained ? [t(lang, "Chart.noExplanation")] : [];
 }
 
-/** `sentence` appended to `text` as a separate sentence (". " unless `text` already ends in "."). */
-function appendSentence(text: string, sentence: string): string {
-  return text.endsWith(".") ? `${text} ${sentence}` : `${text}. ${sentence}`;
+/** Private-use marks standing in for the Event titles while the template is filled (never in a title). */
+const titleMark = (i: number) => `\uE000${i}\uE001`;
+const TITLE_MARK = /\uE000(\d+)\uE001/;
+
+/** `text` as a part in the page language, or in `partLang` (+ `dir` when its direction differs from the page's). */
+function part(text: string, lang: Locale, partLang?: string): CrosshairLine {
+  if (partLang === undefined || partLang === lang) return { text };
+  const dir = dirOf(partLang as Locale);
+  return dir === dirOf(lang) ? { text, lang: partLang } : { text, lang: partLang, dir };
 }
 
 /**
- * The live-region text for `records[index]`: date, Rate per unit, the change from the previous
- * record (omitted with no previous record, no computable change, or a Data Source switch, as the
- * Change badge), the Events on that day (Story 2.8; titles joined by "; ", omitted when none) and
- * the source; a derived Rate appends ". {derived line}". With `unexplained` (Story 2.9) the gap
- * sentence "No explanation recorded yet for this move." comes last, as its own sentence.
+ * The live-region text for `records[index]` as parts (Story 7.12, D6): date, Rate per unit, the change
+ * from the previous record (omitted with no previous record, no computable change, or a Data Source
+ * switch, as the Change badge), the Events on that day (Story 2.8; titles joined by "; ", omitted when
+ * none) and the source; a derived Rate appends ". {derived line}". With `unexplained` (Story 2.9) the
+ * gap sentence "No explanation recorded yet for this move." comes last, as its own sentence.
+ *
+ * A part shown in another language than the page's carries that `lang` (plus `dir` when its direction
+ * differs, e.g. English on an Arabic page): a fallback Event title (its `titleLang`) and the fallback
+ * `derived-peg` text (`pegLang`), so the live region marks the language of each part as the label does.
+ * Adjacent page-language parts are merged; the parts' texts joined are `crosshairAnnouncement`.
  */
-export function crosshairAnnouncement(
+export function crosshairAnnouncementParts(
   records: readonly Rate[],
   index: number,
   lang: Locale,
   pegText: string | null = null,
   events: readonly CrosshairEvent[] = [],
   unexplained = false,
-): string {
+  pegLang: Locale | null = null,
+): CrosshairLine[] {
   const cur = records[index];
   if (cur === undefined) throw new RangeError(`crosshairAnnouncement: no record at ${index}`);
   const prevDate = previousRateDate(records, cur.date);
@@ -203,7 +215,8 @@ export function crosshairAnnouncement(
     code: cur.pair.split("/")[0] ?? cur.pair,
     source: sourceLabel(cur.source, lang),
   };
-  const event = events.length === 0 ? null : events.map((e) => e.title).join("; ");
+  // Each title is filled in as a mark, then split out as its own part.
+  const event = events.length === 0 ? null : events.map((_, i) => titleMark(i)).join("; ");
   let text: string;
   if (event === null) {
     text = change === null ? t(lang, "Chart.crosshairAnnounceNoChange", vars) : t(lang, "Chart.crosshairAnnounce", { ...vars, change });
@@ -213,7 +226,46 @@ export function crosshairAnnouncement(
         ? t(lang, "Chart.crosshairAnnounceEventNoChange", { ...vars, event })
         : t(lang, "Chart.crosshairAnnounceEvent", { ...vars, change, event });
   }
+  const parts: CrosshairLine[] = [];
+  const pieces = text.split(TITLE_MARK);
+  pieces.forEach((piece, i) => {
+    if (i % 2 === 0) {
+      if (piece !== "") parts.push({ text: piece });
+      return;
+    }
+    const e = events[Number(piece)]!;
+    parts.push(part(e.title, lang, e.titleLang));
+  });
   const derived = derivedLine(cur, lang, pegText);
-  if (derived !== null) text = `${text}. ${derived}`;
-  return unexplained ? appendSentence(text, t(lang, "Chart.noExplanation")) : text;
+  if (derived !== null) {
+    const isPeg = derivedCaption(lang, cur)?.kind === "peg";
+    parts.push({ text: ". " }, part(derived, lang, isPeg && pegLang !== null ? pegLang : undefined));
+  }
+  if (unexplained) {
+    const sentence = t(lang, "Chart.noExplanation");
+    const sofar = parts.map((p) => p.text).join("");
+    parts.push({ text: sofar.endsWith(".") ? ` ${sentence}` : `. ${sentence}` });
+  }
+  // Merge adjacent page-language parts.
+  const merged: CrosshairLine[] = [];
+  for (const p of parts) {
+    const last = merged.at(-1);
+    if (last !== undefined && last.lang === undefined && p.lang === undefined) merged[merged.length - 1] = { text: last.text + p.text };
+    else merged.push(p);
+  }
+  return merged;
+}
+
+/** The live-region text for `records[index]`: `crosshairAnnouncementParts` joined (see there). */
+export function crosshairAnnouncement(
+  records: readonly Rate[],
+  index: number,
+  lang: Locale,
+  pegText: string | null = null,
+  events: readonly CrosshairEvent[] = [],
+  unexplained = false,
+): string {
+  return crosshairAnnouncementParts(records, index, lang, pegText, events, unexplained)
+    .map((p) => p.text)
+    .join("");
 }

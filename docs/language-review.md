@@ -185,3 +185,47 @@ Reviews table above.
   "Language-Reviewed: ar.json" / "Language-Reviewed: ru.json").
 - **Currency names:** the `ar` and `ru` names in `src/i18n/currency-names.json`
   (`src/i18n/currency-names-review.json` records none as reviewed yet).
+
+## Epic 7 close-out (Story 7.12)
+
+Status on 2026-12-08, at the end of Epic 7. Nothing Arabic or Russian is published: the real build
+keeps `locales.enabled` at `["tr", "en"]`, and every AR/RU file below is an agent draft with
+`factChecked: false` and `languageReviewed: false`.
+
+Publication report (`node scripts/check-translations.ts` on the real content):
+
+| language | Event Summaries | Upcoming notes | Learn Articles |
+|---|---|---|---|
+| tr | 0 native, 0 fallback, 27 not built | 0 native, 0 fallback, 6 not built | 0 native, 0 fallback, 6 not built |
+| en | 0 native, 0 fallback, 27 not built | 0 native, 0 fallback, 6 not built | 0 native, 0 fallback, 6 not built |
+| ar (disabled) | 0 native, 0 fallback, 27 not built | 0 native, 0 fallback, 6 not built | 0 native, 0 fallback, 6 not built |
+| ru (disabled) | 0 native, 0 fallback, 27 not built | 0 native, 0 fallback, 6 not built | 0 native, 0 fallback, 6 not built |
+
+"Not built" because the TR/EN source texts are themselves unreviewed drafts, so no item has a
+publishable language yet.
+
+Open follow-ups, per language (untranslated = no `{lang}.md`; unreviewed = a draft whose review
+flags are still `false`):
+
+| collection | ar untranslated | ar unreviewed | ru untranslated | ru unreviewed |
+|---|---|---|---|---|
+| Event Summaries (27) | 0 | 27 | 0 | 27 |
+| Upcoming notes (6) | 0 | 6 | 0 | 6 |
+| Learn Articles (6) | 0 | 6 | 0 | 6 |
+| Fixed texts (12, incl. the translation notice) | 0 | 12 | 0 | 12 |
+| Trust pages (4) | 0 | 4 | 0 | 4 |
+| Interface strings (`ar.json`, `ru.json`) | 0 | 1 file | 0 | 1 file |
+| Currency names (`currency-names.json`) | 0 | all | 0 | all |
+
+Each follow-up is one entry of "Pending review" above: a separate Claude Language-Review pass (and
+the fact-check of the TR/EN source first) moves it into "Reviews". The Disclaimer, the legal trust
+pages and `official-vs-street-rates` also wait for the lawyer (Epic 8).
+
+**Native spot-check status:** not done — carried to the Epic 8 pre-launch checklist
+(`docs/pre-launch-checklist.md`, "Arabic and Russian native spot-check"). The "native spot-check"
+column of the Reviews table stays empty until a native speaker checks a sample.
+
+Accessibility and reflow (Story 7.12) were checked on the fixture build only
+(`tests/e2e/a11y-ar-ru.spec.ts`, `tests/e2e/reflow-ar-ru.spec.ts`). What only a real screen reader
+can confirm (voice switching on `lang` parts in live regions, bidi isolates read in order, sheet
+announcements) is a manual step for Story 8.8.

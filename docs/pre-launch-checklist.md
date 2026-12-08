@@ -230,3 +230,9 @@ The gate only sees that a value is no longer a marked placeholder; it cannot tel
     (each is cited and linked), and whether cited text that is a paraphrase should be marked as one;
   - whether the closing advice should say "licensed" or "authorised" bank or exchange office, and
     whether the Article should say anything about the lira itself (it does not today).
+- [ ] **Arabic and Russian native spot-check (Story 7.12, Epic 7 close-out).** Not done at the end of
+  Epic 7. Before `ar` or `ru` goes into `locales.enabled`, a native Arabic and a native Russian
+  speaker each check a sample of the Claude-reviewed texts (interface strings, a trust page, Event
+  Summaries, a Learn Article) and the result is written into the "native spot-check" column of
+  `docs/language-review.md` Reviews. The open AR/RU follow-ups are listed in its "Epic 7 close-out
+  (Story 7.12)" section.

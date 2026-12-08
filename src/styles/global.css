@@ -86,6 +86,18 @@ a {
   line-height: var(--type-body-line-height);
 }
 
+/*
+ * Story 7.12: a non-Arabic part inside an Arabic page (an English currency name, a fallback Event
+ * title, a switcher item) reads left to right when it is its own box, so its punctuation and numbers
+ * keep their order. Its text alignment still follows the Arabic layout around it (match-parent), so
+ * nothing moves. Parts with their own dir attribute (fallback blocks, Story 7.4) keep it. Zero
+ * specificity: a component rule always wins.
+ */
+:where(:lang(ar)) :where(:not(:lang(ar)):not([dir])) {
+  direction: ltr;
+  text-align: match-parent;
+}
+
 /* The visible focus ring on every focusable element (DESIGN.md: Focus ring). */
 :focus-visible {
   outline: var(--focus-ring-width) solid var(--color-focus-ring);
@@ -601,10 +613,14 @@ body {
   margin-block: 0;
 }
 
+/* Story 7.12: the pair code and the rate hero are single unbreakable runs ("BASKET/TRY", "34.7140"). At
+   200% text on a 320px screen they are wider than the content box, so they may break anywhere rather
+   than scroll the page sideways (WCAG 1.4.10); at normal sizes they never wrap. */
 .rate-header__pair {
   font-size: var(--type-title-1-size);
   font-weight: var(--type-title-1-weight);
   line-height: var(--type-title-1-line-height);
+  overflow-wrap: anywhere;
 }
 
 .rate-header__value {
@@ -612,6 +628,7 @@ body {
   font-weight: var(--type-rate-hero-weight);
   line-height: var(--type-rate-hero-line-height);
   letter-spacing: var(--type-rate-hero-letter-spacing);
+  overflow-wrap: anywhere;
 }
 
 .rate-header__caption,
@@ -1321,13 +1338,22 @@ body {
 }
 
 /* Read by assistive technology, never shown; anchored inside its positioned chip, fieldset or
-   table cell (the table's th/td are position: relative for this). */
+   table cell (the table's th/td are position: relative for this). Story 7.12: the standard
+   visually-hidden box (as .visually-hidden): a 1px box that clips its own text (paint containment).
+   clip-path alone hides the text but leaves its full nowrap width in the page's scroll area, which
+   scrolled a 320px page sideways at 200% text (a long Horizon or Range name in a chip near the edge). */
 .rate-chart__hidden,
 .outlook-chart__hidden {
   position: absolute;
   inset-block-start: 0;
   inset-inline-start: 0;
+  inline-size: 0.0625rem;
+  block-size: 0.0625rem;
+  margin: -0.0625rem;
+  padding: 0;
+  border: 0;
   white-space: nowrap;
+  contain: paint;
   clip-path: inset(50%);
   pointer-events: none;
 }
