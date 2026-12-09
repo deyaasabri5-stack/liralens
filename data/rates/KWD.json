@@ -43742,5 +43742,13 @@
     "source": "TCMB_EVDS",
     "method": "direct",
     "series": "TP.DK.KWD.A"
+  },
+  {
+    "pair": "KWD/TRY",
+    "date": "2026-12-09",
+    "value": 163.8393,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.KWD.A"
   }
 ]
