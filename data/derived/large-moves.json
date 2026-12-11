@@ -5606,6 +5606,11 @@
   },
   {
     "pair": "AZN/TRY",
+    "date": "2022-04-13",
+    "pctChange": -0.7096
+  },
+  {
+    "pair": "AZN/TRY",
     "date": "2022-05-10",
     "pctChange": 1.4594
   },
@@ -8528,6 +8533,11 @@
     "pair": "AED/TRY",
     "date": "2024-06-06",
     "pctChange": -0.8513
+  },
+  {
+    "pair": "AED/TRY",
+    "date": "2024-06-14",
+    "pctChange": 0.7025
   },
   {
     "pair": "AED/TRY",

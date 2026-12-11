@@ -1668,5 +1668,15 @@
     "sourceLabel": "TCMB Survey of Market Participants",
     "surveyDate": "2026-11-01",
     "targetDate": "2026-12-31"
+  },
+  {
+    "series": "survey-usd-try",
+    "date": "2026-12-01",
+    "value": 51.7,
+    "unit": "TRY",
+    "source": "TCMB_SURVEY",
+    "sourceLabel": "TCMB Survey of Market Participants",
+    "surveyDate": "2026-12-01",
+    "targetDate": "2026-12-31"
   }
 ]

@@ -16790,5 +16790,13 @@
     "source": "TCMB_EVDS",
     "method": "direct",
     "series": "TP.DK.QAR.A"
+  },
+  {
+    "pair": "QAR/TRY",
+    "date": "2026-12-11",
+    "value": 13.9189,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.QAR.A"
   }
 ]
