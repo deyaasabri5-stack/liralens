@@ -1,14 +1,14 @@
 {
   "pair": "BASKET/TRY",
-  "asOf": "2026-12-14",
-  "noChange": 53.09565,
+  "asOf": "2026-12-15",
+  "noChange": 53.04665,
   "horizons": [
     {
       "days": 5,
-      "endDate": "2026-12-21",
+      "endDate": "2026-12-22",
       "calendarIncomplete": false,
-      "lower": 52.85794255720026,
-      "upper": 53.979254939589545,
+      "lower": 52.80916192855549,
+      "upper": 53.92544268745191,
       "window": "standard",
       "windowDays": 1260,
       "sampleSize": 1255,
@@ -36,10 +36,10 @@
         {
           "period": "post-2023",
           "start": "2023-06-01",
-          "end": "2026-12-14",
-          "tested": 874,
-          "hits": 845,
-          "hitRate": 96.68192219679635,
+          "end": "2026-12-15",
+          "tested": 875,
+          "hits": 846,
+          "hitRate": 96.68571428571428,
           "separate": 175,
           "passed": false
         }
@@ -71,10 +71,10 @@
           {
             "period": "post-2023",
             "start": "2023-06-01",
-            "end": "2026-12-14",
-            "tested": 874,
-            "hits": 763,
-            "hitRate": 87.29977116704805,
+            "end": "2026-12-15",
+            "tested": 875,
+            "hits": 764,
+            "hitRate": 87.31428571428572,
             "separate": 175,
             "passed": true
           }
@@ -84,10 +84,10 @@
     },
     {
       "days": 20,
-      "endDate": "2027-01-12",
+      "endDate": "2027-01-13",
       "calendarIncomplete": false,
-      "lower": 52.863368751081886,
-      "upper": 55.575904155554305,
+      "lower": 52.81567198811093,
+      "upper": 55.524615221270196,
       "window": "standard",
       "windowDays": 1260,
       "sampleSize": 1240,
@@ -115,10 +115,10 @@
         {
           "period": "post-2023",
           "start": "2023-06-01",
-          "end": "2026-12-14",
-          "tested": 859,
-          "hits": 839,
-          "hitRate": 97.67171129220024,
+          "end": "2026-12-15",
+          "tested": 860,
+          "hits": 840,
+          "hitRate": 97.67441860465115,
           "separate": 43,
           "passed": false
         }
@@ -150,10 +150,10 @@
           {
             "period": "post-2023",
             "start": "2023-06-01",
-            "end": "2026-12-14",
-            "tested": 859,
-            "hits": 748,
-            "hitRate": 87.07799767171129,
+            "end": "2026-12-15",
+            "tested": 860,
+            "hits": 749,
+            "hitRate": 87.09302325581395,
             "separate": 43,
             "passed": true
           }
@@ -163,10 +163,10 @@
     },
     {
       "days": 60,
-      "endDate": "2027-03-15",
+      "endDate": "2027-03-16",
       "calendarIncomplete": false,
-      "lower": 54.04747359505279,
-      "upper": 60.14854530139394,
+      "lower": 53.993083396100204,
+      "upper": 60.059387307745894,
       "window": "standard",
       "windowDays": 1260,
       "sampleSize": 1200,
@@ -194,10 +194,10 @@
         {
           "period": "post-2023",
           "start": "2023-06-01",
-          "end": "2026-12-14",
-          "tested": 819,
+          "end": "2026-12-15",
+          "tested": 820,
           "hits": 751,
-          "hitRate": 91.6971916971917,
+          "hitRate": 91.58536585365854,
           "separate": 14,
           "passed": false
         }
@@ -229,7 +229,7 @@
           {
             "period": "post-2023",
             "start": "2023-06-01",
-            "end": "2026-12-14",
+            "end": "2026-12-15",
             "tested": 0,
             "hits": 0,
             "hitRate": null,

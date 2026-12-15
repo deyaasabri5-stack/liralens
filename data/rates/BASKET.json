@@ -60190,5 +60190,16 @@
       "TCMB_EVDS:USD/TRY",
       "TCMB_EVDS:EUR/TRY"
     ]
+  },
+  {
+    "pair": "BASKET/TRY",
+    "date": "2026-12-15",
+    "value": 53.04665,
+    "source": "TCMB_EVDS",
+    "method": "derived",
+    "inputs": [
+      "TCMB_EVDS:USD/TRY",
+      "TCMB_EVDS:EUR/TRY"
+    ]
   }
 ]

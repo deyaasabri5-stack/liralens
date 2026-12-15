@@ -60190,5 +60190,16 @@
       "USD/TRY",
       "peg:BHD"
     ]
+  },
+  {
+    "pair": "BHD/TRY",
+    "date": "2026-12-15",
+    "value": 136.07234,
+    "source": "TCMB_EVDS",
+    "method": "derived",
+    "inputs": [
+      "USD/TRY",
+      "peg:BHD"
+    ]
   }
 ]
