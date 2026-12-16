@@ -60201,5 +60201,16 @@
       "USD/TRY",
       "peg:OMR"
     ]
+  },
+  {
+    "pair": "OMR/TRY",
+    "date": "2026-12-16",
+    "value": 133.129519,
+    "source": "TCMB_EVDS",
+    "method": "derived",
+    "inputs": [
+      "USD/TRY",
+      "peg:OMR"
+    ]
   }
 ]

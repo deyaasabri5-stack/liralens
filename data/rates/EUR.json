@@ -43782,5 +43782,13 @@
     "source": "TCMB_EVDS",
     "method": "direct",
     "series": "TP.DK.EUR.A"
+  },
+  {
+    "pair": "EUR/TRY",
+    "date": "2026-12-16",
+    "value": 54.885,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.EUR.A"
   }
 ]
