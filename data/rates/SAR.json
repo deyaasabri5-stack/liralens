@@ -43790,5 +43790,13 @@
     "source": "TCMB_EVDS",
     "method": "direct",
     "series": "TP.DK.SAR.A"
+  },
+  {
+    "pair": "SAR/TRY",
+    "date": "2026-12-17",
+    "value": 13.6504,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.SAR.A"
   }
 ]
