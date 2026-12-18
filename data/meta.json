@@ -1,47 +1,47 @@
 {
-  "generatedAt": "2026-12-17T14:00:30.485Z",
+  "generatedAt": "2026-12-18T13:57:03.484Z",
   "pairs": {
     "USD/TRY": {
-      "TCMB_EVDS": "2026-12-17"
+      "TCMB_EVDS": "2026-12-18"
     },
     "EUR/TRY": {
-      "TCMB_EVDS": "2026-12-17"
+      "TCMB_EVDS": "2026-12-18"
     },
     "GBP/TRY": {
-      "TCMB_EVDS": "2026-12-17"
+      "TCMB_EVDS": "2026-12-18"
     },
     "BASKET/TRY": {
-      "TCMB_EVDS": "2026-12-17"
+      "TCMB_EVDS": "2026-12-18"
     },
     "AZN/TRY": {
-      "TCMB_EVDS": "2026-12-17"
+      "TCMB_EVDS": "2026-12-18"
     },
     "RUB/TRY": {
-      "TCMB_EVDS": "2026-12-17"
+      "TCMB_EVDS": "2026-12-18"
     },
     "KZT/TRY": {
-      "TCMB_EVDS": "2026-12-17"
+      "TCMB_EVDS": "2026-12-18"
     },
     "SAR/TRY": {
-      "TCMB_EVDS": "2026-12-17"
+      "TCMB_EVDS": "2026-12-18"
     },
     "AED/TRY": {
-      "TCMB_EVDS": "2026-12-17"
+      "TCMB_EVDS": "2026-12-18"
     },
     "QAR/TRY": {
-      "TCMB_EVDS": "2026-12-17"
+      "TCMB_EVDS": "2026-12-18"
     },
     "KWD/TRY": {
-      "TCMB_EVDS": "2026-12-17"
+      "TCMB_EVDS": "2026-12-18"
     },
     "JOD/TRY": {
-      "TCMB_EVDS": "2026-12-17"
+      "TCMB_EVDS": "2026-12-18"
     },
     "BHD/TRY": {
-      "TCMB_EVDS": "2026-12-17"
+      "TCMB_EVDS": "2026-12-18"
     },
     "OMR/TRY": {
-      "TCMB_EVDS": "2026-12-17"
+      "TCMB_EVDS": "2026-12-18"
     }
   }
 }
