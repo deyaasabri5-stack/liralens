@@ -2,16 +2,16 @@
   "USD/TRY": {
     "latest": {
       "pair": "USD/TRY",
-      "date": "2026-12-18",
-      "value": 51.2318,
+      "date": "2026-12-21",
+      "value": 51.3481,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.USD.A"
     },
     "previous": {
       "pair": "USD/TRY",
-      "date": "2026-12-17",
-      "value": 51.2131,
+      "date": "2026-12-18",
+      "value": 51.2318,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.USD.A"
@@ -20,16 +20,16 @@
   "EUR/TRY": {
     "latest": {
       "pair": "EUR/TRY",
-      "date": "2026-12-18",
-      "value": 54.9333,
+      "date": "2026-12-21",
+      "value": 54.901,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.EUR.A"
     },
     "previous": {
       "pair": "EUR/TRY",
-      "date": "2026-12-17",
-      "value": 54.7647,
+      "date": "2026-12-18",
+      "value": 54.9333,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.EUR.A"
@@ -38,16 +38,16 @@
   "GBP/TRY": {
     "latest": {
       "pair": "GBP/TRY",
-      "date": "2026-12-18",
-      "value": 65.437,
+      "date": "2026-12-21",
+      "value": 65.5057,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.GBP.A"
     },
     "previous": {
       "pair": "GBP/TRY",
-      "date": "2026-12-17",
-      "value": 65.3236,
+      "date": "2026-12-18",
+      "value": 65.437,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.GBP.A"
@@ -56,8 +56,8 @@
   "BASKET/TRY": {
     "latest": {
       "pair": "BASKET/TRY",
-      "date": "2026-12-18",
-      "value": 53.08255,
+      "date": "2026-12-21",
+      "value": 53.12455,
       "source": "TCMB_EVDS",
       "method": "derived",
       "inputs": [
@@ -67,8 +67,8 @@
     },
     "previous": {
       "pair": "BASKET/TRY",
-      "date": "2026-12-17",
-      "value": 52.9889,
+      "date": "2026-12-18",
+      "value": 53.08255,
       "source": "TCMB_EVDS",
       "method": "derived",
       "inputs": [
@@ -80,16 +80,16 @@
   "AZN/TRY": {
     "latest": {
       "pair": "AZN/TRY",
-      "date": "2026-12-18",
-      "value": 29.9674,
+      "date": "2026-12-21",
+      "value": 30.0355,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.AZN.A"
     },
     "previous": {
       "pair": "AZN/TRY",
-      "date": "2026-12-17",
-      "value": 29.9565,
+      "date": "2026-12-18",
+      "value": 29.9674,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.AZN.A"
@@ -98,16 +98,16 @@
   "RUB/TRY": {
     "latest": {
       "pair": "RUB/TRY",
-      "date": "2026-12-18",
-      "value": 0.61288,
+      "date": "2026-12-21",
+      "value": 0.61406,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.RUB.A"
     },
     "previous": {
       "pair": "RUB/TRY",
-      "date": "2026-12-17",
-      "value": 0.6103,
+      "date": "2026-12-18",
+      "value": 0.61288,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.RUB.A"
@@ -116,16 +116,16 @@
   "KZT/TRY": {
     "latest": {
       "pair": "KZT/TRY",
-      "date": "2026-12-18",
-      "value": 0.10995,
+      "date": "2026-12-21",
+      "value": 0.11002,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.KZT.A"
     },
     "previous": {
       "pair": "KZT/TRY",
-      "date": "2026-12-17",
-      "value": 0.10969,
+      "date": "2026-12-18",
+      "value": 0.10995,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.KZT.A"
@@ -134,16 +134,16 @@
   "SAR/TRY": {
     "latest": {
       "pair": "SAR/TRY",
-      "date": "2026-12-18",
-      "value": 13.6562,
+      "date": "2026-12-21",
+      "value": 13.6876,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.SAR.A"
     },
     "previous": {
       "pair": "SAR/TRY",
-      "date": "2026-12-17",
-      "value": 13.6504,
+      "date": "2026-12-18",
+      "value": 13.6562,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.SAR.A"
@@ -152,16 +152,16 @@
   "AED/TRY": {
     "latest": {
       "pair": "AED/TRY",
-      "date": "2026-12-18",
-      "value": 13.87,
+      "date": "2026-12-21",
+      "value": 13.9022,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.AED.A"
     },
     "previous": {
       "pair": "AED/TRY",
-      "date": "2026-12-17",
-      "value": 13.8657,
+      "date": "2026-12-18",
+      "value": 13.87,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.AED.A"
@@ -170,16 +170,16 @@
   "QAR/TRY": {
     "latest": {
       "pair": "QAR/TRY",
-      "date": "2026-12-18",
-      "value": 13.971,
+      "date": "2026-12-21",
+      "value": 14.0125,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.QAR.A"
     },
     "previous": {
       "pair": "QAR/TRY",
-      "date": "2026-12-17",
-      "value": 13.9669,
+      "date": "2026-12-18",
+      "value": 13.971,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.QAR.A"
@@ -188,16 +188,16 @@
   "KWD/TRY": {
     "latest": {
       "pair": "KWD/TRY",
-      "date": "2026-12-18",
-      "value": 164.2315,
+      "date": "2026-12-21",
+      "value": 164.6044,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.KWD.A"
     },
     "previous": {
       "pair": "KWD/TRY",
-      "date": "2026-12-17",
-      "value": 164.1716,
+      "date": "2026-12-18",
+      "value": 164.2315,
       "source": "TCMB_EVDS",
       "method": "direct",
       "series": "TP.DK.KWD.A"
@@ -206,8 +206,8 @@
   "JOD/TRY": {
     "latest": {
       "pair": "JOD/TRY",
-      "date": "2026-12-18",
-      "value": 72.259238,
+      "date": "2026-12-21",
+      "value": 72.423272,
       "source": "TCMB_EVDS",
       "method": "derived",
       "inputs": [
@@ -217,8 +217,8 @@
     },
     "previous": {
       "pair": "JOD/TRY",
-      "date": "2026-12-17",
-      "value": 72.232863,
+      "date": "2026-12-18",
+      "value": 72.259238,
       "source": "TCMB_EVDS",
       "method": "derived",
       "inputs": [
@@ -230,8 +230,8 @@
   "BHD/TRY": {
     "latest": {
       "pair": "BHD/TRY",
-      "date": "2026-12-18",
-      "value": 136.254787,
+      "date": "2026-12-21",
+      "value": 136.564096,
       "source": "TCMB_EVDS",
       "method": "derived",
       "inputs": [
@@ -241,8 +241,8 @@
     },
     "previous": {
       "pair": "BHD/TRY",
-      "date": "2026-12-17",
-      "value": 136.205053,
+      "date": "2026-12-18",
+      "value": 136.254787,
       "source": "TCMB_EVDS",
       "method": "derived",
       "inputs": [
@@ -254,8 +254,8 @@
   "OMR/TRY": {
     "latest": {
       "pair": "OMR/TRY",
-      "date": "2026-12-18",
-      "value": 133.242653,
+      "date": "2026-12-21",
+      "value": 133.545124,
       "source": "TCMB_EVDS",
       "method": "derived",
       "inputs": [
@@ -265,8 +265,8 @@
     },
     "previous": {
       "pair": "OMR/TRY",
-      "date": "2026-12-17",
-      "value": 133.194018,
+      "date": "2026-12-18",
+      "value": 133.242653,
       "source": "TCMB_EVDS",
       "method": "derived",
       "inputs": [
