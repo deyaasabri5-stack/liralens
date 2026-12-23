@@ -33270,5 +33270,13 @@
     "source": "TCMB_EVDS",
     "method": "direct",
     "series": "TP.DK.RUB.A"
+  },
+  {
+    "pair": "RUB/TRY",
+    "date": "2026-12-23",
+    "value": 0.61954,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.RUB.A"
   }
 ]
