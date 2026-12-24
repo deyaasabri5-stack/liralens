@@ -2286,5 +2286,13 @@
     "source": "TCMB_EVDS",
     "method": "direct",
     "series": "TP.DK.KZT.A"
+  },
+  {
+    "pair": "KZT/TRY",
+    "date": "2026-12-24",
+    "value": 0.1114,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.KZT.A"
   }
 ]
