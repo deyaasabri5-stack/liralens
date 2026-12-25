@@ -9998,5 +9998,13 @@
     "source": "TCMB_EVDS",
     "method": "direct",
     "series": "TP.DK.AZN.A"
+  },
+  {
+    "pair": "AZN/TRY",
+    "date": "2026-12-25",
+    "value": 30.0989,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.AZN.A"
   }
 ]

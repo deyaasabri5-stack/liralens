@@ -316,6 +316,11 @@
   },
   {
     "pair": "USD/TRY",
+    "date": "2008-09-03",
+    "pctChange": 1.6554
+  },
+  {
+    "pair": "USD/TRY",
     "date": "2008-09-05",
     "pctChange": 1.9126
   },
@@ -2126,6 +2131,11 @@
   },
   {
     "pair": "EUR/TRY",
+    "date": "2018-04-19",
+    "pctChange": -1.6264
+  },
+  {
+    "pair": "EUR/TRY",
     "date": "2018-05-14",
     "pctChange": 1.9386
   },
@@ -3701,6 +3711,11 @@
   },
   {
     "pair": "GBP/TRY",
+    "date": "2019-10-23",
+    "pctChange": -1.6576
+  },
+  {
+    "pair": "GBP/TRY",
     "date": "2020-01-09",
     "pctChange": -1.7758
   },
@@ -4823,6 +4838,11 @@
     "pair": "BASKET/TRY",
     "date": "2016-12-07",
     "pctChange": -2.4483
+  },
+  {
+    "pair": "BASKET/TRY",
+    "date": "2016-12-08",
+    "pctChange": -1.5602
   },
   {
     "pair": "BASKET/TRY",
@@ -7198,6 +7218,11 @@
     "pair": "SAR/TRY",
     "date": "2008-07-31",
     "pctChange": -2.4385
+  },
+  {
+    "pair": "SAR/TRY",
+    "date": "2008-09-03",
+    "pctChange": 1.658
   },
   {
     "pair": "SAR/TRY",
@@ -9716,6 +9741,11 @@
   },
   {
     "pair": "KWD/TRY",
+    "date": "2014-08-06",
+    "pctChange": 1.6261
+  },
+  {
+    "pair": "KWD/TRY",
     "date": "2014-12-15",
     "pctChange": 1.6865
   },
@@ -10758,6 +10788,11 @@
     "pair": "JOD/TRY",
     "date": "2008-07-31",
     "pctChange": -2.4382
+  },
+  {
+    "pair": "JOD/TRY",
+    "date": "2008-09-03",
+    "pctChange": 1.6554
   },
   {
     "pair": "JOD/TRY",
@@ -12126,6 +12161,11 @@
   },
   {
     "pair": "BHD/TRY",
+    "date": "2008-09-03",
+    "pctChange": 1.6554
+  },
+  {
+    "pair": "BHD/TRY",
     "date": "2008-09-05",
     "pctChange": 1.9126
   },
@@ -13488,6 +13528,11 @@
     "pair": "OMR/TRY",
     "date": "2008-07-31",
     "pctChange": -2.4382
+  },
+  {
+    "pair": "OMR/TRY",
+    "date": "2008-09-03",
+    "pctChange": 1.6554
   },
   {
     "pair": "OMR/TRY",
