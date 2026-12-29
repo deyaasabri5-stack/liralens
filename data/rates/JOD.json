@@ -60300,5 +60300,16 @@
       "USD/TRY",
       "peg:JOD"
     ]
+  },
+  {
+    "pair": "JOD/TRY",
+    "date": "2026-12-29",
+    "value": 72.754725,
+    "source": "TCMB_EVDS",
+    "method": "derived",
+    "inputs": [
+      "USD/TRY",
+      "peg:JOD"
+    ]
   }
 ]
