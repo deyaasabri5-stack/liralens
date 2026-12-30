@@ -43862,5 +43862,13 @@
     "source": "TCMB_EVDS",
     "method": "direct",
     "series": "TP.DK.GBP.A"
+  },
+  {
+    "pair": "GBP/TRY",
+    "date": "2026-12-30",
+    "value": 65.5049,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.GBP.A"
   }
 ]
