@@ -10030,5 +10030,13 @@
     "source": "TCMB_EVDS",
     "method": "direct",
     "series": "TP.DK.AED.A"
+  },
+  {
+    "pair": "AED/TRY",
+    "date": "2026-12-31",
+    "value": 13.9701,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.AED.A"
   }
 ]

@@ -43870,5 +43870,13 @@
     "source": "TCMB_EVDS",
     "method": "direct",
     "series": "TP.DK.USD.A"
+  },
+  {
+    "pair": "USD/TRY",
+    "date": "2026-12-31",
+    "value": 51.5993,
+    "source": "TCMB_EVDS",
+    "method": "direct",
+    "series": "TP.DK.USD.A"
   }
 ]
