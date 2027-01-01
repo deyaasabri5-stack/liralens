@@ -240,7 +240,8 @@ test("off the production host (localhost) track() sends nothing, even with the b
 
 test("the real build (analytics off) has no Umami script and no Umami origin in its HTML", async ({ request }) => {
   for (const path of ["/tr/", "/en/", "/en/currency/usd/", "/tr/currencies/", "/en/events/"]) {
-    const html = await (await request.get(path)).text();
+    // The CSP meta tag names the origin (it is allowed, never requested), so it is left out.
+    const html = (await (await request.get(path)).text()).replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "");
     expect(html, path).not.toContain(UMAMI);
     expect(html, path).not.toContain("data-website-id");
   }

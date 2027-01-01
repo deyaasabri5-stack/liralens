@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { siteConfig } from "../../site.config";
+import { addStyles } from "./add-styles";
 
 // Story 3.1: About & İletişim, the footer links and the contact line. The page is built only in the
 // fixture build (reviewed fixture pages in tests/fixtures/site-pages, the third webServer in
@@ -136,7 +137,7 @@ for (const c of CASES) {
     test("no sideways scroll at 200% text size (320px)", async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 });
       await page.goto(fx(path));
-      await page.addStyleTag({ content: "html { font-size: 200% !important; } body { font-size: 200% !important; }" });
+      await addStyles(page, "html { font-size: 200% !important; } body { font-size: 200% !important; }");
       await noSidewaysScroll(page);
     });
   });

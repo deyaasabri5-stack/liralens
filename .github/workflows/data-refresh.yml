@@ -2,7 +2,9 @@
 # pipeline on `main`, commits `data/` only when it changed, pushes, then calls deploy.yml with the
 # pushed SHA: a push made with GITHUB_TOKEN does not trigger deploy.yml's own `push` event.
 # The final `freshness` job fails the run (GitHub emails the builder) when any direct EVDS pair has
-# missed 2 or more EVDS publishing days, even if the ECB backup filled them.
+# missed 2 or more EVDS publishing days, even if the ECB backup filled them, or when the live site does not
+# serve the committed rates (repository variable LIVE_CHECK = on, set once the domain is connected).
+# Independently, every page shows its own "rates are old" banner, worked out in the visitor's browser.
 #
 # The schedule is Europe/Istanbul. Türkiye is UTC+3 all year, so if the `timezone` key misbehaves the
 # UTC fallback is "7 13", "7 14" and "37 15". Run by hand: Actions → Data refresh → Run workflow
@@ -89,8 +91,11 @@ jobs:
   deploy:
     needs: refresh
     if: needs.refresh.outputs.changed == 'true'
+    # pages and id-token are for deploy.yml's GitHub Pages job.
     permissions:
       contents: read
+      pages: write
+      id-token: write
     uses: ./.github/workflows/deploy.yml
     with:
       ref: ${{ needs.refresh.outputs.sha }}
@@ -118,3 +123,6 @@ jobs:
 
       - run: npm ci
       - run: npm run check:freshness
+      - name: The live site serves these rates
+        if: ${{ !cancelled() && vars.LIVE_CHECK == 'on' }}
+        run: npm run check:live

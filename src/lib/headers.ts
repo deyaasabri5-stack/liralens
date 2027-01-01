@@ -1,4 +1,8 @@
 /**
+ * The security policy of every page. GitHub Pages serves the site and cannot send custom headers, so each
+ * page carries the CSP and the referrer policy as `<meta>` tags (`metaContentSecurityPolicy`, Base.astro).
+ * nosniff, the cache rules and `frame-ancestors` exist only where `_headers` is read (Cloudflare).
+ *
  * The Cloudflare `_headers` file (Story 8.4, D5), generated from site.config.ts at the end of every
  * build (astro.config.mjs writes `{outDir}/_headers`). There is no hand-written public/_headers.
  *
@@ -78,6 +82,20 @@ export function contentSecurityPolicy(config: HeadersConfig): string {
     "frame-ancestors 'none'",
   ];
   return directives.join("; ");
+}
+
+/** The directives a browser ignores in a `<meta>` policy, so they are left out of it (HTML standard). */
+const HEADER_ONLY_DIRECTIVES = ["frame-ancestors"];
+
+/**
+ * The CSP for the `<meta http-equiv>` tag every page carries (Base.astro): GitHub Pages cannot send
+ * headers, so this is the policy there. Without `frame-ancestors` (only a header can forbid framing).
+ */
+export function metaContentSecurityPolicy(config: HeadersConfig): string {
+  return contentSecurityPolicy(config)
+    .split("; ")
+    .filter((d) => !HEADER_ONLY_DIRECTIVES.includes(d.split(" ")[0]!))
+    .join("; ");
 }
 
 /** The Cache-Control rules (Story 8.6, D2–D4), as [path pattern, value] pairs. */

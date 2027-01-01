@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { addStyles } from "./add-styles";
 
 // Story 3.8 (FR-40, FR-11): dated "Corrected on…" notes directly under the Event Summary title, newest
 // first, on the standalone Event page and in the Event sheet (phone) and side panel (wide screen).
@@ -100,9 +101,7 @@ test.describe('"Corrected on…" notes (fixture build)', () => {
     await page.goto(fx(`/tr/events/${NORMAL}/`));
     await expectNotes(page.locator("main"), CASES[1]);
     expect(await noSidewaysScroll(page)).toBe(true);
-    await page.addStyleTag({
-      content: "html { font-size: 200% !important; } :root { --type-caption-size: 24px !important; }",
-    });
+    await addStyles(page, "html { font-size: 200% !important; } :root { --type-caption-size: 24px !important; }");
     const list = page.locator("[data-correction-notes]");
     expect(await list.evaluate((el) => getComputedStyle(el).fontSize)).toBe("24px");
     expect(await noSidewaysScroll(page)).toBe(true);

@@ -60,7 +60,7 @@ import {
 import { SOURCE_IDS } from "../../src/lib/sources";
 import { ARABIC_FONT_DIST_FILES } from "../../src/lib/arabic-font";
 import { siteConfig } from "../../site.config";
-import { renderHeaders } from "../../src/lib/headers";
+import { metaContentSecurityPolicy, renderHeaders } from "../../src/lib/headers";
 
 /** The public origin (site.config.ts): the build and checkDist use it. */
 const SITE = siteConfig.siteUrl;
@@ -68,8 +68,10 @@ const SITE = siteConfig.siteUrl;
 const CLI = fileURLToPath(new URL("../../scripts/check-dist.mjs", import.meta.url));
 
 const DISCLAIMER = `<section class="disclaimer" data-disclaimer aria-label="Disclaimer"><div lang="tr" dir="ltr"><p>Burada…</p></div></section>`;
+/** The policy meta tags Base.astro writes first in every head. */
+const POLICY = `<meta http-equiv="Content-Security-Policy" content="${metaContentSecurityPolicy(siteConfig)}"><meta name="referrer" content="no-referrer">`;
 const page = (footer: string, extra = "") =>
-  `<!doctype html><html lang="en"><head><title>x</title><script type="module" src="/a.js"></script></head><body>` +
+  `<!doctype html><html lang="en"><head>${POLICY}<title>x</title><script type="module" src="/a.js"></script></head><body>` +
   `<header><nav><svg><path d="M0 0" /></svg></nav></header><main><p>Hi<br>there</p><img src="/x.png">${extra}</main>` +
   `<footer class="site-footer">${footer}</footer></body></html>`;
 
@@ -1097,6 +1099,20 @@ describe("checkDist() and the CLI", () => {
     expect(checkDist(fixture({ ...ASSETS, _headers: ASSETS._headers.replace("nosniff", "x"), ...pages })).failures).toEqual([
       { file: "_headers", errors: ["does not equal renderHeaders(siteConfig) (src/lib/headers.ts)"] },
     ]);
+  });
+
+  it("fails naming the page without the CSP and referrer meta tags, with another CSP, or with a script before it", () => {
+    const en = good("En", "/en/");
+    const errorsOf = (html: string) => {
+      const failures = checkDist(fixture({ ...ASSETS, ...sitemapFiles("/en/"), "en/index.html": html })).failures;
+      rmSync(dir!, { recursive: true, force: true });
+      return failures;
+    };
+    expect(errorsOf(en.replace(POLICY, ""))).toEqual([
+      { file: "en/index.html", errors: ["expected one Content-Security-Policy meta tag, found 0", 'expected one <meta name="referrer" content="no-referrer">'] },
+    ]);
+    expect(errorsOf(en.replace("object-src 'none'", "object-src 'self'"))[0]!.errors).toEqual(["the Content-Security-Policy meta tag is not the policy of src/lib/headers.ts"]);
+    expect(errorsOf(en.replace("<head>", '<head><script src="/a.js"></script>'))[0]!.errors).toEqual(["the Content-Security-Policy meta tag must come before every script, link and style"]);
   });
 
   it("fails naming the page for a third-party <script src> (Story 8.4, D7)", () => {

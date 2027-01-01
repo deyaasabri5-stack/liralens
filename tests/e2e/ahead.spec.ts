@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { siteConfig } from "../../site.config";
+import { addStyles } from "./add-styles";
 
 // Story 4.3: the What's Ahead page. Built only in the fixture build: tests/fixtures/site-upcoming
 // (reviewed synthetic notes) joined to tests/fixtures/site-data/calendar/events.json, build clock
@@ -244,7 +245,7 @@ for (const c of CASES) {
         await noSidewaysScroll(page);
       }
       await page.setViewportSize({ width: 320, height: 640 });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await addStyles(page, "html { font-size: 200% !important; }");
       await noSidewaysScroll(page);
     });
   });
@@ -327,7 +328,7 @@ for (const c of CASES) {
         expect(box.width).toBeGreaterThanOrEqual(44);
       }
       await noSidewaysScroll(page);
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await addStyles(page, "html { font-size: 200% !important; }");
       await noSidewaysScroll(page);
       // 400% zoom of a 1280×1024 screen.
       await page.setViewportSize({ width: 320, height: 256 });

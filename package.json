@@ -17,6 +17,7 @@
     "test:e2e": "playwright test",
     "probe:evds": "node pipeline/scripts/probe-evds.ts",
     "pipeline": "node pipeline/run.ts",
+    "check:live": "node scripts/check-live.ts",
     "check:freshness": "node pipeline/check-freshness.ts",
     "markers:check": "node scripts/markers-check.ts",
     "check:launch": "node scripts/check-launch.ts",

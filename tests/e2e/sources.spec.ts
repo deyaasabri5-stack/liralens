@@ -3,6 +3,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { launchCurrencies, quotedCurrencies } from "../../src/lib/currencies";
 import { SOURCES, localizedSourceText } from "../../src/lib/sources";
 import { siteConfig } from "../../site.config";
+import { addStyles } from "./add-styles";
 
 // Story 3.4: the Sources & Method page with its Data Sources section, its footer link and the Rate
 // caption links to it. The page is built only in the fixture build (tests/fixtures/site-pages/sources:
@@ -274,7 +275,7 @@ for (const c of CASES) {
         await noSidewaysScroll(page);
       }
       await page.setViewportSize({ width: 320, height: 640 });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await addStyles(page, "html { font-size: 200% !important; }");
       await noSidewaysScroll(page);
     });
   });

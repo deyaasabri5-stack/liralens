@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIXTURE_AD_NETWORK, FIXTURE_CONSENT_TOOL, siteConfig } from "../../site.config";
-import { adOrigins, CACHE_RULES, renderHeaders, type HeadersConfig } from "../../src/lib/headers";
+import { adOrigins, CACHE_RULES, contentSecurityPolicy, metaContentSecurityPolicy, renderHeaders, type HeadersConfig } from "../../src/lib/headers";
 
 const root = new URL("../../", import.meta.url);
 // Story 8.4 (D5): `_headers` is generated from site.config.ts (src/lib/headers.ts); the production
@@ -288,5 +288,11 @@ describe("astro.config.mjs", () => {
   it("never inlines stylesheets (the CSP forbids inline styles)", () => {
     const config = readFileSync(new URL("astro.config.mjs", root), "utf8");
     expect(config).toMatch(/inlineStylesheets:\s*"never"/);
+  });
+});
+
+describe("the meta CSP (GitHub Pages sends no headers)", () => {
+  it("is the header policy without frame-ancestors, which browsers ignore in a meta tag", () => {
+    expect(`${metaContentSecurityPolicy(siteConfig)}; frame-ancestors 'none'`).toBe(contentSecurityPolicy(siteConfig));
   });
 });

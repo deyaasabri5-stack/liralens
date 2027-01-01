@@ -167,10 +167,10 @@ function overrideText({ double, spacing, tokens }: { double: boolean; spacing: b
         "p { margin-block-end: 2em !important; }",
       );
     }
-    const style = document.createElement("style");
-    style.dataset.a11yOverride = "";
-    style.textContent = css.join("\n");
-    document.head.append(style);
+    // A constructed sheet: the pages' CSP blocks inline <style> tags.
+    const sheet = new CSSStyleSheet();
+    sheet.replaceSync(css.join("\n"));
+    document.adoptedStyleSheets.push(sheet);
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", apply, { once: true });
   else apply();

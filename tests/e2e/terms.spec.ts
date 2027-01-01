@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { SOURCES, localizedSourceText } from "../../src/lib/sources";
 import { siteConfig } from "../../site.config";
+import { addStyles } from "./add-styles";
 
 // Story 3.3: the Terms of use page and its footer link. The page is built only in the fixture build
 // (tests/fixtures/site-pages/terms: legal-reviewed, TR published, EN not language-reviewed, so
@@ -157,7 +158,7 @@ for (const c of CASES) {
         await noSidewaysScroll(page);
       }
       await page.setViewportSize({ width: 320, height: 640 });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await addStyles(page, "html { font-size: 200% !important; }");
       await noSidewaysScroll(page);
     });
   });

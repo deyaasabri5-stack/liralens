@@ -16,6 +16,7 @@
 import { siteConfig, type Locale } from "../../site.config";
 import { dirOf, enabledLocales, UNOFFICIAL_LINE_LANGS } from "../i18n/locales";
 import { t } from "../i18n/t";
+import { metaContentSecurityPolicy } from "../lib/headers";
 import { ARABIC_FONT_CSS_PATH } from "../lib/arabic-font";
 import { siteContact, mailtoHref } from "../lib/contact";
 import { TRUST_PAGE_IDS, type TrustPageId } from "../lib/content/page-items";
@@ -95,6 +96,9 @@ const arabicFont = lang === "ar";
 <html lang={lang} dir={dir}>
   <head>
     <meta charset="utf-8" />
+    {/* GitHub Pages sends no custom headers: the policies are meta tags, before any script or stylesheet. */}
+    <meta http-equiv="Content-Security-Policy" content={metaContentSecurityPolicy(siteConfig)} />
+    <meta name="referrer" content="no-referrer" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     {arabicFont && <link rel="stylesheet" href={ARABIC_FONT_CSS_PATH} data-arabic-font />}
     <SeoHead

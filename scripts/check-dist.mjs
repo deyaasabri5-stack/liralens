@@ -80,7 +80,7 @@ import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
 import { LOCALE_CODES, siteConfig } from "../site.config.ts";
 import { AD_SLOT_POSITIONS } from "../src/lib/ad-slots.ts";
-import { renderHeaders } from "../src/lib/headers.ts";
+import { metaContentSecurityPolicy, renderHeaders } from "../src/lib/headers.ts";
 import { UNOFFICIAL_LINE_LANGS } from "../src/i18n/locales.ts";
 import { ARABIC_FONT_CSS_PATH, ARABIC_FONT_DIST_FILES } from "../src/lib/arabic-font.ts";
 import { contactPlaceholderFields, mailtoHref, siteContact } from "../src/lib/contact.ts";
@@ -1281,6 +1281,25 @@ export function defaultDataDir() {
  * @param {{ origin?: string, enabled?: readonly string[], dataDir?: string }} [options]
  * @returns {{ files: number, failures: { file: string, errors: string[] }[] }}
  */
+/**
+ * The policy meta tags of one page: exactly one CSP, equal to `policy`, before every script, stylesheet
+ * and other resource link (a meta CSP does not cover what comes before it), and one no-referrer.
+ */
+export function metaPolicyErrors(html, policy) {
+  const errors = [];
+  const nodes = [...descendants(parseHtml(html))];
+  const isCsp = (n) => n.tag === "meta" && (n.attrs["http-equiv"] ?? "").toLowerCase() === "content-security-policy";
+  const csps = nodes.filter(isCsp);
+  if (csps.length !== 1) errors.push(`expected one Content-Security-Policy meta tag, found ${csps.length}`);
+  else if (decodeEntities(csps[0].attrs.content ?? "") !== policy) errors.push("the Content-Security-Policy meta tag is not the policy of src/lib/headers.ts");
+  else if (nodes.slice(0, nodes.findIndex(isCsp)).some((n) => ["script", "link", "style"].includes(n.tag))) {
+    errors.push("the Content-Security-Policy meta tag must come before every script, link and style");
+  }
+  const referrer = nodes.filter((n) => n.tag === "meta" && n.attrs.name === "referrer").map((n) => n.attrs.content);
+  if (referrer.length !== 1 || referrer[0] !== "no-referrer") errors.push('expected one <meta name="referrer" content="no-referrer">');
+  return errors;
+}
+
 export function checkDist(
   distDir,
   { origin = siteConfig.siteUrl, enabled = siteConfig.locales.enabled, dataDir = defaultDataDir() } = {},
@@ -1318,6 +1337,8 @@ export function checkDist(
     if (needsReportError(file, enabled)) add(file, reportErrorErrors(html, origin.replace(/\/+$/, "") + pagePathFor(file)));
   }
   for (const [file, list] of titleErrors(pages, origin)) add(file, list);
+  // GitHub Pages sends no custom headers, so every page carries its policies as meta tags.
+  for (const { file, html } of pages) add(file, metaPolicyErrors(html, metaContentSecurityPolicy(siteConfig)));
   // Story 8.5: the SEO head (description, OG, canonical, hreflang, html lang) and robots.txt.
   for (const [file, list] of seoHeadErrors(pages, origin, enabled)) add(file, list);
   if (!exists("robots.txt")) add("robots.txt", ["missing: the build must write it (src/pages/robots.txt.ts)"]);

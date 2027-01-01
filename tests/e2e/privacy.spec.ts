@@ -4,6 +4,7 @@ import { LOCALE_CODES, siteConfig } from "../../site.config";
 import { PREF_KEYS } from "../../src/lib/prefs";
 import { PROCESSORS } from "../../src/lib/processors";
 import { TEMPLATES } from "./a11y-helpers";
+import { addStyles } from "./add-styles";
 
 // Story 3.2: the Privacy page, its footer link, and the no-cookie / no-third-party promise. The page
 // is built only in the fixture build (tests/fixtures/site-pages/privacy: legal-reviewed, TR
@@ -156,7 +157,7 @@ for (const c of CASES) {
         await noSidewaysScroll(page);
       }
       await page.setViewportSize({ width: 320, height: 640 });
-      await page.addStyleTag({ content: "html { font-size: 200% !important; }" });
+      await addStyles(page, "html { font-size: 200% !important; }");
       await noSidewaysScroll(page);
     });
   });

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { siteConfig } from "../../site.config";
+import { addStyles } from "./add-styles";
 
 // The accessible page shell (Story 1.9): skip link, header + wordmark, the one Navigation bar,
 // main and footer, plus keyboard, reflow, sticky/fixed and axe checks on every page template.
@@ -110,10 +111,8 @@ for (const path of PAGES) {
     test("reflows at 320px with text-spacing overrides and doubled text sizes", async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 });
       await page.goto(path);
-      await page.addStyleTag({
-        content: `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }
-p { margin-block-end: 2em !important; }`,
-      });
+      await addStyles(page, `* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; }
+p { margin-block-end: 2em !important; }`);
       await page.evaluate(() => {
         const root = document.documentElement;
         const style = getComputedStyle(root);

@@ -105,8 +105,8 @@ describe("deploy.yml triggers", () => {
 });
 
 describe("deploy.yml job", () => {
-  it("has the jobs e2e → deploy; deploy is queued in group `deploy` and never cancelled", () => {
-    expect(Object.keys(deploy.jobs)).toEqual(["e2e", "deploy"]);
+  it("has the jobs e2e → deploy → pages; deploy is queued in group `deploy` and never cancelled", () => {
+    expect(Object.keys(deploy.jobs)).toEqual(["e2e", "deploy", "pages"]);
     expect(deployJob.needs).toBe("e2e");
     expect(deployJob.if).toBeUndefined();
     expect(deployJob.concurrency).toEqual({ group: "deploy", "cancel-in-progress": false });
@@ -184,6 +184,20 @@ describe("deploy.yml job", () => {
       CLOUDFLARE_ACCOUNT_ID: "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}",
       WRANGLER_SEND_METRICS: "false",
     });
+  });
+
+  it("publishes the gated build with GitHub's official Pages actions, even if the Cloudflare step fails", () => {
+    const upload = indexOfUses(deployJob.steps, "actions/upload-pages-artifact@v5");
+    expect(upload).toBeGreaterThan(indexOfRun(deployJob.steps, /^npm run build$/));
+    expect(upload).toBeLessThan(indexOfRun(deployJob.steps, /wrangler/));
+    expect(deployJob.steps[upload]).toMatchObject({ id: "artifact", with: { path: "dist/" } });
+    expect(deployJob.outputs).toEqual({ artifact: "${{ steps.artifact.outputs.artifact_id }}" });
+    const pages = deploy.jobs.pages!;
+    expect(pages.needs).toBe("deploy");
+    expect(pages.if).toBe("${{ !cancelled() && needs.deploy.outputs.artifact != '' }}");
+    expect(pages.permissions).toEqual({ pages: "write", "id-token": "write" });
+    expect(pages.concurrency).toEqual({ group: "pages", "cancel-in-progress": false });
+    expect(stepsOf(pages).map((s) => s.uses)).toEqual(["actions/deploy-pages@v5"]);
   });
 
   it("uses no third-party deploy action", () => {
@@ -364,9 +378,10 @@ describe("data-refresh.yml triggers and limits", () => {
   it("reads contents only, except the refresh job, which may write data and open marker-owed issues", () => {
     expect(refreshWf.permissions).toEqual({ contents: "read" });
     expect(refreshJob.permissions).toEqual({ contents: "write", issues: "write" });
-    expect(refreshWf.jobs.deploy!.permissions).toEqual({ contents: "read" });
+    // What deploy.yml's GitHub Pages job needs, and no more.
+    expect(refreshWf.jobs.deploy!.permissions).toEqual({ contents: "read", pages: "write", "id-token": "write" });
     for (const [name, job] of Object.entries(refreshWf.jobs)) {
-      if (name !== "refresh") expect(JSON.stringify(job.permissions ?? {})).not.toMatch(/write/);
+      if (name !== "refresh" && name !== "deploy") expect(JSON.stringify(job.permissions ?? {})).not.toMatch(/write/);
     }
   });
 
@@ -378,7 +393,7 @@ describe("data-refresh.yml triggers and limits", () => {
     const text = read("data-refresh.yml");
     expect(text).not.toMatch(/skip ci|ci skip/i);
     expect(text).not.toMatch(/inherit/);
-    expect(text).not.toMatch(/ssh-key|token:/);
+    expect(text).not.toMatch(/ssh-key|(?<!id-)token:/);
   });
 });
 
@@ -448,7 +463,8 @@ describe("data-refresh.yml deploy and freshness jobs", () => {
     expect(freshnessJob.steps[0]!.uses).toBe("actions/checkout@v4");
     expect(freshnessJob.steps[0]!.with).toEqual({ ref: "main" });
     expect(freshnessJob.steps[1]!.with).toEqual({ "node-version-file": ".nvmrc", cache: "npm" });
-    expect(freshnessJob.steps.slice(2).map((s) => s.run)).toEqual(["npm ci", "npm run check:freshness"]);
+    expect(freshnessJob.steps.slice(2).map((s) => s.run)).toEqual(["npm ci", "npm run check:freshness", "npm run check:live"]);
+    expect(freshnessJob.steps.at(-1)!.if).toBe("${{ !cancelled() && vars.LIVE_CHECK == 'on' }}");
     expect(JSON.stringify(freshnessJob)).not.toMatch(/secrets\./);
   });
 
