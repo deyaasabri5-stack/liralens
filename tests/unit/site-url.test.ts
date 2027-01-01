@@ -84,7 +84,8 @@ describe("siteUrlProblems() (check:launch)", () => {
       expect(run.status).toBe(1);
       expect(run.stderr).toContain("siteUrl is a placeholder");
     } else {
-      expect(run.stderr).not.toContain("siteUrl");
+      // The config problem only: the checklist's own open "Set `siteUrl`" item may still be listed.
+      expect(run.stderr).not.toContain("site.config.ts siteUrl");
     }
   });
 });

@@ -129,7 +129,7 @@ const config = {
    * name this host or a `*.workers.dev` address: `npm run lint` enforces both (scripts/site-url.mjs). The value below is a reserved-TLD placeholder until the domain is
    * registered; `npm run check:launch` fails while it is one (docs/launch/checklist.md).
    */
-  siteUrl: "https://lira-lens.example",
+  siteUrl: "https://liralens.com",
   /**
    * Monetization (Story 8.3, PRD §7.2): both stay off at launch. Turning either on needs the ticked
    * "Monetization gate passed (PRD §7.2)" item in docs/launch/checklist.md: scripts/check-monetization.ts
