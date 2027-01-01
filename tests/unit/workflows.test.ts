@@ -28,6 +28,7 @@ type Job = {
   uses?: string;
   with?: Record<string, unknown>;
   secrets?: Record<string, string> | string;
+  strategy?: { matrix: Record<string, unknown[]> };
   steps?: Step[];
 };
 type Workflow = {
@@ -53,6 +54,8 @@ const stepsOf = (job: Job) => job.steps ?? [];
 const ciJob = { ...ci.jobs.ci!, steps: stepsOf(ci.jobs.ci!) };
 const previewJob = { ...ci.jobs.preview!, steps: stepsOf(ci.jobs.preview!) };
 const deployJob = { ...deploy.jobs.deploy!, steps: stepsOf(deploy.jobs.deploy!) };
+const deployE2e = { ...deploy.jobs.e2e!, steps: stepsOf(deploy.jobs.e2e!) };
+const ciE2e = { ...ci.jobs.e2e!, steps: stepsOf(ci.jobs.e2e!) };
 const refreshJob = { ...refreshWf.jobs.refresh!, steps: stepsOf(refreshWf.jobs.refresh!) };
 const freshnessJob = { ...refreshWf.jobs.freshness!, steps: stepsOf(refreshWf.jobs.freshness!) };
 
@@ -102,8 +105,10 @@ describe("deploy.yml triggers", () => {
 });
 
 describe("deploy.yml job", () => {
-  it("has one job, queued in group `deploy` and never cancelled", () => {
-    expect(Object.keys(deploy.jobs)).toEqual(["deploy"]);
+  it("has the jobs e2e → deploy; deploy is queued in group `deploy` and never cancelled", () => {
+    expect(Object.keys(deploy.jobs)).toEqual(["e2e", "deploy"]);
+    expect(deployJob.needs).toBe("e2e");
+    expect(deployJob.if).toBeUndefined();
     expect(deployJob.concurrency).toEqual({ group: "deploy", "cancel-in-progress": false });
   });
 
@@ -170,8 +175,6 @@ describe("deploy.yml job", () => {
       "npm run check",
       "npm test",
       "npm run build",
-      "npx playwright install --with-deps chromium",
-      "npm run test:e2e",
     ]);
     const last = deployJob.steps.at(-1)!;
     expect(last.run).toBe('npx wrangler deploy --message "$(git rev-parse HEAD)"');
@@ -188,6 +191,32 @@ describe("deploy.yml job", () => {
   });
 });
 
+describe("e2e jobs (deploy.yml and ci.yml)", () => {
+  it("run every shard of the suite on a fresh build, then the build checks, without secrets", () => {
+    for (const job of [deployE2e, ciE2e]) {
+      const shards = job.strategy!.matrix.shard!;
+      expect(shards).toEqual(shards.map((_, i) => i + 1));
+      expect(gateCommands(job.steps)).toEqual([
+        "npm ci",
+        "npm run build",
+        "npx playwright install --with-deps chromium",
+        `npm run test:e2e -- --shard="$SHARD/${shards.length}"`,
+      ]);
+      const run = job.steps[indexOfRun(job.steps, /test:e2e/)]!;
+      expect(run.env).toEqual({ SHARD: "${{ matrix.shard }}" });
+      const checks = job.steps.at(-1)!;
+      expect(checks.run).toContain("tests/unit/seo-build.test.ts tests/unit/check-budgets.test.ts");
+      expect(checks.env).toEqual({ LL_REQUIRE_BUILDS: "1" });
+      expect(job["timeout-minutes"]).toBeGreaterThan(0);
+      expect(JSON.stringify(job)).not.toMatch(/secrets\.|continue-on-error/);
+    }
+  });
+
+  it("tests the same ref that is deployed", () => {
+    expect(deployE2e.steps[0]!.with).toEqual({ ref: deployJob.steps[0]!.with!.ref });
+  });
+});
+
 describe("ci.yml", () => {
   it("runs on pull requests only (never pull_request_target)", () => {
     expect(Object.keys(ci.on)).toEqual(["pull_request"]);
@@ -198,9 +227,9 @@ describe("ci.yml", () => {
     expect(gateCommands(ciJob.steps)).toEqual(gateCommands(deployJob.steps));
   });
 
-  it("uploads the e2e-tested dist for same-repo PRs only, after e2e", () => {
+  it("uploads the built dist for same-repo PRs only", () => {
     const upload = indexOfUses(ciJob.steps, "actions/upload-artifact@v4");
-    expect(upload).toBeGreaterThan(indexOfRun(ciJob.steps, /^npm run test:e2e$/));
+    expect(upload).toBeGreaterThan(indexOfRun(ciJob.steps, /^npm run build$/));
     const step = ciJob.steps[upload]!;
     expect(step.if).toContain("github.event.pull_request.head.repo.full_name == github.repository");
     expect(step.with).toMatchObject({ name: "dist", path: "dist/", "retention-days": 7 });
@@ -212,8 +241,8 @@ describe("ci.yml", () => {
 });
 
 describe("ci.yml preview job", () => {
-  it("needs ci and runs only for same-repo, non-Dependabot pull requests", () => {
-    expect(previewJob.needs).toBe("ci");
+  it("needs ci and e2e and runs only for same-repo, non-Dependabot pull requests", () => {
+    expect(previewJob.needs).toEqual(["ci", "e2e"]);
     expect(previewJob.if).toBe(
       "github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'",
     );

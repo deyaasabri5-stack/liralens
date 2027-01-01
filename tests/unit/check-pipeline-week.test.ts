@@ -191,7 +191,15 @@ describe("CLI", () => {
     const cal = [year - 1, year, year + 1].map((y) => ({ source: "TCMB_EVDS", year: y, holidays: [] }));
     writeFileSync(join(dir, "calendar", "tcmb.json"), JSON.stringify(cal));
     writeFileSync(join(dir, "rates", "USD.json"), JSON.stringify([{ pair: "USD/TRY", date: "2005-01-03", value: 1.35, source: "TCMB_EVDS" }]));
-    const run = spawnSync(process.execPath, [CLI, "--days", "2"], { cwd: tmpdir(), encoding: "utf8", env: { ...process.env, LL_DATA_DIR: dir } });
+    // An empty repository of its own: the real one gains a refresh commit every publishing day.
+    spawnSync("git", ["init", "-q", dir]);
+    const git = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "init"], {
+      cwd: dir,
+      encoding: "utf8",
+    });
+    expect(git.status, git.stderr).toBe(0);
+    const env = { ...process.env, LL_DATA_DIR: dir, GIT_DIR: join(dir, ".git") };
+    const run = spawnSync(process.execPath, [CLI, "--days", "2"], { cwd: tmpdir(), encoding: "utf8", env });
     expect(run.status).toBe(1);
     expect(run.stdout).toContain("Deploy times are not in git");
     expect(run.stderr).toContain("4 problem(s) in the last 2 publishing days");

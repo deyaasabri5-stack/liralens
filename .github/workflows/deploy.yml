@@ -36,7 +36,39 @@ permissions:
   contents: read
 
 jobs:
+  # The e2e suite (2,200+ tests, one worker on a 2-core runner) is split over four runners: in one
+  # job it outgrew the timeout and blocked every deploy from 2026-12-11.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e -- --shard="$SHARD/4"
+        env:
+          SHARD: ${{ matrix.shard }}
+      # Story 8.5: the build check `seo` on the fresh dist/ and dist-fixtures/ (the first `npm test` ran before any build).
+      # Story 8.6: and the budget, Plot and font checks on every page of both builds.
+      - name: SEO and budget build checks on the built sites
+        run: npx vitest run tests/unit/seo-build.test.ts tests/unit/check-budgets.test.ts
+        env:
+          LL_REQUIRE_BUILDS: "1"
+
   deploy:
+    needs: e2e
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -73,14 +105,6 @@ jobs:
       - run: npm run check
       - run: npm test
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e
-      # Story 8.5: the build check `seo` on the fresh dist/ and dist-fixtures/ (the first `npm test` ran before any build).
-      # Story 8.6: and the budget, Plot and font checks on every page of both builds.
-      - name: SEO and budget build checks on the built sites
-        run: npx vitest run tests/unit/seo-build.test.ts tests/unit/check-budgets.test.ts
-        env:
-          LL_REQUIRE_BUILDS: "1"
 
       - name: Deploy to Cloudflare
         env:
