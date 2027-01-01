@@ -132,10 +132,10 @@ for (const { code, dir, dict } of LANGS) {
 test.describe("built scripts", () => {
   const samples = (dict: Dict) => [dict["Home.title"]!, dict["Picker.none"]!, dict["Chart.noExplanation"]!];
 
-  test("the real build's scripts hold no Arabic or Russian dictionary text", () => {
+  test("the real build's scripts carry the Arabic and Russian dictionaries", () => {
     const js = builtScripts(DIST);
     expect(js).toContain(EN["Picker.none"]!);
-    for (const { code, dict } of LANGS) for (const text of samples(dict)) expect(js.includes(text), `${code}: ${text}`).toBe(false);
+    for (const { code, dict } of LANGS) for (const text of samples(dict)) expect(js.includes(text), `${code}: ${text}`).toBe(true);
   });
 
   test("the fixture build's scripts carry the Arabic and Russian dictionaries", () => {
@@ -145,12 +145,11 @@ test.describe("built scripts", () => {
 });
 
 test.describe("real build", () => {
-  test("has no /ar/ or /ru/ pages", async ({ page }) => {
-    expect(existsSync(`${DIST}ar`)).toBe(false);
-    expect(existsSync(`${DIST}ru`)).toBe(false);
+  test("has /ar/ and /ru/ pages", async ({ page }) => {
     for (const code of ["ar", "ru"]) {
       const res = await page.goto(`/${code}/`);
-      expect(res?.status(), code).toBe(404);
+      expect(existsSync(`${DIST}${code}/index.html`), code).toBe(true);
+      expect(res?.status(), code).toBe(200);
     }
   });
 });

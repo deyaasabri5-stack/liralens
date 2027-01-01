@@ -167,8 +167,9 @@ test.describe("deep links and the switch-suggestion notice", () => {
     const context = await browser.newContext({ javaScriptEnabled: false, locale: "en-US" });
     const page = await context.newPage();
     await page.goto("/tr/");
-    await expect(page.locator(".lang-notice")).toHaveCount(1);
-    await expect(page.locator(".lang-notice")).toBeHidden();
+    // One hidden notice per other enabled language.
+    await expect(page.locator(".lang-notice")).toHaveCount(3);
+    await expect(visibleNotices(page)).toHaveCount(0);
     await context.close();
   });
 
@@ -220,20 +221,26 @@ test.describe("Language switcher", () => {
     await page.locator(".lang-switcher summary").click();
     await expect(page.locator(".lang-switcher summary")).toHaveAttribute("aria-expanded", "true");
     const links = page.locator(".lang-switcher__menu a");
-    await expect(links).toHaveCount(2);
+    await expect(links).toHaveCount(4);
     const tr = links.filter({ hasText: "Türkçe" });
     const en = links.filter({ hasText: "English" });
     await expect(tr).toHaveAttribute("href", "/tr/");
     await expect(tr).toHaveAttribute("aria-current", "true");
     await expect(en).toHaveAttribute("href", "/en/");
     await expect(en).not.toHaveAttribute("aria-current", /.*/);
+    const ar = links.filter({ hasText: "العربية" });
+    const ru = links.filter({ hasText: "Русский" });
+    await expect(ar).toHaveAttribute("href", "/ar/");
+    await expect(ru).toHaveAttribute("href", "/ru/");
     for (const [link, code] of [
       [tr, "tr"],
       [en, "en"],
+      [ar, "ar"],
+      [ru, "ru"],
     ] as const) {
       await expect(link).toHaveAttribute("lang", code);
       await expect(link).toHaveAttribute("hreflang", code);
-      await expect(link).toHaveAttribute("dir", "ltr");
+      await expect(link).toHaveAttribute("dir", code === "ar" ? "rtl" : "ltr");
       const b = await link.boundingBox();
       expect(b!.height).toBeGreaterThanOrEqual(44);
       expect(b!.width).toBeGreaterThanOrEqual(44);
@@ -438,21 +445,26 @@ test.describe("blocked or corrupt storage", () => {
     expect(errors).toEqual([]);
   });
 
-  test("an Arabic browser (Arabic disabled): / lands on /tr/ and no page suggests Arabic", async ({ page }) => {
+  test("an Arabic browser: / lands on /ar/ and an English page suggests Arabic", async ({ page }) => {
     const errors = trackErrors(page);
     await browserLanguages(page, ["ar-SA"]);
     await page.goto("/");
-    await page.waitForURL("/tr/");
+    await page.waitForURL("/ar/");
     await page.waitForLoadState("load");
     await expect(visibleNotices(page)).toHaveCount(0);
-    await expect(page.locator('.lang-notice[lang="ar"]')).toHaveCount(0);
     await page.goto("/en/");
-    await page.waitForLoadState("load");
-    await expect(visibleNotices(page)).toHaveCount(0);
+    await expect(visibleNotices(page)).toHaveAttribute("lang", "ar");
     expect(errors).toEqual([]);
   });
 
-  for (const value of ["xx", "ar"]) {
+  test('ll.lang="ar" is honoured over the browser language', async ({ page }) => {
+    await browserLanguages(page, ["en-US"]);
+    await seedStorage(page, { "ll.lang": "ar" });
+    await page.goto("/");
+    await page.waitForURL("/ar/");
+  });
+
+  for (const value of ["xx", "de"]) {
     test(`ll.lang="${value}" is ignored: root falls back to the browser language`, async ({ page }) => {
       const errors = trackErrors(page);
       await browserLanguages(page, ["en-US"]);
@@ -501,11 +513,11 @@ test.describe("built HTML", () => {
     }
   });
 
-  test("has no AR or RU links", () => {
+  test("every page that can be indexed has all four hreflang languages", () => {
     for (const file of htmlFiles(DIST)) {
       const html = readFileSync(file, "utf8");
-      expect(html, relative(DIST, file)).not.toMatch(/href="\/(ar|ru)\//);
-      expect(html, relative(DIST, file)).not.toMatch(/hreflang="(ar|ru)"/);
+      if (/name="robots" content="noindex/.test(html)) continue;
+      for (const code of ["tr", "en", "ar", "ru"]) expect(html, relative(DIST, file)).toContain(`hreflang="${code}"`);
     }
   });
 });

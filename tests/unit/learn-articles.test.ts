@@ -14,8 +14,8 @@ import {
 import { lintStreetRates } from "../../src/lib/content/street-rate-lint";
 import { learnMetaSchema, learnTextSchema } from "../../src/lib/content/learn-schemas";
 
-// Story 6.3 (and 6.6, 6.7, 6.8): the six real, agent-written Learn Articles. They stay unreviewed (so the real build
-// publishes nothing) and pass every check-learn rule; their reviewed copies in the fixture build
+// Story 6.3 (and 6.6, 6.7, 6.8): the six real, agent-written Learn Articles. Five were fact-checked and
+// reviewed on 2027-01-01; the street-rates one waits for a lawyer. All pass every check-learn rule; their reviewed copies in the fixture build
 // (tests/fixtures/site-learn/learn) are the same meta.yaml and text, marked reviewed. Story 6.8: the
 // street-rates Article carries `requiresLegal: true` (never `legalReviewed` in src/content); its
 // copy's meta.yaml adds `legalReviewed: true`.
@@ -58,7 +58,7 @@ function split(file: string): { fm: Record<string, unknown>; body: string; fmLin
   return { fm: parse(m[1] ?? "") as Record<string, unknown>, body, fmLines: file.slice(0, file.length - body.length).split(/\r?\n/).length - 1 };
 }
 
-describe.each(ARTICLES)("src/content/learn/$id (the real draft)", ({ id, order, charted }) => {
+describe.each(ARTICLES)("src/content/learn/$id (the real Article)", ({ id, order, charted }) => {
   const meta = learnMetaSchema.parse(parse(read(realUrl(id, "meta.yaml"))));
 
   it(`has meta.yaml, tr.md and en.md; order ${order}; ${charted ? "charts declared" : "no charts"}; no legal flags`, () => {
@@ -75,10 +75,10 @@ describe.each(ARTICLES)("src/content/learn/$id (the real draft)", ({ id, order, 
   });
 
   for (const lang of LANGS) {
-    it(`${lang}.md: unreviewed, and every check-learn rule passes`, () => {
+    it(`${lang}.md: reviewed (except the legal-gated Article), and every check-learn rule passes`, () => {
       const { fm, body, fmLines } = split(read(realUrl(id, `${lang}.md`)));
-      expect(fm.factChecked).toBe(false);
-      expect(fm.languageReviewed).toBe(false);
+      expect(fm.factChecked).toBe(id !== LEGAL);
+      expect(fm.languageReviewed).toBe(id !== LEGAL);
       expect(learnTextSchema.safeParse(fm).success).toBe(true);
       expect(body.trim()).not.toBe("");
       expect(checkCitations(body, meta)).toEqual([]);

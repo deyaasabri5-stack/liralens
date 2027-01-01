@@ -5,6 +5,9 @@ import { siteConfig } from "../../site.config";
 import { PREF_KEYS } from "../../src/lib/prefs";
 import { PROCESSORS } from "../../src/lib/processors";
 
+// These cases need a two-language site (or a disabled language).
+vi.mock("../../site.config", async () => (await import("../helpers/two-locales")).twoLocales());
+
 // Story 3.2: src/pages/[lang]/privacy.astro rendered with astro:content mocked. Privacy is
 // legal-reviewed and published in TR only, so /en/privacy/ is a fallback page (I/O matrix "TR only");
 // a second mock state (`state.enOnly`) publishes EN without TR, which must fail the build.

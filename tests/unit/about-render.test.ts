@@ -3,6 +3,9 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { footerErrors } from "../../scripts/check-dist.mjs";
 import { siteConfig } from "../../site.config";
 
+// These cases need a two-language site (or a disabled language).
+vi.mock("../../site.config", async () => (await import("../helpers/two-locales")).twoLocales());
+
 // Story 3.1: src/pages/[lang]/about.astro rendered with astro:content mocked: About published in TR
 // only, so /en/about/ is a fallback page (I/O matrix "EN fallback").
 

@@ -7,7 +7,7 @@ import { lintEventText, stripLinkTargets } from "../../src/lib/content/editorial
 import { SOURCE_LANG } from "../../src/lib/content/event-schemas";
 import { learnMetaSchema, learnTextSchema } from "../../src/lib/content/learn-schemas";
 import { lintStreetRates } from "../../src/lib/content/street-rate-lint";
-import { externalUrls } from "../../src/lib/content/translation-checks";
+import { externalUrls, sourceHash } from "../../src/lib/content/translation-checks";
 
 // Story 7.11: the Arabic and Russian agent drafts of every real Learn Article (D1), the source `lang`
 // of every real Learn source (D2) and the street-rates Article's own legal flags. The drafts stay
@@ -50,13 +50,17 @@ describe("Story 7.11 Arabic and Russian Learn drafts (real content)", () => {
   for (const id of ids) {
     const en = () => split(join(LEARN, id, "en.md"));
     for (const lang of ["ar", "ru"] as const) {
-      it(`${id}/${lang}.md: D1 header, flags false, same citations and page links as en.md, lint clean`, () => {
+      it(`${id}/${lang}.md: review state, same citations and page links as en.md, lint clean`, () => {
         const file = split(join(LEARN, id, `${lang}.md`));
         const lines = file.rawFm.split(/\r?\n/);
-        expect(lines[0]!).toMatch(HEADER);
-        expect(file.data.factChecked).toBe(false);
-        expect(file.data.languageReviewed).toBe(false);
-        expect(file.data).not.toHaveProperty("reviewedAgainst");
+        // All but the legal-gated Article were reviewed on 2027-01-01 (docs/language-review.md).
+        const reviewed = id !== LEGAL;
+        if (!reviewed) expect(lines[0]!).toMatch(HEADER);
+        expect(file.data.factChecked).toBe(reviewed);
+        expect(file.data.languageReviewed).toBe(reviewed);
+        expect(file.data.reviewedAgainst).toEqual(
+          reviewed ? { lang: "en", sha256: sourceHash(en().data.title as string, en().body, { description: en().data.description as string }) } : undefined,
+        );
         expect(learnTextSchema.safeParse(file.data).success).toBe(true);
         if (id === LEGAL) {
           expect(lines[1]!).toMatch(LEGAL_HEADER);

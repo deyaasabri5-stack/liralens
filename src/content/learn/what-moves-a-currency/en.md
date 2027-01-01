@@ -1,12 +1,11 @@
 ---
-# Agent-written draft (Story 6.3): not fact-checked or language-reviewed yet.
 title: "What moves a currency?"
 description: "The main forces behind exchange rates, in plain words, with official sources."
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
 ---
 
-USD/TRY tells you how many Turkish lira (TRY) one US dollar (USD) costs. That price changes every working day. This article explains the main forces behind those changes. It does not say where any rate is going.
+USD/TRY tells you how many Turkish lira (TRY) one US dollar (USD) costs. That price can change every working day. This article explains the main forces behind those changes. It does not say where any rate is going.
 
 ## Who sets the price?
 
@@ -16,11 +15,11 @@ The market for currencies is very large. In April 2025, [trading in foreign exch
 
 ## Inflation
 
-Inflation is [the rate at which prices rise over a period of time, most often measured over a year](#src-imf-inflation). The TCMB's main objective is [price stability](#src-tcmb-framework), and its inflation target is [the yearly change in the consumer price index (CPI)](#src-tcmb-framework). The CPI is an index that follows the prices of a basket of goods and services that households buy. Inflation measured this way [tracks how the prices consumers pay change over time](#src-imf-inflation).
+Inflation is [the rate at which prices rise over a period of time, most often measured over a year](#src-imf-inflation). The TCMB's main objective is [price stability](#src-tcmb-framework), and its inflation target is set for [the yearly change in the consumer price index (CPI)](#src-tcmb-framework). The CPI is an index that follows the prices of a basket of goods and services that households buy. Inflation measured this way [tracks how the prices consumers pay change over time](#src-imf-inflation).
 
 Purchasing power is what one unit of money can buy. When the amount of money grows too fast for the size of the economy, [a currency's purchasing power falls](#src-imf-inflation).
 
-Economists compare what money buys in different countries with purchasing power parity (PPP): the exchange rate at which [the same goods and services would cost the same in both countries](#src-imf-ppp). Market rates can sit far from this level. For many emerging and developing economies, [the market rate and the PPP rate differ by a factor of between 2 and 4](#src-imf-ppp), and [PPP rates are fairly stable over time, while market rates move a lot](#src-imf-ppp). So prices help explain the long run, but they do not explain the moves of a single day.
+Economists compare what money buys in different countries with purchasing power parity (PPP): the exchange rate at which [the same goods and services would cost the same in both countries](#src-imf-ppp). Market rates can sit far from this level. For many emerging and developing economies, [the market rate and the PPP rate differ by a factor of between 2 and 4](#src-imf-ppp), and [PPP rates are fairly stable over time, while market rates move a lot](#src-imf-ppp). So price levels help explain the long run more than the moves of a single day.
 
 ## Interest rates
 

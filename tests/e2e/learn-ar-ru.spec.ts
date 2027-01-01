@@ -136,7 +136,7 @@ for (const c of CASES) {
       await expect(caption).toContainText("TCMB EVDS");
       await expect(caption).toContainText(c.month);
       const summary = chart.locator("[data-series-summary]");
-      await expect(summary).toContainText(c.dict["SeriesChart.summaryLatest"]!.split("{value}")[0]!.trim());
+      await expect(summary).toContainText(c.dict["SeriesChart.summaryLatest"]!.split(/\{(?:value|month)\}/)[0]!.trim());
       await expect(summary).toContainText(c.month);
       await expect(summary).not.toHaveText(NON_LATIN_DIGITS);
 

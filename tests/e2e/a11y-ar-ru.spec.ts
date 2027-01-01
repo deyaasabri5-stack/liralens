@@ -343,20 +343,16 @@ for (const lang of LANGS) {
       expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
     });
 
-    test("Crosshair: the English peg text is a child span with lang=en" + (lang === "ar" ? " dir=ltr" : ""), async ({ page }) => {
+    test("Crosshair: the reviewed peg text is in the page language, with no lang of its own", async ({ page }) => {
       const chart = await openChart(page, `/${lang}/currency/jod/`);
-      await expect(chart).toHaveAttribute("data-peg-lang", "en");
+      expect(await chart.getAttribute("data-peg-lang")).toBeNull();
       const plot = chart.locator("[data-chart-plot]");
       await plot.focus();
       await page.keyboard.press("End");
       const live = chart.locator(".rate-chart__live");
-      const span = live.locator('span[lang="en"]');
-      await expect(span).toHaveText("Calculated from USD/TRY and the official USD peg.");
-      if (lang === "ar") await expect(span).toHaveAttribute("dir", "ltr");
-      else expect(await span.getAttribute("dir")).toBeNull();
-      // The rest of the announcement is in the Interface Language, with no lang of its own.
-      const own = await live.evaluate((el) => [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent).join(""));
-      expect(own).toMatch(SCRIPT_OF[lang]);
+      const peg = { ar: "محسوب من سعر USD/TRY ومن سعر الربط الرسمي بالدولار الأمريكي.", ru: "Рассчитано по курсу USD/TRY и официальному фиксированному курсу к USD." }[lang];
+      await expect.poll(async () => (await live.textContent())!.replace(/[\u2066-\u2069]/g, "")).toContain(peg);
+      await expect(live.locator("[lang]")).toHaveCount(0);
       await expect(plot).toBeFocused();
     });
 

@@ -1,6 +1,4 @@
 ---
-# Reviewed copy for the fixture build only (Story 6.6): the same text as src/content/learn, marked reviewed
-# only so the e2e fixture build publishes it. The real Article stays unreviewed.
 title: "What is inflation and why is Türkiye's so high?"
 description: "What inflation and the CPI measure, and what official sources say about Türkiye's high inflation, in plain words."
 factChecked: true
@@ -38,7 +36,7 @@ The TCMB names [four main causes of inflation](#src-tcmb-reasons-for-inflation):
 - Money supply: [more money in the economy raises spending on investment and consumption, which pushes prices up](#src-tcmb-reasons-for-inflation).
 - Expectations: [when consumers and producers expect prices to keep rising, wage demands push prices up](#src-tcmb-reasons-for-inflation).
 
-Expectations can keep inflation going. When people expect higher prices, [they build those expectations into wages and contracts, and economists call this inflation inertia](#src-imf-inflation).
+Expectations can keep inflation going. When people expect higher prices, [they build those expectations into wages and contracts, which adds to what economists call inflation inertia](#src-imf-inflation).
 
 ## Why has Türkiye's been so high?
 
@@ -50,7 +48,7 @@ A real interest rate is [the interest rate minus the rate of inflation](#src-imf
 
 ## Since 2023
 
-From mid-2023 the TCMB changed course. It raised the policy rate [from 8.5% to 15% in June 2023, and step by step to 50% by March 2024](#src-tcmb-1-week-repo). The IMF reported that inflation [fell from 49.4% in September 2024 to 30.9% in December 2025, helped by strong fiscal consolidation, prudent income policies and a tight monetary policy stance](#src-imf-turkiye-2025). It also said that [inflation remains well above target](#src-imf-turkiye-2025).
+From mid-2023 the TCMB changed course. It raised the policy rate [from 8.5% to 15% in June 2023, and step by step to 50% by March 2024](#src-tcmb-1-week-repo). The IMF reported that inflation [fell from 49.4% in September 2024 to 30.9% in December 2025, helped by strong fiscal consolidation (narrowing the budget deficit), prudent income policies and a tight monetary policy stance](#src-imf-turkiye-2025). In the same February 2026 statement it said that [inflation remained well above target](#src-imf-turkiye-2025).
 
 ## Reading the numbers calmly
 

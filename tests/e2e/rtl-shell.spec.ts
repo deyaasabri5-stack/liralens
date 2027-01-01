@@ -325,20 +325,15 @@ test.describe("other languages load no Arabic font", () => {
 });
 
 test.describe("real build (dist/)", () => {
-  test("holds no Arabic font file or font stylesheet, and no page links one", async ({ page }) => {
-    expect(existsSync(join(DIST, "tr", "index.html")), "run `npm run build` first").toBe(true);
-    expect(existsSync(join(DIST, "fonts"))).toBe(false);
-    expect(existsSync(join(DIST, "fonts", "OFL.txt"))).toBe(false);
+  test("only the Arabic pages link the Arabic font stylesheet, and it is served", async ({ page }) => {
+    expect(existsSync(join(DIST, "ar", "index.html")), "run `npm run build` first").toBe(true);
+    expect(existsSync(join(DIST, "fonts", "OFL.txt"))).toBe(true);
     const files = readdirSync(DIST, { recursive: true, withFileTypes: true }).filter((e) => e.isFile());
-    expect(files.filter((e) => /noto-sans-arabic|\.woff2?$/i.test(e.name)).map((e) => e.name)).toEqual([]);
     for (const e of files.filter((f) => f.name.endsWith(".html"))) {
       const html = readFileSync(join(e.parentPath, e.name), "utf8");
-      expect(html.includes(FONT_CSS), join(e.parentPath, e.name)).toBe(false);
-      expect(/rel="preload"[^>]*as="font"/.test(html), join(e.parentPath, e.name)).toBe(false);
+      expect(html.includes(FONT_CSS), join(e.parentPath, e.name)).toBe(/<html[^>]* lang="ar"/.test(html));
     }
-    // Served: the stylesheet address is not there.
-    const res = await page.request.get(FONT_CSS);
-    expect(res.status()).toBe(404);
+    expect((await page.request.get(FONT_CSS)).status()).toBe(200);
   });
 });
 

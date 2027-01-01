@@ -2,6 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { siteConfig } from "../../site.config";
 import { browserLocale, rootLocale, suggestedLocale } from "../../src/i18n/preference";
 
+// These cases need a two-language site (or a disabled language).
+vi.mock("../../site.config", async () => (await import("../helpers/two-locales")).twoLocales());
+
 describe("browserLocale", () => {
   it("takes the first entry whose primary subtag is enabled", () => {
     expect(browserLocale(["en-US"])).toBe("en");
@@ -62,14 +65,14 @@ describe("suggestedLocale", () => {
   });
 });
 
-describe("with four enabled locales (fixture switch, Story 7.3)", () => {
+describe("with four enabled locales (the real config, Story 7.3)", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.resetModules();
   });
 
   async function fourLocales() {
-    vi.stubEnv("PUBLIC_LL_FIXTURE_LOCALES", "ar,ru");
+    vi.doUnmock("../../site.config"); // the real config enables all four
     vi.resetModules();
     const config = await import("../../site.config");
     expect(config.siteConfig.locales.enabled).toEqual(["tr", "en", "ar", "ru"]);

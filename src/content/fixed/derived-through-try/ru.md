@@ -1,7 +1,9 @@
 ---
-# Agent draft (Story 7.7): translated from the TR/EN drafts of 2026-12-08. It must be redone or re-checked if they change.
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
+reviewedAgainst:
+  lang: en
+  sha256: "195976e7a89461fdc8b68b51277618297225790112680b685c96d64fac53353d"
 ---
 
 Рассчитано через TRY по курсам {inputA} и {inputB} ({caption}).

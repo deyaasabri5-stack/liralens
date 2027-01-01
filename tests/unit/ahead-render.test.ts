@@ -5,6 +5,9 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { CALENDARS } from "../../src/lib/calendars";
 
+// These cases need a two-language site (or a disabled language).
+vi.mock("../../site.config", async () => (await import("../helpers/two-locales")).twoLocales());
+
 // Story 4.3: src/pages/[lang]/ahead.astro rendered with astro:content mocked and a temporary calendar
 // (LL_DATA_DIR): the D1 gate (no page and no nav tab while every future note is a draft) and the
 // empty state (no future entry: the sentence and both official calendars). The rows themselves are

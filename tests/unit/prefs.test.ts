@@ -9,6 +9,9 @@ import {
   setLastPair,
 } from "../../src/lib/prefs";
 
+// These cases need a two-language site (or a disabled language).
+vi.mock("../../site.config", async () => (await import("../helpers/two-locales")).twoLocales());
+
 /** A minimal in-memory Storage. */
 function memoryStorage(initial: Record<string, string> = {}) {
   const data = new Map(Object.entries(initial));

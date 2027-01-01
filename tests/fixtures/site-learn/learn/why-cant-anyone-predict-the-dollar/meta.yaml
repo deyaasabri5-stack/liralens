@@ -1,5 +1,5 @@
-# Reviewed copy for the fixture build only (Story 6.3): the same as src/content/learn/why-cant-anyone-predict-the-dollar/meta.yaml,
-# kept identical by tests/unit/learn-articles.test.ts. See ../../README.md.
+# Learn Article (Story 6.3). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
 # The schema has no "academic" kind; peer-reviewed papers are listed as "official" (Story 6.3 decision).
 order: 2
 sources:
@@ -16,11 +16,11 @@ sources:
     lang: en
     outlet: "American Economic Association"
     url: "https://www.aeaweb.org/articles?id=10.1257/jel.51.4.1063"
-    accessed: "2026-12-07"
+    accessed: "2027-01-01"
   - id: engel-west-2005
     kind: official
     title: "Exchange Rates and Fundamentals (Charles Engel and Kenneth D. West), NBER Working Paper 10723; published in the Journal of Political Economy 113(3) (2005), 485–517"
     lang: en
     outlet: "National Bureau of Economic Research"
     url: "https://www.nber.org/papers/w10723"
-    accessed: "2026-12-07"
+    accessed: "2027-01-01"

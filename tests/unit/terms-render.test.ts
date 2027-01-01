@@ -8,6 +8,9 @@ import en from "../../src/i18n/en.json";
 import tr from "../../src/i18n/tr.json";
 import { siteConfig } from "../../site.config";
 
+// These cases need a two-language site (or a disabled language).
+vi.mock("../../site.config", async () => (await import("../helpers/two-locales")).twoLocales());
+
 // Story 3.3: src/pages/[lang]/terms.astro rendered with astro:content mocked. Terms is
 // legal-reviewed and published in TR only, so /en/terms/ is a fallback page (I/O matrix "TR only").
 // Other mock states: EN only (TR falls back to EN, no build failure: Terms is not in REQUIRED_NATIVE),

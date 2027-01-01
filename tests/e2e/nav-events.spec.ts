@@ -5,9 +5,8 @@ import { expectReflow, fx, minTarget, openInMode, real } from "./a11y-helpers";
 
 // The Events tab (2026-12-08, at the owner's request: the past events are the site's "news"): in the
 // main nav after Charts and before What's Ahead, only while the language's Events list shows an Event,
-// and current on the Events list and on every Event page. The real build (TR/EN, 27 Events, no Learn
-// Article yet) shows Home · Charts · Events · Ahead; the fixture build (TR/EN/AR/RU, Learn built) shows
-// all five tabs. Both on the phone bottom bar and the desktop header links, keyboard order = visual
+// and current on the Events list and on every Event page. Both builds (TR/EN/AR/RU, with Events,
+// What's Ahead and Learn) show all five tabs. Both on the phone bottom bar and the desktop header links, keyboard order = visual
 // order (mirrored in Arabic), 44×44 targets and no sideways scroll at 320px and at 200% text.
 
 type Dict = Record<string, string>;
@@ -17,7 +16,7 @@ const DICT: Record<string, Dict> = { tr, en, ar, ru };
 const labelsOf = (d: Dict, ids: readonly string[]) => ids.map((id) => d[`Nav.${id}`]!);
 
 const BUILD_CASES = [
-  { name: "real", url: real, langs: ["tr", "en"], ids: ["home", "charts", "events", "ahead"], event: "2024-12-tcmb-rate-cut" },
+  { name: "real", url: real, langs: ["tr", "en", "ar", "ru"], ids: ["home", "charts", "events", "ahead", "learn"], event: "2024-12-tcmb-rate-cut" },
   { name: "fixture", url: fx, langs: ["tr", "en", "ar", "ru"], ids: ["home", "charts", "events", "ahead", "learn"], event: "2023-06-fixture-rate-decision" },
 ] as const;
 

@@ -1,24 +1,23 @@
 ---
-# Agent-written draft (Story 6.7): not fact-checked or language-reviewed yet.
 title: "2018 ve 2021'de liraya ne oldu?"
-description: "Liranın yakın geçmişteki büyük iki döneminin sade ve kaynaklı anlatımı: ne oldu, ne zaman oldu ve merkez bankası ne yaptı."
-factChecked: false
-languageReviewed: false
+description: "Liranın yakın geçmişteki iki büyük dalgalanma döneminin sade ve kaynaklı anlatımı: ne oldu, ne zaman oldu ve merkez bankası ne yaptı."
+factChecked: true
+languageReviewed: true
 ---
 
-Lira son yıllarda özellikle büyük iki dönem yaşadı: biri 2018 yazında, diğeri 2021 sonunda. Bu yazı, her birinde ne olduğunu tarihleri ve kaynaklarıyla anlatır. Liranın bundan sonra nereye gideceğini söylemez.
+Lira son yıllarda özellikle büyük iki dalgalanma dönemi yaşadı: biri 2018 yazında, diğeri 2021 sonunda. Bu yazı, her birinde ne olduğunu tarihleri ve kaynaklarıyla anlatır. Liranın bundan sonra nereye gideceğini söylemez.
 
 İki terim sık geçiyor. Politika faizi, Türkiye Cumhuriyet Merkez Bankası'nın (TCMB) belirlediği ana faiz oranıdır; 2018 ortasından itibaren bu, bir hafta vadeli repo faiziydi, yani [TCMB'nin bankalara bir hafta vadeyle borç verdiği faiz](#src-tcmb-annual-report-2018). Yıllık enflasyon, tüketici fiyatlarının bir önceki yılın aynı ayına göre ne kadar arttığıdır; Türkiye İstatistik Kurumu (TÜİK) tarafından ölçülür ve [TCMB'nin tüketici fiyatları sayfasında yayımlanır](#src-tcmb-consumer-prices).
 
 ## Sürpriz ve beklentiler
 
-Bir merkez bankası kararından önce ekonomistler tahminlerini açıklar. Bir kararı okumanın yararlı bir yolu, onu bu tahminlerle karşılaştırmaktır: Karar beklenenden büyük mü, küçük mü, yoksa yaklaşık aynı mı? Aşağıdaki iki dönemde de tahminlerden büyük çıkan kararlar ve tahminle örtüşen bir karar var. Burada aktarılan tahminler, haber ajanslarının ekonomistlerle yaptığı anketlerden gelir.
+Bir merkez bankası kararından önce ekonomistler tahminlerini açıklar. Bir kararı okumanın yararlı bir yolu, onu bu tahminlerle karşılaştırmaktır: Karar beklenenden büyük mü, küçük mü, yoksa yaklaşık aynı mı? Aşağıda, tahminlerden büyük çıkan iki karar ve tahminle örtüşen bir karar yer alıyor. Burada aktarılan tahminler, haber ajanslarının ekonomistlerle yaptığı anketlerden gelir.
 
 ## 2018: yaz boyunca süren baskı
 
-Mayıs 2018'de lira zaten baskı altındaydı. 23 Mayıs'ta ABD doları [yaklaşık 4,93 lira ile rekor düzeye çıktı](#src-anadolu-2018-05). O akşam TCMB olağan takvimi dışında toplandı ve yüksek enflasyonu ve enflasyon beklentilerini gerekçe göstererek [Geç Likidite Penceresi borç verme faizini %13,5'ten %16,5'e yükseltti](#src-tcmb-rates-2018-18); açıklamanın ardından [dolar 4,60 liranın altına indi](#src-anadolu-2018-05). Yine Mayıs 2018'de TCMB, [para politikası çerçevesini sadeleştirerek bankaları bir hafta vadeli repo faiziyle fonlamaya başladı](#src-tcmb-annual-report-2018). Bu yazının devamında "politika faizi", bu bir hafta vadeli repo faizi anlamına gelir.
+Mayıs 2018'de lira zaten baskı altındaydı. 23 Mayıs'ta ABD doları [yaklaşık 4,93 lira ile rekor düzeye çıktı](#src-anadolu-2018-05). Aynı gün TCMB olağan takvimi dışında toplandı ve yüksek enflasyonu ve enflasyon beklentilerini gerekçe göstererek [Geç Likidite Penceresi borç verme faizini %13,5'ten %16,5'e yükseltti](#src-tcmb-rates-2018-18); açıklamanın ardından [dolar 4,60 liranın altına indi](#src-anadolu-2018-05). Yine Mayıs 2018'de TCMB, [para politikası çerçevesini sadeleştirerek bankaları bir hafta vadeli repo faiziyle fonlamaya başladı](#src-tcmb-annual-report-2018). Bu yazının devamında "politika faizi", bu bir hafta vadeli repo faizi anlamına gelir.
 
-Ağustos 2018'de Türkiye ile ABD, [Türkiye'de tutulan ABD'li bir papaz nedeniyle zaten anlaşmazlık içindeydi](#src-aljazeera-2018-08). 10 Ağustos Cuma günü ABD, [Türkiye'den gelen çelik ve alüminyuma uyguladığı gümrük vergilerini iki katına çıkardı](#src-aljazeera-2018-08). Lira o gün [dolar karşısında yaklaşık %14 değer kaybederek dolar başına 6,51 liraya geriledi](#src-ap-2018-08). 13 Ağustos Pazartesi günü TCMB, [bankalara ihtiyaç duydukları tüm Türk lirası likiditesini sağlayacağını açıkladı ve döviz fonlamasına erişimlerini kolaylaştırdı](#src-tcmb-markets-2018-31). Ayrıntılar için [Ağustos 2018 dönemi](#page-event-2018-08-currency-crisis) hakkındaki olay özetimize bakabilirsiniz.
+Ağustos 2018'de Türkiye ile ABD, [Türkiye'de tutulan ABD'li bir papaz nedeniyle zaten anlaşmazlık içindeydi](#src-aljazeera-2018-08). 10 Ağustos Cuma günü ABD Başkanı Donald Trump, [Türkiye'den gelen çelik ve alüminyuma uygulanan gümrük vergilerinin iki katına çıkarılacağını duyurdu](#src-aljazeera-2018-08). Lira o gün [dolar karşısında yaklaşık %14 değer kaybederek dolar başına 6,51 liraya geriledi](#src-ap-2018-08). 13 Ağustos Pazartesi günü TCMB, [bankalara ihtiyaç duydukları tüm Türk lirası likiditesini sağlayacağını açıkladı ve döviz fonlamasına erişimlerini kolaylaştırdı](#src-tcmb-markets-2018-31). Ayrıntılar için [Ağustos 2018 dönemi](#page-event-2018-08-currency-crisis) hakkındaki olay özetimize bakabilirsiniz.
 
 Sonraki aylarda fiyatlar hızla arttı. Yıllık enflasyon [Ağustos 2018'de %17,90, Eylül'de %24,52 ve Ekim'de %25,24 oldu](#src-tcmb-consumer-prices).
 
@@ -32,7 +31,7 @@ TCMB Eylül ile Aralık 2021 arasında, enflasyon yükselirken [politika faizini
 
 Yıllık enflasyon [Eylül 2021'deki %19,58'den Kasım'da %21,31'e, Aralık'ta da %36,08'e yükseldi](#src-tcmb-consumer-prices). Faizler enflasyonun belirgin biçimde altında olduğu için reel faizler (faizden enflasyonun çıkarılmasıyla bulunan oran) negatifti. IMF daha sonra [derin negatif reel faizlerin lira cinsinden tasarrufu caydırdığını ve lira üzerindeki baskıyı artırdığını](#src-imf-turkiye-2022) yazdı.
 
-20 Aralık 2021'de lira, [dolar başına yaklaşık 18,36 ile tüm zamanların en düşük düzeyine indi](#src-aljazeera-2021-12). O akşam [Cumhurbaşkanı Erdoğan, liranın değer kaybı mevduat faizini aşarsa farkın lira mevduatı sahiplerine ödeneceğini açıkladı](#src-aljazeera-2021-12); ertesi gün Resmî Gazete'de yayımlanan bir tebliğ, [döviz mevduatını 3, 6 veya 12 ay vadeli lira mevduatına çevirenlere sağlanacak desteği belirledi](#src-resmi-gazete-2021-14). 21 Aralık sabahı [lira dolar başına yaklaşık 11,09 düzeyindeydi; ardından bu kazancın bir kısmını geri verdi](#src-aljazeera-2021-12). [Aralık 2021 mevduat düzenlemesi](#page-event-2021-12-fx-protected-deposits) hakkındaki olay özetine bakabilirsiniz.
+20 Aralık 2021'de lira, [dolar başına yaklaşık 18,36 ile o güne kadarki en düşük düzeyine indi](#src-aljazeera-2021-12). O akşam [Cumhurbaşkanı Erdoğan, liranın değer kaybı mevduat faizini aşarsa farkın lira mevduatı sahiplerine ödeneceğini açıkladı](#src-aljazeera-2021-12); ertesi gün Resmî Gazete'de yayımlanan bir tebliğ, [döviz mevduatını 3, 6 veya 12 ay vadeli lira mevduatına çevirenlere sağlanacak desteği belirledi](#src-resmi-gazete-2021-14). 21 Aralık sabahı [lira dolar başına yaklaşık 11,09 düzeyindeydi; ardından bu kazancın bir kısmını geri verdi](#src-aljazeera-2021-12). [Aralık 2021 mevduat düzenlemesi](#page-event-2021-12-fx-protected-deposits) hakkındaki olay özetine bakabilirsiniz.
 
 ## Verilerde görmek
 

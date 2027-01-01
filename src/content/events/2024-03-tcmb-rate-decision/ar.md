@@ -1,11 +1,13 @@
 ---
-# Agent draft (Story 7.9): translated from en.md (sha256 7308ddbe3b20) of 2026-12-08. The TR/EN text is itself an unreviewed draft; redo or re-check this file if it changes.
 title: "البنك المركزي التركي يرفع سعر الفائدة الرئيسي من 45% إلى 50% في خطوة مفاجئة"
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
+reviewedAgainst:
+  lang: en
+  sha256: "2d7f00b8d22553d0b4d845f330a450f479e3b5c1c09a4460851b0d4fa6de67e8"
 ---
 
-في <bdi>21</bdi> مارس <bdi>2024</bdi> رفعت لجنة السياسة النقدية في البنك المركزي لجمهورية تركيا سعر الفائدة الرئيسي (وهو أهم سعر فائدة يحدده البنك المركزي، أي سعر مزاد إعادة الشراء لأسبوع واحد) من <bdi>45%</bdi> إلى <bdi>50%</bdi> ([بيان صحفي من <bdi>TCMB</bdi>](#src-tcmb-press-release)). وقال البنك إن الاتجاه الأساسي للتضخم الشهري في فبراير كان أعلى مما توقّعه، بقيادة أسعار الخدمات ([بيان صحفي من <bdi>TCMB</bdi>](#src-tcmb-press-release)). وكان التضخم الاستهلاكي السنوي قد بلغ <bdi>67%</bdi> في فبراير ([<bdi>AP</bdi>](#src-ap)).
+في <bdi>21</bdi> مارس <bdi>2024</bdi> رفعت لجنة السياسة النقدية في البنك المركزي لجمهورية تركيا (<bdi>TCMB</bdi>) سعر الفائدة الرئيسي (وهو أهم سعر فائدة يحدده البنك المركزي، أي سعر مزاد إعادة الشراء لأسبوع واحد) من <bdi>45%</bdi> إلى <bdi>50%</bdi> ([بيان صحفي من <bdi>TCMB</bdi>](#src-tcmb-press-release)). وقال البنك إن الاتجاه الأساسي للتضخم الشهري في فبراير كان أعلى مما توقّعه، بقيادة تضخم الخدمات ([بيان صحفي من <bdi>TCMB</bdi>](#src-tcmb-press-release)). وكان التضخم الاستهلاكي السنوي قد بلغ <bdi>67%</bdi> في فبراير ([<bdi>AP</bdi>](#src-ap)).
 
 جاءت الخطوة مفاجئة: ففي استطلاع أجرته <bdi>Reuters</bdi>، كان <bdi>20</bdi> من أصل <bdi>22</bdi> مشاركًا قد توقّعوا عدم التغيير، وتوقّع المشاركان الآخران زيادة أصغر ([<bdi>Reuters</bdi>](#src-reuters-poll)). وجاءت قبل عشرة أيام من الانتخابات المحلية في <bdi>31</bdi> مارس ([<bdi>AP</bdi>](#src-ap)).
 

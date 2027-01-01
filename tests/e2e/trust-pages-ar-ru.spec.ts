@@ -183,15 +183,19 @@ for (const lang of ["ar", "ru"] as const) {
   }
 }
 
-test.describe("inline derived-rate captions that fall back (D3)", () => {
+test.describe("inline derived-rate captions (D3)", () => {
   /** Opens a chip's picker and chooses `code` with the pointer. */
   async function choose(page: Page, side: "top" | "bottom", code: string) {
     await page.locator(`[data-field="${side}"] [data-chip]`).click();
     await page.locator(`#converter-${side}-list [data-code="${code}"]`).click();
   }
 
+  const THROUGH = { ar: "محسوب عبر الليرة التركية", ru: "Рассчитано через TRY" };
+  const PEG = { ar: "محسوب من سعر USD/TRY ومن سعر الربط الرسمي بالدولار الأمريكي.", ru: "Рассчитано по курсу USD/TRY и официальному фиксированному курсу к USD." };
+  const plain = (text: string | null) => (text ?? "").replace(/[\u2066-\u2069]/g, "");
+
   for (const lang of ["ar", "ru"] as const) {
-    test(`/${lang}/ Converter GBP→JOD: the English through-TRY and peg notes carry lang=en${lang === "ar" ? " dir=ltr" : ""}`, async ({ page }) => {
+    test(`/${lang}/ Converter GBP→JOD: the reviewed through-TRY and peg notes are in the page language, no lang`, async ({ page }) => {
       await page.goto(fx(`/${lang}/`));
       await page.waitForLoadState("load");
       await expect(page.locator("[data-converter]")).toHaveAttribute("data-ready", "true");
@@ -199,36 +203,24 @@ test.describe("inline derived-rate captions that fall back (D3)", () => {
       await choose(page, "bottom", "JOD");
       const notes = page.locator("[data-notes] p");
       await expect(notes).toHaveCount(3);
-      const through = notes.filter({ hasText: "Calculated through TRY" });
-      const peg = notes.filter({ hasText: "Calculated from USD/TRY and the official USD peg." });
-      for (const note of [through, peg]) {
-        await expect(note).toHaveAttribute("lang", "en");
-        if (lang === "ar") await expect(note).toHaveAttribute("dir", "ltr");
-        else expect(await note.getAttribute("dir")).toBeNull();
-      }
-      // The ECB "calculated" caption is an Interface Language string: no lang of its own.
-      const own = notes.filter({ hasNotText: /Calculated (through|from USD)/ });
-      await expect(own).toHaveCount(1);
-      expect(await own.getAttribute("lang")).toBeNull();
+      const texts = (await notes.allTextContents()).map(plain);
+      expect(texts.some((t) => t.startsWith(THROUGH[lang])), texts.join(" | ")).toBe(true);
+      expect(texts).toContain(PEG[lang]);
+      for (const note of await notes.all()) expect(await note.getAttribute("lang")).toBeNull();
     });
 
-    test(`/${lang}/currency/jod/: the Crosshair's English peg line carries lang=en${lang === "ar" ? " dir=ltr" : " and no dir"}`, async ({ page }) => {
+    test(`/${lang}/currency/jod/: the Crosshair's reviewed peg line is in the page language, no lang`, async ({ page }) => {
       await page.goto(fx(`/${lang}/currency/jod/`));
       const chart = page.locator("[data-rate-chart]").first();
-      await expect(chart).toHaveAttribute("data-peg-lang", "en");
+      expect(await chart.getAttribute("data-peg-lang")).toBeNull();
       await chart.scrollIntoViewIfNeeded();
       await expect(chart).toHaveAttribute("data-drawn-range", "1Y");
       await expect(chart).not.toHaveAttribute("aria-busy", "true");
       await chart.locator("[data-chart-plot]").focus();
       await page.keyboard.press("End");
-      const lines = chart.locator("[data-chart-label] .rate-chart__label-line");
-      const pegLine = lines.last();
-      await expect(pegLine).toHaveText("Calculated from USD/TRY and the official USD peg.");
-      await expect(pegLine).toHaveAttribute("lang", "en");
-      if (lang === "ar") await expect(pegLine).toHaveAttribute("dir", "ltr");
-      else expect(await pegLine.getAttribute("dir")).toBeNull();
-      // The date, Rate and source lines are in the page language: no lang of their own.
-      expect(await lines.first().getAttribute("lang")).toBeNull();
+      const pegLine = chart.locator("[data-chart-label] .rate-chart__label-line").last();
+      await expect.poll(async () => plain(await pegLine.textContent())).toBe(PEG[lang]);
+      expect(await pegLine.getAttribute("lang")).toBeNull();
     });
   }
 

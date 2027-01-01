@@ -1,5 +1,5 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { siteConfig } from "../../site.config";
 import {
   absoluteUrl,
@@ -11,6 +11,9 @@ import {
   seoHead,
 } from "../../src/lib/seo";
 import { enabledLocales } from "../../src/i18n/locales";
+
+// These cases need a two-language site (or a disabled language).
+vi.mock("../../site.config", async () => (await import("../helpers/two-locales")).twoLocales());
 
 const URL_ = siteConfig.siteUrl;
 const ALL = enabledLocales().map((l) => l.code);

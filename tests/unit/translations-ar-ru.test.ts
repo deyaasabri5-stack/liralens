@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse as parseYaml } from "yaml";
 import { fixedTextSchema, pageTextSchema } from "../../src/lib/content/schemas";
+import { sourceHash } from "../../src/lib/content/translation-checks";
 
 // Story 7.7: the agent-drafted Arabic and Russian fixed texts and trust pages. Each is an unreviewed
 // draft (Epic 7 rule: an agent never marks its own text reviewed), carries the file's own legal gate
@@ -24,6 +25,16 @@ const FIXED_IDS = [
 const PAGE_IDS = ["about", "privacy", "sources", "terms"] as const;
 /** The items whose AR/RU files need their own legal review (D1). */
 const LEGAL = new Set(["fixed/disclaimer", "pages/privacy", "pages/terms"]);
+/** Language-Reviewed on 2027-01-01 (docs/language-review.md); the others are still drafts. */
+const REVIEWED_ITEMS = new Set([
+  "fixed/derived-peg",
+  "fixed/derived-through-try",
+  "fixed/sources-calculations",
+  "fixed/sources-corrections",
+  "fixed/sources-data",
+  "fixed/sources-editorial",
+  "pages/sources",
+]);
 const LANGS = ["ar", "ru"] as const;
 
 const ITEMS = [...FIXED_IDS.map((id) => `fixed/${id}`), ...PAGE_IDS.map((id) => `pages/${id}`)];
@@ -57,13 +68,16 @@ describe.each(ITEMS)("src/content/%s", (item) => {
     const { front, body } = split(file);
     const data = parseYaml(front) as Record<string, unknown>;
 
-    it("is an unreviewed agent draft that says what it was translated from", () => {
+    it("has the expected review state; a draft says what it was translated from", () => {
       const schema = item.startsWith("fixed/") ? fixedTextSchema : pageTextSchema;
       const flags = schema.parse(data);
-      expect(flags.factChecked).toBe(false);
-      expect(flags.languageReviewed).toBe(false);
+      const reviewed = REVIEWED_ITEMS.has(item);
+      expect(flags.factChecked).toBe(reviewed);
+      expect(flags.languageReviewed).toBe(reviewed);
+      if (reviewed) expect(data.reviewedAgainst).toEqual({ lang: "en", sha256: sourceHash(undefined, en) });
+      else expect(data).not.toHaveProperty("reviewedAgainst");
       expect(flags.legalReviewed).toBe(false);
-      expect(front).toMatch(/^# Agent draft .*translated from the TR\/EN drafts of 2026-12-08.*re-checked if they change/m);
+      if (!reviewed) expect(front).toMatch(/^# Agent draft .*translated from the TR\/EN drafts of 2026-12-08.*re-checked if they change/m);
       expect(body).not.toBe("");
     });
 

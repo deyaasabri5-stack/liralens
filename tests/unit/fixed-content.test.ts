@@ -217,8 +217,8 @@ describe("the LL_FIXED_DIR overlay (Story 5.5)", () => {
   });
 });
 
-describe("translation-notice drafts (Story 7.4)", () => {
-  // Agent-written drafts are never marked reviewed (Epic 7 rule); only the fixture overlay's TR/EN
+describe("translation-notice texts (Story 7.4)", () => {
+  // The real texts were reviewed on 2027-01-01 (docs/language-review.md). In the fixture overlay only the fixture overlay's TR/EN
   // copies are, so the fixture build has the line.
   const flagsOf = (path: string) => {
     const front = readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), "utf8").split("---")[1] ?? "";
@@ -228,8 +228,8 @@ describe("translation-notice drafts (Story 7.4)", () => {
     };
   };
 
-  it.each(["tr", "en", "ar", "ru"])("src/content/fixed/translation-notice/%s.md is an unreviewed draft", (lang) => {
-    expect(flagsOf(`src/content/fixed/translation-notice/${lang}.md`)).toEqual({ factChecked: false, languageReviewed: false });
+  it.each(["tr", "en", "ar", "ru"])("src/content/fixed/translation-notice/%s.md is reviewed (2027-01-01)", (lang) => {
+    expect(flagsOf(`src/content/fixed/translation-notice/${lang}.md`)).toEqual({ factChecked: true, languageReviewed: true });
   });
 
   it.each(["ar", "ru"])("the fixture overlay's %s.md stays unreviewed", (lang) => {
@@ -248,7 +248,7 @@ describe("translation-notice drafts (Story 7.4)", () => {
     expect(body(`src/content/fixed/translation-notice/${lang}.md`)).not.toBe("");
   });
 
-  it("is optional, so the unreviewed drafts never break the TR/EN build", () => {
+  it("is optional, so an unreviewed text never breaks a TR/EN-only build", () => {
     const meta = readFileSync(fileURLToPath(new URL("../../src/content/fixed/translation-notice/meta.yaml", import.meta.url)), "utf8");
     expect(meta).toMatch(/^required:\s*false\s*$/m);
   });

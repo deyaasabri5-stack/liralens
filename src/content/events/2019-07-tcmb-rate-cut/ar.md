@@ -1,8 +1,10 @@
 ---
-# Agent draft (Story 7.9): translated from en.md (sha256 81def24d59eb) of 2026-12-08. The TR/EN text is itself an unreviewed draft; redo or re-check this file if it changes.
 title: "البنك المركزي التركي يخفض سعر الفائدة الرئيسي من 24% إلى 19.75%"
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
+reviewedAgainst:
+  lang: en
+  sha256: "81def24d59eb93bd37fc10945c5568bb5b345fec27f9afbf39f5eed391068735"
 ---
 
 في <bdi>25</bdi> يوليو <bdi>2019</bdi> خفّضت لجنة السياسة النقدية في البنك المركزي لجمهورية تركيا (<bdi>TCMB</bdi>) سعر الفائدة الرئيسي (وهو أهم سعر فائدة يحدده البنك المركزي، وهو هنا سعر مزاد إعادة الشراء لأسبوع واحد) من <bdi>24%</bdi> إلى <bdi>19.75%</bdi>، أي بخفض قدره <bdi>425</bdi> نقطة أساس (<bdi>4.25</bdi> نقطة مئوية) ([بيان صحفي من <bdi>TCMB</bdi>](#src-tcmb-press-release)). وقال البنك إن آفاق التضخم واصلت التحسن ([بيان صحفي من <bdi>TCMB</bdi>](#src-tcmb-press-release)). وكان الاقتصاديون الذين استطلعت <bdi>Reuters</bdi> آراءهم قد توقعوا خفضًا بوسيط قدره <bdi>250</bdi> نقطة أساس ([<bdi>Reuters</bdi>](#src-reuters)).

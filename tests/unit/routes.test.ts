@@ -32,6 +32,9 @@ import { homeTeasers } from "../../src/lib/home";
 import { SeriesId } from "../../src/lib/data/schemas";
 import type { Locale } from "../../site.config";
 
+// These cases need a two-language site (or a disabled language).
+vi.mock("../../site.config", async () => (await import("../helpers/two-locales")).twoLocales());
+
 describe("routes", () => {
   it("builds Outlook paths only for outlook: true codes (Story 5.5)", () => {
     expect(outlookPath("en", "USD")).toBe("/en/outlook/usd/");
@@ -281,8 +284,8 @@ describe("liveAlternateHref (Story 7.3)", () => {
     expect(liveAlternateHref("/tr/", "", "", "tr", "ar")).toBeNull();
   });
 
-  it("covers Arabic and Russian when they are enabled (fixture switch)", async () => {
-    vi.stubEnv("PUBLIC_LL_FIXTURE_LOCALES", "ar,ru");
+  it("covers Arabic and Russian when they are enabled", async () => {
+    vi.doUnmock("../../site.config"); // the real config enables all four
     vi.resetModules();
     const routes = await import("../../src/lib/routes");
     expect(routes.liveAlternateHref("/tr/events/e1/", "?a=1", "#x", "tr", "ar")).toBe("/ar/events/e1/?a=1#x");

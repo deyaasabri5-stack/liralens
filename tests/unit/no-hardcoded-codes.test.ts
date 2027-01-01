@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL("../..", import.meta.url));
 const SCAN_DIRS = ["src", "pipeline", "scripts"];
 const ROOT_CONFIG = /\.config\.[^.]+$/;
 /** The only files allowed to list currency codes (AD-15). */
-const ALLOWED = new Set(["src/lib/currencies.ts", "src/i18n/currency-names.json"]);
+const ALLOWED = new Set(["src/lib/currencies.ts", "src/i18n/currency-names.json", "src/i18n/currency-names-review.json"]);
 const TEXT_EXT = /\.((c|m)?[jt]sx?|astro|json|jsonc|ya?ml|md)$/;
 const REGISTRY = new Set<string>(CURRENCIES.map((c) => c.code));
 

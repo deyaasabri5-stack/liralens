@@ -13,6 +13,15 @@ const PUBLISHED_EVENT_IDS = readdirSync("src/content/events", { withFileTypes: t
   .map((d) => d.name)
   .filter((id) => /^factChecked: true\nlanguageReviewed: true$/m.test(readFileSync(`src/content/events/${id}/en.md`, "utf8")));
 
+/** The Learn Articles published on 2027-01-01 (official-vs-street-rates waits for its legal review). */
+const PUBLISHED_ARTICLE_IDS = [
+  "how-tcmb-rates-affect-the-lira",
+  "lira-in-2018-and-2021",
+  "what-is-inflation",
+  "what-moves-a-currency",
+  "why-cant-anyone-predict-the-dollar",
+];
+
 // Story 1.12: titles, canonical, hreflang and OG on every page; the sitemap and robots.txt; the
 // localized not-found pages and, through `wrangler dev`, their HTTP 404 statuses.
 
@@ -31,7 +40,8 @@ interface Expected {
   ogLocaleAlternates: string[];
 }
 
-const HREFLANG_HOMES = { tr: `${SITE}/tr/`, en: `${SITE}/en/`, "x-default": `${SITE}/` };
+const HREFLANG_HOMES = { tr: `${SITE}/tr/`, en: `${SITE}/en/`, ar: `${SITE}/ar/`, ru: `${SITE}/ru/`, "x-default": `${SITE}/` };
+const ROOT_404_TITLE = "Sayfa bulunamadı / Page not found / الصفحة غير موجودة / Страница не найдена · Lira Lens";
 const NF_TR = "Bu sayfa Lira Lens'te bulunamadı.";
 const NF_EN = "This page was not found on Lira Lens.";
 
@@ -43,7 +53,7 @@ const PAGES: Record<string, Expected> = {
     canonical: `${SITE}/`,
     hreflang: HREFLANG_HOMES,
     ogLocale: "tr_TR",
-    ogLocaleAlternates: ["en_GB"],
+    ogLocaleAlternates: ["en_GB", "ar_AR", "ru_RU"],
   },
   "/tr/": {
     title: "Liranın bugünü · Lira Lens",
@@ -52,7 +62,7 @@ const PAGES: Record<string, Expected> = {
     canonical: `${SITE}/tr/`,
     hreflang: HREFLANG_HOMES,
     ogLocale: "tr_TR",
-    ogLocaleAlternates: ["en_GB"],
+    ogLocaleAlternates: ["en_GB", "ar_AR", "ru_RU"],
   },
   "/en/": {
     title: "The lira today · Lira Lens",
@@ -61,10 +71,28 @@ const PAGES: Record<string, Expected> = {
     canonical: `${SITE}/en/`,
     hreflang: HREFLANG_HOMES,
     ogLocale: "en_GB",
-    ogLocaleAlternates: ["tr_TR"],
+    ogLocaleAlternates: ["tr_TR", "ar_AR", "ru_RU"],
+  },
+  "/ar/": {
+    title: "الليرة اليوم · Lira Lens",
+    description: "قيمة الليرة التركية اليوم: أسعار رسمية، لكل منها مصدرها وتاريخها.",
+    lang: "ar",
+    canonical: `${SITE}/ar/`,
+    hreflang: HREFLANG_HOMES,
+    ogLocale: "ar_AR",
+    ogLocaleAlternates: ["tr_TR", "en_GB", "ru_RU"],
+  },
+  "/ru/": {
+    title: "Лира сегодня · Lira Lens",
+    description: "Сколько стоит турецкая лира сегодня: официальные курсы, у каждого указаны источник и дата.",
+    lang: "ru",
+    canonical: `${SITE}/ru/`,
+    hreflang: HREFLANG_HOMES,
+    ogLocale: "ru_RU",
+    ogLocaleAlternates: ["tr_TR", "en_GB", "ar_AR"],
   },
   "/404.html": {
-    title: "Sayfa bulunamadı / Page not found · Lira Lens",
+    title: ROOT_404_TITLE,
     description: NF_TR,
     lang: "tr",
     canonical: null,
@@ -140,7 +168,7 @@ for (const [path, want] of Object.entries(PAGES)) {
   });
 }
 
-test("the sitemap lists each language's Home, Currencies list, Turkish lira page, the Currency pages that have data, What's Ahead, Sources & Method, the Events list and every published Event", async ({ request }) => {
+test("the sitemap lists each language's Home, Currencies list, Turkish lira page, the Currency pages that have data, What's Ahead, Sources & Method, the Events list, every published Event and the Learn index and Articles", async ({ request }) => {
   const index = await request.get("/sitemap-index.xml");
   expect(index.status()).toBe(200);
   const sitemaps = [...(await index.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!);
@@ -152,7 +180,7 @@ test("the sitemap lists each language's Home, Currencies list, Turkish lira page
     expect(sitemap.status()).toBe(200);
     locs.push(...[...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!));
   }
-  const expected = (["tr", "en"] as const).flatMap((lang) => [
+  const expected = (["tr", "en", "ar", "ru"] as const).flatMap((lang) => [
     `${SITE}/${lang}/`,
     `${SITE}/${lang}/currencies/`,
     // The Turkish lira page (follow-up of 2026-12-08): indexable while the Basket has data, as in the real build.
@@ -167,28 +195,17 @@ test("the sitemap lists each language's Home, Currencies list, Turkish lira page
     `${SITE}/${lang}/sources/`,
     `${SITE}/${lang}/events/`,
     ...PUBLISHED_EVENT_IDS.map((id) => `${SITE}/${lang}/events/${id}/`),
+    `${SITE}/${lang}/learn/`,
+    ...PUBLISHED_ARTICLE_IDS.map((id) => `${SITE}/${lang}/learn/${id}/`),
   ]);
   expect(locs.sort()).toEqual(expected.sort());
-  // The empty Learn index (Story 6.2, no published Article in the real build) is noindex: not listed.
-  for (const lang of ["tr", "en"]) expect(locs).not.toContain(`${SITE}/${lang}/learn/`);
 });
 
-// Story 7.4: the real build stays TR/EN: no Arabic or Russian sitemap entry or hreflang, and no
-// not-an-official-translation line (it belongs to /ar/ and /ru/ pages only).
-test("the real build has no ar/ru sitemap <loc>, hreflang or not-an-official-translation line", async ({ page, request }) => {
-  const index = await request.get("/sitemap-index.xml");
-  const locs: string[] = [];
-  for (const loc of [...(await index.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!)) {
-    const sitemap = await request.get(new URL(loc).pathname);
-    locs.push(...[...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!));
-  }
-  expect(locs.length).toBeGreaterThan(0);
-  expect(locs.filter((l) => /\/(ar|ru)(\/|$)/.test(new URL(l).pathname))).toEqual([]);
-  for (const path of ["/", "/tr/", "/en/", "/tr/currencies/", "/en/currency/usd/", "/404.html", "/en/404.html"]) {
+// Story 7.4: the not-an-official-translation line belongs to /ar/ and /ru/ pages only.
+test("the real build has the not-an-official-translation line on ar/ru pages only", async ({ page }) => {
+  for (const path of ["/", "/tr/", "/en/", "/ar/", "/ru/", "/en/currency/usd/", "/ar/currency/usd/", "/404.html", "/ru/404.html"]) {
     await page.goto(path);
-    const hreflangs = await page.locator("head link[rel=alternate][hreflang]").evaluateAll((els) => els.map((el) => el.getAttribute("hreflang")));
-    expect(hreflangs.filter((h) => h === "ar" || h === "ru"), path).toEqual([]);
-    await expect(page.locator("[data-unofficial-translation]"), path).toHaveCount(0);
+    await expect(page.locator("[data-unofficial-translation]"), path).toHaveCount(/^\/(ar|ru)\//.test(path) ? 1 : 0);
     await expect(page.locator("[data-disclaimer]"), path).toHaveCount(1);
   }
 });
@@ -206,6 +223,8 @@ test("robots.txt allows everything and names the sitemap", async ({ request }) =
 const LOCALIZED_404 = [
   { path: "/tr/404.html", lang: "tr", h1: "Sayfa bulunamadı", body: "Bu sayfa yok ya da kaldırıldı.", home: "Ana sayfa", href: "/tr/", currencies: "Para birimleri" },
   { path: "/en/404.html", lang: "en", h1: "Page not found", body: "This page doesn't exist or was removed.", home: "Home", href: "/en/", currencies: "Currencies" },
+  { path: "/ar/404.html", lang: "ar", h1: "الصفحة غير موجودة", body: "هذه الصفحة غير موجودة أو أُزيلت.", home: "الصفحة الرئيسية", href: "/ar/", currencies: "العملات" },
+  { path: "/ru/404.html", lang: "ru", h1: "Страница не найдена", body: "Такой страницы нет, или она была удалена.", home: "Главная", href: "/ru/", currencies: "Валюты" },
 ] as const;
 
 test.describe("not-found pages", () => {
@@ -224,21 +243,25 @@ test.describe("not-found pages", () => {
     });
   }
 
-  test("/404.html: Turkish h1 and text, the English text, then links to each Home and Currencies list", async ({ page }) => {
+  test("/404.html: Turkish h1 and text, the other languages’ text, then links to each Home and Currencies list", async ({ page }) => {
     await page.goto("/404.html");
     await expect(page.locator("html")).toHaveAttribute("lang", "tr");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sayfa bulunamadı");
     const paragraphs = page.locator("main > p");
-    await expect(paragraphs).toHaveText(["Bu sayfa yok ya da kaldırıldı.", "This page doesn't exist or was removed."]);
+    await expect(paragraphs).toHaveText(["Bu sayfa yok ya da kaldırıldı.", "This page doesn't exist or was removed.", "هذه الصفحة غير موجودة أو أُزيلت.", "Такой страницы нет, или она была удалена."]);
     await expect(paragraphs.nth(1)).toHaveAttribute("lang", "en");
     const links = page.locator("main a");
-    await expect(links).toHaveCount(4);
-    await expect(links).toHaveText(["Ana sayfa", "Home", "Para birimleri", "Currencies"]);
+    await expect(links).toHaveCount(8);
+    await expect(links).toHaveText(["Ana sayfa", "Home", "الصفحة الرئيسية", "Главная", "Para birimleri", "Currencies", "العملات", "Валюты"]);
     const expected = [
       ["/tr/", "tr"],
       ["/en/", "en"],
+      ["/ar/", "ar"],
+      ["/ru/", "ru"],
       ["/tr/currencies/", "tr"],
       ["/en/currencies/", "en"],
+      ["/ar/currencies/", "ar"],
+      ["/ru/currencies/", "ru"],
     ] as const;
     for (const [i, [href, code]] of expected.entries()) {
       await expect(links.nth(i)).toHaveAttribute("href", href);
@@ -247,7 +270,7 @@ test.describe("not-found pages", () => {
     }
   });
 
-  for (const path of ["/404.html", "/tr/404.html", "/en/404.html"]) {
+  for (const path of ["/404.html", "/tr/404.html", "/en/404.html", "/ar/404.html", "/ru/404.html"]) {
     for (const scheme of ["light", "dark"] as const) {
       test(`${path} has no WCAG 2.1 A/AA violations in ${scheme} mode`, async ({ page }) => {
         await page.emulateMedia({ colorScheme: scheme });
@@ -274,9 +297,9 @@ test.describe("HTTP 404 through wrangler dev", () => {
   const CASES = [
     { path: "/tr/foo/", title: "Sayfa bulunamadı · Lira Lens", lang: "tr" },
     { path: "/en/foo/", title: "Page not found · Lira Lens", lang: "en" },
-    { path: "/ar/", title: "Sayfa bulunamadı / Page not found · Lira Lens", lang: "tr" },
-    { path: "/ru/", title: "Sayfa bulunamadı / Page not found · Lira Lens", lang: "tr" },
-    { path: "/foo", title: "Sayfa bulunamadı / Page not found · Lira Lens", lang: "tr" },
+    { path: "/ar/foo/", title: "الصفحة غير موجودة · Lira Lens", lang: "ar" },
+    { path: "/ru/foo/", title: "Страница не найдена · Lira Lens", lang: "ru" },
+    { path: "/foo", title: ROOT_404_TITLE, lang: "tr" },
   ] as const;
 
   for (const c of CASES) {

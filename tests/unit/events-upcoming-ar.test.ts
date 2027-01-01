@@ -5,20 +5,17 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { eventSourceSchema, SOURCE_LANG } from "../../src/lib/content/event-schemas";
 import { sourceLangAttrs } from "../../src/lib/content/event-view";
-import { externalUrls } from "../../src/lib/content/translation-checks";
+import { externalUrls, sourceHash } from "../../src/lib/content/translation-checks";
 
-// Story 7.9: the Arabic agent drafts of every real Event Summary and Upcoming note, and the source
-// `lang` field (D2). The drafts stay unreviewed: both flags false and no reviewedAgainst. Items come
-// from the folders, so a new Event or note needs its ar.md too (a draft made after its TR/EN text was published says so in its header). The header's hash is not compared with
-// the current en.md: an edited source makes the draft stale, which the review pass handles.
+// Story 7.9: the Arabic translations of every real Event Summary and Upcoming note, and the source
+// `lang` field (D2). Reviewed on 2027-01-01
+// (docs/language-review.md): flags true, and reviewedAgainst is the hash of the current en.md.
 const root = fileURLToPath(new URL("../..", import.meta.url));
 const COLLECTIONS = [
   { name: "events", dir: join(root, "src/content/events") },
   { name: "upcoming", dir: join(root, "src/content/upcoming") },
 ] as const;
 const FRONTMATTER = /^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)([\s\S]*)$/;
-const HEADER =
-  /^# Agent draft \(Story \d+\.\d+\): translated from en\.md \(sha256 [0-9a-f]{12}\) of \d{4}-\d{2}-\d{2}\. The TR\/EN text (?:is itself an unreviewed draft|was published on \d{4}-\d{2}-\d{2}); redo or re-check this file if it changes\.$/;
 
 const items = COLLECTIONS.flatMap(({ name, dir }) =>
   readdirSync(dir, { withFileTypes: true })
@@ -33,20 +30,19 @@ const split = (path: string) => {
   return { rawFm: m[1]!, data: parse(m[1]!) as Record<string, unknown>, body: m[2]! };
 };
 
-describe("Story 7.9 Arabic drafts (real content)", () => {
+describe("Story 7.9 Arabic translations (real content)", () => {
   it("finds Events and Upcoming notes", () => {
     expect(items.filter((i) => i.collection === "events").length).toBeGreaterThan(0);
     expect(items.filter((i) => i.collection === "upcoming").length).toBeGreaterThan(0);
   });
 
   for (const item of items) {
-    it(`${item.collection}/${item.id}/ar.md: D1 header, flags false, same citations as en.md`, () => {
+    it(`${item.collection}/${item.id}/ar.md: reviewed against the current en.md, same citations as en.md`, () => {
       const ar = split(join(item.dir, "ar.md"));
       const en = split(join(item.dir, "en.md"));
-      expect(ar.rawFm.split(/\r?\n/)[0]!).toMatch(HEADER);
-      expect(ar.data.factChecked).toBe(false);
-      expect(ar.data.languageReviewed).toBe(false);
-      expect(ar.data).not.toHaveProperty("reviewedAgainst");
+      expect(ar.data.factChecked).toBe(true);
+      expect(ar.data.languageReviewed).toBe(true);
+      expect(ar.data.reviewedAgainst).toEqual({ lang: "en", sha256: sourceHash(en.data.title as string, en.body) });
       expect(typeof ar.data.title).toBe("string");
       expect(ar.data.title).toMatch(/[؀-ۿ]/);
       expect(cited(ar.body)).toEqual(cited(en.body));

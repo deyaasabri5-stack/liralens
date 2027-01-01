@@ -18,7 +18,7 @@
   "SYP": { "native": "ليرة سورية", "tr": "Suriye lirası", "en": "Syrian pound", "ar": "ليرة سورية", "ru": "сирийский фунт" },
   "IRR": { "native": "ریال ایران", "tr": "İran riyali", "en": "Iranian rial", "ar": "ريال إيراني", "ru": "иранский риал" },
   "UZS": { "native": "oʻzbek soʻmi", "tr": "Özbekistan somu", "en": "Uzbekistani som", "ar": "سوم أوزبكستاني", "ru": "узбекский сум" },
-  "AFN": { "native": "افغانۍ", "tr": "Afgan afganisi", "en": "Afghan afghani", "ar": "أفغاني أفغانستاني", "ru": "афгани" },
+  "AFN": { "native": "افغانۍ", "tr": "Afgan afganisi", "en": "Afghan afghani", "ar": "أفغاني", "ru": "афгани" },
   "IQD": { "native": "دينار عراقي", "tr": "Irak dinarı", "en": "Iraqi dinar", "ar": "دينار عراقي", "ru": "иракский динар" },
   "EGP": { "native": "جنيه مصري", "tr": "Mısır lirası", "en": "Egyptian pound", "ar": "جنيه مصري", "ru": "египетский фунт" },
   "DZD": { "native": "دينار جزائري", "tr": "Cezayir dinarı", "en": "Algerian dinar", "ar": "دينار جزائري", "ru": "алжирский динар" },

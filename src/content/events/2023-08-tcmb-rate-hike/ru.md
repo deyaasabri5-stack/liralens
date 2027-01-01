@@ -1,12 +1,14 @@
 ---
-# Agent draft (Story 7.10): translated from en.md (sha256 802c2c33a69d) of 2026-12-08. The TR/EN text is itself an unreviewed draft; redo or re-check this file if it changes.
 title: "TCMB повысил ключевую ставку с 17,5 % до 25 %"
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
+reviewedAgainst:
+  lang: en
+  sha256: "802c2c33a69dc761fd6e5080fec80de3c016155c20e3d7127ffbe20979991d0b"
 ---
 
 24 августа 2023 года Комитет по денежно-кредитной политике Центрального банка Турецкой Республики (TCMB) повысил ключевую ставку (основную процентную ставку, которую устанавливает центральный банк; это ставка его аукционов недельного репо) с 17,5 % до 25 % ([пресс-релиз TCMB](#src-tcmb-press-release)). С момента июньского поворота в политике ставка выросла в общей сложности на 16,5 процентного пункта ([Reuters через Cyprus Mail](#src-reuters-cyprus-mail)).
 
-В опросе экономистов Reuters медианная оценка предполагала повышение на 2,5 процентного пункта с 17,5 % ([Reuters через Cyprus Mail](#src-reuters-cyprus-mail)), а большинство экономистов, опрошенных Bloomberg и Reuters, ждали ставку 20 % ([The National](#src-the-national)). Лира, которая за несколько минут до решения достигла нового рекордного минимума, укрепилась к доллару США более чем на 3 % и в 12:05 по GMT стояла на уровне 26,41 за доллар ([Reuters через Cyprus Mail](#src-reuters-cyprus-mail)).
+В опросе экономистов Reuters медианная оценка предполагала повышение на 2,5 процентного пункта с уровня 17,5 % ([Reuters через Cyprus Mail](#src-reuters-cyprus-mail)), а большинство экономистов, опрошенных Bloomberg и Reuters, ждали ставки на уровне 20 % ([The National](#src-the-national)). Лира, которая за несколько минут до решения достигла нового рекордного минимума, укрепилась к доллару США более чем на 3 % и в 12:05 по GMT стояла на уровне 26,41 за доллар ([Reuters через Cyprus Mail](#src-reuters-cyprus-mail)).
 
 Почему это повлияло на лиру: центральный банк повысил ставку на 7,5 процентного пункта, тогда как медианная оценка экономистов составляла 2,5 процентного пункта ([Reuters через Cyprus Mail](#src-reuters-cyprus-mail)), и заявил, что по мере необходимости продолжит усиливать ужесточение до значительного улучшения инфляционных перспектив ([пресс-релиз TCMB](#src-tcmb-press-release)).

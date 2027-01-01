@@ -1,7 +1,9 @@
 ---
-# Agent draft (Story 7.7): translated from the TR/EN drafts of 2026-12-08. It must be redone or re-checked if they change.
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
+reviewedAgainst:
+  lang: en
+  sha256: "5e67e1f5b239b0168dbc4948b69271f7f7036baa303bcdd148347244c1cff5a2"
 ---
 
 Сообщить об ошибке может любой. Воспользуйтесь ссылкой «{reportError}» внизу главной страницы, страницы курса или описания события либо отправьте письмо по электронной почте на контактный адрес, указанный внизу каждой страницы. Ссылка открывает письмо, в котором уже указан адрес страницы; напишите, какой факт вы имеете в виду.

@@ -166,7 +166,8 @@ const arabicFont = lang === "ar";
         </p>
       </div>
       {unofficialLine && <UnofficialTranslationLine lang={lang} />}
-      <Disclaimer lang={lang} pagePath={pagePath} />
+      {/* A not-found page has no twin: its notice links to the other language's Home, like the switcher. */}
+      <Disclaimer lang={lang} pagePath={notFound ? "/" : pagePath} />
     </footer>
     <ThirdPartyScripts part="body" lang={lang} />
   </body>

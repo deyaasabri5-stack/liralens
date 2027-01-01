@@ -50,6 +50,8 @@ const baseFiles = (): Record<string, string> => ({
   "favicon.svg": noise(400),
   "tr/index.html": home(),
   "en/index.html": home(),
+  "ar/index.html": home(),
+  "ru/index.html": home(),
 });
 
 const dirs: string[] = [];
@@ -74,12 +76,12 @@ describe("check-budgets", () => {
     expect(BUDGETS).toEqual({ js: 50 * 1024, inlineData: 20 * 1024, total: TOTAL_BUDGET_BYTES });
     expect(TOTAL_BUDGET_BYTES).toBe(300 * 1024);
     const dir = dist({ ...baseFiles(), "index.html": home(), "404.html": home(), "en/404.html": home(), "en/currency/usd/index.html": home() });
-    expect(htmlPages(dir)).toEqual(["404.html", "en/404.html", "en/currency/usd/index.html", "en/index.html", "index.html", "tr/index.html"]);
+    expect(htmlPages(dir)).toEqual(["404.html", "ar/index.html", "en/404.html", "en/currency/usd/index.html", "en/index.html", "index.html", "ru/index.html", "tr/index.html"]);
     expect(checkBudgets(dir).map((r) => r.file)).toEqual(htmlPages(dir));
     const out = run(dir);
     expect(out.status).toBe(0);
     for (const file of htmlPages(dir)) expect(out.stdout).toContain(`check-budgets: ${file}: initial JS`);
-    expect(out.stdout).toContain("all 6 pages are within budget");
+    expect(out.stdout).toContain("all 8 pages are within budget");
   });
 
   it("counts stylesheets, preloaded fonts and same-origin images once each, never other links", () => {
@@ -98,12 +100,12 @@ describe("check-budgets", () => {
     expect(sizes.total).toBe(gzipSize(html) + js + assets);
   });
 
-  it("passes within budget and prints the sizes of both pages", () => {
+  it("passes within budget and prints the sizes of every page", () => {
     const out = run(dist(baseFiles()));
     expect(out.status).toBe(0);
     expect(out.stdout).toMatch(/tr\/index\.html: initial JS [\d.]+ KB, inline data [\d.]+ KB, total initial transfer [\d.]+ KB/);
     expect(out.stdout).toMatch(/en\/index\.html: initial JS/);
-    expect(out.stdout).toContain("all 2 pages are within budget");
+    expect(out.stdout).toContain("all 4 pages are within budget");
   });
 
   it("fails naming the page and the JS budget", () => {
@@ -281,7 +283,7 @@ describe("check-budgets: every page (Story 8.6)", () => {
     ]);
     const out = run(dist(baseFiles()));
     expect(out.stdout).toMatch(/largest per template/);
-    expect(out.stdout).toMatch(/\{lang\}\/ \(2 page\(s\)\): initial JS [\d.]+ KB, inline data [\d.]+ KB, total [\d.]+ KB/);
+    expect(out.stdout).toMatch(/\{lang\}\/ \(4 page\(s\)\): initial JS [\d.]+ KB, inline data [\d.]+ KB, total [\d.]+ KB/);
   });
 });
 

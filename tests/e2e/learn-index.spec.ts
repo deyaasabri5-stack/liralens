@@ -208,28 +208,24 @@ test.describe("Learn index (fixture build)", () => {
 });
 
 test.describe("Learn index (real build)", () => {
-  for (const lang of ["tr", "en"] as const) {
-    test(`/${lang}/learn/: the empty state (noindex); no nav Learn item and no Home Learn link`, async ({ page, request }) => {
+  for (const lang of ["tr", "en", "ar", "ru"] as const) {
+    test(`/${lang}/learn/: the five published Articles, indexable, linked from the nav and Home`, async ({ page }) => {
       const res = await page.goto(`/${lang}/learn/`);
       expect(res!.status()).toBe(200);
-      await expect(page.locator("[data-learn-empty]")).toBeVisible();
-      await expect(page.locator("[data-learn-empty] p")).toHaveText(lang === "en" ? "Articles are on the way." : "Yazılar hazırlanıyor.");
-      await expect(page.locator('[data-learn-empty-link="home"]')).toHaveAttribute("href", `/${lang}/`);
-      await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /^noindex/);
-      // Sources & Method is linked exactly while that page is built (never a dead link).
-      const sources = page.locator('[data-learn-empty-link="sources"]');
-      const sourcesBuilt = (await request.get(`/${lang}/sources/`)).status() === 200;
-      await expect(sources).toHaveCount(sourcesBuilt ? 1 : 0);
-      if (sourcesBuilt) await expect(sources).toHaveAttribute("href", `/${lang}/sources/`);
-      await expect(page.locator("a.learn-card")).toHaveCount(0);
-      await expect(page.locator(`nav a[href="/${lang}/learn/"]`)).toHaveCount(0);
+      await expect(page.locator("[data-learn-empty]")).toHaveCount(0);
+      await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
+      await expect(page.locator("a.learn-card")).toHaveCount(5);
+      // Needs a legal review first: neither listed nor built.
+      await expect(page.locator('a[href*="official-vs-street-rates"]')).toHaveCount(0);
+      expect((await page.request.get(`/${lang}/learn/official-vs-street-rates/`)).status()).toBe(404);
+      await expect(page.locator(`nav a[href="/${lang}/learn/"]`)).toHaveCount(1);
       await page.goto(`/${lang}/`);
-      await expect(page.locator(`a[href^="/${lang}/learn/"]`)).toHaveCount(0);
+      await expect(page.locator('[data-home-link="learn"]')).toHaveAttribute("href", `/${lang}/learn/`);
     });
   }
 
   for (const scheme of ["light", "dark"] as const) {
-    test(`/en/learn/ empty state: no WCAG 2.1 A/AA violations at 320px in ${scheme} mode`, async ({ page }) => {
+    test(`real build /en/learn/: no WCAG 2.1 A/AA violations at 320px in ${scheme} mode`, async ({ page }) => {
       await page.setViewportSize({ width: 320, height: 640 });
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto("/en/learn/");

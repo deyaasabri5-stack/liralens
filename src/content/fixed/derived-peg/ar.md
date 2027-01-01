@@ -1,7 +1,9 @@
 ---
-# Agent draft (Story 7.7): translated from the TR/EN drafts of 2026-12-08. It must be redone or re-checked if they change.
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
+reviewedAgainst:
+  lang: en
+  sha256: "11bc23267b97ad4c1f6a0cc5ae47db90cebeeaf419d51d04ee52c0b05711e8ea"
 ---
 
 محسوب من سعر <bdi>USD/TRY</bdi> ومن سعر الربط الرسمي بالدولار الأمريكي.

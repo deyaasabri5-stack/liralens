@@ -37,8 +37,8 @@ describe("currencyNameErrors (Story 7.1, D2)", () => {
     expect(currencyNameErrors(names, review, codes, siteConfig.locales.enabled)).toEqual([]);
   });
 
-  it("the review record ships with empty ar and ru records (agent-written names are not reviewed)", () => {
-    expect(review).toEqual(EMPTY_REVIEW);
+  it("the review record holds the current text of every ar and ru name (reviewed 2027-01-01)", () => {
+    expect(review).toEqual(reviewedAll());
   });
 
   it("names a registry code with no Arabic name as CODE.ar", () => {
@@ -158,11 +158,18 @@ describe("scripts/check-currency-names.ts end to end", () => {
     }
   });
 
-  it("with ar enabled, exits 1 on the real (empty) review record, naming USD.ar", () => {
-    const res = run({ CURRENCY_NAMES_ENABLED_LOCALES: "tr,en,ar" });
-    expect(res.status).toBe(1);
-    expect(res.stderr).toContain("USD.ar: name is not Language-Reviewed");
-    expect(res.stderr).not.toContain(".ru:");
+  it("with ar enabled, exits 1 on an empty review record, naming USD.ar", () => {
+    const dir = mkdtempSync(join(tmpdir(), "ll-names-"));
+    try {
+      const file = join(dir, "review.json");
+      writeFileSync(file, JSON.stringify(EMPTY_REVIEW));
+      const res = run({ CURRENCY_NAMES_ENABLED_LOCALES: "tr,en,ar", CURRENCY_NAMES_REVIEW_FILE: file });
+      expect(res.status).toBe(1);
+      expect(res.stderr).toContain("USD.ar: name is not Language-Reviewed");
+      expect(res.stderr).not.toContain(".ru:");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("runs in npm run lint and npm run build", () => {

@@ -1,13 +1,11 @@
 ---
-# Reviewed copy for the fixture build only (Story 6.3): the same text as src/content/learn, marked reviewed
-# only so the e2e fixture build publishes it. The real Article stays unreviewed.
 title: "Bir para birimini ne hareket ettirir?"
 description: "Döviz kurlarının arkasındaki başlıca etkenler, sade bir dille ve resmî kaynaklarla."
 factChecked: true
 languageReviewed: true
 ---
 
-USD/TRY, bir ABD dolarının (USD) kaç Türk lirası (TRY) ettiğini gösterir. Bu fiyat her iş günü değişir. Bu yazı, bu değişimlerin arkasındaki başlıca etkenleri anlatır. Hiçbir kurun nereye gideceğini söylemez.
+USD/TRY, bir ABD dolarının (USD) kaç Türk lirası (TRY) ettiğini gösterir. Bu fiyat her iş günü değişebilir. Bu yazı, bu değişimlerin arkasındaki başlıca etkenleri anlatır. Hiçbir kurun nereye gideceğini söylemez.
 
 ## Fiyatı kim belirler?
 
@@ -17,17 +15,17 @@ Döviz piyasası çok büyüktür. Nisan 2025'te [döviz piyasalarında günde o
 
 ## Enflasyon
 
-Enflasyon, [fiyatların belirli bir dönemde, çoğunlukla bir yıl içinde, ne hızla arttığıdır](#src-imf-inflation). TCMB'nin temel amacı [fiyat istikrarıdır](#src-tcmb-framework) ve enflasyon hedefi [tüketici fiyat endeksindeki (TÜFE) yıllık değişimdir](#src-tcmb-framework). TÜFE, hanelerin satın aldığı mal ve hizmetlerden oluşan bir sepetin fiyatlarını izleyen bir endekstir. Bu yolla ölçülen enflasyon, [tüketicilerin ödediği fiyatların zaman içinde nasıl değiştiğini izler](#src-imf-inflation).
+Enflasyon, [fiyatların belirli bir dönemdeki artış hızıdır; çoğunlukla bir yıllık dönem için ölçülür](#src-imf-inflation). TCMB'nin temel amacı [fiyat istikrarıdır](#src-tcmb-framework) ve enflasyon hedefi [tüketici fiyat endeksindeki (TÜFE) yıllık değişim](#src-tcmb-framework) için belirlenir. TÜFE, hanelerin satın aldığı mal ve hizmetlerden oluşan bir sepetin fiyatlarını izleyen bir endekstir. Bu yolla ölçülen enflasyon, [tüketicilerin ödediği fiyatların zaman içinde nasıl değiştiğini izler](#src-imf-inflation).
 
 Satın alma gücü, bir birim paranın ne kadar şey alabildiğidir. Para miktarı ekonominin büyüklüğüne göre çok hızlı artarsa [bir para biriminin satın alma gücü düşer](#src-imf-inflation).
 
-İktisatçılar, paranın farklı ülkelerde ne alabildiğini satın alma gücü paritesi (SGP) ile karşılaştırır: SGP, [aynı mal ve hizmetlerin iki ülkede aynı fiyata geldiği](#src-imf-ppp) döviz kurudur. Piyasa kurları bu düzeyden çok uzak olabilir. Birçok gelişmekte olan ekonomide [piyasa kuru ile SGP kuru arasındaki oran 2 ile 4 arasındadır](#src-imf-ppp) ve [SGP kurları zaman içinde oldukça istikrarlıyken piyasa kurları çok hareketlidir](#src-imf-ppp). Yani fiyatlar uzun dönemi açıklamaya yardım eder, ama tek bir günün hareketini açıklamaz.
+İktisatçılar, paranın farklı ülkelerde ne alabildiğini satın alma gücü paritesi (SGP) ile karşılaştırır: SGP, [aynı mal ve hizmetlerin iki ülkede aynı fiyata geldiği](#src-imf-ppp) döviz kurudur. Piyasa kurları bu düzeyden çok uzak olabilir. Birçok yükselen ve gelişmekte olan ekonomide [piyasa kuru ile SGP kuru arasındaki oran 2 ile 4 arasındadır](#src-imf-ppp) ve [SGP kurları zaman içinde oldukça istikrarlıyken piyasa kurları çok hareketlidir](#src-imf-ppp). Yani fiyat düzeyleri, tek bir günün hareketinden çok uzun dönemi açıklamaya yardım eder.
 
 ## Faiz oranları
 
 Politika faizi, bir merkez bankasının borçlanma maliyetini yönlendirmek için kullandığı faiz oranıdır. Bu oran [genellikle bankaların birbirine uyguladığı kısa vadeli, çoğu zaman gecelik bir faizdir](#src-imf-monetary-policy). TCMB'nin politika faizi [bir hafta vadeli repo ihale faiz oranıdır](#src-tcmb-mpc-2024-01) ve Para Politikası Kurulu [faiz kararlarını önceden duyurulan bir takvime göre yapılan toplantılarda alır](#src-tcmb-interest-rates).
 
-Faiz oranları para birimleri için önemlidir. IMF, [daha yüksek faizin bir para birimini değer kazanmaya yönelttiğini](#src-imf-monetary-policy) belirtir. Aynı anda başka etkenler ters yönde itebilir; bu yüzden tek bir faiz kararı, bir para biriminin nereye gideceğini belirlemez.
+Faiz oranları para birimleri için önemlidir. IMF, [daha yüksek faizin genellikle para birimine değer kazandırdığını](#src-imf-monetary-policy) belirtir. Aynı anda başka etkenler ters yönde itebilir; bu yüzden tek bir faiz kararı, bir para biriminin nereye gideceğini belirlemez.
 
 ## Piyasa ve merkez bankası
 

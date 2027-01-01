@@ -1,8 +1,10 @@
 ---
-# Agent draft (Story 7.9): translated from en.md (sha256 18cd06bb01c1) of 2026-12-08. The TR/EN text is itself an unreviewed draft; redo or re-check this file if it changes.
 title: "البنك المركزي التركي يخفّض سعر الفائدة الرئيسي من 50% إلى 47.5%"
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
+reviewedAgainst:
+  lang: en
+  sha256: "18cd06bb01c11c8a2bae9f81ac66fa9b01744f467960c110e5b3e164259d70d5"
 ---
 
 في <bdi>26</bdi> ديسمبر <bdi>2024</bdi> خفّض البنك المركزي لجمهورية تركيا (<bdi>TCMB</bdi>) سعر الفائدة الرئيسي (وهو أهم سعر فائدة يحدده البنك المركزي، أي سعر مزاد إعادة الشراء لأسبوع واحد) من <bdi>50%</bdi> إلى <bdi>47.5%</bdi> ([بيان صحفي من <bdi>TCMB</bdi>](#src-tcmb-press-release)). كما حدّد سعرَي الاقتراض والإقراض لليلة واحدة عند <bdi>150</bdi> نقطة أساس (<bdi>1.5</bdi> نقطة مئوية) دون ذلك السعر وفوقه ([بيان صحفي من <bdi>TCMB</bdi>](#src-tcmb-press-release)). وكان السعر قد بقي عند <bdi>50%</bdi> منذ مارس <bdi>2024</bdi>، وكان هذا أول خفض منذ نحو عامين ([<bdi>Reuters</bdi>](#src-reuters-gulf-times)؛ [وكالة الأناضول](#src-anadolu)).

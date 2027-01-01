@@ -995,7 +995,8 @@ export function seoHeadErrors(pages, origin, enabled) {
     if (!head.description) add(file, `${at} missing or empty meta description`);
     const title = titleOf(html);
     if (!head.ogTitle) add(file, `${at} missing or empty og:title`);
-    else if (title !== null && head.ogTitle !== title) add(file, `${at} og:title ${JSON.stringify(head.ogTitle)} differs from <title> ${JSON.stringify(title)}`);
+    // titleOf collapses whitespace (a Russian title has a no-break space before %), so og:title is too.
+    else if (title !== null && head.ogTitle.replace(/\s+/g, " ").trim() !== title) add(file, `${at} og:title ${JSON.stringify(head.ogTitle)} differs from <title> ${JSON.stringify(title)}`);
     if (!head.ogDescription) add(file, `${at} missing or empty og:description`);
 
     let canonicalUrl = null;

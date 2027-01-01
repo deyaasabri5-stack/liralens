@@ -27,9 +27,9 @@ const realInput = (over: Partial<LocaleGateInput> = {}): LocaleGateInput => ({
 });
 
 describe("locale gate (pure)", () => {
-  it("passes on the real files and config: enabled tr,en, both reviews null", () => {
-    expect(CONFIGURED_LOCALES).toEqual(["tr", "en"]);
-    expect(review).toEqual({ ar: null, ru: null });
+  it("passes on the real files and config: all four enabled, ar and ru Language-Reviewed", () => {
+    expect(CONFIGURED_LOCALES).toEqual(["tr", "en", "ar", "ru"]);
+    expect(review).toEqual({ ar: fileHash("ar"), ru: fileHash("ru") });
     expect(localeGateErrors(realInput({ configured: CONFIGURED_LOCALES, review }))).toEqual([]);
   });
 
@@ -136,7 +136,7 @@ describe("fixture switch parsing", () => {
 
   it("reads process.env in plain Node (no import.meta.env)", () => {
     expect(enabledInNode({ PUBLIC_LL_FIXTURE_LOCALES: "ar,ru" })).toEqual(["tr", "en", "ar", "ru"]);
-    expect(enabledInNode({})).toEqual(["tr", "en"]);
+    expect(enabledInNode({})).toEqual(["tr", "en", "ar", "ru"]);
   });
 
   it("parses a comma list, trimming and dropping empties", () => {
@@ -203,10 +203,17 @@ describe("scripts/check-locales.ts", () => {
   });
 
   it("exits 1 naming ar.json when ar is enabled without a review", () => {
-    const res = run({ LOCALES_CONFIGURED: "tr,en,ar" });
-    expect(res.status).toBe(1);
-    expect(res.stderr).toContain("ar.json is not Language-Reviewed");
-    expect(res.stderr).not.toContain("ru.json");
+    const dir = mkdtempSync(join(tmpdir(), "ll-locales-"));
+    try {
+      const file = join(dir, "ui-review.json");
+      writeFileSync(file, JSON.stringify({ ar: null, ru: null }));
+      const res = run({ LOCALES_CONFIGURED: "tr,en,ar", LOCALES_REVIEW_FILE: file });
+      expect(res.status).toBe(1);
+      expect(res.stderr).toContain("ar.json is not Language-Reviewed");
+      expect(res.stderr).not.toContain("ru.json");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("exits 1 on a stale review hash and passes on a matching one", () => {
@@ -232,7 +239,7 @@ describe("scripts/check-locales.ts", () => {
       writeFileSync(join(dir, "tr.json"), JSON.stringify({ ...tr, "Home.newKey": "Yeni" }));
       writeFileSync(join(dir, "ru.json"), JSON.stringify({ ...ru, "Home.newKey": "Новое" }));
       writeFileSync(join(dir, "ui-review.json"), JSON.stringify({ ar: null, ru: null }));
-      const res = run({ LOCALES_I18N_DIR: dir });
+      const res = run({ LOCALES_I18N_DIR: dir, LOCALES_CONFIGURED: "tr,en" });
       expect(res.status).toBe(1);
       expect(res.stderr).toContain('ar.json is missing key "Home.newKey"');
       expect(res.stderr).not.toContain("ru.json");

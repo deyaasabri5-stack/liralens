@@ -16,11 +16,11 @@ sources:
     lang: en
     outlet: "American Economic Association"
     url: "https://www.aeaweb.org/articles?id=10.1257/jel.51.4.1063"
-    accessed: "2026-12-07"
+    accessed: "2027-01-01"
   - id: engel-west-2005
     kind: official
     title: "Exchange Rates and Fundamentals (Charles Engel and Kenneth D. West), NBER Working Paper 10723; published in the Journal of Political Economy 113(3) (2005), 485–517"
     lang: en
     outlet: "National Bureau of Economic Research"
     url: "https://www.nber.org/papers/w10723"
-    accessed: "2026-12-07"
+    accessed: "2027-01-01"

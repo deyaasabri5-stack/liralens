@@ -2,6 +2,9 @@ import { experimental_AstroContainer as AstroContainer } from "astro/container";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { siteConfig } from "../../site.config";
 
+// These cases need a two-language site (or a disabled language).
+vi.mock("../../site.config", async () => (await import("../helpers/two-locales")).twoLocales());
+
 // Story 6.1: src/pages/[lang]/learn/[id].astro rendered with astro:content mocked. "both" is published
 // in TR and EN with a correction; "en-only" falls back to EN on /tr/; "draft" has no page.
 

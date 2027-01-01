@@ -1,6 +1,4 @@
 ---
-# Reviewed copy for the fixture build only (Story 6.6): the same text as src/content/learn, marked reviewed
-# only so the e2e fixture build publishes it. The real Article stays unreviewed.
 title: "Enflasyon nedir ve Türkiye'de neden bu kadar yüksek?"
 description: "Enflasyonun ve TÜFE'nin neyi ölçtüğü ve resmî kaynakların Türkiye'deki yüksek enflasyon hakkında söyledikleri, sade bir dille."
 factChecked: true
@@ -38,7 +36,7 @@ TCMB, [enflasyona yol açan dört ana etken](#src-tcmb-reasons-for-inflation) sa
 - Para arzı: [ekonomideki para miktarı arttıkça yatırım ve tüketim harcamaları artar ve fiyatlar yukarı yönlü baskı görür](#src-tcmb-reasons-for-inflation).
 - Beklentiler: [tüketiciler ve üreticiler fiyatların artmayı sürdüreceğini beklediğinde, ücret talepleri fiyatları yukarı iter](#src-tcmb-reasons-for-inflation).
 
-Beklentiler enflasyonun sürmesine yol açabilir. İnsanlar daha yüksek fiyatlar beklediğinde [bu beklentiyi ücretlere ve sözleşmelere yansıtır; iktisatçılar buna enflasyon ataleti der](#src-imf-inflation).
+Beklentiler enflasyonun sürmesine yol açabilir. İnsanlar daha yüksek fiyatlar beklediğinde [bu beklentiyi ücretlere ve sözleşmelere yansıtır; bu da iktisatçıların enflasyon ataleti dediği duruma katkıda bulunur](#src-imf-inflation).
 
 ## Türkiye'de neden bu kadar yüksek oldu?
 
@@ -50,7 +48,7 @@ Reel faiz, [faiz oranından enflasyon oranının çıkarılmasıyla bulunur](#sr
 
 ## 2023'ten bu yana
 
-TCMB 2023 ortasından itibaren yön değiştirdi. Politika faizini [Haziran 2023'te %8,5'ten %15'e, Mart 2024'e kadar da adım adım %50'ye çıkardı](#src-tcmb-1-week-repo). IMF'ye göre enflasyon, [güçlü mali sıkılaştırma, ihtiyatlı gelir politikaları ve sıkı para politikası duruşu sayesinde Eylül 2024'teki %49,4'ten Aralık 2025'te %30,9'a geriledi](#src-imf-turkiye-2025). IMF ayrıca [enflasyonun hâlâ hedefin oldukça üzerinde olduğunu](#src-imf-turkiye-2025) belirtti.
+TCMB 2023 ortasından itibaren yön değiştirdi. Politika faizini [Haziran 2023'te %8,5'ten %15'e, Mart 2024'e kadar da adım adım %50'ye çıkardı](#src-tcmb-1-week-repo). IMF'ye göre enflasyon, [güçlü mali sıkılaştırma (bütçe açığının azaltılması), ihtiyatlı gelir politikaları ve sıkı para politikası duruşu sayesinde Eylül 2024'teki %49,4'ten Aralık 2025'te %30,9'a geriledi](#src-imf-turkiye-2025). IMF, Şubat 2026 tarihli aynı açıklamada [enflasyonun hâlâ hedefin oldukça üzerinde olduğunu](#src-imf-turkiye-2025) belirtti.
 
 ## Rakamları sakin okumak
 

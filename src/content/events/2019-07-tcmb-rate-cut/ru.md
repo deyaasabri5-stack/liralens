@@ -1,8 +1,10 @@
 ---
-# Agent draft (Story 7.10): translated from en.md (sha256 81def24d59eb) of 2026-12-08. The TR/EN text is itself an unreviewed draft; redo or re-check this file if it changes.
 title: "TCMB снизил ключевую ставку с 24 % до 19,75 %"
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
+reviewedAgainst:
+  lang: en
+  sha256: "81def24d59eb93bd37fc10945c5568bb5b345fec27f9afbf39f5eed391068735"
 ---
 
 25 июля 2019 года Комитет по денежно-кредитной политике Центрального банка Турецкой Республики (TCMB) снизил ключевую ставку (основную процентную ставку, которую устанавливает центральный банк; в данном случае это ставка аукционов недельного репо) с 24 % до 19,75 %, то есть на 425 базисных пунктов (4,25 процентного пункта) ([пресс-релиз TCMB](#src-tcmb-press-release)). Банк заявил, что перспективы инфляции продолжили улучшаться ([пресс-релиз TCMB](#src-tcmb-press-release)). Экономисты, опрошенные Reuters, по медианной оценке ждали снижения на 250 базисных пунктов ([Reuters](#src-reuters)).

@@ -8,8 +8,8 @@ describe("site config", () => {
   });
 
   it("enables only Turkish and English", () => {
-    expect(CONFIGURED_LOCALES).toEqual(["tr", "en"]);
-    expect(siteConfig.locales.enabled).toEqual(["tr", "en"]);
+    expect(CONFIGURED_LOCALES).toEqual(["tr", "en", "ar", "ru"]);
+    expect(siteConfig.locales.enabled).toEqual(["tr", "en", "ar", "ru"]);
   });
 
   it("knows all four locales", () => {
@@ -21,7 +21,7 @@ describe("site config", () => {
     vi.resetModules();
     const fresh = await import("../../site.config");
     expect(fresh.siteConfig.locales.enabled).toEqual(["tr", "en", "ar", "ru"]);
-    expect(fresh.CONFIGURED_LOCALES).toEqual(["tr", "en"]);
+    expect(fresh.CONFIGURED_LOCALES).toEqual(["tr", "en", "ar", "ru"]);
   });
 
   it("keeps ads and donations off", () => {

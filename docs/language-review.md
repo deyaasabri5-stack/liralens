@@ -60,8 +60,108 @@ needs a new logged review (a new row, or the row updated with the new date and s
 
 | item id | collection | language | date | reviewer | source (lang + sha256 first 12) | native spot-check |
 |---|---|---|---|---|---|---|
+| 2006-06-tcmb-rate-hike | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 16aedf0a9f1d | |
+| 2006-06-tcmb-rate-hike | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 16aedf0a9f1d | |
+| 2008-10-global-financial-crisis | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 48e0ec4230b6 | |
+| 2008-10-global-financial-crisis | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 48e0ec4230b6 | |
+| 2013-06-fed-taper-signal | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 4f988c561d34 | |
+| 2013-06-fed-taper-signal | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 4f988c561d34 | |
+| 2014-01-tcmb-emergency-hike | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 67a6acc6bb21 | |
+| 2014-01-tcmb-emergency-hike | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 67a6acc6bb21 | |
+| 2016-07-coup-attempt | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 0a5d35fb86cb | |
+| 2016-07-coup-attempt | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 0a5d35fb86cb | |
+| 2016-11-tcmb-rate-decision | events | ar | 2027-01-01 | Claude (separate AI review pass) | en dbfa4f94445b | |
+| 2016-11-tcmb-rate-decision | events | ru | 2027-01-01 | Claude (separate AI review pass) | en dbfa4f94445b | |
+| 2017-12-tuik-inflation | events | ar | 2027-01-01 | Claude (separate AI review pass) | en c62a41da4e1d | |
+| 2017-12-tuik-inflation | events | ru | 2027-01-01 | Claude (separate AI review pass) | en c62a41da4e1d | |
+| 2018-05-tcmb-emergency-hike | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 8d95285d2119 | |
+| 2018-05-tcmb-emergency-hike | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 8d95285d2119 | |
+| 2018-08-currency-crisis | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 7dd6f5c7873a | |
+| 2018-08-currency-crisis | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 7dd6f5c7873a | |
+| 2018-09-tcmb-rate-decision | events | ar | 2027-01-01 | Claude (separate AI review pass) | en df25d36ea02f | |
+| 2018-09-tcmb-rate-decision | events | ru | 2027-01-01 | Claude (separate AI review pass) | en df25d36ea02f | |
+| 2018-10-tuik-inflation | events | ar | 2027-01-01 | Claude (separate AI review pass) | en ba710f93416d | |
+| 2018-10-tuik-inflation | events | ru | 2027-01-01 | Claude (separate AI review pass) | en ba710f93416d | |
+| 2019-07-tcmb-rate-cut | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 81def24d59eb | |
+| 2019-07-tcmb-rate-cut | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 81def24d59eb | |
+| 2020-11-tcmb-rate-hike | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 88a046b7a34b | |
+| 2020-11-tcmb-rate-hike | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 88a046b7a34b | |
+| 2021-03-tcmb-governor-dismissed | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 9e205e87b2c1 | |
+| 2021-03-tcmb-governor-dismissed | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 9e205e87b2c1 | |
+| 2021-11-tcmb-rate-cut | events | ar | 2027-01-01 | Claude (separate AI review pass) | en e527de7cd9c5 | |
+| 2021-11-tcmb-rate-cut | events | ru | 2027-01-01 | Claude (separate AI review pass) | en e527de7cd9c5 | |
+| 2021-12-fx-protected-deposits | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 2a5b89297aa2 | |
+| 2021-12-fx-protected-deposits | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 2a5b89297aa2 | |
+| 2021-12-tuik-inflation | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 0b3bca4d37ac | |
+| 2021-12-tuik-inflation | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 0b3bca4d37ac | |
+| 2022-06-bddk-lira-loan-curbs | events | ar | 2027-01-01 | Claude (separate AI review pass) | en c38b455b75aa | |
+| 2022-06-bddk-lira-loan-curbs | events | ru | 2027-01-01 | Claude (separate AI review pass) | en c38b455b75aa | |
+| 2022-08-tcmb-rate-cut | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 33964db7a3fb | |
+| 2022-08-tcmb-rate-cut | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 33964db7a3fb | |
+| 2022-11-tuik-inflation | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 765d3ea27456 | |
+| 2022-11-tuik-inflation | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 765d3ea27456 | |
+| 2023-06-tcmb-rate-decision | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 71c5e1c8e50f | |
+| 2023-06-tcmb-rate-decision | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 71c5e1c8e50f | |
+| 2023-08-tcmb-rate-hike | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 802c2c33a69d | |
+| 2023-08-tcmb-rate-hike | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 802c2c33a69d | |
+| 2024-03-tcmb-rate-decision | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 2d7f00b8d225 | |
+| 2024-03-tcmb-rate-decision | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 2d7f00b8d225 | |
+| 2024-06-tuik-inflation | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 8cf1fbc01532 | |
+| 2024-06-tuik-inflation | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 8cf1fbc01532 | |
+| 2024-12-tcmb-rate-cut | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 18cd06bb01c1 | |
+| 2024-12-tcmb-rate-cut | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 18cd06bb01c1 | |
+| 2025-03-lira-selloff-detention | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 2d9004af3852 | |
+| 2025-03-lira-selloff-detention | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 2d9004af3852 | |
+| 2026-03-tcmb-rate-decision | events | ar | 2027-01-01 | Claude (separate AI review pass) | en 4bbfde667132 | |
+| 2026-03-tcmb-rate-decision | events | ru | 2027-01-01 | Claude (separate AI review pass) | en 4bbfde667132 | |
+| cpi-release-2026-12-03 | upcoming | ar | 2027-01-01 | Claude (separate AI review pass) | en 943f9b41df19 | |
+| cpi-release-2026-12-03 | upcoming | ru | 2027-01-01 | Claude (separate AI review pass) | en 943f9b41df19 | |
+| tcmb-decision-2026-12-10 | upcoming | ar | 2027-01-01 | Claude (separate AI review pass) | en 8a222b56aec0 | |
+| tcmb-decision-2026-12-10 | upcoming | ru | 2027-01-01 | Claude (separate AI review pass) | en 8a222b56aec0 | |
+| tcmb-decision-2027-01-21 | upcoming | ar | 2027-01-01 | Claude (separate AI review pass) | en 8a222b56aec0 | |
+| tcmb-decision-2027-01-21 | upcoming | ru | 2027-01-01 | Claude (separate AI review pass) | en 8a222b56aec0 | |
+| tcmb-decision-2027-03-18 | upcoming | ar | 2027-01-01 | Claude (separate AI review pass) | en 8a222b56aec0 | |
+| tcmb-decision-2027-03-18 | upcoming | ru | 2027-01-01 | Claude (separate AI review pass) | en 8a222b56aec0 | |
+| tcmb-decision-2027-04-22 | upcoming | ar | 2027-01-01 | Claude (separate AI review pass) | en 8a222b56aec0 | |
+| tcmb-decision-2027-04-22 | upcoming | ru | 2027-01-01 | Claude (separate AI review pass) | en 8a222b56aec0 | |
+| tcmb-decision-2027-06-10 | upcoming | ar | 2027-01-01 | Claude (separate AI review pass) | en 8a222b56aec0 | |
+| tcmb-decision-2027-06-10 | upcoming | ru | 2027-01-01 | Claude (separate AI review pass) | en 8a222b56aec0 | |
+| how-tcmb-rates-affect-the-lira | learn | ar | 2027-01-01 | Claude (separate AI review pass) | en 3f567f8ad2f7 | |
+| how-tcmb-rates-affect-the-lira | learn | ru | 2027-01-01 | Claude (separate AI review pass) | en 3f567f8ad2f7 | |
+| lira-in-2018-and-2021 | learn | ar | 2027-01-01 | Claude (separate AI review pass) | en 824761cc12e5 | |
+| lira-in-2018-and-2021 | learn | ru | 2027-01-01 | Claude (separate AI review pass) | en 824761cc12e5 | |
+| what-is-inflation | learn | ar | 2027-01-01 | Claude (separate AI review pass) | en ac08e3d1d60d | |
+| what-is-inflation | learn | ru | 2027-01-01 | Claude (separate AI review pass) | en ac08e3d1d60d | |
+| what-moves-a-currency | learn | ar | 2027-01-01 | Claude (separate AI review pass) | en 48bb08e38bdc | |
+| what-moves-a-currency | learn | ru | 2027-01-01 | Claude (separate AI review pass) | en 48bb08e38bdc | |
+| why-cant-anyone-predict-the-dollar | learn | ar | 2027-01-01 | Claude (separate AI review pass) | en 4d31a6beff18 | |
+| why-cant-anyone-predict-the-dollar | learn | ru | 2027-01-01 | Claude (separate AI review pass) | en 4d31a6beff18 | |
+| derived-peg | fixed | ar | 2027-01-01 | Claude (separate AI review pass) | en 11bc23267b97 | |
+| derived-peg | fixed | ru | 2027-01-01 | Claude (separate AI review pass) | en 11bc23267b97 | |
+| derived-through-try | fixed | ar | 2027-01-01 | Claude (separate AI review pass) | en 195976e7a894 | |
+| derived-through-try | fixed | ru | 2027-01-01 | Claude (separate AI review pass) | en 195976e7a894 | |
+| sources-calculations | fixed | ar | 2027-01-01 | Claude (separate AI review pass) | en b90b37484aaa | |
+| sources-calculations | fixed | ru | 2027-01-01 | Claude (separate AI review pass) | en b90b37484aaa | |
+| sources-corrections | fixed | ar | 2027-01-01 | Claude (separate AI review pass) | en 5e67e1f5b239 | |
+| sources-corrections | fixed | ru | 2027-01-01 | Claude (separate AI review pass) | en 5e67e1f5b239 | |
+| sources-data | fixed | ar | 2027-01-01 | Claude (separate AI review pass) | en b992171de94f | |
+| sources-data | fixed | ru | 2027-01-01 | Claude (separate AI review pass) | en b992171de94f | |
+| sources-editorial | fixed | ar | 2027-01-01 | Claude (separate AI review pass) | en 284305d222bb | |
+| sources-editorial | fixed | ru | 2027-01-01 | Claude (separate AI review pass) | en 284305d222bb | |
+| translation-notice | fixed | ar | 2027-01-01 | Claude (separate AI review pass) | en e6a1eddd9269 | |
+| translation-notice | fixed | ru | 2027-01-01 | Claude (separate AI review pass) | en e6a1eddd9269 | |
+| sources | pages | ar | 2027-01-01 | Claude (separate AI review pass) | en 1a399cfd70ed | |
+| sources | pages | ru | 2027-01-01 | Claude (separate AI review pass) | en 1a399cfd70ed | |
+
+The reviews of 2027-01-01 were AI passes, separate from the drafting stories; no native speaker has checked
+them yet. Reports: `_bmad-output/implementation-artifacts/factcheck/langreview-*.md`. `ar.json`, `ru.json`,
+the currency names and the source labels were reviewed in the same passes.
 
 ## Pending review
+
+Everything listed in the Reviews table above is done; the entries below are kept as drafting notes.
+Still pending: the Outlook texts, `about`, and (also waiting for a lawyer) `disclaimer`, `privacy`,
+`terms` and `official-vs-street-rates`.
 
 Agent drafts. None of these has been reviewed; their review flags stay `false` until a separate
 Claude Language-Review pass (and, where possible, a native-speaker check) moves them into the

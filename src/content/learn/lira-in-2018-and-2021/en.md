@@ -1,9 +1,8 @@
 ---
-# Agent-written draft (Story 6.7): not fact-checked or language-reviewed yet.
 title: "What happened to the lira in 2018 and 2021?"
 description: "A plain, sourced account of two large recent lira episodes: what happened, when, and what the central bank did."
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
 ---
 
 The lira went through two especially large episodes in recent years: one in the summer of 2018 and one at the end of 2021. This article tells what happened in each, with dates and sources. It does not say where the lira is going next.
@@ -12,13 +11,13 @@ Two terms come up often. The policy rate is the main interest rate the Central B
 
 ## Surprise versus expectations
 
-Before a central bank decision, economists publish forecasts. A useful way to read a decision is to compare it with those forecasts: was it larger than expected, smaller, or about the same? Both episodes below include decisions that were larger than forecast, and one that matched the forecast. The forecasts quoted here come from news surveys of economists.
+Before a central bank decision, economists publish forecasts. A useful way to read a decision is to compare it with those forecasts: was it larger than expected, smaller, or about the same? The account below includes two decisions that were larger than forecast and one that matched the forecast. The forecasts quoted here come from news surveys of economists.
 
 ## 2018: pressure through the summer
 
-In May 2018 the lira was already under pressure. On 23 May the US dollar reached [a record of around 4.93 lira](#src-anadolu-2018-05). That evening the TCMB held a meeting outside its regular calendar and [raised its Late Liquidity Window lending rate from 13.5% to 16.5%](#src-tcmb-rates-2018-18), citing high inflation and inflation expectations; after the announcement [the dollar fell below 4.60 lira](#src-anadolu-2018-05). Also in May 2018, the TCMB [simplified its policy framework so that it funded banks at the one-week repo rate](#src-tcmb-annual-report-2018). From here on, "policy rate" in this article means that one-week repo rate.
+In May 2018 the lira was already under pressure. On 23 May the US dollar reached [a record of around 4.93 lira](#src-anadolu-2018-05). Later that day the TCMB held a meeting outside its regular calendar and [raised its Late Liquidity Window lending rate from 13.5% to 16.5%](#src-tcmb-rates-2018-18), citing high inflation and inflation expectations; after the announcement [the dollar fell below 4.60 lira](#src-anadolu-2018-05). Also in May 2018, the TCMB [simplified its policy framework so that it funded banks at the one-week repo rate](#src-tcmb-annual-report-2018). From here on, "policy rate" in this article means that one-week repo rate.
 
-In August 2018 Türkiye and the United States were already [at odds over Türkiye's detention of a US pastor](#src-aljazeera-2018-08). On Friday 10 August the US [doubled its tariffs (import taxes) on Turkish steel and aluminium](#src-aljazeera-2018-08). That day the lira [weakened about 14% against the dollar, to 6.51 lira per dollar](#src-ap-2018-08). On Monday 13 August the TCMB said it would [provide banks with all the lira liquidity they needed and eased their access to foreign-currency funding](#src-tcmb-markets-2018-31). You can read more in our Event Summary on [the August 2018 episode](#page-event-2018-08-currency-crisis).
+In August 2018 Türkiye and the United States were already [at odds over Türkiye's detention of a US pastor](#src-aljazeera-2018-08). On Friday 10 August US President Donald Trump [announced a doubling of tariffs (import taxes) on Turkish steel and aluminium](#src-aljazeera-2018-08). That day the lira [weakened about 14% against the dollar, to 6.51 lira per dollar](#src-ap-2018-08). On Monday 13 August the TCMB said it would [provide banks with all the lira liquidity they needed and eased their access to foreign-currency funding](#src-tcmb-markets-2018-31). You can read more in our Event Summary on [the August 2018 episode](#page-event-2018-08-currency-crisis).
 
 Prices rose quickly in the months that followed. Annual inflation was [17.90% in August 2018, 24.52% in September and 25.24% in October](#src-tcmb-consumer-prices).
 
@@ -32,7 +31,7 @@ From September to December 2021 the TCMB [cut the policy rate by a total of 5 pe
 
 Annual inflation rose from [19.58% in September 2021 to 21.31% in November and 36.08% in December](#src-tcmb-consumer-prices). With interest rates well below inflation, real interest rates (interest rates minus inflation) were negative. The IMF later wrote that [deeply negative real interest rates discouraged saving in lira and added to pressure on the lira](#src-imf-turkiye-2022).
 
-On 20 December 2021 the lira reached [an all-time low of about 18.36 per dollar](#src-aljazeera-2021-12). That evening [President Erdoğan announced that savers in lira would be compensated if the lira's fall exceeded the interest on their deposits](#src-aljazeera-2021-12), and the next day a rule published in the Official Gazette [set out support for people who convert foreign-currency deposits into lira deposits of 3, 6 or 12 months](#src-resmi-gazete-2021-14). On the morning of 21 December [the lira was at about 11.09 per dollar, before giving back part of that gain](#src-aljazeera-2021-12). See the Event Summary on [the December 2021 deposit scheme](#page-event-2021-12-fx-protected-deposits).
+On 20 December 2021 the lira reached [what was then an all-time low, about 18.36 per dollar](#src-aljazeera-2021-12). That evening [President Erdoğan announced that savers in lira would be compensated if the lira's fall exceeded the interest on their deposits](#src-aljazeera-2021-12), and the next day a rule published in the Official Gazette [set out support for people who convert foreign-currency deposits into lira deposits of 3, 6 or 12 months](#src-resmi-gazete-2021-14). On the morning of 21 December [the lira was at about 11.09 per dollar, before giving back part of that gain](#src-aljazeera-2021-12). See the Event Summary on [the December 2021 deposit scheme](#page-event-2021-12-fx-protected-deposits).
 
 ## Seeing it in the data
 

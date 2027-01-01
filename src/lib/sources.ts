@@ -100,8 +100,8 @@ export const SOURCES = [
     label: {
       en: "TCMB Survey of Market Participants",
       tr: "TCMB Piyasa Katılımcıları Anketi",
-      ar: "TCMB Survey of Market Participants",
-      ru: "TCMB Survey of Market Participants",
+      ar: "استطلاع TCMB لآراء المشاركين في السوق",
+      ru: "Опрос участников рынка TCMB",
     },
     usedFor: {
       // The Outlook is held for launch (2026-12-08), so the card does not say the panel is shown.
@@ -126,7 +126,7 @@ export const SOURCES = [
     // `termsCheckedOn` are the EVDS ones. Whether TÜİK's own terms also apply is a pre-launch human
     // check (docs/pre-launch-checklist.md), as are the TR texts (agent drafts). Never a Rate source.
     id: "TUIK_EVDS",
-    label: { en: "TÜİK via TCMB EVDS", tr: "TÜİK (TCMB EVDS üzerinden)", ar: "TÜİK عبر TCMB EVDS", ru: "TÜİK (через TCMB EVDS)" },
+    label: { en: "TÜİK via TCMB EVDS", tr: "TÜİK (TCMB EVDS üzerinden)", ar: "بيانات TÜİK عبر TCMB EVDS", ru: "TÜİK (через TCMB EVDS)" },
     usedFor: {
       en: "The annual consumer price (CPI) inflation rate shown in the Learn inflation chart.",
       tr: "Öğren bölümündeki enflasyon grafiğinde gösterilen yıllık tüketici fiyatları (TÜFE) enflasyonu.",

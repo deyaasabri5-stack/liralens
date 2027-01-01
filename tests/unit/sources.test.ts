@@ -55,7 +55,7 @@ describe("data source registry", () => {
     expect(tuik.label).toEqual({
       en: "TÜİK via TCMB EVDS",
       tr: "TÜİK (TCMB EVDS üzerinden)",
-      ar: "TÜİK عبر TCMB EVDS",
+      ar: "بيانات TÜİK عبر TCMB EVDS",
       ru: "TÜİK (через TCMB EVDS)",
     });
     expect(tuik.usedFor.en).toMatch(/CPI.*Learn inflation chart/);
@@ -86,7 +86,7 @@ describe("data source registry", () => {
   it("gives each source label in the page language, in all four languages (Story 7.2)", () => {
     expect(sourceLabel("TUIK_EVDS", "tr")).toBe("TÜİK (TCMB EVDS üzerinden)");
     expect(sourceLabel("TUIK_EVDS", "en")).toBe("TÜİK via TCMB EVDS");
-    expect(sourceLabel("TUIK_EVDS", "ar")).toBe("TÜİK عبر TCMB EVDS");
+    expect(sourceLabel("TUIK_EVDS", "ar")).toBe("بيانات TÜİK عبر TCMB EVDS");
     expect(sourceLabel("TUIK_EVDS", "ru")).toBe("TÜİK (через TCMB EVDS)");
     for (const lang of ["tr", "en", "ar", "ru"] as const) expect(sourceLabel("TCMB_EVDS", lang)).toBe("TCMB EVDS");
     for (const s of SOURCES) for (const lang of ["ar", "ru"] as const) expect(s.label[lang].trim()).not.toBe("");

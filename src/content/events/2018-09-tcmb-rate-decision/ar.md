@@ -1,8 +1,10 @@
 ---
-# Agent draft (Story 7.9): translated from en.md (sha256 df25d36ea02f) of 2026-12-08. The TR/EN text is itself an unreviewed draft; redo or re-check this file if it changes.
 title: "البنك المركزي التركي يرفع سعر الفائدة الرئيسي من 17.75% إلى 24%"
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
+reviewedAgainst:
+  lang: en
+  sha256: "df25d36ea02f86ea9f731ffefcb96e058a446809264417e53a09cba54534cbd1"
 ---
 
 في <bdi>13</bdi> سبتمبر <bdi>2018</bdi> رفعت لجنة السياسة النقدية في البنك المركزي لجمهورية تركيا (<bdi>TCMB</bdi>) سعر الفائدة الرئيسي (وهو أهم سعر فائدة يحدده البنك المركزي، وهو هنا سعر مزاد إعادة الشراء لأسبوع واحد) من <bdi>17.75%</bdi> إلى <bdi>24%</bdi> ([بيان صحفي من <bdi>TCMB</bdi>](#src-tcmb-press-release)). وقال البنك إن ارتفاع الأسعار امتد إلى بنود كثيرة، ويعود ذلك جزئيًا إلى تحركات سعر الصرف، ووصف هذه الخطوة بأنها تشديد نقدي قوي ([بيان صحفي من <bdi>TCMB</bdi>](#src-tcmb-press-release)). وفي استطلاع أجرته وكالة الأناضول في ذلك الأسبوع، كان <bdi>17</bdi> اقتصاديًا قد توقعوا رفعًا أصغر، بوسيط قدره <bdi>4.25</bdi> نقطة مئوية ([وكالة الأناضول](#src-anadolu-agency)).

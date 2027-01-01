@@ -153,15 +153,13 @@ describe("check-learn", () => {
       expect(res.stderr).toContain(
         `event-unknown/en.md: page link (#page-event-nope): Event "nope" does not exist (${join(linkedEvents, "nope")})`,
       );
-      for (const lang of ["en", "tr"]) {
+      // Every enabled language (whose Learn pages are built) is checked.
+      for (const lang of ["en", "tr", "ar", "ru"]) {
         expect(res.stderr).toContain(
           `event-unpublished-published/en.md: page link (#page-event-fixture-unreviewed): Event "fixture-unreviewed" is not published in ${lang} or its fallback`,
         );
       }
-      // Only the enabled languages (whose Learn pages are built) are checked.
-      expect(res.stderr).not.toContain("not published in ar");
-      expect(res.stderr).not.toContain("not published in ru");
-      expect(res.stderr).toContain("check-learn: 3 problem(s)");
+      expect(res.stderr).toContain("check-learn: 5 problem(s)");
       // EN-published Article linking a TR-only Event (resolves for EN through the fallback): ok.
       expect(res.stderr).not.toContain("event-fallback");
       // A draft linking an unpublished (but existing) Event: ok.

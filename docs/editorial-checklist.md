@@ -45,8 +45,9 @@ agent that wrote the text.
 | date | what | fact review | language review | approved by |
 |---|---|---|---|---|
 | 2026-12-08 | All 27 Events (26 drafted ones and the replacement `2022-06-bddk-lira-loan-curbs`; `2024-08-unexplained-lira-move` deleted), the 6 Upcoming notes, the fixed texts `sources-data`, `sources-calculations`, `sources-editorial`, `sources-corrections` and the Sources & Method page intro (`src/content/pages/sources/`), TR and EN only | Fact-checked by Claude agents against cited sources, reports in `_bmad-output/implementation-artifacts/factcheck/` (events-batch-1/2/3.md, ahead-and-sources.md); every FIX applied. Not a line-by-line human check. The "Lira strength index" subsection of `sources-calculations` and the page intro were outside the reports and were checked by Claude against the code. | TR reviewed by the same Claude passes (the "TR language review" notes of each report); EN in the same passes | Deyaa Sabri (site owner), 2026-12-08 |
+| 2027-01-01 | Learn Articles `what-moves-a-currency`, `why-cant-anyone-predict-the-dollar`, `what-is-inflation`, `how-tcmb-rates-affect-the-lira`, `lira-in-2018-and-2021`, and the fixed text `translation-notice`, TR and EN | Fact-checked by Claude agents against the cited sources (factcheck/learn-a.md, learn-b.md); fixes applied. Not a line-by-line human check. | Same Claude passes | Deyaa Sabri (site owner) asked for publication, 2027-01-01 |
 
-AR and RU files are untouched: they stay unreviewed drafts (`docs/language-review.md`).
+AR and RU reviews are logged in `docs/language-review.md`. `official-vs-street-rates` waits for a lawyer.
 
 ## Dates and scope
 

@@ -13,13 +13,15 @@ async function expectNoAxeViolations(page: Page) {
 }
 
 /** The Home h1 per language (Story 1.17). Enabling a locale requires adding its line here. */
-const HOME_H1: Record<string, string> = { tr: "Liranın bugünü", en: "The lira today" };
+const HOME_H1: Record<string, string> = { tr: "Liranın bugünü", en: "The lira today", ar: "الليرة اليوم", ru: "Лира сегодня" };
 const NOT_FOUND: Record<string, string> = {
   tr: "Bu sayfa yok ya da kaldırıldı.",
   en: "This page doesn't exist or was removed.",
+  ar: "هذه الصفحة غير موجودة أو أُزيلت.",
+  ru: "Такой страницы нет, или она была удалена.",
 };
-const HOME_TITLES: Record<string, string> = { tr: "Liranın bugünü · Lira Lens", en: "The lira today · Lira Lens" };
-const NATIVE_NAMES: Record<string, string> = { tr: "Türkçe", en: "English" };
+const HOME_TITLES: Record<string, string> = { tr: "Liranın bugünü · Lira Lens", en: "The lira today · Lira Lens", ar: "الليرة اليوم · Lira Lens", ru: "Лира сегодня · Lira Lens" };
+const NATIVE_NAMES: Record<string, string> = { tr: "Türkçe", en: "English", ar: "العربية", ru: "Русский" };
 
 /** `table[lang]`, failing loudly when an enabled locale has no expected value yet. */
 function expected(table: Record<string, string>, lang: string): string {

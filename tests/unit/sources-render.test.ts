@@ -13,6 +13,9 @@ import { SOURCES } from "../../src/lib/sources";
 import { methodSettingsRows, outlookCodes } from "../../src/lib/outlook-method-view";
 import { siteConfig } from "../../site.config";
 
+// These cases need a two-language site (or a disabled language).
+vi.mock("../../site.config", async () => (await import("../helpers/two-locales")).twoLocales());
+
 // Story 3.4: src/pages/[lang]/sources.astro rendered with astro:content mocked. Default state = the
 // fixture build: the page intro is published in TR and EN, the Data Sources prose in neither (Cards
 // only). Other states: TR prose only (EN falls back per section), both prose texts published, and the

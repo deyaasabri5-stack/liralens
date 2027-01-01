@@ -1,10 +1,13 @@
 import { experimental_AstroContainer as AstroContainer } from "astro/container";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { siteConfig, type Locale } from "../../site.config";
 import { decodeEntities } from "../../scripts/check-dist.mjs";
 import { REPORT_ERROR_SELECTOR } from "../../src/lib/event-sheet";
 import { reportErrorHref } from "../../src/lib/routes";
 import { absoluteUrl } from "../../src/lib/seo";
+
+// These cases need a two-language site (or a disabled language).
+vi.mock("../../site.config", async () => (await import("../helpers/two-locales")).twoLocales());
 
 /** The public origin (site.config.ts): the build and checkDist use it. */
 const SITE = siteConfig.siteUrl;

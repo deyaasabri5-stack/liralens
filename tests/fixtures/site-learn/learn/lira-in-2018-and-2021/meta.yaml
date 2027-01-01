@@ -1,5 +1,6 @@
-# Reviewed copy for the fixture build only (Story 6.7): the same as src/content/learn/lira-in-2018-and-2021/meta.yaml,
-# kept identical by tests/unit/learn-articles.test.ts. See ../../README.md.
+# Learn Article (Story 6.7). Agent-written: both texts stay factChecked: false and
+# languageReviewed: false until the builder fact-checks them and a separate language review passes.
+# Most sources were first opened for the 2018 and 2021 Events (Stories 2.12-2.14, 2026-12-01); all were reopened on 2027-01-01.
 order: 5
 sources:
   - id: tcmb-annual-report-2018
@@ -8,137 +9,137 @@ sources:
     lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www3.tcmb.gov.tr/yillikrapor/2018/en/m-0-4.html"
-    accessed: "2026-12-07"
+    accessed: "2027-01-01"
   - id: tcmb-rates-2018-18
     kind: official
     title: "Press Release on Interest Rates (2018-18)"
     lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Decisions/ANO2018-18"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: tcmb-markets-2018-31
     kind: official
     title: "Press Release on Financial Markets (2018-31)"
     lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Announcements/Press+Releases/2018/ANO2018-31"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: tcmb-rates-2018-38
     kind: official
     title: "Press Release on Interest Rates (2018-38)"
     lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/MPC/MPC+Meeting+Decisions/ANO2018-38"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: tcmb-rates-2021-13
     kind: official
     title: "Press Release on Interest Rates (2021-13)"
     lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Announcements/Press+Releases/2021/ANO2021-13"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: resmi-gazete-2021-152
     kind: official
     title: "Cumhurbaşkanlığı Tarafından Yapılan Atamalar Hakkında Kararlar (Karar: 2021/152), Resmî Gazete 20 Mart 2021, Sayı 31429"
     lang: tr
     outlet: "T.C. Resmî Gazete"
     url: "https://www.resmigazete.gov.tr/eskiler/2021/03/20210320-50.pdf"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: tcmb-annual-report-2021
     kind: official
     title: "A Glance at 2021 (Annual Report 2021)"
     lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www3.tcmb.gov.tr/yillikrapor/2021/en/m-0-4.html"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: resmi-gazete-2021-14
     kind: official
     title: "Türk Lirası Mevduat ve Katılma Hesaplarına Dönüşümün Desteklenmesi Hakkında Tebliğ (Sayı: 2021/14)"
     lang: tr
     outlet: "Resmî Gazete (21 Aralık 2021, Sayı 31696 Mükerrer)"
     url: "https://www.resmigazete.gov.tr/eskiler/2021/12/20211221M1-1.htm"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: tcmb-consumer-prices
     kind: data
     title: "Consumer Prices: monthly and annual inflation rates announced by TÜİK (TURKSTAT)"
     lang: en
     outlet: "Central Bank of the Republic of Türkiye"
     url: "https://www.tcmb.gov.tr/wps/wcm/connect/EN/TCMB+EN/Main+Menu/Statistics/Inflation+Data/Consumer+Prices"
-    accessed: "2026-12-07"
+    accessed: "2027-01-01"
   - id: imf-turkiye-2022
     kind: official
     title: "Republic of Türkiye: 2022 Article IV Consultation (Press Release and Staff Report), IMF Country Report No. 23/303"
     lang: en
     outlet: "International Monetary Fund"
     url: "https://www.imf.org/en/publications/cr/issues/2023/08/17/republic-of-trkiye-2022-article-iv-consultation-press-release-and-staff-report-538023"
-    accessed: "2026-12-07"
+    accessed: "2027-01-01"
   - id: anadolu-2018-05
     kind: news
     title: "Turkish Central Bank hikes interest rates"
     lang: en
     outlet: "Anadolu Agency"
     url: "https://aa.com.tr/en/economy/turkish-central-bank-hikes-interest-rates/1154961"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: ap-2018-08
     kind: news
     title: "Turkey shaken by financial fears, Trump rattles it further"
     lang: en
     outlet: "Associated Press (via WJLA)"
     url: "https://wjla.com/news/nation-world/turkey-shaken-by-financial-fears-trump-rattles-it-further"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: aljazeera-2018-08
     kind: news
     title: "Erdogan says Turkey economy under attack as Trump doubles tariffs"
     lang: en
     outlet: "Al Jazeera"
     url: "https://www.aljazeera.com/news/2018/08/erdogan-warns-campaign-turkey-lira-plummets-180810100110756.html"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: anadolu-2018-09
     kind: news
     title: "Turkish Central Bank hikes interest rates by 625 bps"
     lang: en
     outlet: "Anadolu Agency"
     url: "https://aa.com.tr/en/economy/turkish-central-bank-hikes-interest-rates-by-625-bps/1253857"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: ap-2018-09
     kind: news
     title: "Turkish central bank raises rates to stem currency crisis"
     lang: en
     outlet: "Associated Press (via Fox Business)"
     url: "https://www.foxbusiness.com/markets/turkish-central-bank-raises-rates-to-stem-currency-crisis"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: anadolu-2021-03
     kind: news
     title: "Turkish Central Bank hikes interest rates, surprising markets"
     lang: en
     outlet: "Anadolu Agency"
     url: "https://aa.com.tr/en/economy/turkish-central-bank-hikes-interest-rates-surprising-markets/2180384"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: aljazeera-2021-03
     kind: news
     title: "Turkish lira plunges after Erdogan sacks central bank chief"
     lang: en
     outlet: "Al Jazeera"
     url: "https://www.aljazeera.com/economy/2021/3/22/turkish-lira-plunges-after-erdogan-sacks-central-bank-chief"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: hurriyet-2021-11
     kind: news
     title: "Central Bank cuts benchmark rate to 15 pct"
     lang: en
     outlet: "Hürriyet Daily News"
     url: "https://hurriyetdailynews.com/central-bank-cuts-benchmark-rate-to-15-pct-169473"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: aljazeera-2021-11
     kind: news
     title: "Turkey's central bank cuts rates again, lira sinks to record low"
     lang: en
     outlet: "Al Jazeera"
     url: "https://www.aljazeera.com/economy/2021/11/18/turkeys-central-bank-cuts-rates-again-lira-sinks-to-record-low"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"
   - id: aljazeera-2021-12
     kind: news
     title: "Turkish lira rockets after Erdogan's promise to protect deposits"
     lang: en
     outlet: "Al Jazeera"
     url: "https://www.aljazeera.com/economy/2021/12/21/turkish-lira-rebounds-after-erdogans-anti-dollarization-plan"
-    accessed: "2026-12-01"
+    accessed: "2027-01-01"

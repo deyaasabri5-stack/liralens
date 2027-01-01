@@ -1,12 +1,14 @@
 ---
-# Agent draft (Story 7.7): translated from the TR/EN drafts of 2026-12-08. It must be redone or re-checked if they change.
-factChecked: false
-languageReviewed: false
+factChecked: true
+languageReviewed: true
+reviewedAgainst:
+  lang: en
+  sha256: "b992171de94fd9e81c8d6ebf413d6227f1a1d8b191b0eba668ff894d82581aa0"
 ---
 
 <bdi>TCMB EVDS</bdi>، وهو نظام توزيع البيانات الإلكتروني التابع للبنك المركزي لجمهورية تركيا، هو المصدر الأساسي لكل سعر في <bdi>Lira Lens</bdi>.
 
-لا يُستخدم البنك المركزي الأوروبي (<bdi>ECB</bdi>) إلا مصدرًا بديلًا، في الأيام التي لا يتوفر فيها سعر في <bdi>TCMB EVDS</bdi>، وللتحقق المقارن. والسعر المأخوذ من <bdi>ECB</bdi> يذكر دائمًا <bdi>ECB</bdi> مصدرًا له.
+لا يُستخدم البنك المركزي الأوروبي (<bdi>ECB</bdi>) إلا مصدرًا بديلًا، في الأيام التي لا يتوفر فيها سعر في <bdi>TCMB EVDS</bdi>. والسعر المأخوذ من <bdi>ECB</bdi> يذكر دائمًا <bdi>ECB</bdi> مصدرًا له.
 
 لا يُستخدم الموقع الإلكتروني لمعهد الإحصاء التركي (<bdi>TÜİK</bdi>) إلا لمواعيد الإصدار والروابط. أما البيانات التي ينتجها <bdi>TÜİK</bdi> فتؤخذ من <bdi>TCMB EVDS</bdi> وتُنسب إلى «<bdi>TÜİK</bdi> عبر <bdi>TCMB EVDS</bdi>».
 
