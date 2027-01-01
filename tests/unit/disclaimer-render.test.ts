@@ -80,7 +80,7 @@ describe("Base.astro footer", () => {
     expect(footer).toMatch(/^\s*<div class="footer-nav shell-width" data-footer-links>/);
     expect(footer).not.toContain("data-footer-link=");
     expect(footer).not.toContain("data-footer-contact-link");
-    expect(footer).toContain('href="mailto:iletisim@placeholder.invalid"');
+    expect(footer).toContain('href="mailto:deyaasabri5@gmail.com"');
     expect(footer.indexOf("data-footer-links")).toBeLessThan(footer.indexOf("data-disclaimer"));
     expect(disclaimerErrors(html)).toEqual([]);
   });

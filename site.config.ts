@@ -179,17 +179,17 @@ const config = {
   /**
    * The owner's contact details (Story 3.1, Law 5651 Art. 3), shown on About & İletişim (#contact),
    * the footer and later Privacy. Validated by src/lib/contact.ts: an empty field or "TODO" fails the
-   * build. The values below are clearly marked placeholders: they print a build warning and fail
-   * `npm run check:launch` until the owner fills in the real details (Epic 8 checklist).
+   * build. Values marked [PLACEHOLDER] are shown only on About (unpublished): they print a build
+   * warning and fail `npm run check:launch` until the owner fills them in (Epic 8 checklist).
    */
   contact: {
-    name: "[PLACEHOLDER] Owner's full name",
+    name: "Deyaa Sabri",
     residence: "[PLACEHOLDER] Place of residence (city), Türkiye",
-    email: "iletisim@placeholder.invalid",
+    email: "deyaasabri5@gmail.com",
     phone: "[PLACEHOLDER] Phone number",
     hosting: {
-      name: "Cloudflare, Inc.",
-      address: "101 Townsend St, San Francisco, CA 94107, USA",
+      name: "GitHub, Inc.",
+      address: "88 Colin P. Kelly Jr. St, San Francisco, CA 94107, USA",
     },
   },
 } as const satisfies {
